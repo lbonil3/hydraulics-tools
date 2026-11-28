@@ -30,7 +30,7 @@ function el(tag,a){return `<${tag} ${Object.entries(a).map(([k,v])=>`${k}="${v}"
 function overlay(p,r,allow,ro,bal){const svg=document.getElementById('profile');
  const zc=ro?C.crestMin(ro):p.invIn+r.D*1.6,W=900,H=424,x0=206,x1=694;
  const zmin=Math.min(p.invOut,p.invIn)-r.D*0.85,zmax=Math.max(r.EL,isFinite(allow)?allow:-1e9,p.invIn+r.D*1.8,zc)+r.D*0.35;
- const Y=z=>H-96-(z-zmin)/(zmax-zmin)*(H-36-96),yi=Y(p.invIn),yo=Y(p.invOut),road=Y(zc);
+ const Y=z=>H-96-(z-zmin)/(zmax-zmin)*(H-36-96),yi=Y(p.invIn);
  const twEl=p.twMode==='const'?Math.max(p.twElev,p.invOut):p.invOut;
  const wsIn=Math.min(r.D,r.profile?r.profile[0][1]:r.dc),wsOut=Math.min(r.D,r.yout);
  const ma=(yi+Y(p.invIn+wsIn))/2,mb=(yo+Y(p.invOut+wsOut))/2,d=flowDur(r.V);
@@ -39,7 +39,6 @@ function overlay(p,r,allow,ro,bal){const svg=document.getElementById('profile');
  <line class="flow f2" x1="${x0+4}" y1="${(ma+Y(p.invIn+wsIn))/2+2}" x2="${x1-4}" y2="${(mb+Y(p.invOut+wsOut))/2+2}" style="animation-duration:${d}"/>
  <line class="ripple" x1="42" x2="${x0-2}" y1="${Y(r.EL)+3}" y2="${Y(r.EL)+3}"/>`;
  if(p.twMode==='const'&&twEl>p.invOut+0.01)g+=`<line class="ripple" x1="${x1+4}" x2="858" y1="${Y(twEl)+3}" y2="${Y(twEl)+3}"/>`;
- if(bal&&bal.over){const yw=(Y(r.EL)+road)/2;g+=`<path class="spill" d="M${x0+60} ${yw} L${x1-60} ${road-3} L${x1+40} ${yo-3}" style="animation-duration:${flowDur(Math.sqrt(bal.road.hmax)*3)}"/>`;}
  svg.insertAdjacentHTML('beforeend',g+'</g>');}
 // ---------- phone profile ----------
 function geom(p,r,allow,ro,bal){const zc=ro?C.crestMin(ro):p.invIn+r.D*1.6,tw=p.twMode==='const'?Math.max(p.twElev,p.invOut):p.invOut;

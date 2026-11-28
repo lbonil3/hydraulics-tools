@@ -239,7 +239,7 @@ chk('Fig 3.11C kt free flow at 0.6',ktFactor(0.6,'gravel'),1.0,0.1);
  const fv=require('fs').readFileSync(__dirname+'/flowview.js','utf8');
  must('Flow picture source is not an isometric view', !/drawIso|isometric|perspective camera/i.test(fv));
  must('Velocity legend uses the active speed unit and the same color ramp', /Velocity \(\$\{unit\}\)/.test(fv)&&/paintLegend\(svg, L\.r\.US\?'ft\/s':'m\/s'\)/.test(fv)&&/paintBar\(el\.querySelector\('\.flowscale'\), max\)/.test(fv)&&/flowticks/.test(fv)&&/function paintBar/.test(fv));
- must('Service worker cache is past the profile fix', /culvert-studio-v25/.test(require('fs').readFileSync(__dirname+'/sw.js','utf8')));
+ must('Service worker cache is past the profile fix', /culvert-studio-v26/.test(require('fs').readFileSync(__dirname+'/sw.js','utf8')));
 }
 {console.log('\n-- HY-8 file, cost rank, bend check, passage, storms --');
  function must(name, cond){ok=ok&&!!cond; console.log(`${cond?'PASS':'FAIL'}  ${name}`);}
@@ -407,10 +407,13 @@ chk('Fig 3.11C kt free flow at 0.6',ktFactor(0.6,'gravel'),1.0,0.1);
   const poolPts=segs.filter(s=>s.kind==='hw'||s.kind==='tw').reduce((a,s)=>a.concat(s),[]);
   const inBarrel=poolPts.some(pt=>pt.x>E.x0+1&&pt.x<E.x1-1);
   must('Pools stop at the headwalls at Q '+Qt, !inBarrel&&segs.some(s=>s.kind==='hw')&&segs.some(s=>s.kind==='tw')&&segs.some(s=>s.kind==='barrel'));
+  const sheets=segs.filter(s=>s.kind==='sheet');
   if(yHW<E.road-1){
-   const sheet=segs.find(seg=>seg.length===2&&Math.abs(seg[0].yb-E.road)<0.2&&Math.abs(seg[1].yb-E.road)<0.2);
-   must('Overtopping is a sheet on the crest at Q '+Qt, !!sheet&&sheet[0].x>=E.roadL-1&&sheet[1].x<=E.roadR+1&&sheet[0].ys<E.road);
-  }
+   const crest=sheets.find(s=>s.some(pt=>Math.abs(pt.x-E.roadL)<2)&&s.some(pt=>pt.x>E.roadL+4));
+   const aboveCrown=sheets.every(s=>s.every(pt=>pt.x<=E.x0+1||pt.x>=E.x1-1||pt.yb<=crown(pt.x)+0.8));
+   const underHW=sheets.every(s=>s.every(pt=>pt.ys>=yHW-0.4));
+   must('Overtopping sheet follows the headwater and stays on the crest at Q '+Qt, !!crest&&Math.abs(crest[0].ys-yHW)<1&&crest[crest.length-1].ys>crest[0].ys+0.4&&aboveCrown&&underHW);
+  } else must('No overtopping sheet below the crest at Q '+Qt, sheets.length===0);
  }
  const from={p:{invIn:100,invOut:98,length:200}, r:{EL:108, HW:8, yout:3.2, Vout:12, profile:[[0,2],[200,4]], hgl:[[0,2,3],[200,4,5]]}};
  const to={p:{invIn:100,invOut:98,length:200}, r:{EL:110.2, HW:10.2, yout:3.6, Vout:14, profile:[[0,3],[100,3.4],[200,5]], hgl:[[0,3,4],[200,5,6]]}};

@@ -227,10 +227,12 @@ function segments(sc, s, D, invIn, invOut, length, tw, profile, hw){
     barrel.push({x:sc.x0+scX*xft, ys:Math.max(ys, crown), yb:sc.Y(bedEl), v});
   }
   const yTW=sc.Y(invOut+Math.max(tw||0, 0.08));
+  const hgl=fr&&fr.hgl&&fr.hgl.length?fr.hgl:null;
+  const yEGL=hgl?sc.Y(invIn+hgl[0][2]):yHW;
   const vOut=Math.abs(s.q[s.N-1])/Math.max(s.h[s.N-1],0.05);
   vmax=vm;
   const P=sc.prism;
-  if(P&&window.CulvertLabels&&CulvertLabels.liveWater) return CulvertLabels.liveWater(Object.assign({yHW, yTW, barrel, vUp:vEnt*0.2, vDn:vOut, W:sc.W}, P));
+  if(P&&window.CulvertLabels&&CulvertLabels.liveWater) return CulvertLabels.liveWater(Object.assign({yHW, yTW, yEGL, barrel, vUp:vEnt*0.2, vDn:vOut, W:sc.W}, P));
   return [barrel];
 }
 function advect(s, dt, length){

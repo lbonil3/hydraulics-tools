@@ -68,9 +68,33 @@ function liveWater(g){
   up.push({x, ys:g.yHW, yb:bed, v:g.vUp||1, a:1});
  }
  if(up.length>1){up.kind='hw'; segs.push(up);}
- if(g.yHW<g.road-0.6){
-  const sheet=[{x:g.roadL, ys:g.yHW, yb:g.road, v:g.vUp||1, a:0.9},{x:g.roadR, ys:g.yHW, yb:g.road, v:g.vUp||1, a:0.9}];
-  sheet.kind='sheet'; segs.push(sheet);
+ const depth0=g.road-g.yHW, yCap=Math.max(g.yHW, isFinite(g.yEGL)?g.yEGL:-1e9);
+ if(depth0>0.35){
+  const face=[], fv=g.vUp||1;
+  for(let i=0;i<=16;i++){
+   const x=g.x0+(g.roadL-g.x0)*i/16, bed=groundU(Math.min(x, g.roadL));
+   if(bed>crownAt(x)-0.4||!(bed>g.yHW+0.35)||inBarrel(x, g.yHW, bed)) continue;
+   face.push({x, ys:g.yHW, yb:bed, v:fv, a:0.9});
+  }
+  if(face.length>1){face.kind='sheet'; segs.push(face);}
+  const sheet=[], n=14, v=g.vUp||1;
+  const push=(x,ys,yb)=>{
+   ys=Math.max(ys, yCap);
+   if(x>g.x0+0.4&&x<g.x1-0.4&&yb>crownAt(x)-0.4) return;
+   if(!(yb>ys+0.3)||inBarrel(x,ys,yb)) return;
+   sheet.push({x, ys, yb, v, a:0.9});
+  };
+  for(let i=0;i<=n;i++){
+   const u=i/n, x=g.roadL+(g.roadR-g.roadL)*u;
+   push(x, g.yHW+depth0*0.62*u, g.road);
+  }
+  const yFace=g.yHW+depth0*0.62;
+  for(let i=1;i<=n;i++){
+   const u=i/n, x=g.roadR+(g.toeD-g.roadR)*u, bed=groundD(x);
+   if(x>g.x0+0.4&&x<g.x1-0.4&&bed>crownAt(x)-0.4) break;
+   push(x, yFace+(bed-yFace)*u, bed);
+  }
+  if(sheet.length>1){sheet.kind='sheet'; segs.push(sheet);}
  }
  if(g.barrel&&g.barrel.length>1){g.barrel.kind='barrel'; segs.push(g.barrel);}
  const right=g.right!=null?g.right:Math.min((g.W||900)-10, Math.max(g.toeD, g.x1)+80);
@@ -168,7 +192,6 @@ function buildProfile(p,r,allow,ro,bal){
  <path d="M${toeD} ${yo} L${frame.r} ${yo}" fill="none" stroke="#6d7886" stroke-width="1"/>
  <rect data-part="pave" x="${roadL}" y="${(road-8).toFixed(1)}" width="${Math.max(8,roadR-roadL).toFixed(1)}" height="5.2" fill="#1c2430" stroke="#3a4656" stroke-width="0.5"/>
  <rect x="${roadL}" y="${(road-8).toFixed(1)}" width="${Math.max(8,roadR-roadL).toFixed(1)}" height="2.2" fill="#d5dde6"/>
- ${bal&&bal.over&&Y(r.EL)<road-0.5?`<path data-part="overtop" d="M${roadL} ${Y(r.EL).toFixed(1)} L${roadR} ${Y(r.EL).toFixed(1)} L${roadR} ${road.toFixed(1)} L${roadL} ${road.toFixed(1)} Z" fill="#1cb0d0" fill-opacity=".5"/>`:''}
  <path d="${barrel}" fill="#0b0d10"/>
  <path data-part="water" data-full="${partial?'0':'1'}" d="${water}" clip-path="url(#pfbarrel)" fill="#1cb0d0" fill-opacity=".42"/>
  <g clip-path="url(#pfbarrel)">
