@@ -70,29 +70,23 @@ function liveWater(g){
  if(up.length>1){up.kind='hw'; segs.push(up);}
  const depth0=g.road-g.yHW, yCap=Math.max(g.yHW, isFinite(g.yEGL)?g.yEGL:-1e9);
  if(depth0>0.35){
-  const face=[], fv=g.vUp||1;
-  for(let i=0;i<=16;i++){
-   const x=g.x0+(g.roadL-g.x0)*i/16, bed=groundU(Math.min(x, g.roadL));
-   if(bed>crownAt(x)-0.4||!(bed>g.yHW+0.35)||inBarrel(x, g.yHW, bed)) continue;
-   face.push({x, ys:g.yHW, yb:bed, v:fv, a:0.9});
-  }
-  if(face.length>1){face.kind='sheet'; segs.push(face);}
-  const sheet=[], n=14, v=g.vUp||1;
-  const push=(x,ys,yb)=>{
+  const sheet=[], n=12, v=g.vUp||1;
+  const push=(x,ys,yb,thick)=>{
    ys=Math.max(ys, yCap);
+   if(yb-ys>thick+0.8) return;
    if(x>g.x0+0.4&&x<g.x1-0.4&&yb>crownAt(x)-0.4) return;
-   if(!(yb>ys+0.3)||inBarrel(x,ys,yb)) return;
+   if(!(yb>ys+0.25)||inBarrel(x,ys,yb)) return;
    sheet.push({x, ys, yb, v, a:0.9});
   };
   for(let i=0;i<=n;i++){
-   const u=i/n, x=g.roadL+(g.roadR-g.roadL)*u;
-   push(x, g.yHW+depth0*0.62*u, g.road);
+   const u=i/n, thick=depth0*(1-0.6*u);
+   push(g.roadL+(g.roadR-g.roadL)*u, g.road-thick, g.road, thick);
   }
-  const yFace=g.yHW+depth0*0.62;
   for(let i=1;i<=n;i++){
-   const u=i/n, x=g.roadR+(g.toeD-g.roadR)*u, bed=groundD(x);
+   const u=i/n, x=g.roadR+(Math.min(g.toeD, g.x1+6)-g.roadR)*u, bed=groundD(x), thick=depth0*0.4*(1-u);
+   if(thick<0.25) break;
    if(x>g.x0+0.4&&x<g.x1-0.4&&bed>crownAt(x)-0.4) break;
-   push(x, yFace+(bed-yFace)*u, bed);
+   push(x, bed-thick, bed, thick);
   }
   if(sheet.length>1){sheet.kind='sheet'; segs.push(sheet);}
  }
