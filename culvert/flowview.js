@@ -53,8 +53,8 @@ function scene(which, L){
   }
   const zc=ro?C.crestMin(ro):p.invIn+r.D*1.6;
   const zmin=Math.min(p.invOut,p.invIn)-r.D*0.85, zmax=Math.max(r.EL,isFinite(allow)?allow:-1e9,p.invIn+r.D*1.8,zc)+r.D*0.35;
-  const W=900,H=340,x0=200,x1=700;
-  return {W,H,x0,x1,Y:z=>H-30-(z-zmin)/(zmax-zmin)*(H-60)};
+  const W=900,H=424,x0=206,x1=694, top=36, bot=96;
+  return {W,H,x0,x1,Y:z=>H-bot-(z-zmin)/(zmax-zmin)*(H-top-bot)};
 }
 function color(v){
   const t=Math.max(0, Math.min(1, v/Math.max(vmax, 1)));
@@ -112,11 +112,6 @@ function paintLegend(svg, unit){
   el.querySelector('.flowticks').innerHTML=ticks.map(t=>`<span>${t}</span>`).join('');
   el.setAttribute('role','img');
   el.setAttribute('aria-label', `${title}, ${ticks[0]} to ${ticks[ticks.length-1]}`);
-  if(svg.id==='profile'&&!wrap.querySelector('.linekey')){
-    const key=document.createElement('div'); key.className='linekey';
-    key.innerHTML='<span><i class="k-hgl"></i>HGL</span><span><i class="k-egl"></i>EGL</span><span><i class="k-dc"></i>dc</span><span><i class="k-dn"></i>dn</span>';
-    wrap.appendChild(key);
-  }
 }
 function fitCanvas(svg, c){
   const vb=svg.viewBox&&svg.viewBox.baseVal, vw=vb&&vb.width?vb.width:900, vh=vb&&vb.height?vb.height:340;

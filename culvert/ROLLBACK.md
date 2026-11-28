@@ -50,6 +50,8 @@ That commit rearranges the desktop page, adds `culvert/hy8val.js` and `culvert/h
 
 A later commit on `cursor/culvert-10x-c7d5` adds design-by-cost, HY-8 file import and export, storm frequencies, passage checks, a seal block on the PDF, and a three-option comparison. It bumps the cache to `culvert-studio-v17` and adds `culvert/hy8file.js`, `culvert/storms.js`, `culvert/studio.js`, and `culvert/fixtures/dg131-crossing.hy8`. Revert that commit on its own branch. It does not add an isometric or 3D view. The slope-tapered bend check is a 0.2·V²/2g screening loss on the throat chart, not a re-digitized bend nomograph. Revert it together with the script tags in `index.html`. The validation table repeats published HDS-5 Design Guideline 1 numbers, compared on headwater depth. It does not add an isometric or 3D view.
 
+The profile telemetry pass after that bumps the cache to `culvert-studio-v18`. It moves the readout into a strip above the elevation, draws the barrel water only up to the free surface, and checks that profile labels do not overlap at 1280, 1440, and 1920. Revert that commit on its own if you want the previous dark elevation back. It does not add an isometric or 3D view.
+
 ## What v2 stores
 
 Optional `criteria` and `extras` on the project JSON, plus `culvert.criteria`, `culvert.extras` and `culvert.units` in localStorage. Older code ignores them.

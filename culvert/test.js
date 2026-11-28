@@ -239,7 +239,7 @@ chk('Fig 3.11C kt free flow at 0.6',ktFactor(0.6,'gravel'),1.0,0.1);
  const fv=require('fs').readFileSync(__dirname+'/flowview.js','utf8');
  must('Flow picture source is not an isometric view', !/drawIso|isometric|perspective camera/i.test(fv));
  must('Velocity legend uses the active speed unit and the same color ramp', /Velocity \(\$\{unit\}\)/.test(fv)&&/paintLegend\(svg, L\.r\.US\?'ft\/s':'m\/s'\)/.test(fv)&&/paintBar\(el\.querySelector\('\.flowscale'\), max\)/.test(fv)&&/flowticks/.test(fv)&&/function paintBar/.test(fv));
- must('Service worker cache is past the profile fix', /culvert-studio-v17/.test(require('fs').readFileSync(__dirname+'/sw.js','utf8')));
+ must('Service worker cache is past the profile fix', /culvert-studio-v18/.test(require('fs').readFileSync(__dirname+'/sw.js','utf8')));
 }
 {console.log('\n-- HY-8 file, cost rank, bend check, passage, storms --');
  function must(name, cond){ok=ok&&!!cond; console.log(`${cond?'PASS':'FAIL'}  ${name}`);}
@@ -294,6 +294,62 @@ chk('Fig 3.11C kt free flow at 0.6',ktFactor(0.6,'gravel'),1.0,0.1);
  const mid=(spot.l+spot.r)/2;
  must('Drawdown label stays left of the outlet headwall wing', spot.r<=700-52&&spot.l>216);
  must('Drawdown label stays below the crown and above the invert', spot.t>150+(mid-200)*0.03+2&&spot.b<240+(mid-200)*0.04-2);
+}
+{console.log('\n-- Profile labels at 1280, 1440 and 1920 --');
+ function must(name, cond){ok=ok&&!!cond; console.log(`${cond?'PASS':'FAIL'}  ${name}`);}
+ global.Culvert=require('./calc.js').Culvert;
+ const C=global.Culvert, G=require('./graphics.js'), fs=require('fs');
+ const css=fs.readFileSync(__dirname+'/style.css','utf8');
+ const html=fs.readFileSync(__dirname+'/index.html','utf8');
+ must('Telemetry HUD is a strip above the profile drawing', /id="pfhud"[\s\S]{0,120}<svg id="profile"/.test(html));
+ must('Desktop profile keeps a 900 by 424 frame', /aspect-ratio:900\/424/.test(css)&&/grid-template-columns:minmax\(0,1\.7fr\) minmax\(300px,0\.7fr\)/.test(css));
+ must('HUD strip is not positioned over the drawing', /#pfhud\{position:static/.test(css));
+ function svgWidth(vw){
+  const free=vw-16-318-8-8;
+  const rail=Math.max(300, free*0.7/2.4);
+  return free-rail-26;
+ }
+ const widths=[1280,1440,1920].map(svgWidth);
+ must('Callout size scales up with the canvas and stays readable at 1280', widths[0]<widths[1]&&widths[1]<widths[2]&&12*widths[0]/900>=7.5);
+ function clashes(built){
+  const t=built.texts, bad=[];
+  for(let i=0;i<t.length;i++){
+   if(t[i].l<0||t[i].r>built.W||t[i].t<0||t[i].b>built.H) bad.push('outside '+t[i].text);
+   for(let j=i+1;j<t.length;j++){
+    const w=Math.min(t[i].r,t[j].r)-Math.max(t[i].l,t[j].l);
+    const h=Math.min(t[i].b,t[j].b)-Math.max(t[i].t,t[j].t);
+    if(w>0.5&&h>0.5) bad.push(t[i].text+' overlaps '+t[j].text);
+   }
+   for(const g of built.segs){
+    const n=Math.max(4,Math.ceil(Math.hypot(g.x2-g.x1,g.y2-g.y1)/6));
+    for(let k=0;k<=n;k++){
+     const x=g.x1+(g.x2-g.x1)*k/n, y=g.y1+(g.y2-g.y1)*k/n;
+     if(x>=t[i].l-g.pad&&x<=t[i].r+g.pad&&y>=t[i].t-g.pad&&y<=t[i].b+g.pad){bad.push(t[i].text+' crosses a line'); break;}
+    }
+   }
+  }
+  return bad;
+ }
+ const road={segs:[[0,110],[300,110]],Lr:40,surface:'paved',Cd:3,twElev:101.5,US:true};
+ const boxI=C.INLETS.box.find(i=>i.id==='b_90'), pipeI=C.INLETS.circular.find(i=>i.id==='c_gr_hw');
+ const cases=[
+  ['6x5 box',{units:'US',shape:'box',span:6,rise:5,barrels:1,length:200,invIn:100,invOut:98,n:0.012,inlet:boxI,Q:300,twMode:'const',twElev:101.5,fillZ:3}],
+  ['54 in pipe',{units:'US',shape:'circular',span:4.5,rise:4.5,barrels:1,length:200,invIn:100,invOut:98,n:0.012,inlet:pipeI,Q:200,twMode:'const',twElev:101.5,fillZ:3}]
+ ];
+ for(const [name,spec] of cases){
+  const r=C.analyze(spec), built=G.buildProfile(spec,r,108,road,null);
+  for(const vw of [1280,1440,1920]){
+   const scale=svgWidth(vw)/900, svgH=svgWidth(vw)*424/900;
+   const low=Math.max.apply(null, built.texts.map(t=>t.b))*scale;
+   const bad=clashes(built);
+   must(name+' text does not overlap at '+vw, bad.length===0&&low<svgH-2);
+  }
+  const dd=built.texts.find(t=>/^DRAWDOWN /.test(t.text));
+  must(name+' labels drawdown depth as DRAWDOWN and keeps VOUT for velocity', !!dd&&dd.r<=694-52&&!/>[^<]*VOUT/.test(built.svg)&&/class="k">VOUT</.test(built.hud));
+  must(name+' HUD is a two-column key/value grid with a readable summary', /class="pfgrid"/.test(built.hud)&&/class="pfsum"/.test(built.hud)&&/HW EL/.test(built.hud)&&!/data-part="hw"/.test(built.svg));
+  must(name+' barrel keeps air above the free surface', /data-part="water" data-full="0"/.test(built.svg)&&/data-part="crown"/.test(built.svg)&&/data-part="wall"/.test(built.svg));
+  must(name+' has hatched headwalls, a frame title, and the HGL EGL dc dn water legend', /url\(#conchatch\)/.test(built.svg)&&/CULVERT PROFILE \/\/ ELEVATION/.test(built.svg)&&['HGL','EGL','dc','dn','WATER'].every(k=>built.texts.some(t=>t.text===k)));
+ }
 }
 {console.log('\n-- Published HY-8 comparisons (HDS-5 Design Guideline 1; pass if within 0.10 ft or 5%) --');
  function must(name, cond){ok=ok&&!!cond; console.log(`${cond?'PASS':'FAIL'}  ${name}`);}

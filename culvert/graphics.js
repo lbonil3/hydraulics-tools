@@ -3,212 +3,285 @@
    Wall thickness is drawn at about 8% of the rise so the material reads; it is not a structural design thickness. */
 (function(){
 const fx=(x,d)=>isFinite(x)?(+x).toFixed(d==null?2:d):'—';
+function lib(){
+ if(typeof window!=='undefined'&&window.Culvert) return window.Culvert;
+ if(typeof globalThis!=='undefined'&&globalThis.Culvert) return globalThis.Culvert;
+ return null;
+}
+/* Shared with flowview.js scene(): same width, height, barrel x, and elevation mapping. */
+const PW=900, PH=424, PX0=206, PX1=694, PTOP=36, PBOT=96;
 function scene(p,r,allow,ro){
- const zc=ro?C.crestMin(ro):p.invIn+r.D*1.6;
+ const C=lib();
+ const zc=ro&&C?C.crestMin(ro):p.invIn+r.D*1.6;
  const zmin=Math.min(p.invOut,p.invIn)-r.D*0.85, zmax=Math.max(r.EL,isFinite(allow)?allow:-1e9,p.invIn+r.D*1.8,zc)+r.D*0.35;
- const W=900,H=340,x0=200,x1=700;
- const Y=z=>H-30-(z-zmin)/(zmax-zmin)*(H-60);
- const scX=(x1-x0)/Math.max(p.length,1e-6), scY=(H-60)/Math.max(zmax-zmin,1e-6);
+ const W=PW,H=PH,x0=PX0,x1=PX1;
+ const Y=z=>H-PBOT-(z-zmin)/(zmax-zmin)*(H-PTOP-PBOT);
+ const scX=(x1-x0)/Math.max(p.length,1e-6), scY=(H-PTOP-PBOT)/Math.max(zmax-zmin,1e-6);
  return {zc,zmin,zmax,W,H,x0,x1,Y,scX,scY,vex:scY/scX};
 }
 function endKind(p){const id=(p.inlet&&p.inlet.id)||'', name=(p.inlet&&p.inlet.name)||'';
  if(/mit/.test(id)||/miter/i.test(name)) return 'miter';
  if(/_pr|project/i.test(id)||/project/i.test(name)) return 'project';
  return 'headwall';}
-function drawProfile(p,r,allow,ro,bal){
- const S=scene(p,r,allow,ro), Y=S.Y, x0=S.x0, x1=S.x1, L=r.US?'ft':'m';
+function measure(text, fs){const n=String(text).length; return n*fs*0.62+Math.max(0,n-1)*fs*0.02;}
+function hudHtml(p,r,bal){
+ const Lu=r.US?'FT':'M', Qu=r.US?'CFS':'M3/S', Vu=r.US?'FT/S':'M/S';
+ const q=bal?bal.Qc+bal.Qr:(p.Q!=null?p.Q:r.Q);
+ const rows=[['Q',fx(q,q>=100?1:2),Qu],['HW',fx(r.EL),Lu],['HW/D',fx(r.HW/r.D),''],['CTRL',String(r.control||'').toUpperCase(),''],['VOUT',fx(r.Vout),Vu]];
+ const sum=`Q ${fx(q)} ${Qu}  →  HW EL ${fx(r.EL)} ${Lu}  ·  ${String(r.control||'').toUpperCase()} CONTROL`;
+ return `<p class="pfsum">${sum}</p><div class="pfgrid">`+rows.map(([k,v,u])=>`<div class="kv"><span class="k">${k}</span><span class="v">${v}${u?`<small>${u}</small>`:''}</span></div>`).join('')+'</div>';
+}
+function buildProfile(p,r,allow,ro,bal){
+ const C=lib(), S=scene(p,r,allow,ro), Y=S.Y, x0=S.x0, x1=S.x1, L=r.US?'ft':'m';
  const fillZ=Math.max(0.5,+p.fillZ||3), zc=S.zc;
+ const frame={l:52,t:8,r:892,b:362};
  const yi=Y(p.invIn), yo=Y(p.invOut), ti=Y(p.invIn+r.D), to=Y(p.invOut+r.D), road=Y(zc);
  const twEl=p.twMode==='const'?Math.max(p.twElev,p.invOut):p.invOut;
  const invAt=x=>p.invIn-(p.invIn-p.invOut)*x/p.length;
  const PX=x=>x0+S.scX*x, PZ=(x,y)=>Y(invAt(x)+Math.min(y,r.D));
  const prof=r.profile||[[0,Math.min(r.D,r.dc)],[p.length,Math.min(r.D,r.yout)]];
- const ws=prof.map((q,i)=>`${i?'L':'M'}${PX(q[0]).toFixed(1)} ${PZ(q[0],q[1]).toFixed(1)}`).join(' ');
  const hglPts=(r.hgl||[]).map(q=>[PX(q[0]), Y(invAt(q[0])+q[1])]);
  const eglPts=(r.hgl||[]).map(q=>[PX(q[0]), Y(invAt(q[0])+q[2])]);
  const hgl=hglPts.map((q,i)=>`${i?'L':'M'}${q[0].toFixed(1)} ${q[1].toFixed(1)}`).join(' ');
  const egl=eglPts.map((q,i)=>`${i?'L':'M'}${q[0].toFixed(1)} ${q[1].toFixed(1)}`).join(' ');
- const t=Math.max(3.5,Math.min(12,r.D*S.scY*0.08));
- const kind=endKind(p), metal=p.material==='cmp'||p.material==='spiral'||/cmp|m_/.test((p.inlet&&p.inlet.id)||'');
+ const t=Math.max(4,Math.min(9,r.D*S.scY*0.08));
+ const kind=endKind(p);
  const Lr=ro&&ro.Lr?ro.Lr:(r.US?40:12);
  let roadL=x0+Math.max(24,(x1-x0-Lr*S.scX)/2), roadR=Math.min(x1-8,roadL+Lr*S.scX);
  if(roadR-roadL<36){roadL=x0+70; roadR=x1-70;}
  const upRun=fillZ*(zc-p.invIn)*S.scX, dnRun=fillZ*(zc-p.invOut)*S.scX;
- const toeU=Math.max(28,roadL-upRun), toeD=Math.min(872,roadR+dnRun);
- const apron=C.riprapApron({US:r.US,Q:r.Q,D:r.D,TW:p.twMode==='none'?0:r.TW,yn:r.yn,supercritical:isFinite(r.dc)&&r.yout<r.dc});
- const apx=Math.max(18,Math.min(160,(apron.L||r.D*4)*S.scX));
+ const toeU=Math.max(frame.l+10,roadL-upRun), toeD=Math.min(frame.r-10,roadR+dnRun);
+ const apron=C?C.riprapApron({US:r.US,Q:r.Q,D:r.D,TW:p.twMode==='none'?0:r.TW,yn:r.yn,supercritical:isFinite(r.dc)&&r.yout<r.dc}):{L:r.D*4};
+ const apx=Math.max(18,Math.min(120,(apron.L||r.D*4)*S.scX));
  const copeU=Math.max(ti-8, road+16), copeD=Math.max(to-8, road+16);
  const surf=prof.map(q=>[PX(q[0]), PZ(q[0], q[1])]);
  const bed=prof.map(q=>[PX(q[0]), Y(invAt(q[0]))]);
  const sta=prof.map(q=>q[0]/Math.max(p.length,1e-6));
- const areaAt=y=>{const yy=Math.max(0.05, Math.min(y, r.D)); try{const G=C.geom(p.shape==='circular'?'circular':'box', r.B, r.D, yy); if(G&&G.A>0) return G.A;}catch(e){} return Math.max(r.B||r.D,0.05)*(yy>=r.D-1e-6?r.D:yy);};
+ const areaAt=y=>{const yy=Math.max(0.05, Math.min(y, r.D)); try{const G=C&&C.geom(p.shape==='circular'?'circular':'box', r.B, r.D, yy); if(G&&G.A>0) return G.A;}catch(e){} return Math.max(r.B||r.D,0.05)*(yy>=r.D-1e-6?r.D:yy);};
  const vel=prof.map(q=>(r.Qhyd||r.Q)/areaAt(q[1]));
  const chain=pts=>pts.map((q,i)=>`${i?'L':'M'}${q[0].toFixed(1)} ${q[1].toFixed(1)}`).join(' ');
+ const water=chain(surf)+' L'+bed.slice().reverse().map(q=>`${q[0].toFixed(1)} ${q[1].toFixed(1)}`).join(' L')+' Z';
  const barrel=`M${x0} ${yi} L${x1} ${yo} L${x1} ${to} L${x0} ${ti} Z`;
+ const partial=prof.some(q=>q[1]<r.D-0.05);
+ const Uu=L.toUpperCase();
  let grid='';
- for(let gx=40;gx<S.W;gx+=40) grid+=`<line x1="${gx}" y1="6" x2="${gx}" y2="${S.H-6}" stroke="#e7eef5" stroke-opacity=".07" stroke-width="1"/>`;
- for(let gy=20;gy<S.H;gy+=20) grid+=`<line x1="6" y1="${gy}" x2="${S.W-6}" y2="${gy}" stroke="#e7eef5" stroke-opacity=".07" stroke-width="1"/>`;
- const emb=`M0 ${yi} L${x0} ${yi} L${x0} ${copeU} L${roadL} ${road} L${roadR} ${road} L${x1} ${copeD} L${x1} ${yo} L${S.W} ${yo} L${S.W} ${S.H} L0 ${S.H} Z`;
+ for(let gx=frame.l;gx<frame.r;gx+=40) grid+=`<line x1="${gx}" y1="${frame.t}" x2="${gx}" y2="${frame.b}" stroke="#e7eef5" stroke-opacity=".06" stroke-width="1"/>`;
+ for(let gy=frame.t;gy<frame.b;gy+=20) grid+=`<line x1="${frame.l}" y1="${gy}" x2="${frame.r}" y2="${gy}" stroke="#e7eef5" stroke-opacity=".06" stroke-width="1"/>`;
+ const emb=`M${frame.l} ${yi} L${x0} ${yi} L${x0} ${copeU} L${roadL} ${road} L${roadR} ${road} L${x1} ${copeD} L${x1} ${yo} L${frame.r} ${yo} L${frame.r} ${frame.b} L${frame.l} ${frame.b} Z`;
  let s=`<defs>
-  <pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse"><path d="M0 7 L7 0" fill="none" stroke="#e7eef5" stroke-opacity=".16" stroke-width=".6"/></pattern>
-  <pattern id="apronh" width="5" height="5" patternUnits="userSpaceOnUse"><path d="M0 5 L5 0" fill="none" stroke="#9aa6b2" stroke-opacity=".35" stroke-width=".6"/></pattern>
+  <pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse"><path d="M0 7 L7 0" fill="none" stroke="#e7eef5" stroke-opacity=".14" stroke-width=".6"/></pattern>
+  <pattern id="conchatch" width="5" height="5" patternUnits="userSpaceOnUse"><path d="M0 5 L5 0" fill="none" stroke="#d5dde6" stroke-opacity=".55" stroke-width=".55"/></pattern>
+  <pattern id="apronh" width="5" height="5" patternUnits="userSpaceOnUse"><path d="M0 5 L5 0" fill="none" stroke="#9aa6b2" stroke-opacity=".4" stroke-width=".55"/></pattern>
   <marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 1.5 L8 5 L0 8.5 Z" fill="#c5d0dc"/></marker>
+  <clipPath id="pfframe"><rect x="${frame.l}" y="${frame.t}" width="${frame.r-frame.l}" height="${frame.b-frame.t}"/></clipPath>
   <clipPath id="pfbarrel"><path d="${barrel}"/></clipPath>
  </defs>
  <rect width="${S.W}" height="${S.H}" fill="#0b0d10"/>
- ${grid}
+ <g clip-path="url(#pfframe)">${grid}
  <path d="${emb}" fill="#14181e"/>
  <path d="${emb}" fill="url(#hatch)"/>
- <path d="M0 ${yi+6} L${x0} ${yi} L${x1} ${yo} L${S.W} ${yo+4} L${S.W} ${S.H} L0 ${S.H} Z" fill="#10141a"/>
- <path d="M0 ${yi} L${x0} ${yi} M${x0} ${copeU} L${roadL} ${road} L${roadR} ${road} L${x1} ${copeD} M${x1} ${yo} L${S.W} ${yo}" fill="none" stroke="#d5dde6" stroke-width="1"/>
- <line x1="${roadL}" x2="${roadR}" y1="${road-3}" y2="${road-3}" stroke="#9aa6b2" stroke-width="1"/>`;
- if(bal&&bal.over){const yE=Y(r.EL);s+=`<path d="M${roadL} ${yE} L${roadR} ${Math.min(road-1,(yE+road)/2)} L${roadR} ${road} L${roadL} ${road} Z" fill="#e6a23c" opacity=".28"/>
-  <text class="tel" x="${(roadL+roadR)/2}" y="${Math.max(16,yE-8)}" text-anchor="middle" fill="#e6a23c">OVERTOP  ${fx(bal.Qr)} ${r.US?'CFS':'M3/S'}</text>`;}
- s+=`<path d="${barrel}" fill="#0c1014"/>
+ <path d="M${frame.l} ${yi+5} L${x0} ${yi} L${x1} ${yo} L${frame.r} ${yo+4} L${frame.r} ${frame.b} L${frame.l} ${frame.b} Z" fill="#10141a"/>
+ <path d="M${frame.l} ${yi} L${toeU} ${yi} L${roadL} ${road} L${roadR} ${road} L${toeD} ${yo} L${frame.r} ${yo}" fill="none" stroke="#d5dde6" stroke-width="1"/>
+ <line x1="${roadL}" x2="${roadR}" y1="${road-3}" y2="${road-3}" stroke="#9aa6b2" stroke-width="1"/>
+ <path d="${barrel}" fill="#0b0d10"/>
+ ${bal&&bal.over?`<path d="M${roadL} ${Y(r.EL)} L${roadR} ${Math.min(road-1,(Y(r.EL)+road)/2)} L${roadR} ${road} L${roadL} ${road} Z" fill="#e6a23c" opacity=".28"/>`:''}
+ <path data-part="water" data-full="${partial?'0':'1'}" d="${water}" clip-path="url(#pfbarrel)" fill="#1cb0d0" fill-opacity=".42"/>
  <g clip-path="url(#pfbarrel)">
   <path d="${hgl}" fill="none" stroke="#9aa6b2" stroke-width="1" stroke-dasharray="5 3"/>
-  <path d="${egl}" fill="none" stroke="#e6a23c" stroke-width="1" stroke-dasharray="2 3"/>
+  <path d="${egl}" fill="none" stroke="#e6a23c" stroke-width="1" stroke-dasharray="1.5 2.6"/>
  </g>
- <g id="pfskin">
-  <path d="M168 ${Y(r.EL)} L${Math.max(168,x0-36)} ${Y(r.EL)} C${x0-16} ${Y(r.EL)} ${x0-8} ${PZ(0, prof[0][1])} ${x0} ${PZ(0, prof[0][1])}" fill="none" stroke="#3ec6ff" stroke-width="1.25"/>
-  <path data-part="ws" d="${chain(surf)}" fill="none" stroke="#3ec6ff" stroke-width="1.25"/>
- </g>
- <path data-part="barrel" d="M${x0} ${yi} L${x1} ${yo} M${x0} ${ti} L${x1} ${to}" fill="none" stroke="#e7eef5" stroke-width="1.15"/>`;
- if(kind==='headwall') s+=`<g data-part="inlet" fill="none" stroke="#d5dde6" stroke-width="1">
-  <path d="M${x0-10} ${ti-16} L${x0+6} ${ti-16} L${x0+6} ${yi+6} L${x0-10} ${yi+6} Z"/>
-  <path d="M${x0-8} ${ti-4} L${x0-26} ${ti+14}"/>
-  <path d="M${x0+4} ${ti-4} L${x0+20} ${ti+14}"/>
-  <path d="M${x1-6} ${to-16} L${x1+10} ${to-16} L${x1+10} ${yo+6} L${x1-6} ${yo+6} Z"/>
-  <path d="M${x1-4} ${to-4} L${x1-22} ${to+14}"/>
-  <path d="M${x1+8} ${to-4} L${x1+24} ${to+14}"/>
+ <path data-part="wall" d="M${x0} ${yi+t} L${x1} ${yo+t} M${x0} ${ti-t} L${x1} ${to-t} M${x0} ${ti-t} L${x0} ${yi+t} M${x1} ${to-t} L${x1} ${yo+t}" fill="none" stroke="#9aa6b2" stroke-width="1"/>
+ <path data-part="wall" d="M${x0} ${yi} L${x1} ${yo} M${x0} ${ti} L${x1} ${to}" fill="none" stroke="#e7eef5" stroke-width="1.05"/>
+ <path data-part="crown" d="M${x0} ${ti} L${x1} ${to}" fill="none" stroke="#9aa6b2" stroke-opacity=".45" stroke-width=".8"/>
  </g>`;
- else if(kind==='miter') s+=`<path data-part="inlet" d="M${x0} ${ti} L${x0-18} ${yi} L${x0} ${yi} Z" fill="none" stroke="#d5dde6" stroke-width="1"/>`;
- else s+=`<path data-part="inlet" d="M${x0} ${ti} L${x0-14} ${ti} L${x0-14} ${yi} L${x0} ${yi}" fill="none" stroke="#d5dde6" stroke-width="1"/>`;
- s+=`<path data-part="tw" d="M${x1} ${Y(twEl)} L${S.W-16} ${Y(twEl)}" fill="none" stroke="#3ec6ff" stroke-width="1.25"/>
- <path d="M${x1} ${yo} L${x1+apx} ${yo} L${x1+apx} ${yo+8} L${x1} ${yo+8} Z" fill="url(#apronh)" stroke="#9aa6b2" stroke-width="1"/>`;
+ const hwEnd=Math.max(frame.l+28, x0-36);
+ const twEnd=Math.min(frame.r-28, x1+52);
+ s+=`<g id="pfskin">
+  <path d="M${frame.l+8} ${Y(r.EL)} L${hwEnd} ${Y(r.EL)} C${x0-16} ${Y(r.EL)} ${x0-6} ${PZ(0, prof[0][1])} ${x0} ${PZ(0, prof[0][1])}" fill="none" stroke="#3ec6ff" stroke-width="1.25"/>
+  <path data-part="ws" d="${chain(surf)}" fill="none" stroke="#3ec6ff" stroke-width="1.35"/>
+  <path data-part="tw" d="M${x1} ${Y(twEl)} L${twEnd} ${Y(twEl)}" fill="none" stroke="#3ec6ff" stroke-width="1.25"/>
+ </g>`;
+ function endWall(x, crown, invert, dir){
+  const top=crown-16, bot=invert+8;
+  const xL=dir<0?x-13:x-1, xR=dir<0?x+1:x+13;
+  const slab=`M${xL} ${top} L${xR} ${top} L${xR} ${bot} L${xL} ${bot} Z`;
+  const wy=dir<0?-1:1;
+  const wings=[
+    `M${dir<0?xL:xR} ${crown-2} L${(dir<0?xL:xR)+wy*26} ${crown+16} L${(dir<0?xL:xR)+wy*4} ${crown+8} Z`,
+    `M${dir<0?xL:xR} ${invert+2} L${(dir<0?xL:xR)+wy*22} ${invert+14} L${(dir<0?xL:xR)+wy*3} ${invert+6} Z`
+  ];
+  return {slab, wings, box:{l:Math.min(xL,xL+wy*26)-2, t:top-2, r:Math.max(xR,xR+wy*26)+2, b:bot+2}};
+ }
+ if(kind==='headwall'){
+  const inn=endWall(x0, ti, yi, -1), out=endWall(x1, to, yo, 1);
+  s+=`<g data-part="inlet" stroke="#d5dde6" stroke-width="1" fill="url(#conchatch)">
+   <path d="${inn.slab}"/>${inn.wings.map(d=>`<path d="${d}"/>`).join('')}
+   <path d="${out.slab}"/>${out.wings.map(d=>`<path d="${d}"/>`).join('')}
+  </g>`;
+ } else if(kind==='miter'){
+  s+=`<path data-part="inlet" d="M${x0} ${ti} L${x0-20} ${yi} L${x0} ${yi} Z" fill="url(#conchatch)" stroke="#d5dde6" stroke-width="1"/>`;
+ } else {
+  s+=`<path data-part="inlet" d="M${x0-12} ${ti} L${x0} ${ti} L${x0} ${yi} L${x0-12} ${yi} Z" fill="url(#conchatch)" stroke="#d5dde6" stroke-width="1"/>`;
+ }
+ s+=`<path d="M${x1} ${yo} L${Math.min(frame.r-8,x1+apx)} ${yo} L${Math.min(frame.r-8,x1+apx)} ${yo+7} L${x1} ${yo+7} Z" fill="url(#apronh)" stroke="#9aa6b2" stroke-width="1"/>`;
+ s+=`<rect data-part="frame" x="${frame.l}" y="${frame.t}" width="${frame.r-frame.l}" height="${frame.b-frame.t}" fill="none" stroke="#8b97a6" stroke-width="1"/>`;
  const placed=[], segs=[], blocks=[];
  const addSeg=(ax,ay,bx,by,pad)=>{if([ax,ay,bx,by].every(isFinite)) segs.push({x1:ax,y1:ay,x2:bx,y2:by,pad:pad==null?2:pad});};
  const addChain=(pts,pad)=>{for(let i=1;i<pts.length;i++) addSeg(pts[i-1][0],pts[i-1][1],pts[i][0],pts[i][1],pad);};
- addSeg(0,yi,x0,yi,3); addSeg(x1,yo,S.W,yo,3);
- addSeg(x0,copeU,roadL,road,3); addSeg(roadL,road-12,roadR,road-12,2); addSeg(roadR,road,x1,copeD,3);
- addSeg(x0,ti,x1,to,t/2+1); addSeg(x0,yi,x1,yo,t/2+1);
- addSeg(x1,Y(twEl),S.W-16,Y(twEl),2);
- addSeg(16,Y(r.EL),Math.max(16,x0-48),Y(r.EL),2);
- addChain(surf,2);
+ addSeg(frame.l,yi,x0,yi,3); addSeg(x1,yo,frame.r,yo,3);
+ addSeg(x0,copeU,roadL,road,3); addSeg(roadL,road-10,roadR,road-10,2); addSeg(roadR,road,x1,copeD,3);
+ addSeg(x0,ti,x1,to,2); addSeg(x0,yi,x1,yo,2); addSeg(x0,ti-t,x1,to-t,2);
+ addSeg(x1,Y(twEl),twEnd,Y(twEl),2);
+ addSeg(frame.l+8,Y(r.EL),hwEnd,Y(r.EL),2);
+ addChain(surf,3);
  const bez=(a,b,c,d)=>{const o=[];for(let i=0;i<=8;i++){const u=i/8,v=1-u;o.push([v*v*v*a[0]+3*v*v*u*b[0]+3*v*u*u*c[0]+u*u*u*d[0], v*v*v*a[1]+3*v*v*u*b[1]+3*v*u*u*c[1]+u*u*u*d[1]]);}return o;};
- addChain(bez([Math.max(16,x0-48),Y(r.EL)],[x0-18,Y(r.EL)],[x0-10,PZ(0,prof[0][1])],[x0,PZ(0,prof[0][1])]),2);
+ addChain(bez([hwEnd,Y(r.EL)],[x0-18,Y(r.EL)],[x0-8,PZ(0,prof[0][1])],[x0,PZ(0,prof[0][1])]),2);
  const inBarrel=(x,y)=>{if(x<x0+4||x>x1-4)return false; const f=(x-x0)/(x1-x0); return y>ti+(to-ti)*f+t/2 && y<yi+(yo-yi)*f-t/2;};
  addChain(hglPts.filter(q=>inBarrel(q[0],q[1])),2);
  addChain(eglPts.filter(q=>inBarrel(q[0],q[1])),2);
  if(kind==='headwall'){
-  blocks.push({l:x0-14,t:ti-22,r:x0+8,b:yi+12},{l:x1-8,t:to-22,r:x1+16,b:yo+12});
-  [[x0-8,ti-8,x0-34,ti+16],[x0-34,ti+16,x0-8,ti+22],[x0+4,ti-8,x0+30,ti+16],[x0+30,ti+16,x0+4,ti+22],[x1-4,to-8,x1-30,to+16],[x1-30,to+16,x1-4,to+22],[x1+8,to-8,x1+34,to+16],[x1+34,to+16,x1+8,to+22]].forEach(g=>addSeg(g[0],g[1],g[2],g[3],2));
+  blocks.push({l:x0-40,t:ti-22,r:x0+8,b:yi+16},{l:x1-8,t:to-22,r:x1+42,b:yo+16});
  }
- blocks.push({l:x1-1,t:yo-2,r:x1+apx+2,b:yo+14});
- addSeg(x0,yo+26,x1,yo+26,2);
- const FS=11;
- const boxOf=(text,x,y,anchor)=>{const w=Math.ceil(text.length*6.6)+4; let l=anchor==='end'?x-w:anchor==='middle'?x-w/2:x; return {l:l-2,r:l+w+2,t:y-12,b:y+3,x,y,anchor,text};};
+ blocks.push({l:x1-2,t:yo-2,r:Math.min(frame.r-4,x1+apx+2),b:yo+14});
+ const FS=12, dimY=336, dimTextY=352, stationY=378, legendY=408;
+ const boxOf=(text,x,y,anchor,fs)=>{const w=measure(text,fs); let l=anchor==='end'?x-w:anchor==='middle'?x-w/2:x; return {l,r:l+w,t:y-(fs+1),b:y+3,x,y,anchor,text,fs};};
  const hits=b=>{
-  if(b.l<8||b.r>S.W-8||b.t<1||b.b>S.H-4) return true;
-  for(const p of placed) if(b.l<p.r&&b.r>p.l&&b.t<p.b&&b.b>p.t) return true;
+  if(b.l<frame.l+4||b.r>frame.r-4||b.t<frame.t+2||b.b>dimY-6) return true;
+  for(const q of placed) if(b.l<q.r+3&&b.r>q.l-3&&b.t<q.b+3&&b.b>q.t-3) return true;
   for(const rct of blocks) if(b.l<rct.r&&b.r>rct.l&&b.t<rct.b&&b.b>rct.t) return true;
-  for(const g of segs){const n=Math.max(4,Math.ceil(Math.hypot(g.x2-g.x1,g.y2-g.y1)/4)), pad=g.pad;
+  for(const g of segs){const n=Math.max(4,Math.ceil(Math.hypot(g.x2-g.x1,g.y2-g.y1)/6)), pad=g.pad;
    for(let i=0;i<=n;i++){const x=g.x1+(g.x2-g.x1)*i/n, y=g.y1+(g.y2-g.y1)*i/n; if(x>=b.l-pad&&x<=b.r+pad&&y>=b.t-pad&&y<=b.b+pad) return true;}}
   return false;
  };
- const fit=(text,cands)=>{
-  for(const c of cands){const b=boxOf(text,c.x,c.y,c.anchor||'start'); if(!hits(b)){placed.push(b); return b;}}
-  const c=cands[0]||{x:24,y:24,anchor:'start'};
-  for(let k=0;k<24;k++){const b=boxOf(text,c.x+(k%5)*10,c.y+Math.floor(k/5)*8,c.anchor||'start'); if(!hits(b)){placed.push(b); return b;}}
-  const b=boxOf(text,c.x,c.y,c.anchor||'start'); placed.push(b); return b;
+ const fit=(text,cands,fs)=>{
+  fs=fs||FS; const tries=[];
+  cands.forEach(c=>tries.push(c));
+  cands.slice(0,4).forEach(c=>{for(let k=0;k<20;k++) tries.push({x:c.x+((k%5)-2)*14, y:c.y+Math.floor(k/5)*12-8, anchor:c.anchor||'start'});});
+  for(const c of tries){const b=boxOf(text,c.x,c.y,c.anchor||'start',fs); if(!hits(b)){placed.push(b); return b;}}
+  for(let y=frame.t+28;y<dimY-18;y+=14){const b=boxOf(text,frame.r-12,y,'end',fs); if(!hits(b)){placed.push(b); return b;}}
+  const c0=cands[0]||{x:frame.l+16,y:frame.t+28,anchor:'start'};
+  const b=boxOf(text,c0.x,c0.y,c0.anchor||'start',fs); placed.push(b); return b;
  };
- const chip=b=>`<rect x="${(b.l-3).toFixed(1)}" y="${(b.t-2).toFixed(1)}" width="${(b.r-b.l+6).toFixed(1)}" height="${(b.b-b.t+4).toFixed(1)}" rx="1.5" fill="#12161c" stroke="#2a3340" stroke-width="0.6"/>`;
- const ink=(b,fill,backed)=>`${backed?chip(b):''}<text class="tel" x="${b.x.toFixed(1)}" y="${b.y.toFixed(1)}" text-anchor="${b.anchor}" font-size="${FS}" fill="${fill||'#e7eef5'}">${b.text}</text>`;
- const lead=(b,tx,ty,color)=>{
-  const ax=Math.max(b.l,Math.min(b.r,tx)), ay=Math.max(b.t,Math.min(b.b,ty));
-  const dx=tx-ax, dy=ty-ay, len=Math.hypot(dx,dy)||1;
-  if(len<16) return '';
-  const x0=ax+dx/len*7, y0=ay+dy/len*7;
-  return `<line x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${tx.toFixed(1)}" y2="${ty.toFixed(1)}" stroke="${color}" stroke-width="0.7"/><circle cx="${tx.toFixed(1)}" cy="${ty.toFixed(1)}" r="1.3" fill="${color}"/>`;
- };
- const inAir=(b)=>{const topAt=x=>ti+(to-ti)*(x-x0)/(x1-x0)+t/2+2, botAt=x=>yi+(yo-yi)*(x-x0)/(x1-x0)-t/2-2; return b.l>x0+8&&b.r<x1-8&&b.t>topAt(b.l)&&b.t>topAt(b.r)&&b.b<botAt(b.l)&&b.b<botAt(b.r);};
- const Uu=L.toUpperCase(), Qu=r.US?'CFS':'M3/S', Vu=r.US?'FT/S':'M/S';
- const hud=boxOf('HUD', 12, 16, 'start'); hud.r=158; hud.b=78; placed.push(hud);
+ const chip=b=>`<rect x="${(b.l-3).toFixed(1)}" y="${(b.t-1).toFixed(1)}" width="${(b.r-b.l+6).toFixed(1)}" height="${(b.b-b.t+3).toFixed(1)}" rx="1.5" fill="#12161c" stroke="#2a3340" stroke-width="0.6"/>`;
+ const ink=(b,fill)=>`${chip(b)}<text class="tel" x="${b.x.toFixed(1)}" y="${b.y.toFixed(1)}" text-anchor="${b.anchor}" font-size="${b.fs}" fill="${fill||'#e7eef5'}">${b.text}</text>`;
+ const title=boxOf('CULVERT PROFILE // ELEVATION', frame.l+10, 24, 'start', 11); placed.push(title);
+ let notes=`<text class="tel" data-part="title" x="${title.x}" y="${title.y}" font-size="11" fill="#9aa6b2">${title.text}</text>`;
+ const elevs=[];
+ const span=Math.max(S.zmax-S.zmin,1e-6);
+ const step=(()=>{const raw=span/4, p10=Math.pow(10,Math.floor(Math.log10(raw))), n=raw/p10; return (n<=1.5?1:n<=3.2?2:n<=7.5?5:10)*p10;})();
+ for(let z=Math.ceil(S.zmin/step)*step; z<S.zmax-step*0.15; z+=step){
+  const y=Y(z); if(y<title.b+8||y>frame.b-14) continue;
+  if(elevs.some(e=>Math.abs(e.y-y)<18)) continue;
+  const b=boxOf(fx(z, z>=100?1:2), frame.l-8, y+3, 'end', 10);
+  if(b.t<title.t-2&&b.r>title.l) continue;
+  elevs.push(b); placed.push(b);
+  notes+=`<line x1="${frame.l}" y1="${y.toFixed(1)}" x2="${frame.l+5}" y2="${y.toFixed(1)}" stroke="#8b97a6" stroke-width="1"/>`;
+  notes+=`<text class="tel" data-part="elev" x="${b.x}" y="${b.y}" text-anchor="end" font-size="10" fill="#9aa6b2">${b.text}</text>`;
+ }
+ const stations=[];
+ for(let i=0;i<=4;i++){
+  const ft=p.length*i/4, x=PX(ft);
+  const label=r.US?`${Math.floor(Math.round(ft)/100)}+${String(Math.abs(Math.round(ft))%100).padStart(2,'0')}`:fx(ft,0);
+  const b=boxOf(label, x, stationY, 'middle', 10);
+  stations.push(b); placed.push(b);
+  notes+=`<line x1="${x.toFixed(1)}" y1="${frame.b}" x2="${x.toFixed(1)}" y2="${frame.b+5}" stroke="#8b97a6" stroke-width="1"/>`;
+  notes+=`<text class="tel" data-part="sta" x="${b.x.toFixed(1)}" y="${b.y}" text-anchor="middle" font-size="10" fill="#9aa6b2">${label}</text>`;
+ }
+ let dimText=`L  ${fx(p.length,1)} ${Uu}    S  ${fx(r.S*100)}%    INV  ${fx(p.invIn)}–${fx(p.invOut)}`;
+ const vex=`    V:H  ${fx(S.vex,1)}:1`;
+ if(measure(dimText+vex,10)<(x1-x0)-8) dimText+=vex;
+ const dimB=boxOf(dimText,(x0+x1)/2,dimTextY,'middle',10); placed.push(dimB);
+ addSeg(x0,dimY,x1,dimY,2);
+ const legend=[{k:'HGL',dash:'6 3',color:'#9aa6b2'},{k:'EGL',dash:'1.4 2.4',color:'#e6a23c'},{k:'dc',dash:'4 3',color:'#3ec6ff'},{k:'dn',dash:'2 3',color:'#c5d0dc'},{k:'WATER',swatch:1,color:'#3ec6ff'}];
+ const lg=legend.map(it=>{const lw=it.swatch?12:18, tw=measure(it.k,10); return Object.assign({lw,tw,w:lw+6+tw}, it);});
+ const lgGap=18, lgTotal=lg.reduce((s,it)=>s+it.w,0)+lgGap*(lg.length-1);
+ let lx=(S.W-lgTotal)/2;
+ lg.forEach(it=>{
+  const y=legendY, mid=y-3.5, tx=lx+it.lw+6;
+  if(it.swatch) notes+=`<rect x="${lx.toFixed(1)}" y="${(mid-3.5).toFixed(1)}" width="12" height="7" fill="#1cb0d0" fill-opacity=".75" stroke="#3ec6ff" stroke-width=".6"/>`;
+  else notes+=`<line x1="${lx.toFixed(1)}" x2="${(lx+it.lw).toFixed(1)}" y1="${mid.toFixed(1)}" y2="${mid.toFixed(1)}" stroke="${it.color}" stroke-width="1.5" stroke-dasharray="${it.dash}"/>`;
+  const b=boxOf(it.k, tx, y, 'start', 10); placed.push(b);
+  notes+=`<text class="tel" data-part="legend" x="${tx.toFixed(1)}" y="${y}" font-size="10" fill="#d5dde6">${it.k}</text>`;
+  lx+=it.w+lgGap;
+ });
  let allowB=null;
- if(isFinite(allow)){const ax=170, ax2=Math.max(ax+28, x0-12); addSeg(ax,Y(allow),ax2,Y(allow),3); allowB=fit(`ALLOW  ${fx(allow)} ${Uu}`,[{x:S.W-150,y:18,anchor:'end'},{x:S.W-150,y:34,anchor:'end'}]);}
- const dLab=fit(`D  ${fx(r.D)} ${Uu}`,[{x:S.W-14,y:18,anchor:'end'}]);
- const twLab=fit(p.twMode==='const'?`TW  ${fx(twEl)} ${Uu}`:'TW  FREE',[{x:S.W-14,y:Math.min(Y(twEl)-16,40),anchor:'end'},{x:S.W-14,y:36,anchor:'end'}]);
- const roadLab=fit(ro?`CREST  ${fx(zc)} ${Uu}`:`ROAD  OFF`,[{x:(roadL+roadR)/2,y:Math.max(18,road-16),anchor:'middle'}]);
- let notes='';
- if(isFinite(r.dc)){
-  const y=PZ(0,Math.min(r.dc,r.D)), xA=x0+12, xB=x0+48; addSeg(xA,y,xB,y,2);
-  const text=`DC  ${fx(r.dc)} ${Uu}`, cands=[];
-  const skyLo=(allowB?allowB.b:hw.b)+8, skyHi=Math.min(Y(r.EL), isFinite(allow)?Y(allow):Y(r.EL))-14;
-  for(let yy=Math.ceil(skyLo+12); yy<=skyHi; yy+=4) cands.push({x:18,y:yy,anchor:'start'});
-  const b=fit(text,cands.length?cands:[{x:18,y:skyLo+14,anchor:'start'}]);
-  const kneeX=Math.max(b.r+10, x0-36), kneeY=b.y-6, tipX=(xA+xB)/2;
-  notes+=`<line x1="${xA}" x2="${xB}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#3ec6ff" stroke-dasharray="4 3" stroke-width="1"/>
-  <polyline points="${(b.r+8).toFixed(1)},${kneeY.toFixed(1)} ${kneeX.toFixed(1)},${kneeY.toFixed(1)} ${tipX.toFixed(1)},${y.toFixed(1)}" fill="none" stroke="#3ec6ff" stroke-width="0.7"/>
-  <circle cx="${tipX.toFixed(1)}" cy="${y.toFixed(1)}" r="1.3" fill="#3ec6ff"/>`+ink(b,'#3ec6ff',1);
+ if(isFinite(allow)){const ax=Math.max(frame.l+70, hwEnd-20), ax2=Math.max(ax+36, x0-16); addSeg(ax,Y(allow),ax2,Y(allow),3);
+  allowB=fit(`ALLOW  ${fx(allow)} ${Uu}`,[{x:frame.r-12,y:40,anchor:'end'},{x:frame.r-12,y:56,anchor:'end'},{x:(roadL+roadR)/2,y:Math.max(40,road-18),anchor:'middle'}]);}
+ const dLab=fit(`D  ${fx(r.D)} ${Uu}`,[{x:x0+18,y:Math.max(frame.t+36, ti-16),anchor:'start'},{x:x0+28,y:ti-18,anchor:'start'},{x:frame.r-12,y:78,anchor:'end'}]);
+ const twName=p.twMode==='const'?`TW  ${fx(twEl)} ${Uu}`:'TW  FREE';
+ const twLab=fit(twName,[{x:twEnd-4,y:Y(twEl)-16,anchor:'end'},{x:twEnd-4,y:Y(twEl)-30,anchor:'end'},{x:frame.r-12,y:Y(twEl)-16,anchor:'end'}]);
+ const roadLab=fit(ro?`CREST  ${fx(zc)} ${Uu}`:`ROAD  OFF`,[{x:(roadL+roadR)/2,y:Math.max(frame.t+36,road-16),anchor:'middle'},{x:(roadL+roadR)/2,y:Math.min(dimY-20,road+22),anchor:'middle'}]);
+ if(bal&&bal.over){
+  const ob=fit(`OVERTOP  ${fx(bal.Qr)} ${r.US?'CFS':'M3/S'}`,[{x:(roadL+roadR)/2,y:Math.max(frame.t+36,Y(r.EL)-12),anchor:'middle'}]);
+  notes+=ink(ob,'#e6a23c');
  }
- if(isFinite(r.yn)){
-  const y1=PZ(0,Math.min(r.yn,r.D)), y2=PZ(p.length,Math.min(r.yn,r.D)), xa=x0+64, xb=x1-64; addSeg(xa,y1,xb,y2,2);
-  const text=`DN  ${fx(r.yn)} ${Uu}`, cands=[];
-  for(const f of [0.36,0.48,0.60,0.28]){
-   const x=xa+(xb-xa)*f, yy=y1+(y2-y1)*f;
-   cands.push({x,y:yy+40,anchor:'middle'},{x,y:yy+52,anchor:'middle'});
-  }
-  const b=fit(text,cands);
-  notes+=`<line x1="${xa}" x2="${xb}" y1="${y1.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#c5d0dc" stroke-dasharray="2 3" stroke-width="1"/>`+ink(b,'#e7eef5',1);
- }
- if(r.jump){
-  const jx=PX(r.jump.x), yA=PZ(r.jump.x,r.jump.y1), yB=PZ(r.jump.x,r.jump.y2);
-  addSeg(jx,Math.min(yA,yB),jx,Math.max(yA,yB),2);
-  const text=`JUMP  ${fx(r.jump.x)} ${Uu}`;
-  const cands=[{x:jx-8,y:Math.min(yA,yB)-8,anchor:'end'},{x:jx+8,y:Math.min(yA,yB)-8,anchor:'start'},{x:jx,y:Math.max(yA,yB)+16,anchor:'middle'}].filter(c=>inAir(boxOf(text,c.x,c.y,c.anchor)));
-  const b=fit(text,cands.length?cands:[{x:jx,y:Math.min(yA,yB)-10,anchor:'middle'}]);
-  notes+=`<path d="M${jx.toFixed(1)} ${yA.toFixed(1)} Q${(jx+18).toFixed(1)} ${((yA+yB)/2).toFixed(1)} ${jx.toFixed(1)} ${yB.toFixed(1)}" fill="#c0392b" opacity=".25" stroke="#c0392b" stroke-width="1.4"/>`+ink(b,'#c0392b',1);
- } else if(r.steep&&r.yout+0.05<r.dc){
-  const text=`YOUT  ${fx(r.yout)} ${Uu}`;
+ if(r.steep&&r.yout+0.05<r.dc&&!r.jump){
+  const text=`DRAWDOWN  ${fx(r.yout)} ${Uu}`;
   const surfAt=x=>{const ft=Math.max(0,Math.min(p.length,(x-x0)/Math.max(S.scX,1e-6))); let d=prof[0][1]; for(let i=1;i<prof.length;i++){if(ft<=prof[i][0]){const a=prof[i-1],bpt=prof[i],u=(ft-a[0])/Math.max(bpt[0]-a[0],1e-9); d=a[1]+(bpt[1]-a[1])*u; break;} d=prof[i][1];} return PZ(ft,d);};
   const crownAt=x=>ti+(to-ti)*(x-x0)/Math.max(x1-x0,1)+t/2+4;
   const invertAt=x=>yi+(yo-yi)*(x-x0)/Math.max(x1-x0,1)-t/2-4;
   const spot=drawdownSpot({x0,x1,text,surf:surfAt,crown:crownAt,invert:invertAt});
   const cands=[spot];
-  for(const inset of [120,160,210,260]) for(const drop of [30,42,54]) cands.push({x:x1-inset,y:surfAt(x1-inset)+drop,anchor:'end'});
+  for(const inset of [120,160,200,250,300,360]) for(const drop of [22,34,46,58]) cands.push({x:x1-inset,y:surfAt(x1-inset)+drop,anchor:'end'});
   let b=null;
-  for(const c of cands){const bx=boxOf(text,c.x,c.y,'end'); if(bx.r<=x1-52&&bx.l>x0+16&&bx.t>crownAt((bx.l+bx.r)/2)+2&&bx.b<invertAt((bx.l+bx.r)/2)-2&&!hits(bx)){placed.push(bx); b=bx; break;}}
-  if(!b){b=boxOf(text,spot.x,spot.y,'end'); if(b.r>x1-52){const dx=b.r-(x1-52); b.x-=dx; b.l-=dx; b.r-=dx;} placed.push(b);}
-  notes+=ink(b,'#3ec6ff',1);
+  for(const c of cands){const bx=boxOf(text,c.x,c.y,'end',FS); if(bx.r<=x1-52&&bx.l>x0+16&&bx.t>crownAt((bx.l+bx.r)/2)+2&&bx.b<invertAt((bx.l+bx.r)/2)-2&&bx.t>surfAt(Math.min(bx.r,x1-8))+4&&!hits(bx)){placed.push(bx); b=bx; break;}}
+  if(!b){const bx=boxOf(text,Math.min(spot.x,x1-70),spot.y,'end',FS); if(bx.r>x1-52){const dx=bx.r-(x1-52); bx.x-=dx; bx.l-=dx; bx.r-=dx;} if(!hits(bx)){placed.push(bx); b=bx;}}
+  if(b) notes+=ink(b,'#3ec6ff');
+ }
+ if(isFinite(r.dc)){
+  const y=PZ(0,Math.min(r.dc,r.D)), xA=x0+14, xB=x0+52; addSeg(xA,y,xB,y,3);
+  const text=`DC  ${fx(r.dc)} ${Uu}`, cands=[];
+  for(let yy=frame.t+40; yy<Math.min(Y(r.EL)-8, ti-8); yy+=8) cands.push({x:frame.l+16,y:yy,anchor:'start'});
+  cands.push({x:x0+70,y:Math.max(frame.t+40, ti+18),anchor:'start'});
+  const b=fit(text,cands);
+  notes+=`<line x1="${xA}" x2="${xB}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#3ec6ff" stroke-dasharray="4 3" stroke-width="1"/>`+ink(b,'#3ec6ff');
+ }
+ if(isFinite(r.yn)){
+  const y1=PZ(0,Math.min(r.yn,r.D)), y2=PZ(p.length,Math.min(r.yn,r.D)), xa=x0+70, xb=x1-80; addSeg(xa,y1,xb,y2,3);
+  const text=`DN  ${fx(r.yn)} ${Uu}`, cands=[];
+  for(const f of [0.22,0.35,0.5,0.68]){
+   const x=xa+(xb-xa)*f, yy=y1+(y2-y1)*f;
+   cands.push({x,y:Math.min(yy+36, dimY-18),anchor:'middle'},{x,y:Math.max(yy-18, ti+16),anchor:'middle'});
+  }
+  const b=fit(text,cands);
+  notes+=`<line x1="${xa}" x2="${xb}" y1="${y1.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#c5d0dc" stroke-dasharray="2 3" stroke-width="1"/>`+ink(b,'#e7eef5');
+ }
+ if(r.jump){
+  const jx=PX(r.jump.x), yA=PZ(r.jump.x,r.jump.y1), yB=PZ(r.jump.x,r.jump.y2);
+  addSeg(jx,Math.min(yA,yB),jx,Math.max(yA,yB),2);
+  const text=`JUMP  ${fx(r.jump.x)} ${Uu}`;
+  const b=fit(text,[{x:jx-10,y:Math.min(yA,yB)-10,anchor:'end'},{x:jx+10,y:Math.min(yA,yB)-10,anchor:'start'}]);
+  notes+=`<path d="M${jx.toFixed(1)} ${yA.toFixed(1)} Q${(jx+16).toFixed(1)} ${((yA+yB)/2).toFixed(1)} ${jx.toFixed(1)} ${yB.toFixed(1)}" fill="#c0392b" opacity=".28" stroke="#c0392b" stroke-width="1.2"/>`+ink(b,'#e6a23c');
  }
  const ripText=`APRON  ${fx(apron.L,0)} ${Uu}`;
  const rip=fit(ripText,[
-  {x:x1+apx/2,y:Math.min(S.H-10,yo+46),anchor:'middle'},
-  {x:x1+apx/2,y:Math.min(S.H-10,yo+58),anchor:'middle'},
-  {x:Math.min(S.W-12,x1+apx+8),y:Math.max(twLab.b+16,Y(twEl)-16),anchor:'end'}
+  {x:Math.min(frame.r-12, x1+apx/2), y:Math.max(yo-14, frame.t+40), anchor:'middle'},
+  {x:Math.min(frame.r-12, x1+Math.min(apx,70)), y:yo-16, anchor:'end'},
+  {x:frame.r-12, y:Math.min(dimY-18, yo-8), anchor:'end'}
  ]);
- if(rip.t>yo+16) notes+=chip(rip);
- else notes+=lead(rip, x1+apx/2, yo,'#9aa6b2');
  notes+=ink(rip,'#c5d0dc');
- const dimText=`L  ${fx(p.length,1)} ${Uu}    S  ${fx(r.S*100)}%    INV  ${fx(p.invIn)}–${fx(p.invOut)}    V:H  ${fx(S.vex,1)}:1`;
- const dimB=fit(dimText,[{x:(x0+x1)/2,y:yo+46,anchor:'middle'},{x:(x0+x1)/2,y:yo+56,anchor:'middle'}]);
- const hudLines=[
-  `Q  ${fx(r.Q, r.Q>=100?0:1)} ${Qu}`,
-  `HW  ${fx(r.EL)} ${Uu}`,
-  `HW/D  ${fx(r.HW/r.D)}`,
-  `CONTROL  ${(r.control||'').toUpperCase()}`,
-  `VOUT  ${fx(r.Vout)} ${Vu}`
- ];
- const hudSvg=`<rect x="10" y="8" width="148" height="68" rx="2" fill="#0b0d10" stroke="#2a3340" stroke-width="0.7"/>`+hudLines.map((ln,i)=>`<text class="tel" x="18" y="${22+i*12}" fill="${i===3&&r.control==='Outlet'?'#e6a23c':'#e7eef5'}">${ln}</text>`).join('');
- s+=`<g id="pfdim"><line data-part="length" x1="${x0}" y1="${yo+22}" x2="${x1}" y2="${yo+22}" stroke="#c5d0dc" stroke-width="0.75" marker-end="url(#a)" marker-start="url(#a)"/>
- <text class="tel" x="${dimB.x.toFixed(1)}" y="${dimB.y.toFixed(1)}" text-anchor="middle" font-size="${FS}" fill="#c5d0dc">${dimText}</text></g>
- <g id="pfnotes">${notes}
- <g data-part="hw">${hudSvg}</g>
- ${allowB?`<line data-part="allow" x1="170" x2="${Math.max(198,x0-12)}" y1="${Y(allow)}" y2="${Y(allow)}" stroke="#e6a23c" stroke-dasharray="5 3" stroke-width="1"/>`+ink(allowB,'#e6a23c',1):''}
- ${ink(dLab,'#9aa6b2')}${lead(twLab, S.W-20, Y(twEl), '#3ec6ff')}${ink(twLab,'#3ec6ff',1)}${ink(roadLab,'#c5d0dc')}</g>`;
+ const twGap=twLab.b<Y(twEl)-4&&twLab.r<frame.r-16;
+ if(twGap) notes+=`<line x1="${Math.min(twEnd, twLab.r).toFixed(1)}" y1="${(twLab.b+1).toFixed(1)}" x2="${Math.min(twEnd, twLab.r).toFixed(1)}" y2="${(Y(twEl)-1).toFixed(1)}" stroke="#3ec6ff" stroke-width="0.7"/>`;
+ notes+=ink(twLab,'#3ec6ff')+ink(dLab,'#c5d0dc')+ink(roadLab,'#c5d0dc');
+ if(allowB) notes+=`<line data-part="allow" x1="${Math.max(frame.l+70, hwEnd-20)}" x2="${Math.max(frame.l+106, x0-16)}" y1="${Y(allow)}" y2="${Y(allow)}" stroke="#e6a23c" stroke-dasharray="5 3" stroke-width="1"/>`+ink(allowB,'#e6a23c');
+ const axis=`<line x1="${frame.l}" y1="${frame.t}" x2="${frame.l}" y2="${frame.b}" stroke="#8b97a6" stroke-width="1"/>`;
+ s+=`<g id="pfdim"><line data-part="length" x1="${x0}" y1="${dimY}" x2="${x1}" y2="${dimY}" stroke="#c5d0dc" stroke-width="0.8" marker-end="url(#a)" marker-start="url(#a)"/>
+ <text class="tel" data-part="dim" x="${dimB.x.toFixed(1)}" y="${dimB.y.toFixed(1)}" text-anchor="middle" font-size="10" fill="#c5d0dc">${dimText}</text></g>
+ ${axis}<g id="pfnotes">${notes}</g>`;
+ return {svg:s, hud:hudHtml(p,r,bal), texts:placed, segs, W:S.W, H:S.H, fs:FS, frame,
+  flow:{vbW:S.W,vbH:S.H,surf,bed,sta,vel,jumpU:r.jump?r.jump.x/Math.max(p.length,1e-6):null}};
+}
+function drawProfile(p,r,allow,ro,bal){
+ const built=buildProfile(p,r,allow,ro,bal);
+ if(typeof document==='undefined') return built;
  const svg=document.getElementById('profile');
- svg.innerHTML=s;
- svg._flow={vbW:S.W,vbH:S.H,surf,bed,sta,vel,jumpU:r.jump?r.jump.x/Math.max(p.length,1e-6):null};
+ if(!svg) return built;
+ svg.setAttribute('viewBox', `0 0 ${PW} ${PH}`);
+ svg.innerHTML=built.svg;
+ svg._flow=built.flow;
+ const hud=document.getElementById('pfhud');
+ if(hud) hud.innerHTML=built.hud;
+ return built;
 }
 function drawX(p,r){
  const W=300,H=320, barrels=r.crossing?r.crossing.parts:(null);
@@ -253,5 +326,5 @@ function drawdownSpot(g){
  return {x,y,anchor:'end',l:b.l,r:Math.min(b.r,wing),t:b.t,b:b.b};
 }
 if(typeof window!=='undefined'){window.drawProfile=drawProfile; window.drawX=drawX; window.CulvertLabels={drawdownSpot};}
-if(typeof module!=='undefined'&&module.exports) module.exports={drawdownSpot};
+if(typeof module!=='undefined'&&module.exports) module.exports={drawdownSpot, buildProfile, scene};
 })();

@@ -28,9 +28,9 @@ const flowDur=V=>Math.max(0.25,Math.min(6,12/Math.max(V,0.5))).toFixed(2)+'s'; /
 function el(tag,a){return `<${tag} ${Object.entries(a).map(([k,v])=>`${k}="${v}"`).join(' ')}/>`;}
 // ---------- desktop overlay (same coordinates as original drawProfile) ----------
 function overlay(p,r,allow,ro,bal){const svg=document.getElementById('profile');
- const zc=ro?C.crestMin(ro):p.invIn+r.D*1.6,W=900,H=340,x0=200,x1=700;
- const zmin=Math.min(p.invOut,p.invIn)-r.D*0.6,zmax=Math.max(r.EL,isFinite(allow)?allow:0,p.invIn+r.D*1.8,zc)+r.D*0.3;
- const Y=z=>H-30-(z-zmin)/(zmax-zmin)*(H-60),yi=Y(p.invIn),yo=Y(p.invOut),road=Y(zc);
+ const zc=ro?C.crestMin(ro):p.invIn+r.D*1.6,W=900,H=424,x0=206,x1=694;
+ const zmin=Math.min(p.invOut,p.invIn)-r.D*0.85,zmax=Math.max(r.EL,isFinite(allow)?allow:-1e9,p.invIn+r.D*1.8,zc)+r.D*0.35;
+ const Y=z=>H-96-(z-zmin)/(zmax-zmin)*(H-36-96),yi=Y(p.invIn),yo=Y(p.invOut),road=Y(zc);
  const twEl=p.twMode==='const'?Math.max(p.twElev,p.invOut):p.invOut;
  const wsIn=Math.min(r.D,r.profile?r.profile[0][1]:r.dc),wsOut=Math.min(r.D,r.yout);
  const ma=(yi+Y(p.invIn+wsIn))/2,mb=(yo+Y(p.invOut+wsOut))/2,d=flowDur(r.V);
