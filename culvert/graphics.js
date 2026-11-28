@@ -465,6 +465,7 @@ function commitProfile(built){
  const o=svg._anno;
  if(o){
   const skin=svg.querySelector('#pfskin'), notes=svg.querySelector('#pfnotes');
+  while(o.firstChild) o.removeChild(o.firstChild);
   if(skin) o.appendChild(skin);
   if(notes) o.appendChild(notes);
  }
