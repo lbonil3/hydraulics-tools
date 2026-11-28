@@ -57,7 +57,7 @@ function arm(){
   const ctl=document.getElementById('pctl');
   if(ctl&&!document.getElementById('pParts')){
     const b=document.createElement('button'); b.type='button'; b.id='pParts';
-    const sync=()=>{const on=!document.body.classList.contains('noparts'); b.textContent=on?'Particles on':'Particles off'; b.setAttribute('aria-pressed', on?'true':'false');};
+    const sync=()=>{const on=!document.body.classList.contains('noparts'); b.textContent=on?'●':'○'; b.title=on?'Particles on':'Particles off'; b.setAttribute('aria-pressed', on?'true':'false');};
     b.onclick=()=>{document.body.classList.toggle('noparts'); sync();}; ctl.insertBefore(b, ctl.firstChild); sync();
   }
   if(!raf)raf=requestAnimationFrame(frame);

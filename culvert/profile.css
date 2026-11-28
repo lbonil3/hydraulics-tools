@@ -9,7 +9,10 @@ body.still .flow,body.still .ripple,body.still .spill,body.still .streak,body.st
 #pctl{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:6px}
 #pctl button{padding:4px 10px;border:1px solid #1f4e79;border-radius:6px;background:#fff;color:#1f4e79;cursor:pointer;touch-action:manipulation}
 #pQ{flex:1;min-width:120px}#pStat{flex:1 1 100%;font:600 12px/1.35 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums;letter-spacing:.03em;color:#334}.bad{color:#c0392b}
-#profilecard #pctl{flex-wrap:nowrap;margin-top:4px}
+#profilecard #pctl,#profilecard #flowbar{display:flex;flex-wrap:nowrap;align-items:center;gap:4px;margin-top:4px}
+#profilecard #pctl #flowbar{margin:0}
+#profilecard #pctl button,#profilecard #flowbar button{min-width:28px;padding:2px 6px;font-size:12px}
+#profilecard #pQ{flex:1 1 80px;min-width:64px}
 #profilecard #pStat{flex:1 1 auto;min-width:0;color:#f4f7fb;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #profilecard #pStat b{color:#3ec6ff;font-weight:650}
 @media (max-width:700px){

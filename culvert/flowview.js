@@ -9,9 +9,9 @@ let raf=0, seen=true, parts=[], vmax=1;
 const card=document.querySelector('#profile')&&document.querySelector('#profile').closest('.card');
 if(!card) return;
 const bar=document.createElement('div'); bar.id='flowbar';
-bar.innerHTML='<span class="flab">Flow picture <small>(visualization, not the design result)</small></span> <button type="button" id="flowplay">Pause</button> <button type="button" id="flowreset">Reset</button> <label>Quality <select id="flowqual"><option value="draft">Draft</option><option value="normal" selected>Normal</option></select></label> <label><input type="checkbox" id="flowcolor"> Velocity</label> <label><input type="checkbox" id="flowparts"> Particles</label> <span id="flowread"></span>';
+bar.innerHTML='<button type="button" id="flowplay" title="Pause the flow picture">Pause</button> <button type="button" id="flowreset" title="Reset the flow picture">Reset</button> <label title="Picture quality">Q <select id="flowqual"><option value="draft">Draft</option><option value="normal" selected>Normal</option></select></label> <label title="Color the water by velocity"><input type="checkbox" id="flowcolor"> Vel</label> <button type="button" id="flowinfo" title="Visualization, not the design result">i</button> <span id="flowread"></span>';
 const ctl=document.getElementById('pctl');
-(ctl||card).after? (ctl?ctl.after(bar):card.appendChild(bar)) : card.appendChild(bar);
+if(ctl) ctl.appendChild(bar); else card.appendChild(bar);
 const read=document.getElementById('flowread');
 function cells(){return (quality==='draft'||matchMedia('(max-width:700px)').matches)?48:96;}
 function specOf(L){
@@ -41,7 +41,7 @@ document.getElementById('flowplay').onclick=()=>{playing=!playing; paintBtns();}
 document.getElementById('flowreset').onclick=()=>{reset(true); if(!RM.matches) playing=true; paintBtns();};
 document.getElementById('flowqual').onchange=e=>{quality=e.target.value; reset(true);};
 document.getElementById('flowcolor').onchange=e=>{colorOn=e.target.checked;};
-document.getElementById('flowparts').onchange=e=>{particlesOn=e.target.checked; parts=[];};
+const flowParts=document.getElementById('flowparts'); if(flowParts) flowParts.onchange=e=>{particlesOn=e.target.checked; parts=[];};
 if(card&&'IntersectionObserver' in window){new IntersectionObserver(es=>{seen=es.some(x=>x.isIntersecting);}).observe(card);}
 function scene(which, L){
   const p=L.p, r=L.r, allow=L.allow, ro=L.ro;
@@ -114,24 +114,22 @@ function paintLegend(svg, unit){
   el.setAttribute('aria-label', `${title}, ${ticks[0]} to ${ticks[ticks.length-1]}`);
 }
 function fitCanvas(svg, c){
-  const vb=svg.viewBox&&svg.viewBox.baseVal, vw=vb&&vb.width?vb.width:900, vh=vb&&vb.height?vb.height:340;
-  const W=svg.clientWidth, H=svg.clientHeight, s=Math.min(W/vw, H/vh);
+  const vb=svg.viewBox&&svg.viewBox.baseVal, vw=vb&&vb.width?vb.width:900, vh=vb&&vb.height?vb.height:424;
   const host=c.parentElement, sr=svg.getBoundingClientRect(), hr=host.getBoundingClientRect();
-  const w=vw*s, h=vh*s, x=(sr.left-hr.left)+(W-w)/2, y=(sr.top-hr.top)+(H-h)/2, dpr=Math.min(2, window.devicePixelRatio||1);
-  c.style.left=x+'px'; c.style.top=y+'px'; c.style.width=w+'px'; c.style.height=h+'px';
-  if(c.width!==Math.round(w*dpr)||c.height!==Math.round(h*dpr)){c.width=Math.round(w*dpr); c.height=Math.round(h*dpr); c._gl=undefined;}
-  const skin=svg.querySelector('#pfskin'), notes=svg.querySelector('#pfnotes');
-  if(skin||notes){
-    const NS='http://www.w3.org/2000/svg';
-    let o=svg._anno;
-    if(!o||!o.parentNode){o=document.createElementNS(NS,'svg'); o.setAttribute('class','flowanno'); o.setAttribute('preserveAspectRatio','xMidYMid meet'); c.parentElement.appendChild(o); svg._anno=o;}
-    o.setAttribute('viewBox', svg.getAttribute('viewBox')||`0 0 ${vw} ${vh}`);
-    o.style.left=c.style.left; o.style.top=c.style.top; o.style.width=c.style.width; o.style.height=c.style.height;
-    while(o.firstChild) o.removeChild(o.firstChild);
-    if(skin) o.appendChild(skin);
-    if(notes) o.appendChild(notes);
-  }
-  return {dpr, sx:w/vw, sy:h/vh};
+  const frame=(window.CulvertLabels&&CulvertLabels.alignFrame?CulvertLabels.alignFrame:function(s,h,bw,bh){const W=s.width,H=s.height,sc=Math.min(W/bw,H/bh),w=bw*sc,ht=bh*sc;return {x:(s.left-h.left)+(W-w)/2,y:(s.top-h.top)+(H-ht)/2,w,h:ht,s:sc};})({left:sr.left,top:sr.top,width:sr.width,height:sr.height},{left:hr.left,top:hr.top,width:hr.width,height:hr.height},vw,vh);
+  const dpr=Math.min(2, window.devicePixelRatio||1);
+  c.style.position='absolute'; c.style.left=frame.x+'px'; c.style.top=frame.y+'px'; c.style.width=frame.w+'px'; c.style.height=frame.h+'px';
+  if(c.width!==Math.round(frame.w*dpr)||c.height!==Math.round(frame.h*dpr)){c.width=Math.round(frame.w*dpr); c.height=Math.round(frame.h*dpr); c._gl=undefined;}
+  const NS='http://www.w3.org/2000/svg';
+  let o=svg._anno;
+  if(!o||!o.parentNode){o=document.createElementNS(NS,'svg'); o.setAttribute('class','flowanno'); o.setAttribute('preserveAspectRatio','none'); c.parentElement.appendChild(o); svg._anno=o;}
+  o.setAttribute('viewBox', svg.getAttribute('viewBox')||`0 0 ${vw} ${vh}`);
+  o.style.position='absolute'; o.style.left=frame.x+'px'; o.style.top=frame.y+'px'; o.style.width=frame.w+'px'; o.style.height=frame.h+'px';
+  const skin=svg.querySelector('#pfskin')||o.querySelector('#pfskin');
+  const notes=svg.querySelector('#pfnotes')||o.querySelector('#pfnotes');
+  if(skin&&skin.parentNode!==o) o.appendChild(skin);
+  if(notes&&notes.parentNode!==o) o.appendChild(notes);
+  return {dpr, sx:frame.w/vw, sy:frame.h/vh};
 }
 function glOf(c){
   if(c._gl===null) return null;
@@ -269,7 +267,9 @@ function report(s, r){
   const old=report.trail[0];
   const settled=!!(st&&st.steady)||(s.t>28&&old&&s.t-old.t>3.5&&Math.abs(s.hw-old.hw)<0.06&&Math.abs(s.vout-old.v)<0.2);
   const agree=hwE<=F.TOL.hw&&vE<=F.TOL.vout;
-  read.textContent=`Sim headwater ${s.hw.toFixed(2)} ${L} vs design ${r.HW.toFixed(2)} ${L} (${(hwE*100).toFixed(0)}%). Outlet velocity ${s.vout.toFixed(2)} vs ${r.Vout.toFixed(2)} ${V} (${(vE*100).toFixed(0)}%). ${settled?(agree?'Within the 15% / 20% visualization tolerance.':'Outside the 15% / 20% visualization tolerance — the design values above are HDS-5.'):'Still filling.'} ${glMode?'WebGL2':'Canvas'} surface.`;
+  const msg=`Sim headwater ${s.hw.toFixed(2)} ${L} vs design ${r.HW.toFixed(2)} ${L} (${(hwE*100).toFixed(0)}%). Outlet velocity ${s.vout.toFixed(2)} vs ${r.Vout.toFixed(2)} ${V} (${(vE*100).toFixed(0)}%). ${settled?(agree?'Within the 15% / 20% visualization tolerance.':'Outside the 15% / 20% visualization tolerance — the design values above are HDS-5.'):'Still filling.'} ${glMode?'WebGL2':'Canvas'} surface.`;
+  read.textContent=msg;
+  const info=document.getElementById('flowinfo'); if(info) info.title=msg;
 }
 function frame(){
   raf=requestAnimationFrame(frame);

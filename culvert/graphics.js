@@ -10,6 +10,11 @@ function lib(){
 }
 /* Shared with flowview.js scene(): same width, height, barrel x, and elevation mapping. */
 const PW=900, PH=424, PX0=206, PX1=694, PTOP=36, PBOT=96;
+function alignFrame(svgBox, hostBox, vbW, vbH){
+ const W=svgBox.width, H=svgBox.height, s=Math.min(W/Math.max(vbW,1e-6), H/Math.max(vbH,1e-6));
+ const w=vbW*s, h=vbH*s;
+ return {x:(svgBox.left-hostBox.left)+(W-w)/2, y:(svgBox.top-hostBox.top)+(H-h)/2, w, h, s};
+}
 function scene(p,r,allow,ro){
  const C=lib();
  const zc=ro&&C?C.crestMin(ro):p.invIn+r.D*1.6;
@@ -43,7 +48,8 @@ function hudHtml(p,r,bal,apron,allow){
   ['DN',num('DN',r.yn,2,Lu)],
   ['TW',num('TW',p.twMode==='const'?Math.max(p.twElev,p.invOut):NaN,2,Lu)],
   ['APRON',`<span class="v">${apronCls}</span>`],
-  ['QR',num('QR',qr,1,Qu)]
+  ['QR',num('QR',qr,1,Qu)],
+  [p.shape==='circular'?'RISE':'D', (p.shape==='circular'?'<i class="circ" aria-hidden="true"></i>':'')+num(p.shape==='circular'?'RISE':'D', r.D, 2, Lu)]
  ];
  let chip='PASS', cc='pf-pass';
  if(isFinite(allow)&&r.EL>allow+0.05){chip='FAIL';cc='pf-fail';}
@@ -70,7 +76,9 @@ function buildProfile(p,r,allow,ro,bal){
  let roadL=x0+Math.max(24,(x1-x0-Lr*S.scX)/2), roadR=Math.min(x1-8,roadL+Lr*S.scX);
  if(roadR-roadL<36){roadL=x0+70; roadR=x1-70;}
  const upRun=fillZ*(zc-p.invIn)*S.scX, dnRun=fillZ*(zc-p.invOut)*S.scX;
- const toeU=Math.max(frame.l+10,roadL-upRun), toeD=Math.min(frame.r-10,roadR+dnRun);
+ let toeU=Math.max(frame.l+8, roadL-upRun), toeD=Math.min(frame.r-8, roadR+dnRun);
+ toeU=Math.min(toeU, x0-4); toeD=Math.max(toeD, x1+4);
+ toeU=Math.max(frame.l+8, toeU); toeD=Math.min(frame.r-8, toeD);
  const apron=C?C.riprapApron({US:r.US,Q:r.Q,D:r.D,TW:p.twMode==='none'?0:r.TW,yn:r.yn,supercritical:isFinite(r.dc)&&r.yout<r.dc}):{L:r.D*4};
  const apx=Math.max(18,Math.min(120,(apron.L||r.D*4)*S.scX));
  const surf=prof.map(q=>[PX(q[0]), PZ(q[0], q[1])]);
@@ -86,7 +94,7 @@ function buildProfile(p,r,allow,ro,bal){
  let grid='';
  for(let gx=frame.l;gx<frame.r;gx+=40) grid+=`<line x1="${gx}" y1="${frame.t}" x2="${gx}" y2="${frame.b}" stroke="#e7eef5" stroke-opacity=".06" stroke-width="1"/>`;
  for(let gy=frame.t;gy<frame.b;gy+=20) grid+=`<line x1="${frame.l}" y1="${gy}" x2="${frame.r}" y2="${gy}" stroke="#e7eef5" stroke-opacity=".06" stroke-width="1"/>`;
- const emb=`M${frame.l} ${yi} L${toeU} ${yi} L${roadL} ${road} L${roadR} ${road} L${toeD} ${yo} L${frame.r} ${yo} L${frame.r} ${frame.b} L${frame.l} ${frame.b} Z`;
+ const emb=`M${toeU} ${yi} L${roadL} ${road} L${roadR} ${road} L${toeD} ${yo} L${x1} ${yo} L${x0} ${yi} Z`;
  let s=`<defs>
   <pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M0 8 L8 0 M8 8 L0 0" fill="none" stroke="#e7eef5" stroke-opacity=".16" stroke-width=".45"/></pattern>
   <pattern id="conchatch" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M0 6 L6 0 M6 6 L0 0" fill="none" stroke="#d5dde6" stroke-opacity=".5" stroke-width=".45"/></pattern>
@@ -101,8 +109,10 @@ function buildProfile(p,r,allow,ro,bal){
  <g clip-path="url(#pfframe)">${grid}
  <path d="${emb}" fill="#14181e"/>
  <path d="${emb}" fill="url(#hatch)"/>
- <path d="M${frame.l} ${yi+5} L${x0} ${yi} L${x1} ${yo} L${frame.r} ${yo+4} L${frame.r} ${frame.b} L${frame.l} ${frame.b} Z" fill="#10141a"/>
- <path d="M${frame.l} ${yi} L${toeU} ${yi} L${roadL} ${road} L${roadR} ${road} L${toeD} ${yo} L${frame.r} ${yo}" fill="none" stroke="#d5dde6" stroke-width="1"/>
+ <path d="M${frame.l} ${yi+6} L${toeU} ${yi} L${x0} ${yi} L${x1} ${yo} L${toeD} ${yo} L${frame.r} ${yo+4} L${frame.r} ${frame.b} L${frame.l} ${frame.b} Z" fill="#10141a"/>
+ <path d="M${frame.l} ${yi} L${toeU} ${yi}" fill="none" stroke="#6d7886" stroke-width="1"/>
+ <path data-part="embank" d="M${toeU} ${yi} L${roadL} ${road} L${roadR} ${road} L${toeD} ${yo}" fill="none" stroke="#d5dde6" stroke-width="1.1"/>
+ <path d="M${toeD} ${yo} L${frame.r} ${yo}" fill="none" stroke="#6d7886" stroke-width="1"/>
  <rect data-part="pave" x="${roadL}" y="${(road-8).toFixed(1)}" width="${Math.max(8,roadR-roadL).toFixed(1)}" height="5.2" fill="#1c2430" stroke="#3a4656" stroke-width="0.5"/>
  <rect x="${roadL}" y="${(road-8).toFixed(1)}" width="${Math.max(8,roadR-roadL).toFixed(1)}" height="2.2" fill="#d5dde6"/>
  <path d="${barrel}" fill="#0b0d10"/>
@@ -240,7 +250,7 @@ function buildProfile(p,r,allow,ro,bal){
  let allowB=null;
  if(isFinite(allow)){const ax=Math.max(frame.l+70, hwEnd-20), ax2=Math.max(ax+36, x0-16); addSeg(ax,Y(allow),ax2,Y(allow),3);
   allowB=fit(`ALLOW  ${fx(allow)} ${Uu}`,[{x:frame.r-12,y:40,anchor:'end'},{x:frame.r-12,y:56,anchor:'end'},{x:(roadL+roadR)/2,y:Math.max(40,road-18),anchor:'middle'}]);}
- const dLab=fit(`D  ${fx(r.D)} ${Uu}`,[{x:x0+18,y:Math.max(frame.t+36, ti-16),anchor:'start'},{x:x0+28,y:ti-18,anchor:'start'},{x:frame.r-12,y:78,anchor:'end'}]);
+ const dLab=fit(`${p.shape==='circular'?'RISE':'D'}  ${fx(r.D)} ${Uu}`,[{x:x0+18,y:Math.max(frame.t+36, ti-16),anchor:'start'},{x:x0+28,y:ti-18,anchor:'start'},{x:frame.r-12,y:78,anchor:'end'}]);
  const twName=p.twMode==='const'?`TW  ${fx(twEl)} ${Uu}`:'TW  FREE';
  const twLab=fit(twName,[{x:twEnd-4,y:Y(twEl)-16,anchor:'end'},{x:twEnd-4,y:Y(twEl)-30,anchor:'end'},{x:frame.r-12,y:Y(twEl)-16,anchor:'end'}]);
  const roadLab=fit(ro?`CREST  ${fx(zc)} ${Uu}`:`ROAD  OFF`,[{x:(roadL+roadR)/2,y:Math.max(frame.t+36,road-16),anchor:'middle'},{x:(roadL+roadR)/2,y:Math.min(dimY-20,road+22),anchor:'middle'}]);
@@ -303,18 +313,28 @@ function buildProfile(p,r,allow,ro,bal){
  if(invOutB) notes+=ink(invOutB,'#c5d0dc');
  const slopeB=fitOrSkip(`${fx(r.S*100)}%`,[{x:(x0+x1)/2,y:Math.min(yi,yo)-14,anchor:'middle'},{x:x0+80,y:yi-12,anchor:'start'}],10);
  if(slopeB) notes+=`<g data-part="slope"><line x1="${(slopeB.l-14).toFixed(1)}" y1="${(slopeB.y-3).toFixed(1)}" x2="${(slopeB.l-2).toFixed(1)}" y2="${(slopeB.y-1).toFixed(1)}" stroke="#c5d0dc" stroke-width="0.7" marker-end="url(#a)"/>${ink(slopeB,'#c5d0dc')}</g>`;
- if(hglPts.length){const q=hglPts[Math.max(0,hglPts.length-2)], q0=hglPts[0]; const hb=fitOrSkip('HGL',[{x:q[0]-4,y:q[1]-9,anchor:'end'},{x:q0[0]+8,y:q0[1]-10,anchor:'start'},{x:q[0]+8,y:q[1]+12,anchor:'start'}],9); if(hb) notes+=ink(hb,'#9aa6b2');}
- if(eglPts.length){const q=eglPts[eglPts.length-1]; const eb=fitOrSkip('EGL',[{x:q[0]-6,y:q[1]-8,anchor:'end'},{x:q[0]+6,y:q[1]-10,anchor:'start'}],9); if(eb) notes+=ink(eb,'#e6a23c');}
- const airAt=(x)=>{const ft=Math.max(0,Math.min(p.length,(x-x0)/Math.max(S.scX,1e-6))); let d=prof[0][1]; for(let i=1;i<prof.length;i++){if(ft<=prof[i][0]){const a=prof[i-1],bpt=prof[i],u=(ft-a[0])/Math.max(bpt[0]-a[0],1e-9); d=a[1]+(bpt[1]-a[1])*u; break;} d=prof[i][1];} return r.D-d;};
- const ax=(x0+x1)/2, air=airAt(ax);
- if(air>0.2){const ay=(function(){const ft=(ax-x0)/Math.max(S.scX,1e-6); return (Y(invAt(ft)+r.D)+PZ(ft,r.D-air))/2;})();
-  const ab=fitOrSkip(`AIR ${fx(air)}`,[{x:ax,y:ay,anchor:'middle'},{x:ax-40,y:ay,anchor:'middle'},{x:ax+40,y:ay,anchor:'middle'}],10);
-  if(ab) notes+=ink(ab,'#9aa6b2');}
+ function tagEnd(text, q, color){
+  if(!q) return;
+  const b=fitOrSkip(text,[{x:q[0]+10,y:q[1]-2,anchor:'start'},{x:q[0]-10,y:q[1]-2,anchor:'end'},{x:q[0]+10,y:q[1]+14,anchor:'start'},{x:q[0]-10,y:q[1]+14,anchor:'end'}],11);
+  if(b) notes+=ink(b,color);
+ }
+ if(hglPts.length) tagEnd('HGL', hglPts[hglPts.length-1], '#c5d0dc');
+ if(eglPts.length) tagEnd('EGL', eglPts[eglPts.length-1], '#e6a23c');
+ const xAir=x1-90, depthAir=Math.min(r.D, isFinite(r.yout)?r.yout:prof[prof.length-1][1]);
+ const air=r.D-depthAir;
+ if(air>0.15){
+  const yCrown=ti+(to-ti)*(xAir-x0)/Math.max(x1-x0,1);
+  const airCands=[];
+  for(const dx of [0,16,36,56,80]) for(const dy of [14,-10,-18,-26]) airCands.push({x:xAir-dx,y:yCrown+dy,anchor:'end'});
+  const ab=fitOrSkip(`AIR GAP ${fx(air)} ${Uu}`,airCands,10);
+  if(ab) notes+=ink(ab,'#9aa6b2');
+ }
  const barFt=r.US?20:5, barPx=Math.max(28, Math.min(90, barFt*S.scX)), barX=70, barY=394;
  const barT=`${barFt} ${Uu}`, barB=boxOf(barT, barX+barPx/2, barY-8, 'middle', 9);
  const barHit=placed.some(q=>barB.l<q.r+2&&barB.r>q.l-2&&barB.t<q.b+2&&barB.b>q.t-2);
  if(!barHit&&barB.l>54&&barB.r<x0-10&&barB.b<S.H-4){placed.push(barB); notes+=`<g data-part="scale"><line x1="${barX}" x2="${(barX+barPx).toFixed(1)}" y1="${barY}" y2="${barY}" stroke="#c5d0dc" stroke-width="1"/><line x1="${barX}" x2="${barX}" y1="${barY-3}" y2="${barY+3}" stroke="#c5d0dc" stroke-width="1"/><line x1="${(barX+barPx).toFixed(1)}" x2="${(barX+barPx).toFixed(1)}" y1="${barY-3}" y2="${barY+3}" stroke="#c5d0dc" stroke-width="1"/>${ink(barB,'#c5d0dc')}</g>`;}
- const flowB=fitOrSkip('FLOW',[{x:frame.l+118,y:42,anchor:'start'},{x:x0+24,y:Math.max(frame.t+36, ti-18),anchor:'start'},{x:(roadL+roadR)/2+70,y:Math.max(frame.t+34, road-28),anchor:'start'},{x:frame.r-14,y:72,anchor:'end'}],10);
+ const x50=PX(p.length*0.25), crown50=ti+(to-ti)*0.25;
+ const flowB=fitOrSkip('FLOW',[{x:x50,y:crown50-20,anchor:'middle'},{x:x50,y:crown50-36,anchor:'middle'},{x:(frame.l+x0)/2,y:Math.min(yi-8,(Y(r.EL)+yi)/2),anchor:'middle'}],11);
  if(flowB) notes+=`<g data-part="flowarrow"><line x1="${(flowB.l-18).toFixed(1)}" y1="${(flowB.y-4).toFixed(1)}" x2="${(flowB.l-3).toFixed(1)}" y2="${(flowB.y-4).toFixed(1)}" stroke="#3ec6ff" stroke-width="0.8" marker-end="url(#a)"/>${ink(flowB,'#3ec6ff')}</g>`;
  const twGap=twLab.b<Y(twEl)-4&&twLab.r<frame.r-16;
  if(twGap) notes+=`<line x1="${Math.min(twEnd, twLab.r).toFixed(1)}" y1="${(twLab.b+1).toFixed(1)}" x2="${Math.min(twEnd, twLab.r).toFixed(1)}" y2="${(Y(twEl)-1).toFixed(1)}" stroke="#3ec6ff" stroke-width="0.7"/>`;
@@ -356,6 +376,7 @@ function paintHud(html){
 }
 function commitProfile(built){
  const svg=document.getElementById('profile'); if(!svg) return built;
+ if(svg._anno) while(svg._anno.firstChild) svg._anno.removeChild(svg._anno.firstChild);
  svg.setAttribute('viewBox', `0 0 ${PW} ${PH}`);
  svg.innerHTML=built.svg;
  svg._flow=built.flow;
@@ -427,5 +448,6 @@ function drawdownSpot(g){
  return {x,y,anchor:'end',l:b.l,r:Math.min(b.r,wing),t:b.t,b:b.b};
 }
 if(typeof window!=='undefined'){window.drawProfile=drawProfile; window.drawX=drawX; window.CulvertLabels={drawdownSpot};}
-if(typeof module!=='undefined'&&module.exports) module.exports={drawdownSpot, buildProfile, scene};
+if(typeof window!=='undefined'&&window.CulvertLabels) window.CulvertLabels.alignFrame=alignFrame;
+if(typeof module!=='undefined'&&module.exports) module.exports={drawdownSpot, buildProfile, scene, alignFrame};
 })();
