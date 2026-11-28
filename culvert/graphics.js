@@ -28,7 +28,7 @@ function embankment(p,r,allow,ro,S){
  S=S||scene(p,r,allow,ro);
  const Y=S.Y, x0=S.x0, x1=S.x1, zc=S.zc;
  const frame={l:52,t:8,r:892,b:362};
- const yi=Y(p.invIn), yo=Y(p.invOut), road=Y(zc);
+ const yi=Y(p.invIn), yo=Y(p.invOut), ti=Y(p.invIn+r.D), to=Y(p.invOut+r.D), road=Y(zc);
  const fillZ=Math.max(0.5,+p.fillZ||3);
  const Lr=ro&&ro.Lr?ro.Lr:(r.US?40:12);
  let roadL=x0+Math.max(24,(x1-x0-Lr*S.scX)/2), roadR=Math.min(x1-8,roadL+Lr*S.scX);
@@ -37,7 +37,7 @@ function embankment(p,r,allow,ro,S){
  let toeU=Math.max(frame.l+8, roadL-upRun), toeD=Math.min(frame.r-8, roadR+dnRun);
  toeU=Math.min(toeU, x0-4); toeD=Math.max(toeD, x1+4);
  toeU=Math.max(frame.l+8, toeU); toeD=Math.min(frame.r-8, toeD);
- return {S,Y,x0,x1,W:S.W,zc,frame,yi,yo,road,roadL,roadR,toeU,toeD,frameL:frame.l,frameR:frame.r};
+ return {S,Y,x0,x1,W:S.W,zc,frame,yi,yo,ti,to,road,roadL,roadR,toeU,toeD,frameL:frame.l,frameR:frame.r};
 }
 function liveWater(g){
  const segs=[], yOn=(x,xA,yA,xB,yB)=>{
@@ -46,34 +46,43 @@ function liveWater(g){
   if(x>=hi) return xA<=xB?yB:yA;
   return yA+(yB-yA)*(x-xA)/(xB-xA);
  };
+ const crownAt=x=>{const u=(x-g.x0)/Math.max(g.x1-g.x0,1); return (g.ti!=null?g.ti:g.yi)*(1-u)+(g.to!=null?g.to:g.yo)*u;};
+ const invertAt=x=>{const u=(x-g.x0)/Math.max(g.x1-g.x0,1); return g.yi*(1-u)+g.yo*u;};
+ const inBarrel=(x,ys,yb)=>x>g.x0+0.4&&x<g.x1-0.4&&yb>crownAt(x)+0.4&&ys<invertAt(x)-0.4;
  const groundU=x=>x<=g.toeU?g.yi:yOn(x,g.toeU,g.yi,g.roadL,g.road);
  const groundD=x=>x>=g.toeD?g.yo:yOn(x,g.roadR,g.road,g.toeD,g.yo);
  const left=g.left!=null?g.left:Math.max(8, g.x0-Math.min(120, 0.28*(g.x1-g.x0)));
+ const faceU=Math.min(g.x0, g.roadL);
  const up=[];
  for(let i=0;i<=40;i++){
-  const x=left+(g.roadL-left)*i/40, bed=groundU(Math.min(x, g.roadL));
+  const x=left+(faceU-left)*i/40, bed=groundU(Math.min(x, g.roadL));
   if(!(bed>g.yHW+0.6)){
    if(up.length){
     const p0=up[up.length-1], den=(p0.yb-g.yHW)+(g.yHW-bed);
-    const xi=den?p0.x+(x-p0.x)*(p0.yb-g.yHW)/den:x;
-    up.push({x:xi, ys:g.yHW, yb:g.yHW+0.6, v:g.vUp||1, a:1});
+    const xi=Math.min(faceU, den?p0.x+(x-p0.x)*(p0.yb-g.yHW)/den:x);
+    if(!inBarrel(xi, g.yHW, g.yHW+0.6)) up.push({x:xi, ys:g.yHW, yb:g.yHW+0.6, v:g.vUp||1, a:1});
    }
    break;
   }
+  if(inBarrel(x, g.yHW, bed)) break;
   up.push({x, ys:g.yHW, yb:bed, v:g.vUp||1, a:1});
  }
- if(up.length>1) segs.push(up);
- if(g.yHW<g.road-0.6) segs.push([{x:g.roadL, ys:g.yHW, yb:g.road, v:g.vUp||1, a:0.9},{x:g.roadR, ys:g.yHW, yb:g.road, v:g.vUp||1, a:0.9}]);
- if(g.barrel&&g.barrel.length>1) segs.push(g.barrel);
- const right=g.right!=null?g.right:Math.min((g.W||900)-10, g.toeD+80);
+ if(up.length>1){up.kind='hw'; segs.push(up);}
+ if(g.yHW<g.road-0.6){
+  const sheet=[{x:g.roadL, ys:g.yHW, yb:g.road, v:g.vUp||1, a:0.9},{x:g.roadR, ys:g.yHW, yb:g.road, v:g.vUp||1, a:0.9}];
+  sheet.kind='sheet'; segs.push(sheet);
+ }
+ if(g.barrel&&g.barrel.length>1){g.barrel.kind='barrel'; segs.push(g.barrel);}
+ const right=g.right!=null?g.right:Math.min((g.W||900)-10, Math.max(g.toeD, g.x1)+80);
+ const faceD=Math.max(g.x1, g.roadR);
  const dn=[];
  for(let i=0;i<=40;i++){
-  const x=g.roadR+(right-g.roadR)*i/40, bed=groundD(x);
-  if(!(bed>g.yTW+0.6)) continue;
+  const x=faceD+(right-faceD)*i/40, bed=groundD(x);
+  if(!(bed>g.yTW+0.6)||inBarrel(x, g.yTW, bed)) continue;
   const t=i/40, fade=t<0.62?1:Math.max(0.2, 1-(t-0.62)/0.38);
   dn.push({x, ys:g.yTW, yb:bed, v:g.vDn||1, a:fade});
  }
- if(dn.length>1) segs.push(dn);
+ if(dn.length>1){dn.kind='tw'; segs.push(dn);}
  return segs;
 }
 function endKind(p){const id=(p.inlet&&p.inlet.id)||'', name=(p.inlet&&p.inlet.name)||'';
