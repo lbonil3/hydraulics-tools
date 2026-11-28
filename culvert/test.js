@@ -239,7 +239,7 @@ chk('Fig 3.11C kt free flow at 0.6',ktFactor(0.6,'gravel'),1.0,0.1);
  const fv=require('fs').readFileSync(__dirname+'/flowview.js','utf8');
  must('Flow picture source is not an isometric view', !/drawIso|isometric|perspective camera/i.test(fv));
  must('Velocity legend uses the active speed unit and the same color ramp', /Velocity \(\$\{unit\}\)/.test(fv)&&/paintLegend\(svg, L\.r\.US\?'ft\/s':'m\/s'\)/.test(fv)&&/paintBar\(el\.querySelector\('\.flowscale'\), max\)/.test(fv)&&/flowticks/.test(fv)&&/function paintBar/.test(fv));
- must('Service worker cache is past the profile fix', /culvert-studio-v18/.test(require('fs').readFileSync(__dirname+'/sw.js','utf8')));
+ must('Service worker cache is past the profile fix', /culvert-studio-v19/.test(require('fs').readFileSync(__dirname+'/sw.js','utf8')));
 }
 {console.log('\n-- HY-8 file, cost rank, bend check, passage, storms --');
  function must(name, cond){ok=ok&&!!cond; console.log(`${cond?'PASS':'FAIL'}  ${name}`);}
@@ -302,11 +302,13 @@ chk('Fig 3.11C kt free flow at 0.6',ktFactor(0.6,'gravel'),1.0,0.1);
  const css=fs.readFileSync(__dirname+'/style.css','utf8');
  const html=fs.readFileSync(__dirname+'/index.html','utf8');
  must('Telemetry HUD is a strip above the profile drawing', /id="pfhud"[\s\S]{0,120}<svg id="profile"/.test(html));
- must('Desktop profile keeps a 900 by 424 frame', /aspect-ratio:900\/424/.test(css)&&/grid-template-columns:minmax\(0,1\.7fr\) minmax\(300px,0\.7fr\)/.test(css));
+ must('Desktop profile keeps a 900 by 424 frame', /aspect-ratio:900\/424/.test(css)&&/grid-template-columns:minmax\(0,1\.7fr\) minmax\(340px,0\.7fr\)/.test(css));
  must('HUD strip is not positioned over the drawing', /#pfhud\{position:static/.test(css));
+ must('HUD metrics stay on one row of five', /grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/.test(css));
+ must('Seven rail tabs stay on one line', /#railtabs\{display:flex;flex-wrap:nowrap/.test(css)&&/font:600 10px/.test(css));
  function svgWidth(vw){
   const free=vw-16-318-8-8;
-  const rail=Math.max(300, free*0.7/2.4);
+  const rail=Math.max(340, free*0.7/2.4);
   return free-rail-26;
  }
  const widths=[1280,1440,1920].map(svgWidth);

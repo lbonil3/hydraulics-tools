@@ -53,7 +53,6 @@ function buildProfile(p,r,allow,ro,bal){
  const toeU=Math.max(frame.l+10,roadL-upRun), toeD=Math.min(frame.r-10,roadR+dnRun);
  const apron=C?C.riprapApron({US:r.US,Q:r.Q,D:r.D,TW:p.twMode==='none'?0:r.TW,yn:r.yn,supercritical:isFinite(r.dc)&&r.yout<r.dc}):{L:r.D*4};
  const apx=Math.max(18,Math.min(120,(apron.L||r.D*4)*S.scX));
- const copeU=Math.max(ti-8, road+16), copeD=Math.max(to-8, road+16);
  const surf=prof.map(q=>[PX(q[0]), PZ(q[0], q[1])]);
  const bed=prof.map(q=>[PX(q[0]), Y(invAt(q[0]))]);
  const sta=prof.map(q=>q[0]/Math.max(p.length,1e-6));
@@ -67,7 +66,7 @@ function buildProfile(p,r,allow,ro,bal){
  let grid='';
  for(let gx=frame.l;gx<frame.r;gx+=40) grid+=`<line x1="${gx}" y1="${frame.t}" x2="${gx}" y2="${frame.b}" stroke="#e7eef5" stroke-opacity=".06" stroke-width="1"/>`;
  for(let gy=frame.t;gy<frame.b;gy+=20) grid+=`<line x1="${frame.l}" y1="${gy}" x2="${frame.r}" y2="${gy}" stroke="#e7eef5" stroke-opacity=".06" stroke-width="1"/>`;
- const emb=`M${frame.l} ${yi} L${x0} ${yi} L${x0} ${copeU} L${roadL} ${road} L${roadR} ${road} L${x1} ${copeD} L${x1} ${yo} L${frame.r} ${yo} L${frame.r} ${frame.b} L${frame.l} ${frame.b} Z`;
+ const emb=`M${frame.l} ${yi} L${toeU} ${yi} L${roadL} ${road} L${roadR} ${road} L${toeD} ${yo} L${frame.r} ${yo} L${frame.r} ${frame.b} L${frame.l} ${frame.b} Z`;
  let s=`<defs>
   <pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse"><path d="M0 7 L7 0" fill="none" stroke="#e7eef5" stroke-opacity=".14" stroke-width=".6"/></pattern>
   <pattern id="conchatch" width="5" height="5" patternUnits="userSpaceOnUse"><path d="M0 5 L5 0" fill="none" stroke="#d5dde6" stroke-opacity=".55" stroke-width=".55"/></pattern>
@@ -82,7 +81,7 @@ function buildProfile(p,r,allow,ro,bal){
  <path d="${emb}" fill="url(#hatch)"/>
  <path d="M${frame.l} ${yi+5} L${x0} ${yi} L${x1} ${yo} L${frame.r} ${yo+4} L${frame.r} ${frame.b} L${frame.l} ${frame.b} Z" fill="#10141a"/>
  <path d="M${frame.l} ${yi} L${toeU} ${yi} L${roadL} ${road} L${roadR} ${road} L${toeD} ${yo} L${frame.r} ${yo}" fill="none" stroke="#d5dde6" stroke-width="1"/>
- <line x1="${roadL}" x2="${roadR}" y1="${road-3}" y2="${road-3}" stroke="#9aa6b2" stroke-width="1"/>
+ <rect x="${roadL}" y="${(road-4).toFixed(1)}" width="${Math.max(8,roadR-roadL).toFixed(1)}" height="4" fill="#d5dde6" stroke="#9aa6b2" stroke-width="0.6"/>
  <path d="${barrel}" fill="#0b0d10"/>
  ${bal&&bal.over?`<path d="M${roadL} ${Y(r.EL)} L${roadR} ${Math.min(road-1,(Y(r.EL)+road)/2)} L${roadR} ${road} L${roadL} ${road} Z" fill="#e6a23c" opacity=".28"/>`:''}
  <path data-part="water" data-full="${partial?'0':'1'}" d="${water}" clip-path="url(#pfbarrel)" fill="#1cb0d0" fill-opacity=".42"/>
@@ -128,8 +127,8 @@ function buildProfile(p,r,allow,ro,bal){
  const placed=[], segs=[], blocks=[];
  const addSeg=(ax,ay,bx,by,pad)=>{if([ax,ay,bx,by].every(isFinite)) segs.push({x1:ax,y1:ay,x2:bx,y2:by,pad:pad==null?2:pad});};
  const addChain=(pts,pad)=>{for(let i=1;i<pts.length;i++) addSeg(pts[i-1][0],pts[i-1][1],pts[i][0],pts[i][1],pad);};
- addSeg(frame.l,yi,x0,yi,3); addSeg(x1,yo,frame.r,yo,3);
- addSeg(x0,copeU,roadL,road,3); addSeg(roadL,road-10,roadR,road-10,2); addSeg(roadR,road,x1,copeD,3);
+ addSeg(frame.l,yi,toeU,yi,3); addSeg(toeU,yi,roadL,road,3); addSeg(roadL,road-6,roadR,road-6,2); addSeg(roadR,road,toeD,yo,3); addSeg(toeD,yo,frame.r,yo,3);
+ addSeg(x1,yo,frame.r,yo,3);
  addSeg(x0,ti,x1,to,2); addSeg(x0,yi,x1,yo,2); addSeg(x0,ti-t,x1,to-t,2);
  addSeg(x1,Y(twEl),twEnd,Y(twEl),2);
  addSeg(frame.l+8,Y(r.EL),hwEnd,Y(r.EL),2);
@@ -215,6 +214,10 @@ function buildProfile(p,r,allow,ro,bal){
   const ob=fit(`OVERTOP  ${fx(bal.Qr)} ${r.US?'CFS':'M3/S'}`,[{x:(roadL+roadR)/2,y:Math.max(frame.t+36,Y(r.EL)-12),anchor:'middle'}]);
   notes+=ink(ob,'#e6a23c');
  }
+ const dcLine=isFinite(r.dc)?{y:PZ(0,Math.min(r.dc,r.D)),xA:x0+14,xB:x0+52}:null;
+ if(dcLine) addSeg(dcLine.xA,dcLine.y,dcLine.xB,dcLine.y,3);
+ const dnLine=isFinite(r.yn)?{y1:PZ(0,Math.min(r.yn,r.D)),y2:PZ(p.length,Math.min(r.yn,r.D)),xa:x0+70,xb:x1-80}:null;
+ if(dnLine) addSeg(dnLine.xa,dnLine.y1,dnLine.xb,dnLine.y2,3);
  if(r.steep&&r.yout+0.05<r.dc&&!r.jump){
   const text=`DRAWDOWN  ${fx(r.yout)} ${Uu}`;
   const surfAt=x=>{const ft=Math.max(0,Math.min(p.length,(x-x0)/Math.max(S.scX,1e-6))); let d=prof[0][1]; for(let i=1;i<prof.length;i++){if(ft<=prof[i][0]){const a=prof[i-1],bpt=prof[i],u=(ft-a[0])/Math.max(bpt[0]-a[0],1e-9); d=a[1]+(bpt[1]-a[1])*u; break;} d=prof[i][1];} return PZ(ft,d);};
@@ -228,16 +231,16 @@ function buildProfile(p,r,allow,ro,bal){
   if(!b){const bx=boxOf(text,Math.min(spot.x,x1-70),spot.y,'end',FS); if(bx.r>x1-52){const dx=bx.r-(x1-52); bx.x-=dx; bx.l-=dx; bx.r-=dx;} if(!hits(bx)){placed.push(bx); b=bx;}}
   if(b) notes+=ink(b,'#3ec6ff');
  }
- if(isFinite(r.dc)){
-  const y=PZ(0,Math.min(r.dc,r.D)), xA=x0+14, xB=x0+52; addSeg(xA,y,xB,y,3);
+ if(dcLine){
+  const y=dcLine.y, xA=dcLine.xA, xB=dcLine.xB;
   const text=`DC  ${fx(r.dc)} ${Uu}`, cands=[];
   for(let yy=frame.t+40; yy<Math.min(Y(r.EL)-8, ti-8); yy+=8) cands.push({x:frame.l+16,y:yy,anchor:'start'});
   cands.push({x:x0+70,y:Math.max(frame.t+40, ti+18),anchor:'start'});
   const b=fit(text,cands);
   notes+=`<line x1="${xA}" x2="${xB}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#3ec6ff" stroke-dasharray="4 3" stroke-width="1"/>`+ink(b,'#3ec6ff');
  }
- if(isFinite(r.yn)){
-  const y1=PZ(0,Math.min(r.yn,r.D)), y2=PZ(p.length,Math.min(r.yn,r.D)), xa=x0+70, xb=x1-80; addSeg(xa,y1,xb,y2,3);
+ if(dnLine){
+  const y1=dnLine.y1, y2=dnLine.y2, xa=dnLine.xa, xb=dnLine.xb;
   const text=`DN  ${fx(r.yn)} ${Uu}`, cands=[];
   for(const f of [0.22,0.35,0.5,0.68]){
    const x=xa+(xb-xa)*f, yy=y1+(y2-y1)*f;

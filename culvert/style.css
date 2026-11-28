@@ -14,14 +14,15 @@ fieldset{background:#fff;border:1px solid #d5dce5;border-radius:8px;margin:0 0 1
 table.rest{width:100%;border-collapse:collapse;font-size:13px;background:#fff;border:1px solid #d5dce5;border-radius:8px}
 table.rest th,table.rest td{padding:5px 8px;border-bottom:1px solid #eef1f5;text-align:left}table.rest th{font-weight:550;color:#526070}table.rest td{text-align:right;font-variant-numeric:tabular-nums;font-weight:650}table.rest tr.bad td{color:#8a2a22}
 #profile,#rating,#xsec{shape-rendering:geometricPrecision;text-rendering:geometricPrecision}
-#profile text,#rating text,#xsec text{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+#profile text{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+#rating text{font-family:system-ui,sans-serif}
 #profile .tel{letter-spacing:.02em}
-#pfhud{position:static;display:flex;flex-direction:column;gap:4px;margin:0 0 6px;padding:6px 8px;background:#12161c;border:1px solid #2a3340;border-radius:2px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}
-#pfhud .pfsum{margin:0;color:#f4f7fb;font-weight:650;font-size:clamp(11px,1.05vw,13px);letter-spacing:.04em;line-height:1.35}
-#pfhud .pfgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:3px 12px}
-#pfhud .kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px;align-items:baseline;min-width:0}
-#pfhud .k{color:#8b97a6;text-align:right;font-weight:500;font-size:10px;letter-spacing:.08em}
-#pfhud .v{color:#f4f7fb;font-weight:650;font-size:clamp(11px,1.05vw,13px);white-space:nowrap}
+#pfhud{position:static;display:flex;flex-direction:column;gap:2px;margin:0 0 6px;padding:4px 6px;background:#12161c;border:1px solid #2a3340;border-radius:2px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}
+#pfhud .pfsum{margin:0;color:#f4f7fb;font-weight:650;font-size:clamp(10px,0.95vw,13px);letter-spacing:.03em;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pfhud .pfgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px 8px}
+#pfhud .kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px;align-items:baseline;min-width:0}
+#pfhud .k{color:#8b97a6;text-align:right;font-weight:500;font-size:9px;letter-spacing:.04em}
+#pfhud .v{color:#f4f7fb;font-weight:650;font-size:clamp(10px,0.9vw,13px);white-space:nowrap}
 #pfhud .v small{color:#9aa6b2;font-size:.72em;margin-left:3px;letter-spacing:.06em;font-weight:500}
 .f input:focus,.f select:focus,button:focus-visible,select:focus-visible{outline:2px solid #1f4e79;outline-offset:1px}
 .i{cursor:pointer;background:transparent;color:#5c6b7c;border:1px solid #c5d0dc;border-radius:50%;width:16px;height:16px;display:inline-flex;align-items:center;justify-content:center;font-size:10px;flex:none;padding:0}
@@ -35,6 +36,7 @@ fieldset>legend{cursor:pointer}fieldset.shut>:not(legend){display:none !importan
 .flag.ok{background:#e8f7ec;border-color:#7cc08d}#explain ol li{margin:5px 0}
 .hl{stroke:#3ec6ff!important;stroke-width:1.6!important;filter:drop-shadow(0 0 4px #3ec6ff)}
 #profilecard{background:#0b0d10;color:#d5dde6;border-color:#1c232c}
+#profilecard svg#profile{aspect-ratio:900/424}
 #profilecard #pctl,#profilecard #flowbar{color:#9aa6b2}
 #profilecard #pctl button,#profilecard #pctl input,#profilecard #flowbar button,#profilecard #flowbar select{background:#12161c;color:#e7eef5;border:1px solid #2a3340;border-radius:4px}
 #profilecard h3,#profilecard h3 small{color:#e7eef5}
@@ -106,8 +108,8 @@ table.size.fit th,table.size.fit td{padding:5px 6px;text-align:left}
 table.size.fit tr[data-use]{cursor:pointer}
 table.size.fit tr[data-use]:hover{background:#e8f0f8}
 table.size.fit td.go{width:14px;padding:5px 4px 5px 0;text-align:center;color:#1f4e79;font-weight:700}
-#railtabs{display:flex;flex-wrap:nowrap;gap:2px;position:sticky;top:0;z-index:3;background:#e7edf3;padding:0 0 6px}
-#railtabs button{flex:1 1 0;min-width:0;border:1px solid #d5dce5;background:#fff;color:#24323c;border-radius:4px;padding:3px 2px;font:600 11px/1.2 system-ui,sans-serif;white-space:nowrap}
+#railtabs{display:flex;flex-wrap:nowrap;gap:1px;position:sticky;top:0;z-index:3;background:#e7edf3;padding:0 0 6px}
+#railtabs button{flex:1 1 0;min-width:0;overflow:hidden;border:1px solid #d5dce5;background:#fff;color:#24323c;border-radius:4px;padding:3px 1px;font:600 10px/1.15 system-ui,sans-serif;letter-spacing:-0.02em;white-space:nowrap}
 #railtabs button.on{background:#1f4e79;color:#fff;border-color:#1f4e79}
 .railpanel[hidden]{display:none}
 .pill{display:inline-block;background:#1f4e79;color:#fff;border-radius:3px;padding:1px 6px;font-size:11px;font-weight:700}
@@ -137,11 +139,11 @@ td.info{color:#526070}
  header{flex:none;padding:6px 12px;gap:10px}header h1{font-size:16px}header>span{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
  main{flex:1;min-height:0;display:grid;grid-template-columns:318px minmax(0,1fr);gap:8px;padding:8px}
  aside{width:auto;min-height:0;overflow:auto}
- #out{min-height:0;display:grid;grid-template-columns:minmax(0,1.7fr) minmax(300px,0.7fr);gap:8px;overflow:hidden}
- #work{min-height:0;display:grid;grid-template-rows:auto minmax(200px,1fr);gap:8px}
+ #out{min-height:0;display:grid;grid-template-columns:minmax(0,1.7fr) minmax(340px,0.7fr);gap:8px;overflow:hidden}
+ #work{min-height:0;display:grid;grid-template-rows:minmax(0,1.45fr) minmax(210px,0.85fr);gap:8px}
  #profilecard,#curvecard{margin:0;min-height:0;display:flex;flex-direction:column;overflow:hidden}
- #profilecard .flowhost{flex:none;width:100%;min-height:0;display:block;position:relative}
- #profilecard svg#profile{width:100%;height:auto;aspect-ratio:900/424;display:block;max-height:none;flex:none}
+ #profilecard .flowhost{flex:1 1 auto;width:100%;min-height:0;display:flex;align-items:center;justify-content:center;position:relative}
+ #profilecard svg#profile{width:auto;height:100%;max-width:100%;aspect-ratio:900/424;display:block;flex:none}
  #curvecard svg#rating{flex:1;min-height:0;height:100%;max-height:none;width:100%}
  #rail{min-height:0;overflow:auto;display:flex;flex-direction:column;gap:8px}
  #summary{margin:0;display:flex;flex-direction:column;gap:8px}
@@ -152,6 +154,7 @@ td.info{color:#526070}
  fieldset{margin-bottom:8px;padding:4px 8px 6px}
  .f{margin:1px 0;padding:1px 3px}.f label{font-size:12.5px;grid-template-columns:minmax(88px,.9fr) auto}.f input,.f select,.unitbox input{width:156px}
  .flowhost.flowkey{padding-bottom:0}
- #flowbar{margin:4px 0 0}
+ #flowbar{margin:4px 0 0;flex-wrap:nowrap}
+ #flowread{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
  #xsec{width:100%;max-width:280px}
 }
