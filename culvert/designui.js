@@ -17,10 +17,11 @@ const sum=document.getElementById('summary');
 if(sum&&!document.getElementById('sizecard')){
   const size=document.createElement('div'); size.className='card'; size.id='sizecard';
   size.innerHTML='<h3>Auto-size <button type="button" id="sizebtn">Rank smallest that pass</button></h3><p class="muted" id="sizenote">Uses the design flow, allowable headwater, HW/D limit, freeboard and minimum cover. Only built-in circular pipes and concrete boxes are ranked. Debris blockage, if set, is included.</p><div id="sizetable"></div>';
-  sum.after(size);
+  const slot=document.getElementById('tools')||sum;
+  slot.before(size);
   const tx=document.createElement('div'); tx.className='card'; tx.id='txcard';
   tx.innerHTML='<h3>TxDOT design checks</h3><div id="txbody"></div>';
-  size.after(tx);
+  slot.before(tx);
   sizebtn.onclick=rank;
 }
 document.addEventListener('click', e=>{const b=e.target.closest&&e.target.closest('[data-use]'); if(!b||!window._sizes)return; useOpt(window._sizes[+b.dataset.use]);});

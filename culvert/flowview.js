@@ -74,12 +74,15 @@ function paintBar(canvas, max){
 function paintLegend(svg, unit){
   const host=svg.parentElement;
   if(!host||!host.classList.contains('flowhost')) return;
-  let el=host.querySelector('.flowlegend');
+  const card=host.parentElement||host;
+  let wrap=card.querySelector(':scope > .flowkeys');
+  if(!wrap){wrap=document.createElement('div'); wrap.className='flowkeys'; host.after(wrap);}
+  let el=wrap.querySelector('.flowlegend');
   if(!el){
     el=document.createElement('div');
     el.className='flowlegend';
     el.innerHTML='<div class="flowleg-title"></div><canvas class="flowscale" width="336" height="20" aria-hidden="true"></canvas><div class="flowticks"></div>';
-    host.appendChild(el);
+    wrap.appendChild(el);
   }
   el.hidden=!colorOn;
   host.classList.toggle('flowkey', colorOn);
@@ -97,14 +100,38 @@ function paintLegend(svg, unit){
   el.querySelector('.flowticks').innerHTML=ticks.map(t=>`<span>${t}</span>`).join('');
   el.setAttribute('role','img');
   el.setAttribute('aria-label', `${title}, ${ticks[0]} to ${ticks[ticks.length-1]}`);
+  if(svg.id==='profile'&&!wrap.querySelector('.linekey')){
+    const key=document.createElement('div'); key.className='linekey';
+    key.innerHTML='<span><i class="k-hgl"></i>HGL</span><span><i class="k-egl"></i>EGL</span><span><i class="k-dc"></i>dc</span><span><i class="k-dn"></i>dn</span>';
+    wrap.appendChild(key);
+  }
+}
+function fitCanvas(svg, c){
+  const vb=svg.viewBox&&svg.viewBox.baseVal, vw=vb&&vb.width?vb.width:900, vh=vb&&vb.height?vb.height:340;
+  const W=svg.clientWidth, H=svg.clientHeight, s=Math.min(W/vw, H/vh);
+  const w=vw*s, h=vh*s, x=(W-w)/2, y=(H-h)/2, dpr=Math.min(2, window.devicePixelRatio||1);
+  c.style.left=x+'px'; c.style.top=y+'px'; c.style.width=w+'px'; c.style.height=h+'px';
+  if(c.width!==Math.round(w*dpr)||c.height!==Math.round(h*dpr)){c.width=Math.round(w*dpr); c.height=Math.round(h*dpr); c._gl=undefined;}
+  const skin=svg.querySelector('#pfskin'), notes=svg.querySelector('#pfnotes');
+  if(skin||notes){
+    const NS='http://www.w3.org/2000/svg';
+    let o=svg._anno;
+    if(!o||!o.parentNode){o=document.createElementNS(NS,'svg'); o.setAttribute('class','flowanno'); o.setAttribute('preserveAspectRatio','xMidYMid meet'); c.parentElement.appendChild(o); svg._anno=o;}
+    o.setAttribute('viewBox', svg.getAttribute('viewBox')||`0 0 ${vw} ${vh}`);
+    o.style.left=c.style.left; o.style.top=c.style.top; o.style.width=c.style.width; o.style.height=c.style.height;
+    while(o.firstChild) o.removeChild(o.firstChild);
+    if(skin) o.appendChild(skin);
+    if(notes) o.appendChild(notes);
+  }
+  return {dpr, sx:w/vw, sy:h/vh};
 }
 function glOf(c){
   if(c._gl===null) return null;
   if(c._gl) return c._gl;
   const gl=c.getContext('webgl2', {alpha:true, premultipliedAlpha:false});
   if(!gl){c._gl=null; return null;}
-  const vs=gl.createShader(gl.VERTEX_SHADER); gl.shaderSource(vs,'attribute vec2 p; attribute vec3 c; varying vec3 v; void main(){v=c; gl_Position=vec4(p,0.0,1.0);}'); gl.compileShader(vs);
-  const fs=gl.createShader(gl.FRAGMENT_SHADER); gl.shaderSource(fs,'precision mediump float; varying vec3 v; void main(){gl_FragColor=vec4(v,0.82);}'); gl.compileShader(fs);
+  const vs=gl.createShader(gl.VERTEX_SHADER); gl.shaderSource(vs,'attribute vec2 p; attribute vec4 c; varying vec4 v; void main(){v=c; gl_Position=vec4(p,0.0,1.0);}'); gl.compileShader(vs);
+  const fs=gl.createShader(gl.FRAGMENT_SHADER); gl.shaderSource(fs,'precision mediump float; varying vec4 v; void main(){gl_FragColor=v;}'); gl.compileShader(fs);
   if(!gl.getShaderParameter(vs, gl.COMPILE_STATUS)||!gl.getShaderParameter(fs, gl.COMPILE_STATUS)){c._gl=null; return null;}
   const prog=gl.createProgram(); gl.attachShader(prog,vs); gl.attachShader(prog,fs); gl.bindAttribLocation(prog,0,'p'); gl.bindAttribLocation(prog,1,'c'); gl.linkProgram(prog);
   if(!gl.getProgramParameter(prog, gl.LINK_STATUS)){c._gl=null; return null;}
@@ -112,24 +139,30 @@ function glOf(c){
   const buf=gl.createBuffer();
   c._gl={gl, buf}; glMode=true; return c._gl;
 }
-function drawGL(c, sc, pts, dots){
-  const G=glOf(c); if(!G) return false;
-  const {gl,buf}=G, W=sc.W, H=sc.H, data=[];
-  pts.forEach(pt=>{const x=pt.x/W*2-1, yb=1-pt.yb/H*2, ys=1-pt.ys/H*2, col=colorOn?color(pt.v):[30,120,190];
-    data.push(x,ys,col[0]/255,col[1]/255,col[2]/255, x,yb,col[0]/255*0.45,col[1]/255*0.45,col[2]/255*0.55);});
-  const dotsData=[];
-  const sx=2.2*2/W, sy=2.2*2/H;
-  (dots||[]).forEach(d=>{const x=d.x/W*2-1, y=1-d.y/H*2;
-    [[-sx,-sy],[sx,-sy],[sx,sy],[-sx,-sy],[sx,sy],[-sx,sy]].forEach(o=>dotsData.push(x+o[0], y+o[1], 0.95,0.97,1));});
-  gl.viewport(0,0,c.width,c.height); gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+function drawStrip(gl, buf, sc, pts){
+  if(pts.length<2) return;
+  const W=sc.W, H=sc.H, data=[];
+  pts.forEach(pt=>{const x=pt.x/W*2-1, yb=1-pt.yb/H*2, ys=1-pt.ys/H*2, col=colorOn?color(pt.v):[70,160,210];
+    const a=(pt.a==null?1:pt.a)*0.72;
+    data.push(x,ys,col[0]/255,col[1]/255,col[2]/255,a, x,yb,Math.min(1,col[0]/255+0.15),Math.min(1,col[1]/255+0.18),Math.min(1,col[2]/255+0.2),a);});
   gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.DYNAMIC_DRAW);
-  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0,2,gl.FLOAT,false,20,0);
-  gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1,3,gl.FLOAT,false,20,8);
-  gl.drawArrays(gl.TRIANGLE_STRIP, 0, data.length/5);
-  if(dotsData.length){gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(dotsData), gl.DYNAMIC_DRAW); gl.drawArrays(gl.TRIANGLES, 0, dotsData.length/5);}
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, data.length/6);
+}
+function drawGL(c, sc, segs, dots){
+  const G=glOf(c); if(!G) return false;
+  const {gl,buf}=G, W=sc.W, H=sc.H;
+  gl.viewport(0,0,c.width,c.height); gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0,2,gl.FLOAT,false,24,0);
+  gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1,4,gl.FLOAT,false,24,8);
+  segs.forEach(pts=>drawStrip(gl, buf, sc, pts));
+  const dotsData=[], sx=2.2*2/W, sy=2.2*2/H;
+  (dots||[]).forEach(d=>{const x=d.x/W*2-1, y=1-d.y/H*2;
+    [[-sx,-sy],[sx,-sy],[sx,sy],[-sx,-sy],[sx,sy],[-sx,sy]].forEach(o=>dotsData.push(x+o[0], y+o[1], 0.95,0.97,1,0.9));});
+  if(dotsData.length){gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(dotsData), gl.DYNAMIC_DRAW); gl.drawArrays(gl.TRIANGLES, 0, dotsData.length/6);}
   return true;
 }
-function draw2d(g, pts, dots, sx, sy){
+function fillSeg(g, pts, sx, sy){
   if(pts.length<2) return;
   g.beginPath();
   g.moveTo(pts[0].x*sx, pts[0].ys*sy);
@@ -140,40 +173,57 @@ function draw2d(g, pts, dots, sx, sy){
     const x0=pts[0].x*sx, x1=pts[pts.length-1].x*sx;
     const grd=g.createLinearGradient(x0,0,Math.max(x1, x0+1),0);
     let prev=-0.001;
-    pts.forEach(pt=>{let t=(pt.x*sx-x0)/Math.max(x1-x0,1); t=Math.max(prev+0.0008, Math.min(0.999, t)); prev=t; const c=color(pt.v); grd.addColorStop(t, `rgba(${c[0]},${c[1]},${c[2]},0.8)`);});
+    pts.forEach(pt=>{let t=(pt.x*sx-x0)/Math.max(x1-x0,1); t=Math.max(prev+0.0008, Math.min(0.999, t)); prev=t; const c=color(pt.v); const a=((pt.a==null?1:pt.a)*0.72).toFixed(3); grd.addColorStop(t, `rgba(${c[0]},${c[1]},${c[2]},${a})`);});
     g.fillStyle=grd;
-  } else g.fillStyle='rgba(36,130,196,0.78)';
+  } else g.fillStyle='rgba(90,170,220,0.45)';
   g.fill();
+}
+function draw2d(g, segs, dots, sx, sy){
+  segs.forEach(pts=>fillSeg(g, pts, sx, sy));
   dots.forEach(d=>{g.beginPath(); g.fillStyle='rgba(240,248,255,0.95)'; g.strokeStyle='#0c3d66'; g.lineWidth=1; g.arc(d.x*sx, d.y*sy, d.r||2, 0, 6.3); g.fill(); g.stroke();});
 }
-function points(sc, s, D, invIn, invOut, length, tw){
-  const pts=[], scX=(sc.x1-sc.x0)/Math.max(length,1e-6);
-  const yBed=sc.Y(invIn);
-  const yPool=sc.Y(invIn+Math.min(Math.max(s.hw,0.05), D*3));
-  const yEnt=sc.Y(s.zb[0]+Math.min(s.h[0], D));
-  const vEnt=Math.abs(s.q[0])/Math.max(s.h[0],0.2);
-  const poolX=Math.max(10, sc.x0-Math.min(110, 0.22*(sc.x1-sc.x0)));
-  for(let k=0;k<=8;k++){
-    const t=k/8, ease=t*t;
-    pts.push({x:poolX+(sc.x0-poolX)*t, ys:yPool+(yEnt-yPool)*ease, yb:yBed, v:vEnt*ease});
+function profY(profile, x, D, fallback){
+  if(!profile||profile.length<2) return Math.min(Math.max(fallback,0.05), D);
+  if(x<=profile[0][0]) return Math.min(D, Math.max(0.05, profile[0][1]));
+  for(let i=1;i<profile.length;i++) if(x<=profile[i][0]){
+    const a=profile[i-1], b=profile[i], t=(x-a[0])/Math.max(b[0]-a[0],1e-9);
+    return Math.min(D, Math.max(0.05, a[1]+(b[1]-a[1])*t));
   }
+  const last=profile[profile.length-1];
+  return Math.min(D, Math.max(0.05, last[1]));
+}
+function segments(sc, s, D, invIn, invOut, length, tw, profile, hw){
+  const scX=(sc.x1-sc.x0)/Math.max(length,1e-6);
+  const yBed=sc.Y(invIn), yBedO=sc.Y(invOut);
+  const hwD=Math.min(Math.max(hw||s.hw,0.05), D*3);
+  const yHW=sc.Y(invIn+hwD);
+  const yFace=sc.Y(invIn+profY(profile, 0, D, Math.min(s.h[0], D)));
+  const vEnt=Math.abs(s.q[0])/Math.max(s.h[0],0.2);
+  const poolX=Math.max(8, sc.x0-Math.min(120, 0.28*(sc.x1-sc.x0)));
+  const lip=Math.min(36, Math.max(16, (sc.x0-poolX)*0.22));
+  const body=[];
+  for(let k=0;k<=6;k++) body.push({x:poolX+(sc.x0-lip-poolX)*k/6, ys:yHW, yb:yBed, v:vEnt*0.12});
+  for(let k=1;k<=8;k++){const t=k/8, e=t*t*(3-2*t); body.push({x:sc.x0-lip+lip*t, ys:yHW+(yFace-yHW)*e, yb:yBed, v:vEnt*(0.12+0.88*e)});}
   let vm=Math.max(1, vEnt);
   for(let i=0;i<s.N;i++){
-    const hd=Math.min(s.h[i], D);
+    const xft=Math.min(length, Math.max(0,(i+0.5)*s.dx));
+    const hd=profY(profile, xft, D, Math.min(s.h[i], D));
     const v=Math.abs(s.q[i])/Math.max(s.h[i],0.05);
     vm=Math.max(vm, v);
-    pts.push({x:sc.x0+scX*(i+0.5)*s.dx, ys:sc.Y(s.zb[i]+hd), yb:sc.Y(s.zb[i]), v});
+    const bedEl=invIn-(invIn-invOut)*xft/Math.max(length,1e-6);
+    body.push({x:sc.x0+scX*xft, ys:sc.Y(bedEl+hd), yb:sc.Y(bedEl), v});
   }
-  const yJet=sc.Y(invOut+Math.min(s.yout, D));
-  const yTW=sc.Y(invOut+Math.max(tw||0, 0.15));
+  const yOut=sc.Y(invOut+profY(profile, length, D, Math.min(s.yout, D)));
+  const yTW=sc.Y(invOut+Math.max(tw||0, 0.08));
   const vOut=Math.abs(s.q[s.N-1])/Math.max(s.h[s.N-1],0.05);
-  const apron=Math.min(36, Math.max(16, (sc.W-sc.x1)*0.25));
-  for(let k=1;k<=5;k++){
-    const t=k/5;
-    pts.push({x:sc.x1+apron*t, ys:yJet+(yTW-yJet)*t, yb:sc.Y(invOut), v:vOut*(1-t)});
+  const reach=sc.W-10;
+  for(let k=1;k<=12;k++){
+    const t=k/12, e=t*t*(3-2*t);
+    const fade=t<0.42?1:Math.max(0, 1-(t-0.42)/0.58);
+    body.push({x:sc.x1+(reach-sc.x1)*t, ys:yOut+(yTW-yOut)*Math.min(1,e*1.15), yb:yBedO, v:vOut*(1-t*0.7), a:fade});
   }
   vmax=vm;
-  return pts;
+  return [body];
 }
 function advect(s, dt, length){
   const phone=matchMedia('(max-width:700px)').matches, rows=4, per=phone?7:12, n=rows*per;
@@ -186,15 +236,16 @@ function advect(s, dt, length){
     if(p.u>=1) p.u-=1;
   });
 }
-function dots(sc, s, D, length){
+function dots(sc, s, D, length, profile){
   const scX=(sc.x1-sc.x0)/Math.max(length,1e-6), out=[];
   parts.forEach(p=>{
     const xf=Math.max(0, Math.min(0.999, p.u))*s.N;
     const i=Math.max(0, Math.min(s.N-2, Math.floor(xf)));
     const t=xf-i;
     const bed=s.zb[i]*(1-t)+s.zb[i+1]*t;
-    const top=bed+(Math.min(s.h[i],D)*(1-t)+Math.min(s.h[i+1],D)*t);
-    out.push({x:sc.x0+scX*xf*s.dx, y:sc.Y(bed+p.f*(top-bed)), r:sc.W<400?1.6:2});
+    const xft=Math.min(length, xf*s.dx);
+    const hd=profY(profile, xft, D, Math.min(s.h[i], D)*(1-t)+Math.min(s.h[i+1], D)*t);
+    out.push({x:sc.x0+scX*xft, y:sc.Y(bed+p.f*hd), r:sc.W<400?1.6:2});
   });
   return out;
 }
@@ -220,16 +271,13 @@ function frame(){
     if(!svg||!svg.clientWidth) return;
     const sc=scene(which, L);
     const c=hostFor(svg);
-    const dpr=Math.min(2, window.devicePixelRatio||1), w=svg.clientWidth, h=svg.clientHeight;
-    c.style.left='0px'; c.style.top='0px';
-    if(c.width!==Math.round(w*dpr)){c.width=Math.round(w*dpr); c.height=Math.round(h*dpr); c.style.width=w+'px'; c.style.height=h+'px'; c._gl=undefined;}
-    const pts=points(sc, s, L.r.D, L.p.invIn, L.p.invOut, L.p.length, L.r.TW||0);
-    const ds=dots(sc, s, L.r.D, L.p.length);
-    const sx=w/sc.W, sy=h/sc.H;
-    if(phone||!drawGL(c, sc, pts, ds)){
+    const fit=fitCanvas(svg, c);
+    const segs=segments(sc, s, L.r.D, L.p.invIn, L.p.invOut, L.p.length, L.r.TW||0, L.r.profile, L.r.HW);
+    const ds=dots(sc, s, L.r.D, L.p.length, L.r.profile);
+    if(phone||!drawGL(c, sc, segs, ds)){
       const g=c.getContext('2d'); if(!g) return;
-      g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,w,h);
-      draw2d(g, pts, ds, sx, sy);
+      g.setTransform(fit.dpr,0,0,fit.dpr,0,0); g.clearRect(0,0,c.width/fit.dpr,c.height/fit.dpr);
+      draw2d(g, segs, ds, fit.sx, fit.sy);
     }
     paintLegend(svg, L.r.US?'ft/s':'m/s');
   });

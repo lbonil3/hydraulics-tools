@@ -3,8 +3,21 @@ header{background:#1f4e79;color:#fff;padding:10px 18px;display:flex;gap:16px;ali
 main{display:flex;gap:14px;padding:14px}aside{width:380px;flex:none}section{flex:1;min-width:0}
 fieldset{background:#fff;border:1px solid #d5dce5;border-radius:8px;margin:0 0 12px;padding:8px 12px}legend{font-weight:700;color:#1f4e79;padding:0 4px}
 .f{margin:6px 0;padding:4px;border-radius:6px}.f:hover,.f:focus-within{background:#eef5ff}
-.f label{display:flex;justify-content:space-between;align-items:center;gap:6px}.f input,.f select{width:170px;padding:3px}
-.i{cursor:pointer;background:#1f4e79;color:#fff;border-radius:50%;width:17px;height:17px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;flex:none;border:0}
+.f label{display:grid;grid-template-columns:minmax(92px,1fr) auto;align-items:center;gap:8px}.f input,.f select{width:168px;padding:4px 8px;border:1px solid #c5d0dc;border-radius:4px;background:#fff;color:#1d2733;font:13px system-ui,sans-serif}
+.ctl{display:flex;align-items:center;gap:4px}.unitbox{position:relative;display:inline-flex}.unitbox input{padding-right:32px}.unitbox i{position:absolute;right:8px;top:50%;transform:translateY(-50%);font:11px system-ui,sans-serif;font-style:normal;color:#6a7785;pointer-events:none}
+#resulthead{display:flex;justify-content:space-between;gap:12px;align-items:flex-end;border-radius:8px;padding:10px 12px;margin:0 0 8px}
+#resulthead.ok{background:#e8f6ee;border:1px solid #7cc08d}#resulthead.bad{background:#fdecea;border:1px solid #e6a39c}
+#resulthead .eyebrow{display:block;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#1f4e79}
+#resulthead.bad .eyebrow{color:#8a2a22}#resulthead b{display:block;font-size:34px;line-height:1;letter-spacing:-.03em}#resulthead b small{font-size:16px;font-weight:600;color:#526070}
+#resulthead .el{display:block;margin-top:4px;color:#334;font-size:13px}
+#resulthead .hwd{text-align:right;font-size:12px;color:#526070}#resulthead .hwd b{font-size:22px;color:#1d2733}
+table.rest{width:100%;border-collapse:collapse;font-size:13px;background:#fff;border:1px solid #d5dce5;border-radius:8px}
+table.rest th,table.rest td{padding:5px 8px;border-bottom:1px solid #eef1f5;text-align:left}table.rest th{font-weight:550;color:#526070}table.rest td{text-align:right;font-variant-numeric:tabular-nums;font-weight:650}table.rest tr.bad td{color:#8a2a22}
+#profile,#rating,#xsec{shape-rendering:geometricPrecision;text-rendering:geometricPrecision}
+#profile text,#rating text,#xsec text{font-family:system-ui,sans-serif}
+.f input:focus,.f select:focus,button:focus-visible,select:focus-visible{outline:2px solid #1f4e79;outline-offset:1px}
+.i{cursor:pointer;background:transparent;color:#5c6b7c;border:1px solid #c5d0dc;border-radius:50%;width:16px;height:16px;display:inline-flex;align-items:center;justify-content:center;font-size:10px;flex:none;padding:0}
+fieldset>legend{cursor:pointer}fieldset.shut>:not(legend){display:none !important}
 .help{display:none;font-size:12.5px;background:#f8fafc;border-left:3px solid #1f4e79;padding:6px 8px;margin-top:4px}.f.open .help{display:block}
 .help b{color:#1f4e79}.warn{color:#9a5b00;font-size:12.5px;margin-top:3px}
 .card{background:#fff;border:1px solid #d5dce5;border-radius:8px;padding:8px 12px;margin-bottom:12px}.card h3{margin:2px 0 6px;font-size:15px}
@@ -43,22 +56,58 @@ table.size{border-collapse:collapse;width:100%;font-size:13px}table.size td,tabl
 #txbody .pass .rb{background:#2e7d32}#txbody .fail .rb{background:#c0392b}#txbody .warn .rb{background:#d68a00}#txbody .info .rb{background:#607d8b}
 .flowcv{position:absolute;pointer-events:none;z-index:3}
 body.flowsim canvas.flowcv:not(.flowpic){visibility:hidden}
+body.flowsim .anim{display:none}
 #flowbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 12px;font-size:13px}
 #flowbar button,#flowbar select{min-height:32px}
 #flowread{flex:1 1 220px;color:#16324f}
-.flowhost.flowkey{padding-bottom:52px}
-.flowlegend{position:absolute;z-index:4;left:8px;bottom:4px;pointer-events:none;background:#fff;border:1px solid #d5dce5;border-radius:6px;padding:4px 6px 3px;color:#1d2733;font:600 12px/1.2 system-ui,sans-serif;box-shadow:0 1px 2px rgba(29,39,51,.08)}
+.flowhost.flowkey{padding-bottom:0}
+.flowkeys{position:static;display:flex;flex-direction:row;flex-wrap:nowrap;align-items:stretch;gap:8px;margin:8px 0 0;pointer-events:none}
+.flowlegend{pointer-events:none;background:#fff;border:1px solid #d5dce5;border-radius:6px;padding:4px 6px 3px;color:#1d2733;font:600 12px/1.2 system-ui,sans-serif;box-shadow:0 1px 2px rgba(29,39,51,.08)}
+.linekey{background:#fff;border:1px solid #d5dce5;border-radius:6px;padding:6px 8px;color:#1d2733;font:600 12px/1.45 system-ui,sans-serif;display:grid;gap:2px}
+.linekey i{display:inline-block;width:16px;margin-right:6px;vertical-align:middle;border-top:2px solid}
+.linekey .k-hgl{border-top-style:dashed;border-color:#083}.linekey .k-egl{border-top-style:dotted;border-color:#a15c00}
+.linekey .k-dc{border-color:#2e7d32}.linekey .k-dn{border-color:#6a1b9a;border-top-style:dashed}
+.flowanno{position:absolute;z-index:6;pointer-events:none;overflow:visible}
 .flowlegend[hidden]{display:none}
 .flowleg-title{color:#1f4e79;font-weight:700;margin:0 0 3px}
 .flowscale{display:block;width:168px;height:10px;border-radius:2px;border:1px solid rgba(29,39,51,.25)}
 .flowticks{display:flex;justify-content:space-between;width:168px;margin-top:1px;font-weight:600;font-variant-numeric:tabular-nums}
 @media (max-width:700px){
- .flowhost.flowkey{padding-bottom:54px}
+ .flowhost.flowkey{padding-bottom:0}
  .flowlegend{left:6px;bottom:2px;font-size:12px}
  .flowscale,.flowticks{width:168px}
  .flowscale{height:10px}
 }
 .muted{color:#526070;font-size:12.5px;margin:4px 0 8px}
 #sizebtn{margin-left:8px}
-/* desktop: keep profile + charts within the viewport (aspect preserved by viewBox) */
-@media (min-width:701px){#profile{max-height:40vh}#rating,#splitchart{max-height:38vh}}
+.hyrow{border-top:1px solid #e2e7ee;padding:5px 0;font-size:12px}
+.hytop{display:flex;justify-content:space-between;gap:8px}.hyrow .rb{font-weight:700}
+.hyrow.pass .rb{color:#2e7d32}.hyrow.fail .rb{color:#c0392b}
+.hynum{font-variant-numeric:tabular-nums;margin:2px 0}.hyrow .src{color:#526070;font-size:11px}
+.hyrow .src a{color:#1f4e79}
+/* desktop: inputs scroll on their own; profile, results and the performance curve stay on screen */
+@media (min-width:701px) and (max-width:1179px){#profile{max-height:40vh}#rating,#splitchart{max-height:38vh}}
+@media (min-width:1180px){
+ html,body{height:100%}
+ body{overflow:hidden;display:flex;flex-direction:column;background:#e7edf3}
+ header{flex:none;padding:6px 12px;gap:10px}header h1{font-size:16px}header>span{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ main{flex:1;min-height:0;display:grid;grid-template-columns:318px minmax(0,1fr);gap:8px;padding:8px}
+ aside{width:auto;min-height:0;overflow:auto}
+ #out{min-height:0;display:grid;grid-template-columns:minmax(0,1.42fr) minmax(320px,.82fr);gap:8px;overflow:hidden}
+ #work{min-height:0;display:grid;grid-template-rows:auto minmax(200px,1fr);gap:8px}
+ #profilecard,#curvecard{margin:0;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+ #profilecard .flowhost{flex:none;width:100%;min-height:0;display:block;position:relative}
+ #profilecard svg#profile{width:100%;height:auto;aspect-ratio:900/340;display:block;max-height:none;flex:none}
+ #curvecard svg#rating{flex:1;min-height:0;height:100%;max-height:none;width:100%}
+ #rail{min-height:0;overflow:auto;display:flex;flex-direction:column;gap:8px}
+ #summary{margin:0;display:flex;flex-direction:column;gap:8px}
+ #resulthead b{font-size:32px}
+ .i{width:16px;height:16px;min-height:0;padding:0;font-size:10px;background:#fff;color:#5c6b7c}
+ #tools{display:flex;flex-direction:column;gap:8px}
+ #tools .card,#valcard,#sizecard,#txcard{margin:0}
+ fieldset{margin-bottom:8px;padding:4px 8px 6px}
+ .f{margin:1px 0;padding:1px 3px}.f label{font-size:12.5px;grid-template-columns:minmax(88px,.9fr) auto}.f input,.f select,.unitbox input{width:156px}
+ .flowhost.flowkey{padding-bottom:0}
+ #flowbar{margin:4px 0 0}
+ #xsec{width:100%;max-width:280px}
+}
