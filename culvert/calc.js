@@ -283,7 +283,9 @@ function analyze(p){
   if(control==='Inlet' && steep){ // S2 profile from dc at inlet downstream
     const tr=traceSuper(p.shape,B,D,Q,p.n,S,kM,g,p.length,dc);
     profile=tr.pts; yout=tr.yOut; outMethod='S2 profile from d<sub>c</sub> at inlet'; jumpType='swept';
-    if(TW>yout){ // tailwater may force a hydraulic jump inside the barrel
+    // A critical depth at the crown is not a free-surface S2. Comparing its sequent depth with the
+    // crown reports a drowned jump even when the inlet-control headwater is the higher one (HDS-5 DG 1.5).
+    if(TW>yout && dc<D-1e-3){ // tailwater may force a hydraulic jump inside the barrel
       const sb=ocProf||traceSub(p.shape,B,D,Q,p.n,S,kM,g,p.length,yd,R,Pf).pts;
       const j=findJump(p.shape,B,D,Q,g,p.length,tr.pts,sb); jumpType=j.type;
       if(j.type==='inside'){jump={x:j.x,y1:j.y1,y2:j.y2,head2:j.head2};

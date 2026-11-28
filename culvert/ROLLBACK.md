@@ -39,6 +39,15 @@ node culvert/test.js
 
 That commit adds `culvert/flowsim.js` and `culvert/flowview.js` and bumps the service worker cache to `culvert-studio-v7`. Revert it together with the script tags in `index.html`. The picture is a shallow-water visualization drawn on the fixed profile, with a velocity color legend that uses the same ramp as the water. The HDS-5 numbers stay the design result. It does not add an isometric or 3D view.
 
+## Undo the desktop layout and HY-8 validation panel
+
+```
+git revert --no-edit <desktop-hy8-commit>
+node culvert/test.js
+```
+
+That commit rearranges the desktop page, adds `culvert/hy8val.js` and `culvert/hy8panel.js`, and bumps the service worker cache to `culvert-studio-v8`. Revert it together with the script tags in `index.html`. The validation table repeats published HDS-5 Design Guideline 1 numbers. It does not add an isometric or 3D view.
+
 ## What v2 stores
 
 Optional `criteria` and `extras` on the project JSON, plus `culvert.criteria`, `culvert.extras` and `culvert.units` in localStorage. Older code ignores them.

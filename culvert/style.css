@@ -4,6 +4,7 @@ main{display:flex;gap:14px;padding:14px}aside{width:380px;flex:none}section{flex
 fieldset{background:#fff;border:1px solid #d5dce5;border-radius:8px;margin:0 0 12px;padding:8px 12px}legend{font-weight:700;color:#1f4e79;padding:0 4px}
 .f{margin:6px 0;padding:4px;border-radius:6px}.f:hover,.f:focus-within{background:#eef5ff}
 .f label{display:flex;justify-content:space-between;align-items:center;gap:6px}.f input,.f select{width:170px;padding:3px}
+.f input:focus,.f select:focus,button:focus-visible,select:focus-visible{outline:2px solid #1f4e79;outline-offset:1px}
 .i{cursor:pointer;background:#1f4e79;color:#fff;border-radius:50%;width:17px;height:17px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;flex:none;border:0}
 .help{display:none;font-size:12.5px;background:#f8fafc;border-left:3px solid #1f4e79;padding:6px 8px;margin-top:4px}.f.open .help{display:block}
 .help b{color:#1f4e79}.warn{color:#9a5b00;font-size:12.5px;margin-top:3px}
@@ -60,5 +61,31 @@ body.flowsim canvas.flowcv:not(.flowpic){visibility:hidden}
 }
 .muted{color:#526070;font-size:12.5px;margin:4px 0 8px}
 #sizebtn{margin-left:8px}
-/* desktop: keep profile + charts within the viewport (aspect preserved by viewBox) */
-@media (min-width:701px){#profile{max-height:40vh}#rating,#splitchart{max-height:38vh}}
+.hyrow{border-top:1px solid #e2e7ee;padding:5px 0;font-size:12px}
+.hytop{display:flex;justify-content:space-between;gap:8px}.hyrow .rb{font-weight:700}
+.hyrow.pass .rb{color:#2e7d32}.hyrow.fail .rb{color:#c0392b}
+.hynum{font-variant-numeric:tabular-nums;margin:2px 0}.hyrow .src{color:#526070;font-size:11px}
+.hyrow .src a{color:#1f4e79}
+/* desktop: inputs scroll on their own; profile, results and the performance curve stay on screen */
+@media (min-width:701px) and (max-width:1179px){#profile{max-height:40vh}#rating,#splitchart{max-height:38vh}}
+@media (min-width:1180px){
+ html,body{height:100%}
+ body{overflow:hidden;display:flex;flex-direction:column;background:#e7edf3}
+ header{flex:none;padding:6px 12px;gap:10px}header h1{font-size:16px}header>span{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ main{flex:1;min-height:0;display:grid;grid-template-columns:318px minmax(0,1fr);gap:8px;padding:8px}
+ aside{width:auto;min-height:0;overflow:auto}
+ #out{min-height:0;display:grid;grid-template-columns:minmax(0,1.42fr) minmax(320px,.82fr);gap:8px;overflow:hidden}
+ #work{min-height:0;display:grid;grid-template-rows:minmax(240px,1.22fr) minmax(168px,.78fr);gap:8px}
+ #profilecard,#curvecard{margin:0;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+ #profilecard .flowhost{flex:1;min-height:0;display:flex}
+ #profilecard svg#profile,#curvecard svg#rating{flex:1;min-height:0;height:100%;max-height:none;width:100%}
+ #rail{min-height:0;overflow:auto;display:flex;flex-direction:column;gap:8px}
+ #summary{margin:0;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+ #summary .kpi{margin:0;padding:5px 8px}#summary .kpi b{font-size:15px}#summary .flag{grid-column:1/-1}
+ #tools{display:flex;flex-direction:column;gap:8px}
+ #tools .card,#valcard,#sizecard,#txcard{margin:0}
+ fieldset{margin-bottom:8px;padding:4px 8px 6px}
+ .f{margin:1px 0;padding:1px 3px}.f label{font-size:12.5px}.f input,.f select{width:128px}
+ #flowbar{margin:4px 0 0}.flowhost.flowkey{padding-bottom:44px}
+ #xsec{width:100%;max-width:280px}
+}

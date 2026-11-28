@@ -239,6 +239,16 @@ chk('Fig 3.11C kt free flow at 0.6',ktFactor(0.6,'gravel'),1.0,0.1);
  const fv=require('fs').readFileSync(__dirname+'/flowview.js','utf8');
  must('Flow picture source is not an isometric view', !/drawIso|isometric|perspective camera/i.test(fv));
  must('Velocity legend uses the active speed unit and the same color ramp', /Velocity \(\$\{unit\}\)/.test(fv)&&/paintLegend\(svg, L\.r\.US\?'ft\/s':'m\/s'\)/.test(fv)&&/paintBar\(el\.querySelector\('\.flowscale'\), max\)/.test(fv)&&/flowticks/.test(fv)&&/function paintBar/.test(fv));
- must('Service worker cache is past the profile fix', /culvert-studio-v7/.test(require('fs').readFileSync(__dirname+'/sw.js','utf8')));
+ must('Service worker cache is past the profile fix', /culvert-studio-v8/.test(require('fs').readFileSync(__dirname+'/sw.js','utf8')));
+}
+{console.log('\n-- Published HY-8 comparisons (HDS-5 Design Guideline 1; pass if within 0.10 ft or 5%) --');
+ function must(name, cond){ok=ok&&!!cond; console.log(`${cond?'PASS':'FAIL'}  ${name}`);}
+ const rows=require('./hy8val.js').compareAll(require('./calc.js').Culvert);
+ rows.forEach(r=>{
+  const hw=r.metrics.find(m=>m.label==='Headwater elevation');
+  console.log(`  ${r.name}: Studio El ${hw.got.toFixed(2)} vs HY-8 ${hw.pub.toFixed(2)} (${hw.pct.toFixed(1)}%), ${r.got.control} control, ${r.pass?'PASS':'FAIL'}`);
+  must(r.name+' within 0.10 ft or 5%', r.pass);
+ });
+ must('HY-8 validation source is not an isometric view', !/drawIso|isometric|perspective camera/i.test(require('fs').readFileSync(__dirname+'/hy8val.js','utf8')));
 }
 console.log(ok?'\nALL CHECKS PASSED':'\nSOME CHECKS FAILED'); process.exit(ok?0:1);
