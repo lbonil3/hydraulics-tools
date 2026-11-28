@@ -239,7 +239,7 @@ chk('Fig 3.11C kt free flow at 0.6',ktFactor(0.6,'gravel'),1.0,0.1);
  const fv=require('fs').readFileSync(__dirname+'/flowview.js','utf8');
  must('Flow picture source is not an isometric view', !/drawIso|isometric|perspective camera/i.test(fv));
  must('Velocity legend uses the active speed unit and the same color ramp', /Velocity \(\$\{unit\}\)/.test(fv)&&/paintLegend\(svg, L\.r\.US\?'ft\/s':'m\/s'\)/.test(fv)&&/paintBar\(el\.querySelector\('\.flowscale'\), max\)/.test(fv)&&/flowticks/.test(fv)&&/function paintBar/.test(fv));
- must('Service worker cache is past the profile fix', /culvert-studio-v22/.test(require('fs').readFileSync(__dirname+'/sw.js','utf8')));
+ must('Service worker cache is past the profile fix', /culvert-studio-v23/.test(require('fs').readFileSync(__dirname+'/sw.js','utf8')));
 }
 {console.log('\n-- HY-8 file, cost rank, bend check, passage, storms --');
  function must(name, cond){ok=ok&&!!cond; console.log(`${cond?'PASS':'FAIL'}  ${name}`);}
@@ -364,7 +364,17 @@ chk('Fig 3.11C kt free flow at 0.6',ktFactor(0.6,'gravel'),1.0,0.1);
   const xm=gap?(gap.l+gap.r)/2:0, f=gap?(xm-Sc.x0)/Math.max(Sc.x1-Sc.x0,1):0;
   const crown=gap?Sc.Y(spec.invIn+r.D)*(1-f)+Sc.Y(spec.invOut+r.D)*f:0;
   must(name+' air gap is rise minus the water depth', !!gap&&Math.abs(parseFloat(gap.text.replace(/[^\d.]/g,''))-gapFt)<0.05&&/FT|M/.test(gap.text));
-  must(name+' air gap sits above the outlet crown', !!gap&&gap.b<crown-1&&xm>Sc.x0+(Sc.x1-Sc.x0)*0.5);
+  const slope=built.segs.filter(g=>g.x1>400&&g.y2-g.y1>80).sort((a,b)=>(b.y2-b.y1)-(a.y2-a.y1))[0];
+  let slopeClear=!!gap&&!!slope;
+  if(slopeClear){
+   const n=120;
+   for(let i=0;i<=n;i++){
+    const x=slope.x1+(slope.x2-slope.x1)*i/n, y=slope.y1+(slope.y2-slope.y1)*i/n;
+    if(x>=gap.l-4&&x<=gap.r+4&&y>=gap.t-4&&y<=gap.b+4) slopeClear=false;
+   }
+  }
+  must(name+' air gap sits above the outlet crown', !!gap&&gap.b<crown-1&&xm>Sc.x0+(Sc.x1-Sc.x0)*0.65);
+  must(name+' air gap clears the embankment slope', slopeClear);
  }
 }
 {console.log('\n-- Published HY-8 comparisons (HDS-5 Design Guideline 1; pass if within 0.10 ft or 5%) --');

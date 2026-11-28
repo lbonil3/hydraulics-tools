@@ -320,14 +320,30 @@ function buildProfile(p,r,allow,ro,bal){
  }
  if(hglPts.length) tagEnd('HGL', hglPts[hglPts.length-1], '#c5d0dc');
  if(eglPts.length) tagEnd('EGL', eglPts[eglPts.length-1], '#e6a23c');
- const xAir=x1-90, depthAir=Math.min(r.D, isFinite(r.yout)?r.yout:prof[prof.length-1][1]);
+ const depthAir=Math.min(r.D, isFinite(r.yout)?r.yout:prof[prof.length-1][1]);
  const air=r.D-depthAir;
  if(air>0.15){
-  const yCrown=ti+(to-ti)*(xAir-x0)/Math.max(x1-x0,1);
-  const airCands=[];
-  for(const dx of [20,40,64,88,112]) for(const dy of [-16,-24,-32,-40]) airCands.push({x:xAir-dx,y:yCrown+dy,anchor:'end'});
-  const ab=fitOrSkip(`AIR GAP ${fx(air)} ${Uu}`,airCands,10);
-  if(ab) notes+=ink(ab,'#9aa6b2');
+  const line1='AIR GAP', line2=`${fx(air)} ${Uu}`, fsA=10;
+  const wA=Math.max(measure(line1,fsA), measure(line2,fsA))+8, hA=fsA*2+8;
+  const crownAt=x=>ti+(to-ti)*(x-x0)/Math.max(x1-x0,1);
+  const offSlope=b=>{
+   const n=100, pad=10;
+   for(let i=0;i<=n;i++){
+    const u=i/n, x=roadR+(toeD-roadR)*u, y=road+(yo-road)*u;
+    if(x>=b.l-pad&&x<=b.r+pad&&y>=b.t-pad&&y<=b.b+pad) return false;
+   }
+   return true;
+  };
+  let ab=null;
+  for(const dx of [12,20,30,42]){
+   for(const lift of [14,20,28]){
+    const x=x1-dx, bottom=crownAt(x)-t-lift;
+    const b={l:x-wA,r:x,t:bottom-hA,b:bottom,x,y:bottom-3,anchor:'end',text:`${line1} ${line2}`,fs:fsA};
+    if(offSlope(b)&&!hits(b)){ab=b; placed.push(b); break;}
+   }
+   if(ab) break;
+  }
+  if(ab) notes+=chip(ab)+`<text class="tel" x="${ab.r.toFixed(1)}" y="${(ab.t+fsA+1).toFixed(1)}" text-anchor="end" font-size="${fsA}" fill="#9aa6b2">${line1}</text><text class="tel" x="${ab.r.toFixed(1)}" y="${(ab.b-4).toFixed(1)}" text-anchor="end" font-size="${fsA}" fill="#9aa6b2">${line2}</text>`;
  }
  const barFt=r.US?20:5, barPx=Math.max(28, Math.min(90, barFt*S.scX)), barX=70, barY=394;
  const barT=`${barFt} ${Uu}`, barB=boxOf(barT, barX+barPx/2, barY-8, 'middle', 9);
