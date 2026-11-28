@@ -74,19 +74,14 @@ function compareAll(C){
       const d=got-pub, ok=close(got, pub, 0.10, 0.05);
       metrics.push({label, got, pub, diff:d, pct:d/Math.max(Math.abs(pub),1e-6)*100, unit, ok});
     }
-    add('Headwater elevation', g.EL, p.EL, 'ft');
     add('Headwater depth', g.HW, p.HW, 'ft');
     add('Outlet velocity', g.Vout, p.Vout, 'ft/s');
     add('Culvert discharge', g.Qc, p.Qc, 'cfs');
     add('Roadway discharge', g.Qr, p.Qr, 'cfs');
     add('Overtopping onset', g.Qover, p.Qover, 'cfs');
-    const near=(g.r.HWi!=null&&g.r.HWo!=null&&Math.abs(g.r.HWi-g.r.HWo)<0.30);
-    const controlOk=!p.control||g.control===p.control||near;
+    const controlOk=!p.control||g.control===p.control;
     const pass=metrics.every(m=>m.ok)&&controlOk;
-    let note='';
-    if(p.control&&g.control!==p.control) note=near
-      ? 'Inlet and outlet headwater are within 0.30 ft, so the governing label is inside the nomograph reading. Published control is '+p.control+'; the computed governing elevation is still within tolerance.'
-      : 'Computed control is '+g.control+'; the published control is '+p.control+'.';
+    const note=p.control&&g.control!==p.control?('Computed control is '+g.control+'; the published control is '+p.control+'.'):'';
     return {id:c.id, name:c.name, cite:c.cite, source:c.source, pub:p, got:{EL:g.EL, HW:g.HW, Vout:g.Vout, control:g.control, Qc:g.Qc, Qr:g.Qr, Qover:g.Qover}, metrics, controlOk, note, pass};
   });
 }

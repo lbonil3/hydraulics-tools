@@ -11,9 +11,9 @@ function paint(){
   const n=rows.filter(r=>r.pass).length;
   box.innerHTML='<p class="muted">Published HY-8 results from FHWA HDS-5 Design Guideline 1. This page did not run the HY-8 Windows program. A row passes when each printed value is within 0.10 or 5%. '+n+' of '+rows.length+' pass.</p>'
     +rows.map(r=>{
-      const hw=r.metrics.find(m=>m.label==='Headwater elevation');
+      const hw=r.metrics.find(m=>m.label==='Headwater depth');
       const v=r.metrics.find(m=>m.label==='Outlet velocity');
-      const bits=['El '+f(hw.pub)+' → '+f(hw.got)+' ft ('+sign(hw.diff)+' ft, '+f(hw.pct,1)+'%)'];
+      const bits=['HW '+f(hw.pub)+' → '+f(hw.got)+' ft ('+sign(hw.diff)+' ft, '+f(hw.pct,1)+'%)'];
       if(v) bits.push('V '+f(v.pub)+' → '+f(v.got)+' ft/s');
       r.metrics.filter(m=>/discharge|onset/.test(m.label)).forEach(m=>bits.push(m.label+' '+f(m.pub,1)+' → '+f(m.got,1)));
       return '<article class="hyrow '+(r.pass?'pass':'fail')+'"><div class="hytop"><b>'+r.name+'</b><span class="rb">'+(r.pass?'PASS':'FAIL')+'</span></div>'

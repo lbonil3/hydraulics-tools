@@ -3,9 +3,20 @@ header{background:#1f4e79;color:#fff;padding:10px 18px;display:flex;gap:16px;ali
 main{display:flex;gap:14px;padding:14px}aside{width:380px;flex:none}section{flex:1;min-width:0}
 fieldset{background:#fff;border:1px solid #d5dce5;border-radius:8px;margin:0 0 12px;padding:8px 12px}legend{font-weight:700;color:#1f4e79;padding:0 4px}
 .f{margin:6px 0;padding:4px;border-radius:6px}.f:hover,.f:focus-within{background:#eef5ff}
-.f label{display:flex;justify-content:space-between;align-items:center;gap:6px}.f input,.f select{width:170px;padding:3px}
+.f label{display:grid;grid-template-columns:minmax(92px,1fr) auto;align-items:center;gap:8px}.f input,.f select{width:168px;padding:4px 8px;border:1px solid #c5d0dc;border-radius:4px;background:#fff;color:#1d2733;font:13px system-ui,sans-serif}
+.ctl{display:flex;align-items:center;gap:4px}.unitbox{position:relative;display:inline-flex}.unitbox input{padding-right:32px}.unitbox i{position:absolute;right:8px;top:50%;transform:translateY(-50%);font:11px system-ui,sans-serif;font-style:normal;color:#6a7785;pointer-events:none}
+#resulthead{display:flex;justify-content:space-between;gap:12px;align-items:flex-end;border-radius:8px;padding:10px 12px;margin:0 0 8px}
+#resulthead.ok{background:#e8f6ee;border:1px solid #7cc08d}#resulthead.bad{background:#fdecea;border:1px solid #e6a39c}
+#resulthead .eyebrow{display:block;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#1f4e79}
+#resulthead.bad .eyebrow{color:#8a2a22}#resulthead b{display:block;font-size:34px;line-height:1;letter-spacing:-.03em}#resulthead b small{font-size:16px;font-weight:600;color:#526070}
+#resulthead .el{display:block;margin-top:4px;color:#334;font-size:13px}
+#resulthead .hwd{text-align:right;font-size:12px;color:#526070}#resulthead .hwd b{font-size:22px;color:#1d2733}
+table.rest{width:100%;border-collapse:collapse;font-size:13px;background:#fff;border:1px solid #d5dce5;border-radius:8px}
+table.rest th,table.rest td{padding:5px 8px;border-bottom:1px solid #eef1f5;text-align:left}table.rest th{font-weight:550;color:#526070}table.rest td{text-align:right;font-variant-numeric:tabular-nums;font-weight:650}table.rest tr.bad td{color:#8a2a22}
+#profile text,#rating text,#xsec text{font-family:system-ui,sans-serif}
 .f input:focus,.f select:focus,button:focus-visible,select:focus-visible{outline:2px solid #1f4e79;outline-offset:1px}
-.i{cursor:pointer;background:#1f4e79;color:#fff;border-radius:50%;width:17px;height:17px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;flex:none;border:0}
+.i{cursor:pointer;background:transparent;color:#5c6b7c;border:1px solid #c5d0dc;border-radius:50%;width:16px;height:16px;display:inline-flex;align-items:center;justify-content:center;font-size:10px;flex:none;padding:0}
+fieldset>legend{cursor:pointer}fieldset.shut>:not(legend){display:none !important}
 .help{display:none;font-size:12.5px;background:#f8fafc;border-left:3px solid #1f4e79;padding:6px 8px;margin-top:4px}.f.open .help{display:block}
 .help b{color:#1f4e79}.warn{color:#9a5b00;font-size:12.5px;margin-top:3px}
 .card{background:#fff;border:1px solid #d5dce5;border-radius:8px;padding:8px 12px;margin-bottom:12px}.card h3{margin:2px 0 6px;font-size:15px}
@@ -80,12 +91,14 @@ body.flowsim canvas.flowcv:not(.flowpic){visibility:hidden}
  #profilecard .flowhost{flex:1;min-height:0;display:flex}
  #profilecard svg#profile,#curvecard svg#rating{flex:1;min-height:0;height:100%;max-height:none;width:100%}
  #rail{min-height:0;overflow:auto;display:flex;flex-direction:column;gap:8px}
- #summary{margin:0;display:grid;grid-template-columns:1fr 1fr;gap:6px}
- #summary .kpi{margin:0;padding:5px 8px}#summary .kpi b{font-size:15px}#summary .flag{grid-column:1/-1}
+ #summary{margin:0;display:flex;flex-direction:column;gap:8px}
+ #resulthead b{font-size:32px}
+ .i{width:16px;height:16px;min-height:0;padding:0;font-size:10px;background:#fff;color:#5c6b7c}
  #tools{display:flex;flex-direction:column;gap:8px}
  #tools .card,#valcard,#sizecard,#txcard{margin:0}
  fieldset{margin-bottom:8px;padding:4px 8px 6px}
- .f{margin:1px 0;padding:1px 3px}.f label{font-size:12.5px}.f input,.f select{width:128px}
- #flowbar{margin:4px 0 0}.flowhost.flowkey{padding-bottom:44px}
+ .f{margin:1px 0;padding:1px 3px}.f label{font-size:12.5px;grid-template-columns:minmax(88px,.9fr) auto}.f input,.f select,.unitbox input{width:156px}
+ .flowhost.flowkey{padding-bottom:58px}
+ #flowbar{margin:4px 0 0}
  #xsec{width:100%;max-width:280px}
 }

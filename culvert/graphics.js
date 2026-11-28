@@ -68,7 +68,7 @@ function drawProfile(p,r,allow,ro,bal){
  <line x1="${roadL+6}" x2="${roadR-6}" y1="${road-6}" y2="${road-6}" stroke="#e6c84a" stroke-width="1.6" stroke-dasharray="12 8"/>
  <line x1="${roadL+2}" x2="${roadR-2}" y1="${road-9}" y2="${road-9}" stroke="#f4f4f4" stroke-width="1"/>
  <line x1="${roadL+2}" x2="${roadR-2}" y1="${road-2}" y2="${road-2}" stroke="#f4f4f4" stroke-width="1"/>
- <text x="${(roadL+roadR)/2}" y="${road-12}" text-anchor="middle" fill="#243" font-size="12">${ro?'Road crest El. '+fx(zc):'Roadway (overtopping off)'} · ${fx(fillZ,1)}H:1V side slopes</text>`;
+ <text x="${(roadL+roadR)/2}" y="${road-12}" text-anchor="middle" fill="#243" font-size="16">${ro?'Road crest El. '+fx(zc):'Roadway (overtopping off)'} · ${fx(fillZ,1)}H:1V side slopes</text>`;
  if(bal&&bal.over){const yE=Y(r.EL);s+=`<path d="M${roadL} ${yE} L${roadR} ${Math.min(road-1,(yE+road)/2)} L${roadR} ${road} L${roadL} ${road} Z" fill="url(#wpool)" opacity=".55"/>
   <text x="${(roadL+roadR)/2}" y="${yE-6}" text-anchor="middle" font-weight="700" fill="#0c3f73">Overtopping ${fx(bal.Qr)} ${r.US?'cfs':'m³/s'}</text>`;}
  const wall=metal?'url(#cmp)':'url(#conc)';
@@ -96,8 +96,8 @@ function drawProfile(p,r,allow,ro,bal){
  else s+=`<path data-part="inlet" d="M${x0} ${ti} L${x0-16} ${ti} L${x0-16} ${yi} L${x0} ${yi}" fill="none" stroke="#333" stroke-width="${Math.max(2,t*0.6)}"/>`;
  s+=`<path data-part="tw" d="M${x1} ${Y(twEl)} L${S.W-16} ${Y(twEl)} L${S.W-16} ${yo} L${x1} ${yo} Z" fill="url(#wsurf)" opacity=".72"/>
  <path d="M${x1} ${yo} L${x1+apx} ${yo} L${x1+apx} ${yo+11} L${x1} ${yo+11} Z" fill="url(#rock)" stroke="#6b5344"/>
- <text x="${x1+apx/2}" y="${yo+24}" text-anchor="middle" font-size="11" fill="#4a3728">Riprap apron ~${fx(apron.L,0)} ${L}</text>`;
- const lead=(x1,y1,x2,y2,text,color,anchor)=>`<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${color}" stroke-width="0.8"/><circle cx="${x1.toFixed(1)}" cy="${y1.toFixed(1)}" r="2.2" fill="${color}"/><text x="${(x2+(anchor==='end'?-4:4)).toFixed(1)}" y="${y2.toFixed(1)}" text-anchor="${anchor||'start'}" font-size="11" fill="${color}">${text}</text>`;
+ <text x="${x1+apx/2}" y="${yo+24}" text-anchor="middle" font-size="15" fill="#4a3728">Riprap apron ~${fx(apron.L,0)} ${L}</text>`;
+ const lead=(x1,y1,x2,y2,text,color,anchor)=>`<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${color}" stroke-width="0.8"/><circle cx="${x1.toFixed(1)}" cy="${y1.toFixed(1)}" r="2.2" fill="${color}"/><text x="${(x2+(anchor==='end'?-4:4)).toFixed(1)}" y="${y2.toFixed(1)}" text-anchor="${anchor||'start'}" font-size="15" fill="${color}">${text}</text>`;
  if(isFinite(r.dc)) s+=`<line x1="${x0}" x2="${x0+28}" y1="${PZ(0,r.dc)}" y2="${PZ(0,r.dc)}" stroke="#2e7d32" stroke-dasharray="4 3" stroke-width="1.4"/>`+lead(x0+28,PZ(0,r.dc),x0+28,Math.max(18,copeU-16),`dc ${fx(r.dc)} ${L}`,'#1b5e20','start');
  if(isFinite(r.yn)){const y1=PZ(0,Math.min(r.yn,r.D)), y2=PZ(p.length,Math.min(r.yn,r.D)), mx=(x0+x1)/2, my=(y1+y2)/2;
   s+=`<line x1="${x0}" x2="${x1}" y1="${y1}" y2="${y2}" stroke="#6a1b9a" stroke-dasharray="2 3" stroke-width="1.1"/>`+lead(mx,my,mx,Math.min(my,to)-22,`dn ${fx(r.yn)} ${L}`,'#6a1b9a','middle');}
@@ -107,9 +107,9 @@ function drawProfile(p,r,allow,ro,bal){
  s+=`<line data-part="length" x1="${x0}" y1="${yo+36}" x2="${x1}" y2="${yo+36}" stroke="#333" marker-end="url(#a)" marker-start="url(#a)"/>
  <text x="${(x0+x1)/2}" y="${yo+50}" text-anchor="middle">L = ${fx(p.length,1)} ${L} · S = ${fx(r.S*100)}% · vertical scale ×${fx(S.vex,1)}</text>
  `+lead(x0-2,Y(r.EL),18,22,`HW El. ${fx(r.EL)} · ${fx(r.HW)} ${L} (${r.control})`,'#0c3f73','start')+`
- <text x="${S.W-16}" y="16" text-anchor="end" font-size="11" fill="#245">D = ${fx(r.D)} ${L}${metal?' · corrugated wall':' · concrete wall'}</text>
+ <text x="${S.W-16}" y="16" text-anchor="end" font-size="15" fill="#245">D = ${fx(r.D)} ${L}${metal?' · corrugated wall':' · concrete wall'}</text>
  `+lead(x1+4,Y(twEl),S.W-16,36,`${p.twMode==='const'?'TW El. '+fx(twEl):'TW free outfall'}`,'#0c3f73','end')+`
- <text x="24" y="${S.H-8}" font-size="11" fill="#245">HGL dashed · EGL dotted · dc green · dn purple · flow to the right</text>`;
+ <text x="${S.W/2}" y="18" text-anchor="middle" font-size="14" fill="#1d2733">HGL dashed · EGL dotted · dc green · dn purple · flow →</text>`;
  if(isFinite(allow)) s+=`<line data-part="allow" x1="16" x2="${Math.max(16,x0-10)}" y1="${Y(allow)}" y2="${Y(allow)}" stroke="#c0392b" stroke-dasharray="6 4"/>`+lead(36,Y(allow),36,46,`Allowable El. ${fx(allow)}`,'#c0392b','start');
  const svg=document.getElementById('profile');
  svg.innerHTML=s;
@@ -139,8 +139,8 @@ function drawX(p,r){
   }
   x+=B+gap0*sc;}
  s+=`<line x1="8" x2="${W-8}" y1="${yb-(list?list[0].HW:r.HW)*sc}" y2="${yb-(list?list[0].HW:r.HW)*sc}" stroke="#0c3f73" stroke-width="1.5"/>
-  <text x="8" y="${yb-(list?list[0].HW:r.HW)*sc-4}" font-size="12" fill="#0c3f73">HW ${fx(list?list[0].HW:r.HW)}</text>
-  <text x="${W/2}" y="${yb+28}" text-anchor="middle" font-size="12">${N} barrel${N>1?'s':''} · ${metal?'corrugated metal':'concrete'} · wall shown schematically</text>`;
+  <text x="8" y="${yb-(list?list[0].HW:r.HW)*sc-4}" font-size="16" fill="#0c3f73">HW ${fx(list?list[0].HW:r.HW)}</text>
+  <text x="${W/2}" y="${yb+28}" text-anchor="middle" font-size="16">${N} barrel${N>1?'s':''} · ${metal?'corrugated metal':'concrete'} · wall shown schematically</text>`;
  document.getElementById('xsec').innerHTML=s;
 }
 window.drawProfile=drawProfile; window.drawX=drawX;

@@ -70,11 +70,11 @@ function readForm(){const o={};F.forEach(f=>{const e=document.getElementById(f[0
 function applyValues(v){['shape','material','corrugation','size','inlet','twMode','roadOn','roadMode','surface','taperType','taperEdge','skewApply','sedOn','fishOn'].forEach(id=>{const e=document.getElementById(id);if(e&&id in v){e.value=v[id];e.dispatchEvent(new Event('input',{bubbles:true}));}});
  F.forEach(f=>{const e=document.getElementById(f[0]);if(e&&f[0] in v)e.value=v[f[0]];});}
 function opts(id){
- if(id==='shape')return Shapes.LIST;
+ if(id==='shape')return Shapes.LIST.map(([k,n])=>[k,n.replace(' (rectangular)','').replace(' (horizontal ellipse)','')]);
  const sk=val('shape');
  if(id==='size')return Shapes.catalog(sk)&&Shapes.isHY(sk)?Shapes.sizes(sk,val('material')).map((z,i)=>['s'+i,z.l+' · A '+z.A+' ft²']):[['','— not used for this shape —']];
  if(id==='material'&&Shapes.isHY(sk))return Shapes.mats(sk).map((m,i)=>['m'+i,`${m.name} (n=${m.n}${m.nb!=null&&Shapes.DB[sk].open?', bottom '+m.nb:''})`]);
- if(id==='material')return[['concrete','Concrete (n=0.012, chart value)'],['cmp','Corrugated metal'],['spiral','Spiral rib metal (n=0.013)'],['hdpe','HDPE / PE smooth interior (n=0.012)'],['cpe','Corrugated PE (n=0.025)'],['pvc','PVC (n=0.011)'],['custom','Custom n']];
+ if(id==='material')return [['concrete','Concrete'],['cmp','Corrugated metal'],['spiral','Spiral rib'],['hdpe','HDPE, smooth'],['cpe','Corrugated PE'],['pvc','PVC'],['custom','Custom n']];
  if(id==='corrugation')return[['ann_2_5','Annular 2⅔×½ in (n=0.024, Chart 6)'],['hel_2_5','Helical 2⅔×½ in (n by diameter)'],['hel_3_1','Helical 3×1 in (n by diameter)'],['hel_6_1','Helical 6×1 in (n=0.025)'],['ann_5_1','Annular 5×1 in (n=0.026)'],['ann_3_1','Annular 3×1 in (n=0.028)'],['sp_6_2','Structural plate 6×2 in (n by diameter)'],['sp_9','Structural plate 9×2½ in (n=0.037)']];
  if(id==='skewApply')return[['off','No — report the angle only'],['on','Yes — apply the 6×6 box Table 5.2a ratio']];
  if(id==='sedOn'||id==='fishOn')return [['off','Off'],['on','On']];
@@ -84,7 +84,7 @@ function opts(id){
  if(id==='roadMode')return[['const','Constant crest (one elevation)'],['profile','Roadway profile (points)']];
  if(id==='surface')return[['paved','Paved'],['gravel','Gravel'],['custom','Custom Cd']];
  if(id==='twMode')return[['const','Constant elevation'],['rect','Rectangular channel (normal depth)'],['trap','Trapezoidal channel (normal depth)'],['tri','Triangular channel (normal depth)'],['irreg','Irregular channel (x, elevation points)'],['rating','Rating curve (Q, TW elevation)'],['none','None (free outfall)']];
- if(id==='inlet'){if(Shapes.isHY(sk))return Shapes.inlets(sk,val('material')).map(i=>[i.id,`${i.name} (Ke=${i.Ke}) — HY-8`]);return C.INLETS[sk||'box'].map(i=>[i.id,/^HY-8/.test(i.chart)?`${i.name} (Ke=${i.Ke}) — HY-8 database`:`${i.name} — HDS-5 ${i.chart}`]);}
+ if(id==='inlet'){const short=n=>n.replace(/, square edge/,'').replace('headwall / 15° wingwalls','headwall').replace('wingwall flares','wingwalls');if(Shapes.isHY(sk))return Shapes.inlets(sk,val('material')).map(i=>[i.id,short(i.name)]);return C.INLETS[sk||'box'].map(i=>[i.id,short(i.name)]); }
 }
 function val(id){const e=document.getElementById(id);if(!e)return null;return (e.tagName==='SELECT'||e.tagName==='TEXTAREA')?e.value:parseFloat(e.value)}
 function roadObj(p){if(val('roadOn')!=='on')return null;let segs;
@@ -100,15 +100,18 @@ function solve(p){const g=groupOf(p);if(!g)return C.analyze(p);
  const sp=C.splitFlow(g,p.Q,{twMode:p.twMode,twElev:p.twElev}),main=sp.parts[0],base=main.r||C.analyze(Object.assign({},p,{barrels:1}));
  return Object.assign({},base,{EL:sp.EL,HW:sp.EL-p.invIn,crossing:sp,Q:main.Q,N:g.length});}
 function elOf(Qc){return Qc<=1e-9?val('invIn'):solve(params(Qc)).EL;}
+const SHORT={invIn:'Inlet invert',invOut:'Outlet invert',length:'Barrel length',allowHW:'Allowable HW',shape:'Shape',size:'Catalog size',span:'Span',rise:'Rise / diameter',barrels:'Barrels',material:'Material',corrugation:'Corrugation',n:'Manning n',blockage:'Debris blockage',nBed:'Bed Manning n',udPoly:'Shape outline',inlet:'Inlet',taperType:'Tapered inlet',taperEdge:'Face edges',taperBf:'Face width',taperRatio:'Side taper',taperSt:'Depression slope',taperT:'Throat drop',bendDeg:'Bend angle',bendRD:'Bend R/D',Kj:'Junction Kj',skewDeg:'Skew',skewApply:'Skew screening',cover:'Cover',freeboard:'Freeboard',minCover:'Minimum cover',Q:'Design discharge',Qcheck:'Check flood',Qmin:'Curve minimum',Qmax:'Curve maximum',sedOn:'Sediment check',Qsed:'Sediment flow',fishOn:'Fish passage',Qfish:'Passage flow',twMode:'Tailwater',twElev:'Tailwater elevation',chB:'Bottom width',chZ1:'Left side slope',chZ2:'Right side slope',chS:'Channel slope',chN:'Channel n',chInv:'Channel invert',chPts:'Channel section',chRating:'Rating curve',roadOn:'Road overtopping',roadMode:'Crest description',crestEl:'Crest elevation',crestLen:'Crest length',roadProfile:'Road profile',topWidth:'Road top width',surface:'Road surface',roadCd:'Weir Cd',fillZ:'Side slope'};
 function build(){
- let h='',step='';const steps={Site:'1. Site',Culvert:'2. Culvert barrel',Inlet:'3. Inlet',Flows:'4. Flows',Tailwater:'5. Tailwater',Roadway:'6. Roadway overtopping'};
+ let h='',step='';const steps={Site:'Site',Culvert:'Barrel',Inlet:'Inlet',Flows:'Discharge',Tailwater:'Tailwater',Roadway:'Roadway'};
  F.forEach(f=>{ if(f[1]!==step){if(step)h+='</fieldset>';step=f[1];h+=`<fieldset><legend>${steps[step]}</legend>`;}
   const u=f[3]==='L'?U[state.units].L:f[3]==='Q'?U[state.units].Q:'';
-  const inp=f[3]==='txt'?`<textarea id="${f[0]}" rows="5">${(f[4][state.units==='US'?0:1]).replace(/\\n/g,'\n')}</textarea>`:f[3]==='sel'?`<select id="${f[0]}"></select>`:`<input id="${f[0]}" type="number" inputmode="decimal" step="any" value="${f[4][state.units==='US'?0:1]??f[4][0]}">`;
+  const tip=(f[5]||'').split('. ')[0];
+  const inp=f[3]==='txt'?`<textarea id="${f[0]}" rows="4">${(f[4][state.units==='US'?0:1]).replace(/\\n/g,'\n')}</textarea>`:f[3]==='sel'?`<select id="${f[0]}" title="${tip}"></select>`:`<span class="unitbox"><input id="${f[0]}" type="number" inputmode="decimal" step="any" title="${tip}" value="${f[4][state.units==='US'?0:1]??f[4][0]}">${u?`<i>${u}</i>`:''}</span>`;
   const rg=f[7]?`<br><b>Typical range:</b> ${state.units==='US'?f[7][0]+'–'+f[7][1]:f[7][2]+'–'+f[7][3]} ${u}`:'';
-  h+=`<div class="f" data-hl="${f[8]}" id="f_${f[0]}"><label><span>${f[2]} ${u?'('+u+')':''}</span><span style="display:flex;gap:4px">${inp}<button class="i" type="button" title="What is this?">i</button></span></label>
-  <div class="help"><b>What it is:</b> ${f[5]}<br><b>Where to get it:</b> ${f[6]}${rg}</div><div class="warn" id="w_${f[0]}"></div></div>`;});
+  h+=`<div class="f" data-hl="${f[8]}" id="f_${f[0]}"><label><span>${SHORT[f[0]]||f[2]}</span><span class="ctl">${inp}<button class="i" type="button" title="${tip}. Click for the source.">i</button></span></label>
+  <div class="help"><b>${f[2]}.</b> ${f[5]}<br><b>Where to get it:</b> ${f[6]}${rg}</div><div class="warn" id="w_${f[0]}"></div></div>`;});
  $('#form').innerHTML=h+'</fieldset>';
+ document.querySelectorAll('#form legend').forEach(lg=>lg.onclick=()=>lg.parentElement.classList.toggle('shut'));
  ['shape','material','corrugation','twMode','roadOn','roadMode','surface','taperType','taperEdge','skewApply','sedOn','fishOn'].forEach(id=>fill(id));fill('inlet');
  $('#shape').value='box';fill('inlet');fill('size');$('#inlet').value='b_90';
  document.querySelectorAll('.i').forEach(b=>b.onclick=()=>b.closest('.f').classList.toggle('open'));
@@ -208,9 +211,16 @@ function run(){
   if(bal.road.ktMin<1)flags.push(`Tailwater submerges the road weir (k<sub>t</sub> down to ${fx(bal.road.ktMin,3)}).`);}
  if(ro&&ro.bad)flags.push('Roadway profile is incomplete — overtopping skipped.');
  if(bad)flags.push(`${bad} input(s) have warnings — see the form.`);
- $('#summary').innerHTML=`<div class="kpi gov">Controlling headwater<b>${fx(r.HW)} ${L}</b>El. ${fx(r.EL)} ${L} · ${r.control} control</div>
-  <div class="kpi">HW/D<b>${fx(r.HW/r.D)}</b>limit ${fx(cr.hwDMax,2)}</div><div class="kpi">Inlet control HW<b>${fx(r.HWi)} ${L}</b></div><div class="kpi">Outlet HW, HY-8 profile<b>${fx(r.HWo)} ${L}</b>used for the design headwater</div><div class="kpi">Outlet HW, HDS-5 full flow<b>${fx(r.HWoHDS)} ${L}</b>ho = max(TW, (dc+D)/2)</div>
-  <div class="kpi">Outlet velocity<b>${fx(r.Vout)} ${u.V}</b></div><div class="kpi">Slope<b>${fx(r.S*100,2)} %</b></div>${bal?`<div class="kpi ${bal.over?'gov':''}">Roadway overtopping Q<b>${fx(bal.Qr)} ${u.Q}</b>Culvert ${fx(bal.Qc)} of ${fx(Qt)} ${u.Q}</div>`:''}`;
+ const fail=r.HW/r.D>cr.hwDMax+1e-9||(isFinite(allow)&&r.EL>allow+1e-6)||r.Vout>cr.vExcess+1e-9||(bal&&bal.over);
+ $('#summary').innerHTML=`<div id="resulthead" class="${fail?'bad':'ok'}"><div><span class="eyebrow">${fail?'Check':'Pass'} · ${r.control} control</span><b>${fx(r.HW)} <small>${L}</small></b><span class="el">Headwater depth · El. ${fx(r.EL)} ${L}</span></div><div class="hwd"><span>HW/D</span><b>${fx(r.HW/r.D)}</b><span>limit ${fx(cr.hwDMax,2)}</span></div></div>
+  <table class="rest"><tbody>
+  <tr><th>Inlet-control depth</th><td>${fx(r.HWi)} ${L}</td></tr>
+  <tr><th>Outlet control, full-flow line</th><td>${fx(r.HWoHDS)} ${L}</td></tr>
+  <tr><th>Outlet control, profile</th><td>${fx(r.HWo)} ${L}</td></tr>
+  <tr><th>Outlet velocity</th><td>${fx(r.Vout)} ${u.V}</td></tr>
+  <tr><th>Slope</th><td>${fx(r.S*100,2)}%</td></tr>
+  ${bal?`<tr class="${bal.over?'bad':''}"><th>Roadway overtopping</th><td>${fx(bal.Qr)} ${u.Q} of ${fx(Qt)}</td></tr>`:''}
+  </tbody></table>`;
  const i=r.inlet,ku=r.US?'1.0':'1.811';
  $('#explain').innerHTML=`<ol>
  <li><b>Geometry.</b> Barrel ${p.section?Shapes.label(p.shape)+' '+fx(p.span)+' × '+fx(p.rise):p.shape==='box'?fx(r.B)+' × '+fx(r.D):fx(r.D)+' diameter'} ${L}, full area A = ${fx(r.A)} ${L}², hydraulic radius R = ${fx(r.R,3)} ${L}. Slope S = (${p.invIn} − ${p.invOut}) / ${p.length} = ${fx(r.S,4)}. Flow per barrel Q = ${fx(r.Q)} ${u.Q} (${r.N} barrel${r.N>1?'s':''}).${r.blockage>0?` Debris blockage ${(r.blockage*100).toFixed(0)}% (HEC-9 screening): losses and the water-surface profile use Q/(1−blockage) = ${fx(r.Qhyd)} ${u.Q} per barrel.`:''}</li>
@@ -219,7 +229,7 @@ function run(){
  <li><b>Inlet control</b> (HDS-5 ${i.chart}: K=${i.K}, M=${i.M}, c=${i.c}, Y=${i.Y}, K<sub>s</sub>=${i.Ks}). Discharge factor K<sub>u</sub>Q/(A·D<sup>0.5</sup>) = ${ku}·${fx(r.Q)}/(${fx(r.A)}·${fx(Math.sqrt(r.D),3)}) = ${fx(r.X,3)} → <b>${r.regime}</b> (unsubmerged ≤ 3.5, submerged ≥ 4.0).
   ${r.regime==='unsubmerged'?`HW/D = H<sub>c</sub>/D + K·X<sup>M</sup> + K<sub>s</sub>S = ${fx(r.Hc/r.D,3)} + ${i.K}·${fx(r.X,3)}<sup>${i.M}</sup> + (${i.Ks})(${fx(r.S,4)})`:r.regime==='submerged'?`HW/D = c·X² + Y + K<sub>s</sub>S = ${i.c}·${fx(r.X,3)}² + ${i.Y} + (${i.Ks})(${fx(r.S,4)})`:'HW/D interpolated linearly between the unsubmerged value at X=3.5 and submerged value at X=4.0'} = ${fx(r.ratio,3)}. HW<sub>i</sub> = ${fx(r.ratio,3)} × ${fx(r.D)} = <b>${fx(r.HWi)} ${L}</b> (El. ${fx(r.ELhi)}).</li>
  <li><b>Outlet control</b> (${r.ocMethod==='steep-full'?'steep barrel with low tailwater — no subcritical profile can form, so HY-8/HDS-5 full-barrel losses are used':r.ocMethod==='full'?'outlet submerged — pressure flow':'HY-8-style standard-step water-surface profile traced upstream from max(d<sub>c</sub>, TW) at the outlet'+(r.ocMethod==='profile+full'?', with pressure flow where it reaches the crown':'')+'; HW = inlet depth + (1+K<sub>e</sub>)·V²/2g'}). V = Q/A = ${fx(r.V)} ${u.V}, velocity head = ${fx(r.hv,3)} ${L}. Entrance loss K<sub>e</sub>·V²/2g = ${i.Ke}·${fx(r.hv,3)} = ${fx(r.He,3)}; friction ${r.US?29:19.63}·n²·L/R<sup>1.33</sup>·V²/2g = ${fx(r.Hf,3)}; exit loss 1.0·V²/2g = ${fx(r.Ho,3)}; total H = ${fx(r.H,3)} ${L}.
-  Tailwater depth TW = ${fx(r.TW)} ${L}; (d<sub>c</sub>+D)/2 = ${fx((r.dc+r.D)/2)} → profile h<sub>o</sub> = ${fx(r.ho)} ${L}. HY-8 profile HW<sub>o</sub> = <b>${fx(r.HWo)} ${L}</b> (this is the outlet-control depth used to decide control). HDS-5 full-flow HW<sub>o</sub> = outlet invert + max(TW, (d<sub>c</sub>+D)/2) + H − inlet invert = <b>${fx(r.HWoHDS)} ${L}</b> (El. ${fx(r.ELhoHDS)}). The two are shown together; the design headwater still follows the profile method when a free-surface profile can be computed.${r.Hb||r.Hj?` Bend loss ${fx(r.Hb,3)} ${L} and junction loss ${fx(r.Hj,3)} ${L} are included in H.`:''}</li>
+  Tailwater depth TW = ${fx(r.TW)} ${L}; (d<sub>c</sub>+D)/2 = ${fx((r.dc+r.D)/2)}. HDS-5 §3.1.4 full-flow HW<sub>o</sub> = ho + H − S·L = <b>${fx(r.HWoHDS)} ${L}</b> with ho = max(TW, (d<sub>c</sub>+D)/2). The free-surface profile gives <b>${fx(r.HWo)} ${L}</b>. FHWA says the full-flow line is adequate down to 0.75D, so that is the outlet-control depth used to decide control (${fx(r.HWoCtl)} ${L} here). Below 0.75D the profile is used instead.${r.Hb||r.Hj?` Bend loss ${fx(r.Hb,3)} ${L} and junction loss ${fx(r.Hj,3)} ${L} are included in H.`:''}</li>
  ${r.crossing?`<li><b>Flow split.</b> ${r.crossing.parts.map((pt,i)=>`Barrel ${i+1}: ${fx(pt.Q)} ${u.Q}${pt.idle?' (invert above the pool)':', '+pt.r.control+' control, outlet '+fx(pt.r.Vout)+' '+u.V}`).join('; ')}. Common upstream elevation ${fx(r.crossing.EL)} ${L}.</li>`:''}
  <li><b>Which governs?</b> The larger headwater controls: <b>${r.control} control</b> (${fx(Math.max(r.HWi,r.HWo))} vs ${fx(Math.min(r.HWi,r.HWo))} ${L}). ${r.control==='Inlet'?'The entrance is the bottleneck — improving the inlet edge (bevels, wingwalls) helps; barrel roughness does not.':'The barrel/tailwater is the bottleneck — a smoother, shorter, larger barrel or lower tailwater helps; inlet improvements only reduce the small entrance loss.'}</li>
  ${r.jump?`<li><b>Hydraulic jump</b> forms ${fx(r.jump.x)} ${L} into the barrel: supercritical depth y<sub>1</sub> = ${fx(r.jump.y1)} ${L} jumps to sequent depth y<sub>2</sub> = ${fx(r.jump.y2)} ${L}${r.jump.y2>=r.D-1e-6?' (barrel full downstream)':''}, located as in HY-8: where the sequent depth of the S2 profile from the inlet reaches the subcritical profile traced upstream from the outlet (or the crown, where that profile is pressurised). Jump length is not modelled (HY-8 adds one).</li>`:r.jumpType==='drowned'?`<li><b>Hydraulic jump</b> would sit upstream of the inlet — tailwater drowns the inlet, so the barrel runs in the outlet-control (subcritical) regime.</li>`:''}<li><b>Outlet velocity</b> ≈ ${fx(r.Vout)} ${u.V} at depth ${fx(r.yout)} ${L} (${r.outMethod}).</li>${bal?roadExplain(bal,ro,Qt,u):''}</ol>
@@ -288,16 +298,16 @@ function drawSplit(p,ro){const box=$('#split');if(!ro){box.innerHTML='<p>Roadway
 function drawRating(p,r){
  const q0=val('Qmin'),q1=val('Qmax');if(!(q1>q0&&q0>=0))return;
  const steps=state.extras&&state.extras.length?16:40, pts=[];for(let k=0;k<=steps;k++){const q=q0+(q1-q0)*k/steps;if(q<=0)continue;const k0=state.Qtot;state.Qtot=q;const a=solve(params(q));state.Qtot=k0;pts.push([q,a.HWi,a.HWo,a.HWoHDS]);}
- const W=600,H=320,m=45,hmax=Math.max(...pts.map(t=>Math.max(t[1],t[2],t[3])))*1.1;
+ const W=600,H=320,m=72,hmax=Math.max(...pts.map(t=>Math.max(t[1],t[2],t[3])))*1.1;
  const X=q=>m+(q-q0)/(q1-q0)*(W-m-15),Y=h=>H-m+10-(h/hmax)*(H-m-20);
  const line=(i,c,d)=>`<polyline fill="none" stroke="${c}" stroke-width="2.5" ${d?'stroke-dasharray="6 4"':''} points="${pts.map(t=>X(t[0])+','+Y(t[i])).join(' ')}"/>`;
- let g='';for(let k=0;k<=5;k++){const h=hmax*k/5,q=q0+(q1-q0)*k/5;g+=`<line x1="${m}" x2="${W-15}" y1="${Y(h)}" y2="${Y(h)}" stroke="#eee"/><text x="${m-5}" y="${Y(h)+4}" text-anchor="end" font-size="11">${h.toFixed(1)}</text><text x="${X(q)}" y="${H-m+26}" text-anchor="middle" font-size="11">${q.toFixed(0)}</text>`;}
+ let g='';for(let k=0;k<=5;k++){const h=hmax*k/5,q=q0+(q1-q0)*k/5;g+=`<line x1="${m}" x2="${W-18}" y1="${Y(h)}" y2="${Y(h)}" stroke="#e6ebf1"/><text x="${m-8}" y="${Y(h)+4}" text-anchor="end" font-size="13" fill="#334">${h.toFixed(1)}</text><text x="${X(q)}" y="${H-m+28}" text-anchor="middle" font-size="13" fill="#334">${q.toFixed(0)}</text>`;}
  const u=U[state.units];
- $('#rating').innerHTML=g+`<line x1="${m}" y1="${H-m+10}" x2="${W-15}" y2="${H-m+10}" stroke="#333"/><line x1="${m}" y1="10" x2="${m}" y2="${H-m+10}" stroke="#333"/>
- ${line(1,'#2b6cb0')}${line(2,'#d35400',1)}${line(3,'#6c3483','2 3')}<polyline fill="none" stroke="#111" stroke-width="1" points="${pts.map(t=>X(t[0])+','+Y(Math.max(t[1],t[2]))).join(' ')}"/>
- <line x1="${m}" x2="${W-15}" y1="${Y(r.D)}" y2="${Y(r.D)}" stroke="#888" stroke-dasharray="2 3"/><text x="${W-20}" y="${Y(r.D)-3}" text-anchor="end" font-size="11">HW = D</text>
- <circle cx="${X(p.Q)}" cy="${Y(r.HW)}" r="5" fill="#c0392b"/><text x="${X(p.Q)+7}" y="${Y(r.HW)-7}" font-size="12">Design</text>
- <text x="${W/2}" y="${H-4}" text-anchor="middle">Total discharge (${u.Q})</text><text transform="rotate(-90)" x="${-H/2}" y="12" text-anchor="middle">Headwater depth (${u.L})</text>
+ $('#rating').innerHTML=g+`<line x1="${m}" y1="${H-m+10}" x2="${W-18}" y2="${H-m+10}" stroke="#1d2733"/><line x1="${m}" y1="16" x2="${m}" y2="${H-m+10}" stroke="#1d2733"/>
+ ${line(1,'#1f4e79')}${line(2,'#c0392b',1)}${line(3,'#6a1b9a','2 3')}<polyline fill="none" stroke="#1d2733" stroke-width="1.2" points="${pts.map(t=>X(t[0])+','+Y(Math.max(t[1],t[2]))).join(' ')}"/>
+ <line x1="${m}" x2="${W-18}" y1="${Y(r.D)}" y2="${Y(r.D)}" stroke="#8aa0b4" stroke-dasharray="2 3"/><text x="${W-22}" y="${Y(r.D)-4}" text-anchor="end" font-size="13" fill="#526070">HW = D</text>
+ <circle cx="${X(p.Q)}" cy="${Y(r.HW)}" r="5" fill="#c0392b"/><text x="${X(p.Q)+8}" y="${Y(r.HW)-8}" font-size="13">Design</text>
+ <text x="${(m+W)/2}" y="${H-6}" text-anchor="middle" font-size="14" fill="#1d2733">Discharge (${u.Q})</text><g transform="translate(16,${Math.round(H/2)}) rotate(-90)"><text text-anchor="middle" font-size="14" fill="#1d2733">Headwater depth (${u.L})</text></g>
  <rect x="${m+10}" y="14" width="230" height="66" fill="#fff" stroke="#ccc"/><line x1="${m+18}" x2="${m+45}" y1="28" y2="28" stroke="#2b6cb0" stroke-width="2.5"/><text x="${m+50}" y="32" font-size="12">Inlet control</text>
  <line x1="${m+18}" x2="${m+45}" y1="46" y2="46" stroke="#d35400" stroke-width="2.5" stroke-dasharray="6 4"/><text x="${m+50}" y="50" font-size="12">Outlet, HY-8 profile</text>
  <line x1="${m+18}" x2="${m+45}" y1="64" y2="64" stroke="#6c3483" stroke-width="2.5" stroke-dasharray="2 3"/><text x="${m+50}" y="68" font-size="12">Outlet, HDS-5 full flow</text>`;

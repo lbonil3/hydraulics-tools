@@ -273,10 +273,18 @@ function analyze(p){
   } else ocMethod='steep-full'; // steep, low TW: no subcritical profile possible -> HDS-5 / HY-8 full-flow method
   const HWo=ELho-p.invIn;
   const ELhi=p.invIn+HWi;
-  let control=HWi>=HWo?'Inlet':'Outlet';
+  // HDS-5 §3.1.4 and the outlet-control nomographs: for a circular or box barrel,
+  // start the full-flow hydraulic grade line at ho = max(TW, (dc+D)/2) and add
+  // entrance, friction and exit loss. FHWA says that line is adequate down to
+  // 0.75D. A free-surface profile on a long mild pipe sits near normal depth and
+  // can read higher than the nomograph even though the nomograph is the value
+  // DG 1.3 uses (72 in CMP, Elho 105.5 ft). Below 0.75D, and for HY-8 shapes
+  // that have no such nomograph, the profile is the outlet-control depth.
+  const HWoCtl=(!SEC && HWoHDS>=0.75*D)?HWoHDS:HWo;
+  let control=HWi+1e-9>=HWoCtl?'Inlet':'Outlet';
   // HY-8: steep barrel, free outlet (TW < dc) and normal depth below the crown -> partly full S2 flow; full-flow outlet control does not govern
   if(control==='Outlet'&&ocMethod==='steep-full'&&steep&&TW<dc&&yn<D*0.999)control='Inlet';
-  const HW=control==='Inlet'?HWi:Math.max(HWi,HWo);
+  const HW=control==='Inlet'?HWi:HWoCtl;
   // ---- outlet depth & velocity from profile ----
   let yout, profile=null, outMethod;
   let jump=null, jumpType=null;
@@ -301,7 +309,7 @@ function analyze(p){
   if(!profile){profile=[[0,Math.min(D,control==='Inlet'?dc:D)],[p.length,yout]];}
   const Vout=Q/geom(p.shape,B,D,yout).A;
   const hgl=buildHGL(p.shape,B,D,Q,g,p.length,S,profile,ocProf,control==='Outlet'||jumpType==='drowned');
-  return {taper,jump,jumpType,US,g,D,B,N,Q:Qact,Qhyd:Q,blockage:blk,S,A,R,dc,Vc,Hc,yn,X,regime,ratio,HWi,ELhi,TW,ho,V,hv,Hf,He,Ho,Hb,Hj,H,ELho,HWo,HWoHDS,control,HW,EL:p.invIn+HW,yout,Vout,inlet:inl,steep,ocMethod,outMethod,profile,hgl,yinO,hoHDS,ELhoHDS,skew,bend};
+  return {taper,jump,jumpType,US,g,D,B,N,Q:Qact,Qhyd:Q,blockage:blk,S,A,R,dc,Vc,Hc,yn,X,regime,ratio,HWi,ELhi,TW,ho,V,hv,Hf,He,Ho,Hb,Hj,H,ELho,HWo,HWoHDS,HWoCtl,control,HW,EL:p.invIn+HW,yout,Vout,inlet:inl,steep,ocMethod,outMethod,profile,hgl,yinO,hoHDS,ELhoHDS,skew,bend};
 }
 
 // ---- Roadway overtopping (HDS-5 Eq. 3.9, Fig. 3.11; curves from HDS-1 / HY-7, as used in HY-8) ----
