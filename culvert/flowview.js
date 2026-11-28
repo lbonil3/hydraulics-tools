@@ -112,14 +112,16 @@ function fitCanvas(svg, c){
   const w=vw*s, h=vh*s, x=(W-w)/2, y=(H-h)/2, dpr=Math.min(2, window.devicePixelRatio||1);
   c.style.left=x+'px'; c.style.top=y+'px'; c.style.width=w+'px'; c.style.height=h+'px';
   if(c.width!==Math.round(w*dpr)||c.height!==Math.round(h*dpr)){c.width=Math.round(w*dpr); c.height=Math.round(h*dpr); c._gl=undefined;}
-  const skin=svg.querySelector('#pfskin');
-  if(skin){
+  const skin=svg.querySelector('#pfskin'), notes=svg.querySelector('#pfnotes');
+  if(skin||notes){
     const NS='http://www.w3.org/2000/svg';
     let o=svg._anno;
-    if(!o){o=document.createElementNS(NS,'svg'); o.setAttribute('class','flowanno'); o.setAttribute('preserveAspectRatio','xMidYMid meet'); c.parentElement.appendChild(o); svg._anno=o;}
+    if(!o||!o.parentNode){o=document.createElementNS(NS,'svg'); o.setAttribute('class','flowanno'); o.setAttribute('preserveAspectRatio','xMidYMid meet'); c.parentElement.appendChild(o); svg._anno=o;}
     o.setAttribute('viewBox', svg.getAttribute('viewBox')||`0 0 ${vw} ${vh}`);
     o.style.left=c.style.left; o.style.top=c.style.top; o.style.width=c.style.width; o.style.height=c.style.height;
-    if(skin.parentNode!==o) o.appendChild(skin);
+    while(o.firstChild) o.removeChild(o.firstChild);
+    if(skin) o.appendChild(skin);
+    if(notes) o.appendChild(notes);
   }
   return {dpr, sx:w/vw, sy:h/vh};
 }
