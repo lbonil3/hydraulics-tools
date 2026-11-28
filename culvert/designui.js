@@ -63,7 +63,7 @@ function rank(){
     const show=pass.concat(fail); window._sizes=show;
     const u=L.r.US?'ft':'m', v=L.r.US?'ft/s':'m/s', money=n=>isFinite(n)?'$'+Math.round(n).toLocaleString('en-US'):'—';
     note.textContent=pass.length?pass.length+' passing option'+(pass.length>1?'s':'')+', cheapest first. '+(rows.filter(r=>r.pass).length)+' of '+rows.length+' candidates pass.':'No candidate passes. The nearest misses are listed.';
-    document.getElementById('sizetable').innerHTML=show.length?`<table class="size fit"><tr><th>Option</th><th>Cost</th><th>HW (${u})</th><th>HW/D</th><th>Ctrl</th></tr>`+show.map((r,i)=>`<tr data-use="${i}" class="${r.pass?'':'fail'}"><td>${r.label}${r.pass?'':'<br><small>'+r.reasons.join('; ')+'</small>'}</td><td>${money(r.cost)}</td><td>${r.EL.toFixed(2)}</td><td>${r.HWD.toFixed(2)}</td><td>${r.control==='Inlet'?'In':'Out'}</td></tr>`).join('')+'</table>':'';
+    document.getElementById('sizetable').innerHTML=show.length?`<table class="size fit"><tr><th>Option</th><th>Cost</th><th>HW (${u})</th><th>HW/D</th><th>Ctrl</th><th></th></tr>`+show.map((r,i)=>`<tr data-use="${i}" class="${r.pass?'':'fail'}" title="Load this barrel"><td>${r.label}${r.pass?'':'<br><small>'+r.reasons.join('; ')+'</small>'}</td><td>${money(r.cost)}</td><td>${r.EL.toFixed(2)}</td><td>${r.HWD.toFixed(2)}</td><td>${r.control==='Inlet'?'In':'Out'}</td><td class="go" aria-hidden="true">›</td></tr>`).join('')+'</table>':'';
   }, 30);
 }
 function useOpt(o){

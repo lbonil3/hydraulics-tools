@@ -305,7 +305,7 @@ function drawRating(p,r){
  const u=U[state.units];
  const pix=pts.reduce((mx,t)=>Math.max(mx, isFinite(t[2])&&isFinite(t[3])?Math.abs(Y(t[2])-Y(t[3])):0), 0);
  const sep=pts.reduce((mx,t)=>Math.max(mx, isFinite(t[2])&&isFinite(t[3])?Math.abs(t[2]-t[3]):0), 0);
- const same=pix<4||sep<Math.max(0.08, 0.02*hmax);
+ const same=pix<8||sep<Math.max(0.35, 0.04*hmax);
  const rows=same?[['Inlet control','#1f4e79',''],['Outlet (profile = full flow)','#c0392b','7 4']]:[['Inlet control','#1f4e79',''],['Outlet, profile','#c0392b','7 4'],['Outlet, full flow','#6a1b9a','1.4 3']];
  const lw=Math.max(168, ...rows.map(rw=>48+rw[0].length*6.4)), lh=10+rows.length*16;
  const spots=[[m+8,16],[m+8,36],[W-18-lw,16]];

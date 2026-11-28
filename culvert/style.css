@@ -91,9 +91,10 @@ body.flowsim .anim{display:none}
 table.size.fit{width:100%;border-collapse:collapse;font-size:12.5px}
 table.size.fit th,table.size.fit td{padding:5px 6px;text-align:left}
 table.size.fit tr[data-use]{cursor:pointer}
-table.size.fit tr[data-use]:hover{background:#f4f7fb}
-#railtabs{display:flex;flex-wrap:wrap;gap:4px;position:sticky;top:0;z-index:3;background:#e7edf3;padding:0 0 6px}
-#railtabs button{border:1px solid #d5dce5;background:#fff;color:#24323c;border-radius:4px;padding:4px 8px;font:600 12px/1.2 system-ui,sans-serif}
+table.size.fit tr[data-use]:hover{background:#e8f0f8}
+table.size.fit td.go{width:14px;padding:5px 4px 5px 0;text-align:center;color:#1f4e79;font-weight:700}
+#railtabs{display:flex;flex-wrap:nowrap;gap:2px;position:sticky;top:0;z-index:3;background:#e7edf3;padding:0 0 6px}
+#railtabs button{flex:1 1 0;min-width:0;border:1px solid #d5dce5;background:#fff;color:#24323c;border-radius:4px;padding:3px 2px;font:600 11px/1.2 system-ui,sans-serif;white-space:nowrap}
 #railtabs button.on{background:#1f4e79;color:#fff;border-color:#1f4e79}
 .railpanel[hidden]{display:none}
 .pill{display:inline-block;background:#1f4e79;color:#fff;border-radius:3px;padding:1px 6px;font-size:11px;font-weight:700}

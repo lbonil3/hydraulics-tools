@@ -133,7 +133,8 @@ function drawProfile(p,r,allow,ro,bal){
   for(let k=0;k<24;k++){const b=boxOf(text,c.x+(k%5)*10,c.y+Math.floor(k/5)*8,c.anchor||'start'); if(!hits(b)){placed.push(b); return b;}}
   const b=boxOf(text,c.x,c.y,c.anchor||'start'); placed.push(b); return b;
  };
- const ink=(b,fill)=>`<text x="${b.x.toFixed(1)}" y="${b.y.toFixed(1)}" text-anchor="${b.anchor}" font-size="${FS}" fill="${fill}">${b.text}</text>`;
+ const chip=b=>`<rect x="${(b.l-2).toFixed(1)}" y="${(b.t-1).toFixed(1)}" width="${(b.r-b.l+4).toFixed(1)}" height="${(b.b-b.t+2).toFixed(1)}" rx="2" fill="#f7f4ee" opacity="0.94"/>`;
+ const ink=(b,fill,backed)=>`${backed?chip(b):''}<text x="${b.x.toFixed(1)}" y="${b.y.toFixed(1)}" text-anchor="${b.anchor}" font-size="${FS}" fill="${fill}">${b.text}</text>`;
  const lead=(b,tx,ty,color)=>{
   const ax=Math.max(b.l,Math.min(b.r,tx)), ay=Math.max(b.t,Math.min(b.b,ty));
   const dx=tx-ax, dy=ty-ay, len=Math.hypot(dx,dy)||1;
@@ -158,17 +159,17 @@ function drawProfile(p,r,allow,ro,bal){
   const kneeX=Math.max(b.r+10, x0-36), kneeY=b.y-6, tipX=(xA+xB)/2;
   notes+=`<line x1="${xA}" x2="${xB}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#2e7d32" stroke-dasharray="4 3" stroke-width="1.2"/>
   <polyline points="${(b.r+8).toFixed(1)},${kneeY.toFixed(1)} ${kneeX.toFixed(1)},${kneeY.toFixed(1)} ${tipX.toFixed(1)},${y.toFixed(1)}" fill="none" stroke="#2e7d32" stroke-width="0.7"/>
-  <circle cx="${tipX.toFixed(1)}" cy="${y.toFixed(1)}" r="1.5" fill="#2e7d32"/>`+ink(b,'#1b5e20');
+  <circle cx="${tipX.toFixed(1)}" cy="${y.toFixed(1)}" r="1.5" fill="#2e7d32"/>`+ink(b,'#1b5e20',1);
  }
  if(isFinite(r.yn)){
   const y1=PZ(0,Math.min(r.yn,r.D)), y2=PZ(p.length,Math.min(r.yn,r.D)), xa=x0+64, xb=x1-64; addSeg(xa,y1,xb,y2,2);
   const text=`dn ${fx(r.yn)} ${L}`, cands=[];
   for(const f of [0.36,0.48,0.60,0.28]){
    const x=xa+(xb-xa)*f, yy=y1+(y2-y1)*f;
-   cands.push({x,y:yy+28,anchor:'middle'},{x,y:yy+38,anchor:'middle'},{x,y:yy-20,anchor:'middle'});
+   cands.push({x,y:yy+40,anchor:'middle'},{x,y:yy+52,anchor:'middle'});
   }
   const b=fit(text,cands);
-  notes+=`<line x1="${xa}" x2="${xb}" y1="${y1.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#6a1b9a" stroke-dasharray="2 3" stroke-width="1.1"/>`+ink(b,'#6a1b9a');
+  notes+=`<line x1="${xa}" x2="${xb}" y1="${y1.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#6a1b9a" stroke-dasharray="2 3" stroke-width="1.1"/>`+ink(b,'#6a1b9a',1);
  }
  if(r.jump){
   const jx=PX(r.jump.x), yA=PZ(r.jump.x,r.jump.y1), yB=PZ(r.jump.x,r.jump.y2);
@@ -176,21 +177,19 @@ function drawProfile(p,r,allow,ro,bal){
   const text=`Jump @ ${fx(r.jump.x)} ${L}`;
   const cands=[{x:jx-8,y:Math.min(yA,yB)-8,anchor:'end'},{x:jx+8,y:Math.min(yA,yB)-8,anchor:'start'},{x:jx,y:Math.max(yA,yB)+16,anchor:'middle'}].filter(c=>inAir(boxOf(text,c.x,c.y,c.anchor)));
   const b=fit(text,cands.length?cands:[{x:jx,y:Math.min(yA,yB)-10,anchor:'middle'}]);
-  notes+=`<path d="M${jx.toFixed(1)} ${yA.toFixed(1)} Q${(jx+18).toFixed(1)} ${((yA+yB)/2).toFixed(1)} ${jx.toFixed(1)} ${yB.toFixed(1)}" fill="#c0392b" opacity=".25" stroke="#c0392b" stroke-width="1.4"/>`+ink(b,'#c0392b');
+  notes+=`<path d="M${jx.toFixed(1)} ${yA.toFixed(1)} Q${(jx+18).toFixed(1)} ${((yA+yB)/2).toFixed(1)} ${jx.toFixed(1)} ${yB.toFixed(1)}" fill="#c0392b" opacity=".25" stroke="#c0392b" stroke-width="1.4"/>`+ink(b,'#c0392b',1);
  } else if(r.steep&&r.yout+0.05<r.dc){
-  const text=`Drawdown ${fx(r.yout)} ${L}`, yS=PZ(p.length,r.yout);
-  const surfAt=x=>{const ft=Math.max(0,Math.min(p.length,(x-x0)/Math.max(S.scX,1e-6))); let d=prof[0][1]; for(let i=1;i<prof.length;i++){if(ft<=prof[i][0]){const a=prof[i-1],b=prof[i],u=(ft-a[0])/Math.max(b[0]-a[0],1e-9); d=a[1]+(b[1]-a[1])*u; break;} d=prof[i][1];} return PZ(ft,d);};
+  const text=`Drawdown ${fx(r.yout)} ${L}`;
+  const surfAt=x=>{const ft=Math.max(0,Math.min(p.length,(x-x0)/Math.max(S.scX,1e-6))); let d=prof[0][1]; for(let i=1;i<prof.length;i++){if(ft<=prof[i][0]){const a=prof[i-1],bpt=prof[i],u=(ft-a[0])/Math.max(bpt[0]-a[0],1e-9); d=a[1]+(bpt[1]-a[1])*u; break;} d=prof[i][1];} return PZ(ft,d);};
   const crownAt=x=>ti+(to-ti)*(x-x0)/Math.max(x1-x0,1)+t/2+4;
-  const cands=[];
-  for(const inset of [70,110,150,200]) for(const gap of [10,16,22]){
-   const x=x1-inset, y=surfAt(x)-gap;
-   const b=boxOf(text,x,y,'end');
-   if(b.r<x1-36&&b.l>x0+24&&b.b<surfAt(b.l)-6&&b.b<surfAt(b.r)-6&&b.t>crownAt(b.l)&&b.t>crownAt(b.r)) cands.push({x,y,anchor:'end'});
-  }
-  let b, leader='';
-  if(cands.length) b=fit(text,cands);
-  else {b=fit(text,[{x:Math.min(S.W-16,x1+apx-8),y:Math.max(36,Y(twEl)-28),anchor:'end'},{x:x0+80,y:Math.max(36,road-8),anchor:'start'}]); leader=lead(b,x1-24,yS,'#0c3f73');}
-  notes+=leader+ink(b,'#0c3f73');
+  const invertAt=x=>yi+(yo-yi)*(x-x0)/Math.max(x1-x0,1)-t/2-4;
+  const spot=drawdownSpot({x0,x1,text,surf:surfAt,crown:crownAt,invert:invertAt});
+  const cands=[spot];
+  for(const inset of [120,160,210,260]) for(const drop of [30,42,54]) cands.push({x:x1-inset,y:surfAt(x1-inset)+drop,anchor:'end'});
+  let b=null;
+  for(const c of cands){const bx=boxOf(text,c.x,c.y,'end'); if(bx.r<=x1-52&&bx.l>x0+16&&bx.t>crownAt((bx.l+bx.r)/2)+2&&bx.b<invertAt((bx.l+bx.r)/2)-2&&!hits(bx)){placed.push(bx); b=bx; break;}}
+  if(!b){b=boxOf(text,spot.x,spot.y,'end'); if(b.r>x1-52){const dx=b.r-(x1-52); b.x-=dx; b.l-=dx; b.r-=dx;} placed.push(b);}
+  notes+=ink(b,'#0c3f73',1);
  }
  const ripText=`Riprap apron ~${fx(apron.L,0)} ${L}`;
  const rip=fit(ripText,[
@@ -240,5 +239,20 @@ function drawX(p,r){
   <text x="${W/2}" y="${yb+28}" text-anchor="middle" font-size="16">${N} barrel${N>1?'s':''} · ${metal?'corrugated metal':'concrete'} · wall shown schematically</text>`;
  document.getElementById('xsec').innerHTML=s;
 }
-window.drawProfile=drawProfile; window.drawX=drawX;
+function drawdownSpot(g){
+ const text=g.text, w=Math.ceil(text.length*6.9)+2;
+ const box=(x,y)=>{const l=x-w-2; return {l,r:l+w+4,t:y-15,b:y+4,x,y,anchor:'end'};};
+ const wing=g.x1-52;
+ for(const inset of [110,150,190,240,280]){
+  const x=g.x1-inset;
+  for(const drop of [28,40,52]){
+   const y=g.surf(x)+drop, b=box(x,y);
+   if(b.r<=wing&&b.l>g.x0+16&&b.t>g.crown(b.r)+2&&b.b<g.invert(b.l)-2&&b.t>g.surf(b.r)+6) return {x,y,anchor:'end',l:b.l,r:b.r,t:b.t,b:b.b};
+  }
+ }
+ const x=g.x1-160, y=g.surf(x)+36, b=box(x,y);
+ return {x,y,anchor:'end',l:b.l,r:Math.min(b.r,wing),t:b.t,b:b.b};
+}
+if(typeof window!=='undefined'){window.drawProfile=drawProfile; window.drawX=drawX; window.CulvertLabels={drawdownSpot};}
+if(typeof module!=='undefined'&&module.exports) module.exports={drawdownSpot};
 })();
