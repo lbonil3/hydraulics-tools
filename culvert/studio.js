@@ -12,18 +12,21 @@ function num(id){const e=document.getElementById(id); return e?parseFloat(e.valu
 function money(n){return isFinite(n)?'$'+Math.round(n).toLocaleString('en-US'):'—';}
 
 card('hy8card', `<h3>HY-8 project file</h3>
-<p class="muted">Reads and writes the HY-8 7.6 keyword file (.hy8): crossings, culverts, shape, material, inverts, discharge range, and tailwater. Inlet charts other than a verified groove-end concrete pipe are kept as a note unless the file was saved here.</p>
+<p class="muted">Read or write an HY-8 7.6 project file.</p>
+<details class="method"><summary>Method notes</summary><p>Crossings, culverts, shape, material, inverts, discharge range, and tailwater. Only a circular concrete inlet-edge code 6 maps to a chart here. Other codes stay as a note unless this page saved the file.</p></details>
 <div class="studiorow"><button type="button" id="hy8in">Import .hy8</button><button type="button" id="hy8out">Export .hy8</button><input id="hy8file" type="file" accept=".hy8,.txt,text/plain" hidden></div>
 <div id="hy8pick"></div><p class="muted" id="hy8note"></p>`);
 
 card('stormcard', `<h3>Storms</h3>
-<p class="muted">Peak flow for the 2, 5, 10, 25, 50, and 100-year storms. Rational handoff uses TxDOT Eq. 4-21 and the county IDF table. The 100-year row is the check flood. Pick the design return period from TxDOT HDM Table 4-2 for the roadway class.</p>
+<p class="muted">Six return periods against the allowable headwater.</p>
+<details class="method"><summary>Method notes</summary><p>Rational handoff uses TxDOT Eq. 4-21 and the county IDF table. Pick the design return period from HDM Table 4-2. The 100-year row is the check flood. The storm-sewer button sums one inflow per inlet.</p></details>
 <div class="studiorow"><label>Design return period <select id="designRp"><option>2</option><option>5</option><option>10</option><option>25</option><option selected>50</option><option>100</option></select></label>
 <button type="button" id="stormRational">Rational handoff</button><button type="button" id="stormNet">Storm-sewer sum</button><button type="button" id="stormJson">Import JSON</button><input id="stormfile" type="file" accept="application/json,.json" hidden></div>
 <div id="stormbody"></div>`);
 
 card('aopcard', `<h3>Fish passage</h3>
-<p class="muted">Stream-simulation screen from USFS Stream Simulation (2008) and HEC-26 Chapter 6, plus the HEC-26 hydraulic depth and velocity screen. Defaults are a span at least the bankfull width and embedment at least 30% of the rise. They are not a species design.</p>
+<p class="muted">Span, embedment, and the HEC-26 screen.</p>
+<details class="method"><summary>Method notes</summary><p>USFS Stream Simulation and HEC-26 Chapter 6. Defaults are span at least bankfull width and embedment at least 30% of the rise. Not a species design. The width ratio uses one barrel.</p></details>
 <div class="costrow">
 <label>Bankfull width (ft) <input id="aopBank" type="number" step="0.1" value="6"></label>
 <label>Embedment (ft) <input id="aopEmbed" type="number" step="0.05" value="1.5"></label>
@@ -34,7 +37,7 @@ card('aopcard', `<h3>Fish passage</h3>
 <div id="aopbody"></div>`);
 
 card('sealcard', `<h3>Report seal</h3>
-<p class="muted">Printed on the PDF. The seal block is a signature area, not a digital seal.</p>
+<p class="muted">Name and license printed on the PDF.</p>
 <div class="costrow">
 <label>Project <input id="sealProject" type="text" value=""></label>
 <label>Engineer <input id="sealName" type="text" value=""></label>
@@ -103,7 +106,8 @@ function stormTable(list, note){
   const allow=num('allowHW');
   const judged=Storms.judge(list, allow, designRp);
   const u=state.units==='US'?'ft':'m';
-  body.innerHTML=(note?'<p class="muted">'+note+'</p>':'')+(judged.length?`<table class="size"><tr><th>Storm</th><th>Q</th><th>Role</th><th>HW el (${u})</th><th>Control</th><th></th></tr>`+judged.map(r=>`<tr><td>${r.rp?r.rp+'-year':'Event'}</td><td>${isFinite(r.Q)?r.Q.toFixed(1):'—'}</td><td>${r.role}</td><td>${r.result&&isFinite(r.result.EL)?r.result.EL.toFixed(2):'—'}</td><td>${r.result?r.result.control:''}</td><td class="${r.status}">${r.status==='pass'?'Pass':r.status==='fail'?'Fail':r.status==='check'?'Check':'—'}</td></tr>`).join('')+'</table>':'');
+  const role=r=>r.role==='design'?'<span class="pill">Design</span>':r.role==='check'?'<span class="pill check">Check</span>':'';
+  body.innerHTML=(note?'<p class="muted">'+note+'</p>':'')+(judged.length?`<table class="size fit"><tr><th>Storm</th><th>Q</th><th></th><th>HW el (${u})</th><th></th></tr>`+judged.map(r=>`<tr><td>${r.rp?r.rp+'-yr':'Event'}</td><td>${isFinite(r.Q)?r.Q.toFixed(1):'—'}</td><td>${role(r)}</td><td>${r.result&&isFinite(r.result.EL)?r.result.EL.toFixed(2):'—'}</td><td class="${r.status}">${r.status==='pass'?'Pass':r.status==='fail'?'Fail':r.status==='check'?'Check':'—'}</td></tr>`).join('')+'</table>':'');
 }
 function designRpSelect(){return (document.getElementById('designRp')||{}).value||50;}
 function runStorms(flows, note){
@@ -149,10 +153,33 @@ aopbtn.onclick=()=>{
   let fish='';
   const q=num('Qfish');
   if(document.getElementById('fishOn')&&fishOn.value==='on'&&q>0){try{const rs=C.analyze(Object.assign({}, L.p,{Q:q})); const fc=S.fishCheck(rs); fish=`<tr><td>HEC-26 velocity</td><td>${fc.V.toFixed(2)} vs ${fc.vmax.toFixed(2)}</td><td class="${fc.vPass?'pass':'fail'}">${fc.vPass?'Pass':'Fail'}</td></tr><tr><td>HEC-26 depth</td><td>${fc.depth.toFixed(2)} vs ${fc.dmin.toFixed(2)}</td><td class="${fc.dPass?'pass':'fail'}">${fc.dPass?'Pass':'Fail'}</td></tr>`;}catch(e){}}
-  else fish='<tr><td>HEC-26 depth and velocity</td><td>Turn on the fish check and enter a passage flow.</td><td></td></tr>';
+  else fish='<tr><td>HEC-26</td><td>Not run</td><td class="info">Not run</td></tr>';
   box.innerHTML=`<table class="size"><tr><th>Check</th><th>Value</th><th></th></tr>
-  <tr><td>Span / bankfull</td><td>${isFinite(a.ratio)?a.ratio.toFixed(2):'—'} vs ${a.widthMin.toFixed(2)} (span ${a.span.toFixed(2)}, ${a.barrels} barrel${a.barrels>1?'s':''})</td><td class="${a.widthPass?'pass':'fail'}">${a.widthPass?'Pass':'Fail'}</td></tr>
+  <tr><td>Span / bankfull</td><td>${isFinite(a.ratio)?a.ratio.toFixed(2):'—'} vs ${a.widthMin.toFixed(2)}</td><td class="${a.widthPass?'pass':'fail'}">${a.widthPass?'Pass':'Fail'}</td></tr>
   <tr><td>Embedment / rise</td><td>${isFinite(a.frac)?(a.frac*100).toFixed(0)+'%':'—'} vs ${(a.embedMin*100).toFixed(0)}%</td><td class="${a.embedPass?'pass':'fail'}">${a.embedPass?'Pass':'Fail'}</td></tr>
-  ${fish}</table><p class="muted">${a.source} Several barrels side by side are not a stream-simulation channel; the ratio uses one barrel's span.</p>`;
+  ${fish}</table>${document.getElementById('fishOn')&&fishOn.value==='on'?'':'<p class="muted">Turn on Fish passage and enter a flow.</p>'}`;
 };
+function mountTabs(){
+  const rail=document.getElementById('rail'); if(!rail||document.getElementById('railtabs')) return;
+  const groups=[
+    ['results','Results',['summary','valcard','txcard']],
+    ['design','Design',['sizecard']],
+    ['storms','Storms',['stormcard']],
+    ['passage','Passage',['aopcard']],
+    ['compare','Compare',['cmpcard']],
+    ['hy8','HY-8',['hy8card']],
+    ['report','Report',['reportcard','sealcard']]
+  ];
+  const nav=document.createElement('nav'); nav.id='railtabs';
+  nav.innerHTML=groups.map((g,i)=>`<button type="button" data-tab="${g[0]}" class="${i?'':'on'}">${g[1]}</button>`).join('');
+  rail.prepend(nav);
+  groups.forEach((g,i)=>{
+    const panel=document.createElement('div'); panel.className='railpanel'; panel.dataset.panel=g[0]; if(i) panel.hidden=true;
+    g[2].forEach(id=>{const n=document.getElementById(id); if(n) panel.appendChild(n);});
+    if(g[0]==='results'){const tools=document.getElementById('tools'); if(tools){const det=document.createElement('details'); det.className='method'; det.innerHTML='<summary>Sections and notes</summary>'; det.appendChild(tools); panel.appendChild(det);}}
+    rail.appendChild(panel);
+  });
+  nav.addEventListener('click',e=>{const b=e.target.closest('button[data-tab]'); if(!b) return; nav.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); rail.querySelectorAll('.railpanel').forEach(p=>{p.hidden=p.dataset.panel!==b.dataset.tab;});});
+}
+mountTabs();
 })();

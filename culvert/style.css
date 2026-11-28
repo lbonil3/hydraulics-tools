@@ -88,6 +88,19 @@ body.flowsim .anim{display:none}
 .studio table.size th,.card table.size th{text-align:left;font-weight:600;border-bottom:1px solid #d5dce5;padding:4px 6px;color:#24323c}
 .studio table.size td,.card table.size td{padding:4px 6px;border-bottom:1px solid #e6ebf1;vertical-align:top}
 .card table.size td:first-child{white-space:nowrap}
+table.size.fit{width:100%;border-collapse:collapse;font-size:12.5px}
+table.size.fit th,table.size.fit td{padding:5px 6px;text-align:left}
+table.size.fit tr[data-use]{cursor:pointer}
+table.size.fit tr[data-use]:hover{background:#f4f7fb}
+#railtabs{display:flex;flex-wrap:wrap;gap:4px;position:sticky;top:0;z-index:3;background:#e7edf3;padding:0 0 6px}
+#railtabs button{border:1px solid #d5dce5;background:#fff;color:#24323c;border-radius:4px;padding:4px 8px;font:600 12px/1.2 system-ui,sans-serif}
+#railtabs button.on{background:#1f4e79;color:#fff;border-color:#1f4e79}
+.railpanel[hidden]{display:none}
+.pill{display:inline-block;background:#1f4e79;color:#fff;border-radius:3px;padding:1px 6px;font-size:11px;font-weight:700}
+.pill.check{background:#8a5a00}
+details.method{margin:4px 0 8px;font-size:12px;color:#526070}
+details.method summary{cursor:pointer;color:#1f4e79;font-weight:600}
+td.info{color:#526070}
 .studio td.pass{color:#1b5e20;font-weight:700}.studio td.fail{color:#a12622;font-weight:700}.studio td.check{color:#8a5a00;font-weight:700}
 .cmpgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}
 .cmpopt{border:1px solid #d5dce5;border-radius:6px;padding:8px;background:#fff}

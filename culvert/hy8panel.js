@@ -9,7 +9,7 @@ const sign=x=>(x>0?'+':'')+f(x,2);
 function paint(){
   const rows=V.compareAll(C);
   const n=rows.filter(r=>r.pass).length;
-  box.innerHTML='<p class="muted">Published HY-8 results from FHWA HDS-5 Design Guideline 1. This page did not run the HY-8 Windows program. A row passes when each printed value is within 0.10 or 5%. '+n+' of '+rows.length+' pass.</p>'
+  box.innerHTML='<p class="muted">'+n+' of '+rows.length+' published cases pass.</p><details class="method"><summary>Method notes</summary><p>FHWA HDS-5 Design Guideline 1. This page did not run the HY-8 Windows program. A row passes within 0.10 or 5% on headwater depth, and on velocity or discharge where those are printed. Control must match.</p></details>'
     +rows.map(r=>{
       const hw=r.metrics.find(m=>m.label==='Headwater depth');
       const v=r.metrics.find(m=>m.label==='Outlet velocity');

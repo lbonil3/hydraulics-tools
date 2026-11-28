@@ -303,7 +303,9 @@ function drawRating(p,r){
  const line=(i,c,dash)=>`<polyline fill="none" stroke="${c}" stroke-width="1.6" ${dash?`stroke-dasharray="${dash}"`:''} points="${pts.map(t=>X(t[0])+','+Y(t[i])).join(' ')}"/>`;
  let g='';for(let k=0;k<=5;k++){const h=hmax*k/5,q=q0+(q1-q0)*k/5;g+=`<line x1="${m}" x2="${W-18}" y1="${Y(h)}" y2="${Y(h)}" stroke="#e6ebf1"/><text x="${m-8}" y="${Y(h)+4}" text-anchor="end" font-size="13" fill="#334">${h.toFixed(1)}</text><text x="${X(q)}" y="${H-m+28}" text-anchor="middle" font-size="13" fill="#334">${q.toFixed(0)}</text>`;}
  const u=U[state.units];
- const sep=pts.reduce((mx,t)=>Math.max(mx,Math.abs(t[2]-t[3])),0), same=sep<0.25;
+ const pix=pts.reduce((mx,t)=>Math.max(mx, isFinite(t[2])&&isFinite(t[3])?Math.abs(Y(t[2])-Y(t[3])):0), 0);
+ const sep=pts.reduce((mx,t)=>Math.max(mx, isFinite(t[2])&&isFinite(t[3])?Math.abs(t[2]-t[3]):0), 0);
+ const same=pix<4||sep<Math.max(0.08, 0.02*hmax);
  const rows=same?[['Inlet control','#1f4e79',''],['Outlet (profile = full flow)','#c0392b','7 4']]:[['Inlet control','#1f4e79',''],['Outlet, profile','#c0392b','7 4'],['Outlet, full flow','#6a1b9a','1.4 3']];
  const lw=Math.max(168, ...rows.map(rw=>48+rw[0].length*6.4)), lh=10+rows.length*16;
  const spots=[[m+8,16],[m+8,36],[W-18-lw,16]];

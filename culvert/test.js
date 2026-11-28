@@ -239,7 +239,7 @@ chk('Fig 3.11C kt free flow at 0.6',ktFactor(0.6,'gravel'),1.0,0.1);
  const fv=require('fs').readFileSync(__dirname+'/flowview.js','utf8');
  must('Flow picture source is not an isometric view', !/drawIso|isometric|perspective camera/i.test(fv));
  must('Velocity legend uses the active speed unit and the same color ramp', /Velocity \(\$\{unit\}\)/.test(fv)&&/paintLegend\(svg, L\.r\.US\?'ft\/s':'m\/s'\)/.test(fv)&&/paintBar\(el\.querySelector\('\.flowscale'\), max\)/.test(fv)&&/flowticks/.test(fv)&&/function paintBar/.test(fv));
- must('Service worker cache is past the profile fix', /culvert-studio-v14/.test(require('fs').readFileSync(__dirname+'/sw.js','utf8')));
+ must('Service worker cache is past the profile fix', /culvert-studio-v15/.test(require('fs').readFileSync(__dirname+'/sw.js','utf8')));
 }
 {console.log('\n-- HY-8 file, cost rank, bend check, passage, storms --');
  function must(name, cond){ok=ok&&!!cond; console.log(`${cond?'PASS':'FAIL'}  ${name}`);}
@@ -287,6 +287,9 @@ chk('Fig 3.11C kt free flow at 0.6',ktFactor(0.6,'gravel'),1.0,0.1);
  const judged=Storms.judge([{rp:50,Q:100,result:{EL:109}},{rp:100,Q:160,result:{EL:111}}], 108, 50);
  must('Design storm fails above the allowable headwater and the 100-year is a check', judged[0].status==='fail'&&judged[0].role==='design'&&judged[1].status==='check'&&judged[1].role==='check');
  must('New panels are not an isometric view', !/drawIso|isometric|perspective camera/i.test(require('fs').readFileSync(__dirname+'/studio.js','utf8')+require('fs').readFileSync(__dirname+'/compare.js','utf8')));
+ const pipeIn=pick('circular','c_gr_hw');
+ const pipePic=require('./flowsim.js').compare({US:true,shape:'circular',B:4.5,D:4.5,L:200,n:0.012,invIn:100,invOut:98,Q:200,barrels:1,tw:3.5,inlet:pipeIn,Ke:pipeIn.Ke,cells:80},{seconds:70});
+ must('4.5 ft concrete pipe flow picture is within 15% headwater and 20% outlet velocity once filled', pipePic.ok);
 }
 {console.log('\n-- Published HY-8 comparisons (HDS-5 Design Guideline 1; pass if within 0.10 ft or 5%) --');
  function must(name, cond){ok=ok&&!!cond; console.log(`${cond?'PASS':'FAIL'}  ${name}`);}

@@ -19,10 +19,21 @@ function specOf(L){
   return {US:r.US!==false, shape, B:r.B, D:r.D, L:p.length, n:p.n, invIn:p.invIn, invOut:p.invOut, Q:r.Q*(p.barrels||1), barrels:p.barrels||1, tw:Math.max(0, r.TW||0), inlet:p.inlet, Ke:(r.inlet&&r.inlet.Ke)||0.5, cells:cells()};
 }
 function keyOf(s){return [s.shape,s.B,s.D,s.L,s.n,s.invIn,s.invOut,s.Q,s.tw,s.Ke,s.cells,s.inlet&&s.inlet.id].join('|');}
+function warm(sim, ref){
+  for(let k=0;k<8;k++){
+    F.advance(sim, 8);
+    const s=F.sample(sim);
+    const hwE=Math.abs(s.hw-ref.HW)/Math.max(Math.abs(ref.HW),1e-6);
+    const vE=Math.abs(s.vout-ref.Vout)/Math.max(Math.abs(ref.Vout),1e-6);
+    if(sim.t>=48&&hwE<=F.TOL.hw&&vE<=F.TOL.vout){sim.steady=true; return;}
+  }
+  sim.steady=true;
+}
 function reset(keepPlay){
   const L=window.LAST; if(!L||!L.r) return;
   const s=specOf(L); sig=keyOf(s); st=F.create(s); parts=[];
-  if(RM.matches&&!keepPlay){F.advance(st, 40); playing=false;}
+  warm(st, L.r);
+  if(RM.matches&&!keepPlay) playing=false;
   paintBtns();
 }
 function paintBtns(){const b=document.getElementById('flowplay'); if(b) b.textContent=playing?'Pause':'Play';}
@@ -252,8 +263,14 @@ function dots(sc, s, D, length, profile){
 function report(s, r){
   const hwE=Math.abs(s.hw-r.HW)/Math.max(Math.abs(r.HW),1e-6), vE=Math.abs(s.vout-r.Vout)/Math.max(Math.abs(r.Vout),1e-6);
   const L=r.US?'ft':'m', V=r.US?'ft/s':'m/s';
-  const settled=s.t>12;
-  read.textContent=`Sim headwater ${s.hw.toFixed(2)} ${L} vs design ${r.HW.toFixed(2)} ${L} (${(hwE*100).toFixed(0)}%). Outlet velocity ${s.vout.toFixed(2)} vs ${r.Vout.toFixed(2)} ${V} (${(vE*100).toFixed(0)}%). ${settled?(hwE<=F.TOL.hw&&vE<=F.TOL.vout?'Within the 15% / 20% visualization tolerance.':'Outside the 15% / 20% visualization tolerance — the design values above are HDS-5.'):'Still filling.'} ${glMode?'WebGL2':'Canvas'} surface.`;
+  if(!report.trail||report.sig!==sig) report.trail=[];
+  report.sig=sig;
+  report.trail.push({t:s.t,hw:s.hw,v:s.vout});
+  report.trail=report.trail.filter(p=>s.t-p.t<5);
+  const old=report.trail[0];
+  const settled=!!(st&&st.steady)||(s.t>28&&old&&s.t-old.t>3.5&&Math.abs(s.hw-old.hw)<0.06&&Math.abs(s.vout-old.v)<0.2);
+  const agree=hwE<=F.TOL.hw&&vE<=F.TOL.vout;
+  read.textContent=`Sim headwater ${s.hw.toFixed(2)} ${L} vs design ${r.HW.toFixed(2)} ${L} (${(hwE*100).toFixed(0)}%). Outlet velocity ${s.vout.toFixed(2)} vs ${r.Vout.toFixed(2)} ${V} (${(vE*100).toFixed(0)}%). ${settled?(agree?'Within the 15% / 20% visualization tolerance.':'Outside the 15% / 20% visualization tolerance — the design values above are HDS-5.'):'Still filling.'} ${glMode?'WebGL2':'Canvas'} surface.`;
 }
 function frame(){
   raf=requestAnimationFrame(frame);

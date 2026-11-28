@@ -178,13 +178,19 @@ function drawProfile(p,r,allow,ro,bal){
   const b=fit(text,cands.length?cands:[{x:jx,y:Math.min(yA,yB)-10,anchor:'middle'}]);
   notes+=`<path d="M${jx.toFixed(1)} ${yA.toFixed(1)} Q${(jx+18).toFixed(1)} ${((yA+yB)/2).toFixed(1)} ${jx.toFixed(1)} ${yB.toFixed(1)}" fill="#c0392b" opacity=".25" stroke="#c0392b" stroke-width="1.4"/>`+ink(b,'#c0392b');
  } else if(r.steep&&r.yout+0.05<r.dc){
-  const text=`Drawdown ${fx(r.yout)} ${L}`, yS=PZ(p.length,r.yout), cands=[];
-  for(const inset of [96,130,168,210]) for(const dy of [36,46,28,-18]){
-   const c={x:x1-inset,y:yS+dy,anchor:'end'}, b=boxOf(text,c.x,c.y,c.anchor);
-   if(inAir(b)&&b.r<x1-46) cands.push(c);
+  const text=`Drawdown ${fx(r.yout)} ${L}`, yS=PZ(p.length,r.yout);
+  const surfAt=x=>{const ft=Math.max(0,Math.min(p.length,(x-x0)/Math.max(S.scX,1e-6))); let d=prof[0][1]; for(let i=1;i<prof.length;i++){if(ft<=prof[i][0]){const a=prof[i-1],b=prof[i],u=(ft-a[0])/Math.max(b[0]-a[0],1e-9); d=a[1]+(b[1]-a[1])*u; break;} d=prof[i][1];} return PZ(ft,d);};
+  const crownAt=x=>ti+(to-ti)*(x-x0)/Math.max(x1-x0,1)+t/2+4;
+  const cands=[];
+  for(const inset of [70,110,150,200]) for(const gap of [10,16,22]){
+   const x=x1-inset, y=surfAt(x)-gap;
+   const b=boxOf(text,x,y,'end');
+   if(b.r<x1-36&&b.l>x0+24&&b.b<surfAt(b.l)-6&&b.b<surfAt(b.r)-6&&b.t>crownAt(b.l)&&b.t>crownAt(b.r)) cands.push({x,y,anchor:'end'});
   }
-  const b=fit(text,cands.length?cands:[{x:x1-80,y:yS-12,anchor:'end'}]);
-  notes+=ink(b,'#0c3f73');
+  let b, leader='';
+  if(cands.length) b=fit(text,cands);
+  else {b=fit(text,[{x:Math.min(S.W-16,x1+apx-8),y:Math.max(36,Y(twEl)-28),anchor:'end'},{x:x0+80,y:Math.max(36,road-8),anchor:'start'}]); leader=lead(b,x1-24,yS,'#0c3f73');}
+  notes+=leader+ink(b,'#0c3f73');
  }
  const ripText=`Riprap apron ~${fx(apron.L,0)} ${L}`;
  const rip=fit(ripText,[
