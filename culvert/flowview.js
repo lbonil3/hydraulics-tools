@@ -116,7 +116,8 @@ function paintLegend(svg, unit){
 function fitCanvas(svg, c){
   const vb=svg.viewBox&&svg.viewBox.baseVal, vw=vb&&vb.width?vb.width:900, vh=vb&&vb.height?vb.height:340;
   const W=svg.clientWidth, H=svg.clientHeight, s=Math.min(W/vw, H/vh);
-  const w=vw*s, h=vh*s, x=(svg.offsetLeft||0)+(W-w)/2, y=(svg.offsetTop||0)+(H-h)/2, dpr=Math.min(2, window.devicePixelRatio||1);
+  const host=c.parentElement, sr=svg.getBoundingClientRect(), hr=host.getBoundingClientRect();
+  const w=vw*s, h=vh*s, x=(sr.left-hr.left)+(W-w)/2, y=(sr.top-hr.top)+(H-h)/2, dpr=Math.min(2, window.devicePixelRatio||1);
   c.style.left=x+'px'; c.style.top=y+'px'; c.style.width=w+'px'; c.style.height=h+'px';
   if(c.width!==Math.round(w*dpr)||c.height!==Math.round(h*dpr)){c.width=Math.round(w*dpr); c.height=Math.round(h*dpr); c._gl=undefined;}
   const skin=svg.querySelector('#pfskin'), notes=svg.querySelector('#pfnotes');

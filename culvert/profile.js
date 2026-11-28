@@ -99,6 +99,48 @@ function tween(to){if(!cur||document.body.classList.contains('still')||!MQ.match
  const from={...cur},t0=performance.now();cancelAnimationFrame(tw);
  const step=t=>{const k=Math.min(1,(t-t0)/320),e=1-Math.pow(1-k,3),g={...to};TK.forEach(n=>{if(isFinite(from[n])&&isFinite(to[n]))g[n]=from[n]+(to[n]-from[n])*e;});
   cur=g;drawPhone(g);if(k<1)tw=requestAnimationFrame(step);else cur=to;};tw=requestAnimationFrame(step);}
+const ex=document.createElement('button'); ex.type='button'; ex.id='pfexpand'; ex.textContent='Expand';
+ctl.appendChild(ex);
+function setFocus(on){card.classList.toggle('pffocus', on); ex.textContent=on?'Close':'Expand'; ex.setAttribute('aria-pressed', on?'true':'false');}
+ex.onclick=()=>setFocus(!card.classList.contains('pffocus'));
+document.addEventListener('keydown', e=>{if(e.key==='Escape') setFocus(false);});
+const hover=document.createElement('div'); hover.id='pfhover'; card.appendChild(hover);
+const svg0=document.getElementById('profile');
+svg0.addEventListener('mousemove', e=>{
+ const pr=svg0._probe; if(!pr){hover.style.display='none'; return;}
+ const pt=svg0.createSVGPoint(); pt.x=e.clientX; pt.y=e.clientY;
+ const ctm=svg0.getScreenCTM(); if(!ctm) return;
+ const loc=pt.matrixTransform(ctm.inverse());
+ const span=pr.H-36-96;
+ const z=pr.zmin+(pr.H-96-loc.y)/span*(pr.zmax-pr.zmin);
+ const sta=Math.max(0, Math.min(pr.length, (loc.x-pr.x0)/Math.max(pr.x1-pr.x0,1e-6)*pr.length));
+ let depth=NaN; const prof=pr.prof||[];
+ if(prof.length){if(sta<=prof[0][0]) depth=prof[0][1]; else {depth=prof[prof.length-1][1]; for(let i=1;i<prof.length;i++) if(sta<=prof[i][0]){const a=prof[i-1],b=prof[i],u=(sta-a[0])/Math.max(b[0]-a[0],1e-9); depth=a[1]+(b[1]-a[1])*u; break;}}}
+ const yy=Math.max(0.05, Math.min(isFinite(depth)?depth:0, pr.D));
+ let A=Math.max(pr.B||pr.D,0.05)*(yy>=pr.D-1e-6?pr.D:yy);
+ try{const G=window.Culvert.geom(pr.shape==='circular'?'circular':'box', pr.B||pr.D, pr.D, yy); if(G&&G.A>0) A=G.A;}catch(err){}
+ const V=(pr.Q||0)/Math.max(A,1e-6);
+ const L=pr.US?'ft':'m', Vunit=pr.US?'ft/s':'m/s';
+ hover.style.display='block';
+ hover.style.position='fixed';
+ hover.style.left=Math.min(innerWidth-180, e.clientX+14)+'px';
+ hover.style.top=Math.max(8, e.clientY-30)+'px';
+ hover.textContent=`STA ${sta.toFixed(1)} ${L}  EL ${z.toFixed(2)}  Y ${isFinite(depth)?depth.toFixed(2):'—'}  V ${V.toFixed(2)} ${Vunit}`;
+});
+svg0.addEventListener('mouseleave', ()=>{hover.style.display='none';});
+const prevRating=window.drawRating;
+window.drawRating=function(){const o=prevRating?prevRating.apply(this, arguments):undefined; try{paintSpark();}catch(err){} return o;};
+function paintSpark(){
+ const svg=document.getElementById('pfspk'), pts=window._curve; if(!svg||!pts||pts.length<2) return;
+ const q0=pts[0][0], q1=pts[pts.length-1][0], hs=pts.map(t=>t[1]);
+ const h0=Math.min.apply(null, hs), h1=Math.max.apply(null, hs);
+ const X=q=>6+(q-q0)/Math.max(q1-q0,1e-6)*128, Y=h=>22-(h-h0)/Math.max(h1-h0,1e-6)*18;
+ const d=pts.map((t,i)=>`${i?'L':'M'}${X(t[0]).toFixed(1)} ${Y(t[1]).toFixed(1)}`).join(' ');
+ const q=+document.getElementById('Q').value;
+ svg.innerHTML=`<path d="${d}" fill="none" stroke="#3ec6ff" stroke-width="1.2"/><circle cx="${X(Math.max(q0,Math.min(q1,q))).toFixed(1)}" cy="${Y(hs.reduce((b,h,i)=>Math.abs(pts[i][0]-q)<Math.abs(pts[b][0]-q)?i:b,0)).toFixed(1)}" r="2.2" fill="#e6a23c"/>`;
+}
+const prevSweep=pSweep.onclick;
+pSweep.onclick=()=>{const on=!sweep; prevSweep(); document.body.classList.toggle('qsweep', !!sweep);};
 window.drawProfile=function(p,r,allow,ro,bal){orig(p,r,allow,ro,bal);overlay(p,r,allow,ro,bal);
  const g=geom(p,r,allow,ro,bal);last=[p,r,allow,ro,bal];keyTable(p,r,allow,ro,bal,g);tween(g);
  pStat.innerHTML=`Q ${fmt(bal?bal.Qc+bal.Qr:p.Q)} → HW El. ${fmt(r.EL)} · <b>${r.control} control</b>${bal&&bal.over?' · <b class="bad">overtopping</b>':''}`;if(!sweep||true)syncSlider();};
