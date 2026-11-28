@@ -4,12 +4,12 @@
 const C=window.Culvert, F=window.FlowSim;
 if(!C||!F) return;
 const RM=matchMedia('(prefers-reduced-motion: reduce)');
-let st=null, sig='', playing=!RM.matches, colorOn=true, quality='normal', glMode=false;
+let st=null, sig='', playing=!RM.matches, colorOn=false, particlesOn=false, quality='normal', glMode=false;
 let raf=0, seen=true, parts=[], vmax=1;
 const card=document.querySelector('#profile')&&document.querySelector('#profile').closest('.card');
 if(!card) return;
 const bar=document.createElement('div'); bar.id='flowbar';
-bar.innerHTML='<span class="flab">Flow picture <small>(visualization, not the design result)</small></span> <button type="button" id="flowplay">Pause</button> <button type="button" id="flowreset">Reset</button> <label>Quality <select id="flowqual"><option value="draft">Draft</option><option value="normal" selected>Normal</option></select></label> <label><input type="checkbox" id="flowcolor" checked> Velocity color</label> <span id="flowread"></span>';
+bar.innerHTML='<span class="flab">Flow picture <small>(visualization, not the design result)</small></span> <button type="button" id="flowplay">Pause</button> <button type="button" id="flowreset">Reset</button> <label>Quality <select id="flowqual"><option value="draft">Draft</option><option value="normal" selected>Normal</option></select></label> <label><input type="checkbox" id="flowcolor"> Velocity</label> <label><input type="checkbox" id="flowparts"> Particles</label> <span id="flowread"></span>';
 const ctl=document.getElementById('pctl');
 (ctl||card).after? (ctl?ctl.after(bar):card.appendChild(bar)) : card.appendChild(bar);
 const read=document.getElementById('flowread');
@@ -41,6 +41,7 @@ document.getElementById('flowplay').onclick=()=>{playing=!playing; paintBtns();}
 document.getElementById('flowreset').onclick=()=>{reset(true); if(!RM.matches) playing=true; paintBtns();};
 document.getElementById('flowqual').onchange=e=>{quality=e.target.value; reset(true);};
 document.getElementById('flowcolor').onchange=e=>{colorOn=e.target.checked;};
+document.getElementById('flowparts').onchange=e=>{particlesOn=e.target.checked; parts=[];};
 if(card&&'IntersectionObserver' in window){new IntersectionObserver(es=>{seen=es.some(x=>x.isIntersecting);}).observe(card);}
 function scene(which, L){
   const p=L.p, r=L.r, allow=L.allow, ro=L.ro;
@@ -57,9 +58,9 @@ function scene(which, L){
 }
 function color(v){
   const t=Math.max(0, Math.min(1, v/Math.max(vmax, 1)));
-  const r=t<0.55? Math.round(20+t*80) : Math.round(64+(t-0.55)*420);
-  const g=t<0.55? Math.round(90+t*280) : Math.round(244-(t-0.55)*360);
-  const b=t<0.55? Math.round(210-t*80) : Math.round(40-(t-0.55)*40);
+  const r=t<0.5? Math.round(12+t*40) : Math.round(32+(t-0.5)*430);
+  const g=t<0.5? Math.round(70+t*250) : Math.round(195-(t-0.5)*150);
+  const b=t<0.5? Math.round(150+t*40) : Math.round(170-(t-0.5)*150);
   return [Math.max(0,Math.min(255,r)), Math.max(0,Math.min(255,g)), Math.max(0,Math.min(255,b))];
 }
 function hostFor(svg){
@@ -153,8 +154,8 @@ function glOf(c){
 function drawStrip(gl, buf, sc, pts){
   if(pts.length<2) return;
   const W=sc.W, H=sc.H, data=[];
-  pts.forEach(pt=>{const x=pt.x/W*2-1, yb=1-pt.yb/H*2, ys=1-pt.ys/H*2, col=colorOn?color(pt.v):[70,160,210];
-    const a=(pt.a==null?1:pt.a)*0.72;
+  pts.forEach(pt=>{const x=pt.x/W*2-1, yb=1-pt.yb/H*2, ys=1-pt.ys/H*2, col=colorOn?color(pt.v):[28,176,208];
+    const a=(pt.a==null?1:pt.a)*(colorOn?0.72:0.62);
     data.push(x,ys,col[0]/255,col[1]/255,col[2]/255,a, x,yb,Math.min(1,col[0]/255+0.15),Math.min(1,col[1]/255+0.18),Math.min(1,col[2]/255+0.2),a);});
   gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.DYNAMIC_DRAW);
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, data.length/6);
@@ -167,10 +168,10 @@ function drawGL(c, sc, segs, dots){
   gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0,2,gl.FLOAT,false,24,0);
   gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1,4,gl.FLOAT,false,24,8);
   segs.forEach(pts=>drawStrip(gl, buf, sc, pts));
-  const dotsData=[], sx=2.2*2/W, sy=2.2*2/H;
+  if(particlesOn){const dotsData=[], sx=3.2*2/W, sy=0.7*2/H;
   (dots||[]).forEach(d=>{const x=d.x/W*2-1, y=1-d.y/H*2;
-    [[-sx,-sy],[sx,-sy],[sx,sy],[-sx,-sy],[sx,sy],[-sx,sy]].forEach(o=>dotsData.push(x+o[0], y+o[1], 0.95,0.97,1,0.9));});
-  if(dotsData.length){gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(dotsData), gl.DYNAMIC_DRAW); gl.drawArrays(gl.TRIANGLES, 0, dotsData.length/6);}
+    [[-sx,-sy],[sx,-sy],[sx,sy],[-sx,-sy],[sx,sy],[-sx,sy]].forEach(o=>dotsData.push(x+o[0], y+o[1], 0.75,0.93,1,0.55));});
+  if(dotsData.length){gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(dotsData), gl.DYNAMIC_DRAW); gl.drawArrays(gl.TRIANGLES, 0, dotsData.length/6);}}
   return true;
 }
 function fillSeg(g, pts, sx, sy){
@@ -186,12 +187,14 @@ function fillSeg(g, pts, sx, sy){
     let prev=-0.001;
     pts.forEach(pt=>{let t=(pt.x*sx-x0)/Math.max(x1-x0,1); t=Math.max(prev+0.0008, Math.min(0.999, t)); prev=t; const c=color(pt.v); const a=((pt.a==null?1:pt.a)*0.72).toFixed(3); grd.addColorStop(t, `rgba(${c[0]},${c[1]},${c[2]},${a})`);});
     g.fillStyle=grd;
-  } else g.fillStyle='rgba(90,170,220,0.45)';
+  } else g.fillStyle='rgba(28,176,208,0.55)';
   g.fill();
 }
 function draw2d(g, segs, dots, sx, sy){
   segs.forEach(pts=>fillSeg(g, pts, sx, sy));
-  dots.forEach(d=>{g.beginPath(); g.fillStyle='rgba(240,248,255,0.95)'; g.strokeStyle='#0c3d66'; g.lineWidth=1; g.arc(d.x*sx, d.y*sy, d.r||2, 0, 6.3); g.fill(); g.stroke();});
+  if(!particlesOn) return;
+  g.strokeStyle='rgba(190,230,245,0.55)'; g.lineWidth=1;
+  dots.forEach(d=>{g.beginPath(); g.moveTo(d.x*sx-5, d.y*sy); g.lineTo(d.x*sx+5, d.y*sy); g.stroke();});
 }
 function profY(profile, x, D, fallback){
   if(!profile||profile.length<2) return Math.min(Math.max(fallback,0.05), D);
@@ -281,7 +284,7 @@ function frame(){
   if(!st) return;
   if(playing) F.advance(st, matchMedia('(max-width:700px)').matches?0.08:0.18);
   const s=F.sample(st);
-  if(playing) advect(s, matchMedia('(max-width:700px)').matches?0.1:0.18, L.p.length);
+  if(playing&&particlesOn) advect(s, matchMedia('(max-width:700px)').matches?0.1:0.18, L.p.length);
   const phone=matchMedia('(max-width:700px)').matches;
   ['desk','phone'].forEach(which=>{
     const svg=document.getElementById(which==='desk'?'profile':'mprofile');
@@ -290,7 +293,7 @@ function frame(){
     const c=hostFor(svg);
     const fit=fitCanvas(svg, c);
     const segs=segments(sc, s, L.r.D, L.p.invIn, L.p.invOut, L.p.length, L.r.TW||0, L.r.profile, L.r.HW);
-    const ds=dots(sc, s, L.r.D, L.p.length, L.r.profile);
+    const ds=particlesOn?dots(sc, s, L.r.D, L.p.length, L.r.profile):[];
     if(phone||!drawGL(c, sc, segs, ds)){
       const g=c.getContext('2d'); if(!g) return;
       g.setTransform(fit.dpr,0,0,fit.dpr,0,0); g.clearRect(0,0,c.width/fit.dpr,c.height/fit.dpr);

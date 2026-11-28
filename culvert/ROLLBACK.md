@@ -48,7 +48,7 @@ node culvert/test.js
 
 That commit rearranges the desktop page, adds `culvert/hy8val.js` and `culvert/hy8panel.js`, and bumps the service worker cache to `culvert-studio-v13`.
 
-A later commit on `cursor/culvert-10x-c7d5` adds design-by-cost, HY-8 file import and export, storm frequencies, passage checks, a seal block on the PDF, and a three-option comparison. It bumps the cache to `culvert-studio-v16` and adds `culvert/hy8file.js`, `culvert/storms.js`, `culvert/studio.js`, and `culvert/fixtures/dg131-crossing.hy8`. Revert that commit on its own branch. It does not add an isometric or 3D view. The slope-tapered bend check is a 0.2·V²/2g screening loss on the throat chart, not a re-digitized bend nomograph. Revert it together with the script tags in `index.html`. The validation table repeats published HDS-5 Design Guideline 1 numbers, compared on headwater depth. It does not add an isometric or 3D view.
+A later commit on `cursor/culvert-10x-c7d5` adds design-by-cost, HY-8 file import and export, storm frequencies, passage checks, a seal block on the PDF, and a three-option comparison. It bumps the cache to `culvert-studio-v17` and adds `culvert/hy8file.js`, `culvert/storms.js`, `culvert/studio.js`, and `culvert/fixtures/dg131-crossing.hy8`. Revert that commit on its own branch. It does not add an isometric or 3D view. The slope-tapered bend check is a 0.2·V²/2g screening loss on the throat chart, not a re-digitized bend nomograph. Revert it together with the script tags in `index.html`. The validation table repeats published HDS-5 Design Guideline 1 numbers, compared on headwater depth. It does not add an isometric or 3D view.
 
 ## What v2 stores
 

@@ -24,7 +24,7 @@ function mini(r, top){
   <path d="M${x1} ${ytw} L${W-6} ${ytw} L${W-6} ${yo} L${x1} ${yo}Z" fill="#8ec8ef"/>
   <path d="M6 ${yw} L${x0-2} ${yw}" fill="none" stroke="#0c3f73" stroke-width="1.4"/>
   <path d="M${x1+1} ${ytw} L${W-6} ${ytw}" fill="none" stroke="#0c3f73" stroke-width="1.4"/>`;
- return `<svg class="mini" viewBox="0 0 ${W} ${H}" role="img" aria-label="Profile sketch"><rect width="${W}" height="${H}" fill="#e7f2f8"/><path d="M0 ${yi+1} L${x0} ${yi} L${x0+16} ${road} L${x1-16} ${road} L${x1} ${yo} L${W} ${yo+1} L${W} ${H} L0 ${H}Z" fill="#c4a574"/><path d="M0 ${yi+8} L${x0} ${yi} L${x1} ${yo} L${W} ${yo+6} L${W} ${H} L0 ${H}Z" fill="#a67c52"/>${barrel}${water}<path d="M${x0+16} ${road} L${x1-16} ${road}" stroke="#2a2e34" stroke-width="3"/></svg>`;}
+ return `<svg class="mini" viewBox="0 0 ${W} ${H}" role="img" aria-label="Profile sketch"><rect width="${W}" height="${H}" fill="#0b0d10"/><path d="M0 ${yi+1} L${x0} ${yi} L${x0+16} ${road} L${x1-16} ${road} L${x1} ${yo} L${W} ${yo+1} L${W} ${H} L0 ${H}Z" fill="#14181e" stroke="#d5dde6" stroke-width="1"/>${barrel.replace('#f7f8f9','#0c1014').replace('#2c3136','#e7eef5')}${water.replace(/#8ec8ef/g,'#1cb0d0').replace('#7eb6e6','#1cb0d0').replace(/#0c3f73/g,'#3ec6ff')}<path d="M${x0+16} ${road} L${x1-16} ${road}" stroke="#9aa6b2" stroke-width="1"/></svg>`;}
 function snap(){const o={};ids().forEach(id=>o[id]=document.getElementById(id).value);return o;}
 function apply(v){['shape','material','size','inlet'].concat(ids()).forEach(id=>{const e=document.getElementById(id);if(e&&id in v){e.value=v[id];e.dispatchEvent(new Event('input',{bubbles:true}));}});
  ids().forEach(id=>{const e=document.getElementById(id);if(e&&id in v)e.value=v[id];});run();}

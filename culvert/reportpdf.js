@@ -12,6 +12,8 @@ function prepInlet(){const sv=document.querySelector('#report .rinlet svg');if(!
 function prep(){prepInlet();const svg=document.getElementById('profile');if(!svg||!svg.innerHTML)return;const key=svg.innerHTML.length+':'+svg.innerHTML.slice(-200);if(key===imgKey)return;imgKey=key;
   const c=svg.cloneNode(true);c.setAttribute('xmlns','http://www.w3.org/2000/svg');c.setAttribute('width','900');c.setAttribute('height','340');
   c.querySelectorAll('.anim').forEach(e=>e.remove());
+  const ink={'#0b0d10':'#f7f8fa','#10141a':'#e8edf2','#14181e':'#e4e9ef','#0c1014':'#fbfcfd','#12161c':'#ffffff','#e7eef5':'#1a2330','#d5dde6':'#24323c','#c5d0dc':'#334155','#9aa6b2':'#526070','#3ec6ff':'#0b6f8a','#2a3340':'#c5d0dc'};
+  c.querySelectorAll('*').forEach(el=>{['fill','stroke'].forEach(a=>{const v=(el.getAttribute(a)||'').toLowerCase(); if(ink[v]) el.setAttribute(a, ink[v]);});});
   c.insertAdjacentHTML('afterbegin','<style>text{font-family:Helvetica,Arial,sans-serif;font-size:13px}</style>');
   const url='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(c));const im=new Image();
   im.onload=()=>{try{const cv=document.createElement('canvas');cv.width=1800;cv.height=680;const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,1800,680);g.drawImage(im,0,0,1800,680);img=cv.toDataURL('image/jpeg',0.9);}catch(e){console.warn('profile raster failed',e);img=null;}};
