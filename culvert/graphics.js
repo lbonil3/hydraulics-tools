@@ -36,7 +36,7 @@ function hudHtml(p,r,bal,apron,allow){
  const Fr=r.yout>0.05?r.Vout/Math.sqrt(g*r.yout):NaN;
  const qr=bal&&bal.Qr?bal.Qr:0;
  const apronCls=apron&&apron.cls?String(apron.cls):(apron&&apron.over?'OVER':'—');
- const num=(k,v,d,u)=>`<span class="v" data-k="${k}" data-n="${isFinite(v)?v:''}" data-d="${d}" data-u="${u||''}"><span class="num">${isFinite(v)?(+v).toFixed(d):'—'}</span>${u?`<small>${u}</small>`:''}</span>`;
+ const num=(k,v,d,u,mark)=>`<span class="v" data-k="${k}" data-n="${isFinite(v)?v:''}" data-d="${d}" data-u="${u||''}">${mark||''}<span class="num">${isFinite(v)?(+v).toFixed(d):'—'}</span>${u?`<small>${u}</small>`:''}</span>`;
  const rows=[
   ['Q',num('Q',q,q>=100?1:2,Qu)],
   ['HW',num('HW',r.EL,2,Lu)],
@@ -49,7 +49,7 @@ function hudHtml(p,r,bal,apron,allow){
   ['TW',num('TW',p.twMode==='const'?Math.max(p.twElev,p.invOut):NaN,2,Lu)],
   ['APRON',`<span class="v">${apronCls}</span>`],
   ['QR',num('QR',qr,1,Qu)],
-  [p.shape==='circular'?'RISE':'D', (p.shape==='circular'?'<i class="circ" aria-hidden="true"></i>':'')+num(p.shape==='circular'?'RISE':'D', r.D, 2, Lu)]
+  [p.shape==='circular'?'RISE':'D', num(p.shape==='circular'?'RISE':'D', r.D, 2, Lu, p.shape==='circular'?'<i class="circ" aria-hidden="true"></i>':'')]
  ];
  let chip='PASS', cc='pf-pass';
  if(isFinite(allow)&&r.EL>allow+0.05){chip='FAIL';cc='pf-fail';}
@@ -325,7 +325,7 @@ function buildProfile(p,r,allow,ro,bal){
  if(air>0.15){
   const yCrown=ti+(to-ti)*(xAir-x0)/Math.max(x1-x0,1);
   const airCands=[];
-  for(const dx of [0,16,36,56,80]) for(const dy of [14,-10,-18,-26]) airCands.push({x:xAir-dx,y:yCrown+dy,anchor:'end'});
+  for(const dx of [20,40,64,88,112]) for(const dy of [-16,-24,-32,-40]) airCands.push({x:xAir-dx,y:yCrown+dy,anchor:'end'});
   const ab=fitOrSkip(`AIR GAP ${fx(air)} ${Uu}`,airCands,10);
   if(ab) notes+=ink(ab,'#9aa6b2');
  }
