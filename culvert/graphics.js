@@ -24,6 +24,58 @@ function scene(p,r,allow,ro){
  const scX=(x1-x0)/Math.max(p.length,1e-6), scY=(H-PTOP-PBOT)/Math.max(zmax-zmin,1e-6);
  return {zc,zmin,zmax,W,H,x0,x1,Y,scX,scY,vex:scY/scX};
 }
+function embankment(p,r,allow,ro,S){
+ S=S||scene(p,r,allow,ro);
+ const Y=S.Y, x0=S.x0, x1=S.x1, zc=S.zc;
+ const frame={l:52,t:8,r:892,b:362};
+ const yi=Y(p.invIn), yo=Y(p.invOut), road=Y(zc);
+ const fillZ=Math.max(0.5,+p.fillZ||3);
+ const Lr=ro&&ro.Lr?ro.Lr:(r.US?40:12);
+ let roadL=x0+Math.max(24,(x1-x0-Lr*S.scX)/2), roadR=Math.min(x1-8,roadL+Lr*S.scX);
+ if(roadR-roadL<36){roadL=x0+70; roadR=x1-70;}
+ const upRun=fillZ*(zc-p.invIn)*S.scX, dnRun=fillZ*(zc-p.invOut)*S.scX;
+ let toeU=Math.max(frame.l+8, roadL-upRun), toeD=Math.min(frame.r-8, roadR+dnRun);
+ toeU=Math.min(toeU, x0-4); toeD=Math.max(toeD, x1+4);
+ toeU=Math.max(frame.l+8, toeU); toeD=Math.min(frame.r-8, toeD);
+ return {S,Y,x0,x1,W:S.W,zc,frame,yi,yo,road,roadL,roadR,toeU,toeD,frameL:frame.l,frameR:frame.r};
+}
+function liveWater(g){
+ const segs=[], yOn=(x,xA,yA,xB,yB)=>{
+  const lo=Math.min(xA,xB), hi=Math.max(xA,xB);
+  if(x<=lo) return xA<=xB?yA:yB;
+  if(x>=hi) return xA<=xB?yB:yA;
+  return yA+(yB-yA)*(x-xA)/(xB-xA);
+ };
+ const groundU=x=>x<=g.toeU?g.yi:yOn(x,g.toeU,g.yi,g.roadL,g.road);
+ const groundD=x=>x>=g.toeD?g.yo:yOn(x,g.roadR,g.road,g.toeD,g.yo);
+ const left=g.left!=null?g.left:Math.max(8, g.x0-Math.min(120, 0.28*(g.x1-g.x0)));
+ const up=[];
+ for(let i=0;i<=40;i++){
+  const x=left+(g.roadL-left)*i/40, bed=groundU(Math.min(x, g.roadL));
+  if(!(bed>g.yHW+0.6)){
+   if(up.length){
+    const p0=up[up.length-1], den=(p0.yb-g.yHW)+(g.yHW-bed);
+    const xi=den?p0.x+(x-p0.x)*(p0.yb-g.yHW)/den:x;
+    up.push({x:xi, ys:g.yHW, yb:g.yHW+0.6, v:g.vUp||1, a:1});
+   }
+   break;
+  }
+  up.push({x, ys:g.yHW, yb:bed, v:g.vUp||1, a:1});
+ }
+ if(up.length>1) segs.push(up);
+ if(g.yHW<g.road-0.6) segs.push([{x:g.roadL, ys:g.yHW, yb:g.road, v:g.vUp||1, a:0.9},{x:g.roadR, ys:g.yHW, yb:g.road, v:g.vUp||1, a:0.9}]);
+ if(g.barrel&&g.barrel.length>1) segs.push(g.barrel);
+ const right=g.right!=null?g.right:Math.min((g.W||900)-10, g.toeD+80);
+ const dn=[];
+ for(let i=0;i<=40;i++){
+  const x=g.roadR+(right-g.roadR)*i/40, bed=groundD(x);
+  if(!(bed>g.yTW+0.6)) continue;
+  const t=i/40, fade=t<0.62?1:Math.max(0.2, 1-(t-0.62)/0.38);
+  dn.push({x, ys:g.yTW, yb:bed, v:g.vDn||1, a:fade});
+ }
+ if(dn.length>1) segs.push(dn);
+ return segs;
+}
 function endKind(p){const id=(p.inlet&&p.inlet.id)||'', name=(p.inlet&&p.inlet.name)||'';
  if(/mit/.test(id)||/miter/i.test(name)) return 'miter';
  if(/_pr|project/i.test(id)||/project/i.test(name)) return 'project';
@@ -58,10 +110,9 @@ function hudHtml(p,r,bal,apron,allow){
  return `<p class="pfsum"><span class="pfchip ${cc}">${chip}</span><span class="pfsumt">${sum}</span><svg id="pfspk" class="pfspk" viewBox="0 0 140 26" aria-hidden="true"></svg></p><div class="pfgrid">`+rows.map(([k,v])=>`<div class="kv"><span class="k">${k}</span>${v}</div>`).join('')+'</div>';
 }
 function buildProfile(p,r,allow,ro,bal){
- const C=lib(), S=scene(p,r,allow,ro), Y=S.Y, x0=S.x0, x1=S.x1, L=r.US?'ft':'m';
- const fillZ=Math.max(0.5,+p.fillZ||3), zc=S.zc;
- const frame={l:52,t:8,r:892,b:362};
- const yi=Y(p.invIn), yo=Y(p.invOut), ti=Y(p.invIn+r.D), to=Y(p.invOut+r.D), road=Y(zc);
+ const C=lib(), E=embankment(p,r,allow,ro), S=E.S, Y=E.Y, x0=E.x0, x1=E.x1, L=r.US?'ft':'m';
+ const zc=E.zc, frame=E.frame, yi=E.yi, yo=E.yo, road=E.road, roadL=E.roadL, roadR=E.roadR, toeU=E.toeU, toeD=E.toeD;
+ const ti=Y(p.invIn+r.D), to=Y(p.invOut+r.D);
  const twEl=p.twMode==='const'?Math.max(p.twElev,p.invOut):p.invOut;
  const invAt=x=>p.invIn-(p.invIn-p.invOut)*x/p.length;
  const PX=x=>x0+S.scX*x, PZ=(x,y)=>Y(invAt(x)+Math.min(y,r.D));
@@ -72,13 +123,6 @@ function buildProfile(p,r,allow,ro,bal){
  const egl=eglPts.map((q,i)=>`${i?'L':'M'}${q[0].toFixed(1)} ${q[1].toFixed(1)}`).join(' ');
  const t=Math.max(4,Math.min(9,r.D*S.scY*0.08));
  const kind=endKind(p);
- const Lr=ro&&ro.Lr?ro.Lr:(r.US?40:12);
- let roadL=x0+Math.max(24,(x1-x0-Lr*S.scX)/2), roadR=Math.min(x1-8,roadL+Lr*S.scX);
- if(roadR-roadL<36){roadL=x0+70; roadR=x1-70;}
- const upRun=fillZ*(zc-p.invIn)*S.scX, dnRun=fillZ*(zc-p.invOut)*S.scX;
- let toeU=Math.max(frame.l+8, roadL-upRun), toeD=Math.min(frame.r-8, roadR+dnRun);
- toeU=Math.min(toeU, x0-4); toeD=Math.max(toeD, x1+4);
- toeU=Math.max(frame.l+8, toeU); toeD=Math.min(frame.r-8, toeD);
  const apron=C?C.riprapApron({US:r.US,Q:r.Q,D:r.D,TW:p.twMode==='none'?0:r.TW,yn:r.yn,supercritical:isFinite(r.dc)&&r.yout<r.dc}):{L:r.D*4};
  const apx=Math.max(18,Math.min(120,(apron.L||r.D*4)*S.scX));
  const surf=prof.map(q=>[PX(q[0]), PZ(q[0], q[1])]);
@@ -115,8 +159,8 @@ function buildProfile(p,r,allow,ro,bal){
  <path d="M${toeD} ${yo} L${frame.r} ${yo}" fill="none" stroke="#6d7886" stroke-width="1"/>
  <rect data-part="pave" x="${roadL}" y="${(road-8).toFixed(1)}" width="${Math.max(8,roadR-roadL).toFixed(1)}" height="5.2" fill="#1c2430" stroke="#3a4656" stroke-width="0.5"/>
  <rect x="${roadL}" y="${(road-8).toFixed(1)}" width="${Math.max(8,roadR-roadL).toFixed(1)}" height="2.2" fill="#d5dde6"/>
+ ${bal&&bal.over&&Y(r.EL)<road-0.5?`<path data-part="overtop" d="M${roadL} ${Y(r.EL).toFixed(1)} L${roadR} ${Y(r.EL).toFixed(1)} L${roadR} ${road.toFixed(1)} L${roadL} ${road.toFixed(1)} Z" fill="#1cb0d0" fill-opacity=".5"/>`:''}
  <path d="${barrel}" fill="#0b0d10"/>
- ${bal&&bal.over?`<path d="M${roadL} ${Y(r.EL)} L${roadR} ${Math.min(road-1,(Y(r.EL)+road)/2)} L${roadR} ${road} L${roadL} ${road} Z" fill="#e6a23c" opacity=".28"/>`:''}
  <path data-part="water" data-full="${partial?'0':'1'}" d="${water}" clip-path="url(#pfbarrel)" fill="#1cb0d0" fill-opacity=".42"/>
  <g clip-path="url(#pfbarrel)">
   <path d="${hgl}" fill="none" stroke="#9aa6b2" stroke-width="1" stroke-dasharray="5 3"/>
@@ -364,14 +408,35 @@ function buildProfile(p,r,allow,ro,bal){
  ${axis}${sweep}<g id="pfnotes">${notes}</g>`;
  const probe={W:S.W,H:S.H,x0,x1,length:p.length,zmin:S.zmin,zmax:S.zmax,D:r.D,US:!!r.US,g:r.g||(r.US?32.2:9.81),Q:r.Qhyd||r.Q,B:r.B||r.D,shape:p.shape,prof,invIn:p.invIn,invOut:p.invOut};
  return {svg:s, hud:hudHtml(p,r,bal,apron,allow), texts:placed, segs, W:S.W, H:S.H, fs:FS, frame, probe,
+  vis:{EL:r.EL,HW:r.HW,yout:r.yout,profile:r.profile,hgl:r.hgl,invIn:p.invIn,invOut:p.invOut,TW:r.TW},
   flow:{vbW:S.W,vbH:S.H,surf,bed,sta,vel,jumpU:r.jump?r.jump.x/Math.max(p.length,1e-6):null}};
 }
-let morphRAF=0, morphFrom=null;
-function cloneVis(p,r){return {p:{invIn:p.invIn,invOut:p.invOut,length:p.length}, r:{EL:r.EL,HW:r.HW,yout:r.yout,Vout:r.Vout,profile:(r.profile||[]).map(q=>q.slice())}};}
+let morphRAF=0, shown=null, goal=null, morphStamp=0;
+function cloneVis(p,r){return {p:{invIn:p.invIn,invOut:p.invOut,length:p.length}, r:{EL:r.EL,HW:r.HW,yout:r.yout,Vout:r.Vout,profile:(r.profile||[]).map(q=>q.slice()),hgl:(r.hgl||[]).map(q=>q.slice())}};}
+function resample(series, n){
+ if(!series||series.length<2) return series||[];
+ const x0=series[0][0], x1=series[series.length-1][0], out=[];
+ for(let i=0;i<n;i++){
+  const x=x0+(x1-x0)*i/Math.max(n-1,1);
+  let a=series[0], b=series[series.length-1];
+  for(let k=1;k<series.length;k++){if(x<=series[k][0]){a=series[k-1]; b=series[k]; break;}}
+  const u=(x-a[0])/Math.max(b[0]-a[0],1e-9), row=[x];
+  for(let c=1;c<Math.max(a.length,b.length);c++) row.push((a[c]==null?b[c]:a[c])+((b[c]==null?a[c]:b[c])-(a[c]==null?b[c]:a[c]))*u);
+  out.push(row);
+ }
+ return out;
+}
 function mixVis(a,b,t,p,r){
  const pp=Object.assign({}, p, {invIn:a.p.invIn+(b.p.invIn-a.p.invIn)*t, invOut:a.p.invOut+(b.p.invOut-a.p.invOut)*t});
  const rr=Object.assign({}, r, {EL:a.r.EL+(b.r.EL-a.r.EL)*t, HW:a.r.HW+(b.r.HW-a.r.HW)*t, yout:a.r.yout+(b.r.yout-a.r.yout)*t, Vout:a.r.Vout+(b.r.Vout-a.r.Vout)*t});
- if(a.r.profile.length&&a.r.profile.length===b.r.profile.length) rr.profile=b.r.profile.map((q,i)=>[q[0], a.r.profile[i][1]+(q[1]-a.r.profile[i][1])*t]);
+ if(a.r.profile&&b.r.profile&&a.r.profile.length>1&&b.r.profile.length>1){
+  const n=Math.max(a.r.profile.length, b.r.profile.length), A=resample(a.r.profile,n), B=resample(b.r.profile,n);
+  rr.profile=B.map((q,i)=>[q[0], A[i][1]+(q[1]-A[i][1])*t]);
+ }
+ if(a.r.hgl&&b.r.hgl&&a.r.hgl.length>1&&b.r.hgl.length>1){
+  const n=Math.max(a.r.hgl.length, b.r.hgl.length), A=resample(a.r.hgl,n), B=resample(b.r.hgl,n);
+  rr.hgl=B.map((q,i)=>q.map((v,c)=>c?A[i][c]+(v-A[i][c])*t:v));
+ }
  return {p:pp,r:rr};
 }
 function paintHud(html){
@@ -392,11 +457,17 @@ function paintHud(html){
 }
 function commitProfile(built){
  const svg=document.getElementById('profile'); if(!svg) return built;
- if(svg._anno) while(svg._anno.firstChild) svg._anno.removeChild(svg._anno.firstChild);
+ if(built.vis) window.CulvertFrame=built.vis;
  svg.setAttribute('viewBox', `0 0 ${PW} ${PH}`);
  svg.innerHTML=built.svg;
  svg._flow=built.flow;
  svg._probe=built.probe;
+ const o=svg._anno;
+ if(o){
+  const skin=svg.querySelector('#pfskin'), notes=svg.querySelector('#pfnotes');
+  if(skin) o.appendChild(skin);
+  if(notes) o.appendChild(notes);
+ }
  paintHud(built.hud);
  return built;
 }
@@ -406,20 +477,23 @@ function drawProfile(p,r,allow,ro,bal){
  const svg=document.getElementById('profile');
  if(!svg) return built;
  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches||document.body.classList.contains('still');
- const target=cloneVis(p,r);
- cancelAnimationFrame(morphRAF);
- if(reduce||!morphFrom){morphFrom=target; return commitProfile(built);}
- const from=morphFrom, t0=performance.now();
- const step=now=>{
-  const u=Math.min(1,(now-t0)/280);
-  if(u>=1){morphFrom=target; commitProfile(built); return;}
-  const m=mixVis(from,target,1-Math.pow(1-u,2),p,r);
-  commitProfile(buildProfile(m.p,m.r,allow,ro,bal));
-  morphRAF=requestAnimationFrame(step);
- };
- morphRAF=requestAnimationFrame(step);
- morphFrom=target;
+ const vis=cloneVis(p,r);
+ goal={p,r,allow,ro,bal,vis};
+ if(reduce||!shown){cancelAnimationFrame(morphRAF); morphRAF=0; shown=vis; return commitProfile(built);}
+ if(!morphRAF){morphStamp=performance.now(); morphRAF=requestAnimationFrame(morphStep);}
  return built;
+}
+function morphStep(now){
+ morphRAF=0;
+ if(!goal||!shown) return;
+ const dt=Math.max(0, Math.min(48, now-morphStamp));
+ morphStamp=now;
+ const k=1-Math.exp(-dt/150);
+ const mixed=mixVis(shown, goal.vis, k, goal.p, goal.r);
+ const err=Math.abs(mixed.r.EL-goal.vis.r.EL)+Math.abs((mixed.r.yout||0)-(goal.vis.r.yout||0));
+ shown=err<0.03?mixVis(shown, goal.vis, 1, goal.p, goal.r):mixed;
+ commitProfile(buildProfile(Object.assign({}, goal.p, shown.p), shown.r, goal.allow, goal.ro, goal.bal));
+ if(err>=0.03) morphRAF=requestAnimationFrame(morphStep);
 }
 function drawX(p,r){
  const W=300,H=320, barrels=r.crossing?r.crossing.parts:(null);
@@ -463,7 +537,6 @@ function drawdownSpot(g){
  const x=g.x1-160, y=g.surf(x)+36, b=box(x,y);
  return {x,y,anchor:'end',l:b.l,r:Math.min(b.r,wing),t:b.t,b:b.b};
 }
-if(typeof window!=='undefined'){window.drawProfile=drawProfile; window.drawX=drawX; window.CulvertLabels={drawdownSpot};}
-if(typeof window!=='undefined'&&window.CulvertLabels) window.CulvertLabels.alignFrame=alignFrame;
-if(typeof module!=='undefined'&&module.exports) module.exports={drawdownSpot, buildProfile, scene, alignFrame};
+if(typeof window!=='undefined'){window.drawProfile=drawProfile; window.drawX=drawX; window.CulvertLabels={drawdownSpot, alignFrame, embankment, liveWater};}
+if(typeof module!=='undefined'&&module.exports) module.exports={drawdownSpot, buildProfile, scene, alignFrame, embankment, liveWater, mixVis};
 })();

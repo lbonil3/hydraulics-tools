@@ -43,8 +43,13 @@ document.getElementById('flowqual').onchange=e=>{quality=e.target.value; reset(t
 document.getElementById('flowcolor').onchange=e=>{colorOn=e.target.checked;};
 const flowParts=document.getElementById('flowparts'); if(flowParts) flowParts.onchange=e=>{particlesOn=e.target.checked; parts=[];};
 if(card&&'IntersectionObserver' in window){new IntersectionObserver(es=>{seen=es.some(x=>x.isIntersecting);}).observe(card);}
+function eased(r){
+  const f=window.CulvertFrame;
+  if(!f) return r;
+  return Object.assign({}, r, {EL:isFinite(f.EL)?f.EL:r.EL, HW:isFinite(f.HW)?f.HW:r.HW, yout:isFinite(f.yout)?f.yout:r.yout, profile:f.profile||r.profile});
+}
 function scene(which, L){
-  const p=L.p, r=L.r, allow=L.allow, ro=L.ro;
+  const p=L.p, r=eased(L.r), allow=L.allow, ro=L.ro;
   if(which==='phone'){
     const D=r.D, zc=ro?C.crestMin(ro):p.invIn+D*1.6, tw=p.twMode==='const'?Math.max(p.twElev,p.invOut):p.invOut;
     const zmin=Math.min(p.invOut,p.invIn)-0.45*D, zmax=Math.max(r.EL,zc,isFinite(allow)?allow:-1e9,p.invIn+D,tw)+0.3*D;
@@ -54,7 +59,9 @@ function scene(which, L){
   const zc=ro?C.crestMin(ro):p.invIn+r.D*1.6;
   const zmin=Math.min(p.invOut,p.invIn)-r.D*0.85, zmax=Math.max(r.EL,isFinite(allow)?allow:-1e9,p.invIn+r.D*1.8,zc)+r.D*0.35;
   const W=900,H=424,x0=206,x1=694, top=36, bot=96;
-  return {W,H,x0,x1,Y:z=>H-bot-(z-zmin)/(zmax-zmin)*(H-top-bot)};
+  const Y=z=>H-bot-(z-zmin)/(zmax-zmin)*(H-top-bot);
+  const prism=window.CulvertLabels&&CulvertLabels.embankment?CulvertLabels.embankment(p, r, allow, ro):null;
+  return {W,H,x0,x1,Y,prism};
 }
 function color(v){
   const t=Math.max(0, Math.min(1, v/Math.max(vmax, 1)));
@@ -201,37 +208,30 @@ function profY(profile, x, D, fallback){
   return Math.min(D, Math.max(0.05, last[1]));
 }
 function segments(sc, s, D, invIn, invOut, length, tw, profile, hw){
+  const fr=window.CulvertFrame;
+  if(fr&&fr.profile) profile=fr.profile;
+  if(fr&&isFinite(fr.HW)) hw=fr.HW;
   const scX=(sc.x1-sc.x0)/Math.max(length,1e-6);
-  const yBed=sc.Y(invIn), yBedO=sc.Y(invOut);
   const hwD=Math.min(Math.max(hw||s.hw,0.05), D*3);
   const yHW=sc.Y(invIn+hwD);
-  const yFace=sc.Y(invIn+profY(profile, 0, D, Math.min(s.h[0], D)));
   const vEnt=Math.abs(s.q[0])/Math.max(s.h[0],0.2);
-  const poolX=Math.max(8, sc.x0-Math.min(120, 0.28*(sc.x1-sc.x0)));
-  const lip=Math.min(36, Math.max(16, (sc.x0-poolX)*0.22));
-  const body=[];
-  for(let k=0;k<=6;k++) body.push({x:poolX+(sc.x0-lip-poolX)*k/6, ys:yHW, yb:yBed, v:vEnt*0.12});
-  for(let k=1;k<=8;k++){const t=k/8, e=t*t*(3-2*t); body.push({x:sc.x0-lip+lip*t, ys:yHW+(yFace-yHW)*e, yb:yBed, v:vEnt*(0.12+0.88*e)});}
+  const barrel=[];
   let vm=Math.max(1, vEnt);
   for(let i=0;i<s.N;i++){
     const xft=Math.min(length, Math.max(0,(i+0.5)*s.dx));
-    const hd=profY(profile, xft, D, Math.min(s.h[i], D));
+    const hd=Math.min(D, profY(profile, xft, D, Math.min(s.h[i], D)));
     const v=Math.abs(s.q[i])/Math.max(s.h[i],0.05);
     vm=Math.max(vm, v);
     const bedEl=invIn-(invIn-invOut)*xft/Math.max(length,1e-6);
-    body.push({x:sc.x0+scX*xft, ys:sc.Y(bedEl+hd), yb:sc.Y(bedEl), v});
+    const ys=sc.Y(bedEl+hd), crown=sc.Y(bedEl+D);
+    barrel.push({x:sc.x0+scX*xft, ys:Math.max(ys, crown), yb:sc.Y(bedEl), v});
   }
-  const yOut=sc.Y(invOut+profY(profile, length, D, Math.min(s.yout, D)));
   const yTW=sc.Y(invOut+Math.max(tw||0, 0.08));
   const vOut=Math.abs(s.q[s.N-1])/Math.max(s.h[s.N-1],0.05);
-  const reach=sc.W-10;
-  for(let k=1;k<=12;k++){
-    const t=k/12, e=t*t*(3-2*t);
-    const fade=t<0.42?1:Math.max(0, 1-(t-0.42)/0.58);
-    body.push({x:sc.x1+(reach-sc.x1)*t, ys:yOut+(yTW-yOut)*Math.min(1,e*1.15), yb:yBedO, v:vOut*(1-t*0.7), a:fade});
-  }
   vmax=vm;
-  return [body];
+  const P=sc.prism;
+  if(P&&window.CulvertLabels&&CulvertLabels.liveWater) return CulvertLabels.liveWater(Object.assign({yHW, yTW, barrel, vUp:vEnt*0.2, vDn:vOut, W:sc.W}, P));
+  return [barrel];
 }
 function advect(s, dt, length){
   const phone=matchMedia('(max-width:700px)').matches, rows=4, per=phone?7:12, n=rows*per;

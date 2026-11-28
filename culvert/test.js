@@ -239,7 +239,7 @@ chk('Fig 3.11C kt free flow at 0.6',ktFactor(0.6,'gravel'),1.0,0.1);
  const fv=require('fs').readFileSync(__dirname+'/flowview.js','utf8');
  must('Flow picture source is not an isometric view', !/drawIso|isometric|perspective camera/i.test(fv));
  must('Velocity legend uses the active speed unit and the same color ramp', /Velocity \(\$\{unit\}\)/.test(fv)&&/paintLegend\(svg, L\.r\.US\?'ft\/s':'m\/s'\)/.test(fv)&&/paintBar\(el\.querySelector\('\.flowscale'\), max\)/.test(fv)&&/flowticks/.test(fv)&&/function paintBar/.test(fv));
- must('Service worker cache is past the profile fix', /culvert-studio-v23/.test(require('fs').readFileSync(__dirname+'/sw.js','utf8')));
+ must('Service worker cache is past the profile fix', /culvert-studio-v24/.test(require('fs').readFileSync(__dirname+'/sw.js','utf8')));
 }
 {console.log('\n-- HY-8 file, cost rank, bend check, passage, storms --');
  function must(name, cond){ok=ok&&!!cond; console.log(`${cond?'PASS':'FAIL'}  ${name}`);}
@@ -376,6 +376,44 @@ chk('Fig 3.11C kt free flow at 0.6',ktFactor(0.6,'gravel'),1.0,0.1);
   must(name+' air gap sits above the outlet crown', !!gap&&gap.b<crown-1&&xm>Sc.x0+(Sc.x1-Sc.x0)*0.65);
   must(name+' air gap clears the embankment slope', slopeClear);
  }
+ function inside(poly, x, y){
+  let c=false;
+  for(let i=0,j=poly.length-1;i<poly.length;j=i++){
+   const xi=poly[i][0], yi=poly[i][1], xj=poly[j][0], yj=poly[j][1];
+   if(((yi>y)!==(yj>y))&&x<(xj-xi)*(y-yi)/(yj-yi+0)+xi) c=!c;
+  }
+  return c;
+ }
+ const base={units:'US',shape:'box',span:6,rise:5,barrels:1,length:200,invIn:100,invOut:98,n:0.012,inlet:boxI,twMode:'const',twElev:101.5};
+ const elOf=q=>C.analyze(Object.assign({}, base, {Q:q})).EL;
+ let prevEL=null, jump=0;
+ for(let q=340;q<=420;q+=5){const EL=C.balance(q, elOf, road).EL; if(prevEL!=null) jump=Math.max(jump, Math.abs(EL-prevEL)); prevEL=EL;}
+ must('Headwater stays continuous through overtopping', jump<0.5);
+ for(const Qt of [300, 450]){
+  const bal=C.balance(Qt, elOf, road);
+  const spec=Object.assign({}, base, {Q:bal.Qc}), r=C.analyze(spec);
+  const E=G.embankment(spec, r, 108, road);
+  const poly=[[E.toeU,E.yi],[E.roadL,E.road],[E.roadR,E.road],[E.toeD,E.yo],[E.x1,E.yo],[E.x0,E.yi]];
+  const crown=x=>{const u=(x-E.x0)/Math.max(E.x1-E.x0,1); return E.Y(spec.invIn+r.D)*(1-u)+E.Y(spec.invOut+r.D)*u;};
+  const yHW=E.Y(r.EL), yTW=E.Y(101.5);
+  const segs=G.liveWater(Object.assign({yHW, yTW, barrel:[{x:E.x0+20, ys:crown(E.x0+20)+8, yb:E.yi, v:1},{x:E.x1-20, ys:crown(E.x1-20)+8, yb:E.yo, v:1}]}, E));
+  let wetFill=0;
+  segs.forEach(seg=>seg.forEach(pt=>{
+   if(pt.yb-pt.ys<1.5) return;
+   const y=pt.ys+(pt.yb-pt.ys)*0.45;
+   if(inside(poly, pt.x, y)&&y<crown(pt.x)-1) wetFill++;
+  }));
+  must('Pools stay out of the embankment at Q '+Qt, wetFill===0);
+  if(yHW<E.road-1){
+   const sheet=segs.find(seg=>seg.length===2&&Math.abs(seg[0].yb-E.road)<0.2&&Math.abs(seg[1].yb-E.road)<0.2);
+   must('Overtopping is a sheet on the crest at Q '+Qt, !!sheet&&sheet[0].x>=E.roadL-1&&sheet[1].x<=E.roadR+1&&sheet[0].ys<E.road);
+  }
+ }
+ const from={p:{invIn:100,invOut:98,length:200}, r:{EL:108, HW:8, yout:3.2, Vout:12, profile:[[0,2],[200,4]], hgl:[[0,2,3],[200,4,5]]}};
+ const to={p:{invIn:100,invOut:98,length:200}, r:{EL:110.2, HW:10.2, yout:3.6, Vout:14, profile:[[0,3],[100,3.4],[200,5]], hgl:[[0,3,4],[200,5,6]]}};
+ const mid=G.mixVis(from, to, 0.5, to.p, to.r);
+ must('Surface elevations ease between frames', Math.abs(mid.r.EL-109.1)<1e-6&&mid.r.profile[0][1]>2&&mid.r.profile[0][1]<3&&mid.r.profile[mid.r.profile.length-1][1]>4&&mid.r.profile[mid.r.profile.length-1][1]<5);
+ must('Flow picture uses the clipped pools and labels stay above it', /liveWater/.test(fs.readFileSync(__dirname+'/flowview.js','utf8'))&&/appendChild\(notes\)/.test(fs.readFileSync(__dirname+'/graphics.js','utf8'))&&/z-index:6/.test(css));
 }
 {console.log('\n-- Published HY-8 comparisons (HDS-5 Design Guideline 1; pass if within 0.10 ft or 5%) --');
  function must(name, cond){ok=ok&&!!cond; console.log(`${cond?'PASS':'FAIL'}  ${name}`);}
