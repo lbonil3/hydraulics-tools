@@ -189,7 +189,11 @@ function pipeTaper(t,Q,S,Ku,D){
     if(E<D-1e-9||E>1.1*D+1e-9)limits.push('HDS-5 DG 3.3.1: side-tapered circular face height E should be between D and 1.1D.');
   }
   const fc=form2(faceK,Q,Af,E,S,Ku), HWt=th.r*D, HWf=fc.r*E, HWfT=HWf+faceRise;
-  return {pipe:true,type,edge,rough,Bf,E,Af,taper,L1,L2,L3,faceRise,HWt,HWf,HWfT,xt:th.x,xf:fc.x,HW:Math.max(HWt,HWfT),ctrl:HWfT>HWt+1e-9?'face':'throat',limits,chart:'HDS-5 Chart 55 throat + '+faceChart};
+  const g=Ku>1.1?9.81:32.174;
+  let HWb=null, bendLoss=0;
+  if(type==='slope'){const Ab=Math.PI*D*D/4, Vb=Q/Math.max(Ab,1e-6); bendLoss=0.2*Vb*Vb/(2*g); HWb=HWt+bendLoss;}
+  const best=[['throat',HWt],['face',HWfT]].concat(HWb==null?[]:[['bend',HWb]]).sort((a,b)=>b[1]-a[1]);
+  return {pipe:true,type,edge,rough,Bf,E,Af,taper,L1,L2,L3,faceRise,HWt,HWf,HWfT,HWb,bendLoss,xt:th.x,xf:fc.x,HW:best[0][1],ctrl:best[0][0],limits,bendNote:type==='slope'?'Slope-tapered bend check adds 0.2·V²/2g at the barrel, on top of the throat chart (HDS-5 §3.4.4). It is a screening loss, not a re-digitized bend nomograph.':'',chart:'HDS-5 Chart 55 throat + '+faceChart};
 }
 function taperIC(t,Q,S,Ku,B,D){if(t&&t.pipe)return pipeTaper(t,Q,S,Ku,D);
   const type=t.type==='slope'?'slope':'side',edge=t.edge==='more'?'more':'less';
@@ -199,7 +203,11 @@ function taperIC(t,Q,S,Ku,B,D){if(t&&t.pipe)return pipeTaper(t,Q,S,Ku,D);
   else{L1=L1s;faceRise=L1*S;}
   const th=form2(TAPER_K.throat,Q,B*D,D,S,Ku),fc=form2(TAPER_K[type+'_'+edge],Q,Bf*E,E,S,Ku);
   const HWt=th.r*D,HWf=fc.r*E,HWfT=HWf+faceRise;
-  return {type,edge,Bf,E,taper,L1,L2,L3,faceRise,HWt,HWf,HWfT,xt:th.x,xf:fc.x,HW:Math.max(HWt,HWfT),ctrl:HWfT>HWt?'face':'throat'};}
+  const g=Ku>1.1?9.81:32.174;
+  let HWb=null, bendLoss=0;
+  if(type==='slope'){const Vb=Q/Math.max(B*D,1e-6); bendLoss=0.2*Vb*Vb/(2*g); HWb=HWt+bendLoss;}
+  const best=[['throat',HWt],['face',HWfT]].concat(HWb==null?[]:[['bend',HWb]]).sort((a,b)=>b[1]-a[1]);
+  return {type,edge,Bf,E,taper,L1,L2,L3,faceRise,HWt,HWf,HWfT,HWb,bendLoss,xt:th.x,xf:fc.x,HW:best[0][1],ctrl:best[0][0],bendNote:type==='slope'?'Slope-tapered bend check adds 0.2·V²/2g at the barrel, on top of the throat chart (HDS-5 §3.4.4). It is a screening loss, not a re-digitized bend nomograph.':''};}
 // Extra inlet types from the HY-8 8.0 shape database (polynomial curves) for the built-in circular and box shapes.
 function extendInlets(db){if(!db||!db.circular||extendInlets.done)return;extendInlets.done=true;
   const add=(key,mat,names,pre)=>{const m=db[key]&&db[key].mats.find(x=>x.name===mat);if(!m)return;

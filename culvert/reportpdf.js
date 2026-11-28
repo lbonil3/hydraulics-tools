@@ -22,7 +22,29 @@ function build(){const {jsPDF}=window.jspdf;const doc=new jsPDF({unit:'pt',forma
   const text=(t,size,style,color,indent)=>{t=clean(t);if(!t)return;indent=indent||0;doc.setFont('helvetica',style||'normal');doc.setFontSize(size);doc.setTextColor(...(color||[20,20,20]));
     const lines=doc.splitTextToSize(t,CW-indent),lh=size*1.3;for(const l of lines){need(lh);doc.text(l,M+indent,y+size);y+=lh;}};
   const R=document.getElementById('report');if(!R)throw new Error('no report');
-  text('Culvert design report',18,'bold',[31,78,121]);
+  const seal=window.SEAL||{};
+  text('Culvert hydraulic report',16,'bold',[31,78,121]);
+  text('FHWA HDS-5, with TxDOT Hydraulic Design Manual checks where a criterion is named.',9,'normal',[80,90,100]);
+  y+=4;
+  const L=window.LAST;
+  if(L&&L.p&&L.r){
+    const p=L.p, r=L.r, u=r.US?'ft':'m', q=r.US?'cfs':'m3/s';
+    text('Project',12,'bold',[31,78,121]);
+    text('Project: '+(seal.project||'—')+'    Engineer: '+(seal.name||'—'),10);
+    text('Firm: '+(seal.firm||'—')+'    License: '+(seal.lic||'—')+'    Date: '+new Date().toLocaleDateString(),10);
+    text('Inputs',12,'bold',[31,78,121]);
+    text((p.shape==='box'?'Box '+p.span+' × '+p.rise:('Pipe D '+p.rise))+' '+u+', '+((p.barrels||1))+' barrel(s), n '+p.n+', L '+p.length+' '+u+', inverts '+p.invIn+' to '+p.invOut+' '+u+'.',10);
+    text('Design Q '+p.Q+' '+q+'. Allowable HW el. '+(isFinite(L.allow)?L.allow:'—')+' '+u+'. Control '+r.control+', HW '+r.HW.toFixed(2)+' '+u+' (El. '+r.EL.toFixed(2)+'). Outlet velocity '+r.Vout.toFixed(2)+' '+(r.US?'ft/s':'m/s')+'.',10);
+    try{const ap=window.Culvert.riprapApron({US:r.US,Q:r.Q,D:r.D,TW:p.twMode==='none'?0:r.TW,yn:r.yn,supercritical:isFinite(r.dc)&&r.yout<r.dc});
+      if(ap) text('Outlet protection: riprap apron about '+ap.L.toFixed(0)+' '+u+' (HEC-14 screening in the profile). Confirm the class with the district.',10);
+    }catch(e){}
+    const q0=+document.getElementById('Qmin')&&+document.getElementById('Qmin').value, q1=+document.getElementById('Qmax')&&+document.getElementById('Qmax').value;
+    if(q1>q0){text('Performance',12,'bold',[31,78,121]);
+      const rows=window.Culvert.performanceRows(p,q0,q1,6);
+      rows.forEach(row=>{text(row.Q.toFixed(0)+' '+q+'   HW '+row.HW.toFixed(2)+' '+u+'   '+row.control+'   outlet '+row.yout.toFixed(2)+' '+u+'   V '+row.Vout.toFixed(2),9);});}
+    const hy=document.getElementById('hy8body');
+    if(hy&&hy.innerText.trim()){text('Validation vs published HY-8',12,'bold',[31,78,121]); text(hy.innerText.replace(/\s+/g,' ').slice(0,1400),8,'normal',[40,40,40]);}
+  }
   const sm=R.querySelector('.rhead small');if(sm)text(sm.innerText,9,'normal',[90,90,90]);y+=6;
   if(img){const h=CW*340/900;need(h+8);doc.addImage(img,'JPEG',M,y,CW,h);y+=h+10;}
   for(const el of R.children){if(el.classList.contains('rhead'))continue;
@@ -41,7 +63,12 @@ function build(){const {jsPDF}=window.jspdf;const doc=new jsPDF({unit:'pt',forma
     else if(tag==='DIV'&&el.classList.contains('rinlet')){if(iimg){const w=CW*0.62,h=w*210/360;need(h+6);doc.addImage(iimg,'JPEG',M,y,w,h);y+=h+6;}}
     else if(tag==='P'){text(el.innerText,el.classList.contains('rnote')?8.5:10.5,'normal',el.classList.contains('rnote')?[90,90,90]:[20,20,20]);y+=5;}
   }
-  const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setFontSize(8);doc.setTextColor(120);doc.text(`Culvert Studio · page ${i} of ${n}`,PW/2,PH-24,{align:'center'});}
+  need(78); y+=8; doc.setDrawColor(30); doc.rect(M,y,CW,64); doc.setFont('helvetica','bold'); doc.setFontSize(10); doc.setTextColor(20); doc.text('Seal', M+8, y+14);
+  doc.setFont('helvetica','normal'); doc.setFontSize(9);
+  doc.text('The seal appearing on this document was authorized by '+(seal.name||'________________'), M+8, y+30);
+  doc.text((seal.firm||'Firm')+'    License '+(seal.lic||'________')+'    Date ________', M+8, y+46);
+  doc.text('Signature ________________________________', M+8, y+58); y+=72;
+  const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setFontSize(8);doc.setTextColor(120);doc.text('Culvert Studio · page '+i+' of '+n,PW/2,PH-24,{align:'center'});}
   return doc;}
 function deliver(doc){const blob=doc.output('blob'),name='culvert-design-report.pdf';
   let file=null;try{file=new File([blob],name,{type:'application/pdf'});}catch(e){}
