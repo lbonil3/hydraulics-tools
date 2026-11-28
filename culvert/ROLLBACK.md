@@ -46,7 +46,7 @@ git revert --no-edit <desktop-hy8-commit>
 node culvert/test.js
 ```
 
-That commit rearranges the desktop page, adds `culvert/hy8val.js` and `culvert/hy8panel.js`, and bumps the service worker cache to `culvert-studio-v10`. Revert it together with the script tags in `index.html`. The validation table repeats published HDS-5 Design Guideline 1 numbers, compared on headwater depth. It does not add an isometric or 3D view.
+That commit rearranges the desktop page, adds `culvert/hy8val.js` and `culvert/hy8panel.js`, and bumps the service worker cache to `culvert-studio-v11`. Revert it together with the script tags in `index.html`. The validation table repeats published HDS-5 Design Guideline 1 numbers, compared on headwater depth. It does not add an isometric or 3D view.
 
 ## What v2 stores
 

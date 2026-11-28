@@ -72,17 +72,17 @@ function drawProfile(p,r,allow,ro,bal){
  if(bal&&bal.over){const yE=Y(r.EL);s+=`<path d="M${roadL} ${yE} L${roadR} ${Math.min(road-1,(yE+road)/2)} L${roadR} ${road} L${roadL} ${road} Z" fill="url(#wpool)" opacity=".55"/>
   <text x="${(roadL+roadR)/2}" y="${yE-6}" text-anchor="middle" font-weight="700" fill="#0c3f73">Overtopping ${fx(bal.Qr)} ${r.US?'cfs':'m³/s'}</text>`;}
  const wall=metal?'url(#cmp)':'url(#conc)';
- const water=chain(surf)+bed.slice().reverse().map(q=>` L${q[0].toFixed(1)} ${q[1].toFixed(1)}`).join('')+' Z';
  s+=`<path d="${barrel}" fill="#f4f7f8"/>
  <path d="M${x0} ${yi+t} L${x1} ${yo+t} L${x1} ${to-t} L${x0} ${ti-t} Z" fill="${wall}" stroke="${metal?'#5c636a':'#8b9096'}" stroke-width="1"/>
  <path d="M${x0} ${yi} L${x1} ${yo} L${x1} ${to} L${x0} ${ti} Z" fill="#f7f8f9"/>
  <g clip-path="url(#pfbarrel)">
-  <path data-part="ws" d="${water}" fill="url(#wsurf)" opacity=".92"/>
-  <path d="${chain(surf)}" fill="none" stroke="#0c3f73" stroke-width="1.6"/>
   <path d="${hgl}" fill="none" stroke="#083" stroke-width="1.2" stroke-dasharray="5 3"/>
   <path d="${egl}" fill="none" stroke="#a15c00" stroke-width="1" stroke-dasharray="2 3"/>
  </g>
- <path data-part="hw" d="M16 ${Y(r.EL)} L${x0-28} ${Y(r.EL)} Q${x0-6} ${Y(r.EL)} ${x0} ${PZ(0, prof[0][1])} L${x0} ${yi} L16 ${yi} Z" fill="url(#wsurf)" opacity=".78"/>
+ <g id="pfskin">
+  <path d="M16 ${Y(r.EL)} L${Math.max(16,x0-48)} ${Y(r.EL)} C${x0-18} ${Y(r.EL)} ${x0-10} ${PZ(0, prof[0][1])} ${x0} ${PZ(0, prof[0][1])}" fill="none" stroke="#0c3f73" stroke-width="2.2"/>
+  <path data-part="ws" d="${chain(surf)}" fill="none" stroke="#0c3f73" stroke-width="2.2"/>
+ </g>
  <path data-part="barrel" d="M${x0} ${yi} L${x1} ${yo} M${x0} ${ti} L${x1} ${to}" fill="none" stroke="#2c3136" stroke-width="${t.toFixed(1)}"/>`;
  if(kind==='headwall') s+=`<rect data-part="inlet" x="${x0-8}" y="${ti-14}" width="12" height="${yi-ti+22}" fill="#e7e2da" stroke="#4a463f"/>
   <rect x="${x0-10}" y="${ti-18}" width="16" height="5" fill="#f4f1ec" stroke="#4a463f"/>
@@ -94,23 +94,25 @@ function drawProfile(p,r,allow,ro,bal){
   <path d="M${x1+8} ${to-8} L${x1+34} ${to+16} L${x1+8} ${to+22} Z" fill="#d9d4cc" stroke="#4a463f"/>`;
  else if(kind==='miter') s+=`<path data-part="inlet" d="M${x0} ${ti} L${x0-18} ${yi} L${x0} ${yi} Z" fill="${wall}" stroke="#333"/>`;
  else s+=`<path data-part="inlet" d="M${x0} ${ti} L${x0-16} ${ti} L${x0-16} ${yi} L${x0} ${yi}" fill="none" stroke="#333" stroke-width="${Math.max(2,t*0.6)}"/>`;
- s+=`<path data-part="tw" d="M${x1} ${Y(twEl)} L${S.W-16} ${Y(twEl)} L${S.W-16} ${yo} L${x1} ${yo} Z" fill="url(#wsurf)" opacity=".72"/>
+ s+=`<path data-part="tw" d="M${x1} ${Y(twEl)} L${S.W-16} ${Y(twEl)}" fill="none" stroke="#0c3f73" stroke-width="2.2"/>
  <path d="M${x1} ${yo} L${x1+apx} ${yo} L${x1+apx} ${yo+11} L${x1} ${yo+11} Z" fill="url(#rock)" stroke="#6b5344"/>
  <text x="${x1+apx/2}" y="${yo+24}" text-anchor="middle" font-size="15" fill="#4a3728">Riprap apron ~${fx(apron.L,0)} ${L}</text>`;
- const tag=(x,y,text,fill,anchor)=>`<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${anchor||'start'}" font-size="14" fill="${fill}" stroke="#fff" stroke-width="4" paint-order="stroke fill" stroke-linejoin="round">${text}</text>`;
- if(isFinite(r.dc)){const y=PZ(0,Math.min(r.dc,r.D)); s+=`<line x1="${x0+6}" x2="${x0+64}" y1="${y}" y2="${y}" stroke="#2e7d32" stroke-dasharray="4 3" stroke-width="1.4"/>`+tag(x0+68,y+4,`dc ${fx(r.dc)} ${L}`,'#1b5e20','start');}
- if(isFinite(r.yn)){const y1=PZ(0,Math.min(r.yn,r.D)), y2=PZ(p.length,Math.min(r.yn,r.D));
-  s+=`<line x1="${x0}" x2="${x1}" y1="${y1}" y2="${y2}" stroke="#6a1b9a" stroke-dasharray="2 3" stroke-width="1.1"/>`+tag((x0+x1)/2, Math.min(y1,y2)-10, `dn ${fx(r.yn)} ${L}`,'#6a1b9a','middle');}
+ const tag=(x,y,text,fill,anchor)=>`<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${anchor||'start'}" font-size="16" fill="${fill}" stroke="#fff" stroke-width="5" paint-order="stroke fill" stroke-linejoin="round">${text}</text>`;
+ if(isFinite(r.dc)){const y=PZ(0,Math.min(r.dc,r.D)); const slot=y-ti;
+  const ly=slot>28?y-16:ti-18;
+  s+=`<line x1="${x0+8}" x2="${x0+56}" y1="${y}" y2="${y}" stroke="#2e7d32" stroke-dasharray="4 3" stroke-width="1.4"/>`+tag(x0+60,ly+5,`dc ${fx(r.dc)} ${L}`,'#1b5e20','start');}
+ if(isFinite(r.yn)){const y1=PZ(0,Math.min(r.yn,r.D)), y2=PZ(p.length,Math.min(r.yn,r.D)), midY=Math.min(y1,y2), crownY=(ti+to)/2;
+  const ly=midY-crownY>26?midY-16:midY+18;
+  s+=`<line x1="${x0+80}" x2="${x1-80}" y1="${y1}" y2="${y2}" stroke="#6a1b9a" stroke-dasharray="2 3" stroke-width="1.1"/>`+tag(x0+(x1-x0)*0.36, ly, `dn ${fx(r.yn)} ${L}`,'#6a1b9a','middle');}
  if(r.jump){const jx=PX(r.jump.x), yA=PZ(r.jump.x,r.jump.y1), yB=PZ(r.jump.x,r.jump.y2);
   s+=`<path d="M${jx.toFixed(1)} ${yA.toFixed(1)} Q${(jx+18).toFixed(1)} ${((yA+yB)/2).toFixed(1)} ${jx.toFixed(1)} ${yB.toFixed(1)}" fill="#c0392b" opacity=".25" stroke="#c0392b" stroke-width="1.6"/>`+tag(jx, Math.min(yA,yB)-8, `Jump @ ${fx(r.jump.x)} ${L}`,'#c0392b','middle');}
- else if(r.steep&&r.yout+0.05<r.dc) s+=tag(x1-70, PZ(p.length, r.yout)-12, `Drawdown ${fx(r.yout)} ${L}`,'#0c3f73','end');
+ else if(r.steep&&r.yout+0.05<r.dc) s+=tag(x1-8, Math.max(to+16, PZ(p.length, r.yout)-22), `Drawdown ${fx(r.yout)} ${L}`,'#0c3f73','end');
  s+=`<g id="pfdim"><line data-part="length" x1="${x0}" y1="${yo+28}" x2="${x1}" y2="${yo+28}" stroke="#1d2733" stroke-width="1.2" marker-end="url(#a)" marker-start="url(#a)"/>
  ${tag((x0+x1)/2, yo+46, `L = ${fx(p.length,1)} ${L} · S = ${fx(r.S*100)}% · vertical scale ×${fx(S.vex,1)}`,'#1d2733','middle')}</g>
- ${tag(18, Y(r.EL)-8, `HW El. ${fx(r.EL)} · ${fx(r.HW)} ${L} (${r.control})`,'#0c3f73','start')}
- ${tag(S.W-16, 22, `D = ${fx(r.D)} ${L}`,'#243','end')}
- ${tag(S.W-18, Y(twEl)-8, `${p.twMode==='const'?'TW El. '+fx(twEl):'TW free outfall'}`,'#0c3f73','end')}`;
- if(isFinite(allow)){const yA=Y(allow), yH=Y(r.EL), drop=Math.abs(yA-yH)<18?18:0;
-  s+=`<line data-part="allow" x1="16" x2="${Math.max(16,x0-36)}" y1="${yA}" y2="${yA}" stroke="#c0392b" stroke-dasharray="6 4"/>`+tag(18, yA+(drop?16:-8), `Allowable El. ${fx(allow)}`,'#c0392b','start');}
+ ${tag(16, 28, `HW El. ${fx(r.EL)} · ${fx(r.HW)} ${L} (${r.control})`,'#0c3f73','start')}
+ ${tag(S.W-16, 28, `D = ${fx(r.D)} ${L}`,'#243','end')}
+ ${tag(S.W-18, Math.min(Y(twEl)-12, 52), `${p.twMode==='const'?'TW El. '+fx(twEl):'TW free outfall'}`,'#0c3f73','end')}`;
+ if(isFinite(allow)) s+=`<line data-part="allow" x1="16" x2="${Math.max(16,x0-40)}" y1="${Y(allow)}" y2="${Y(allow)}" stroke="#c0392b" stroke-dasharray="6 4"/>`+tag(16, 48, `Allowable El. ${fx(allow)}`,'#c0392b','start');
  const svg=document.getElementById('profile');
  svg.innerHTML=s;
  svg._flow={vbW:S.W,vbH:S.H,surf,bed,sta,vel,jumpU:r.jump?r.jump.x/Math.max(p.length,1e-6):null};

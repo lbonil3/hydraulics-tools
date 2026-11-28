@@ -112,14 +112,14 @@ function fitCanvas(svg, c){
   const w=vw*s, h=vh*s, x=(W-w)/2, y=(H-h)/2, dpr=Math.min(2, window.devicePixelRatio||1);
   c.style.left=x+'px'; c.style.top=y+'px'; c.style.width=w+'px'; c.style.height=h+'px';
   if(c.width!==Math.round(w*dpr)||c.height!==Math.round(h*dpr)){c.width=Math.round(w*dpr); c.height=Math.round(h*dpr); c._gl=undefined;}
-  const dim=svg.querySelector('#pfdim');
-  if(dim){
+  const skin=svg.querySelector('#pfskin');
+  if(skin){
     const NS='http://www.w3.org/2000/svg';
     let o=svg._anno;
     if(!o){o=document.createElementNS(NS,'svg'); o.setAttribute('class','flowanno'); o.setAttribute('preserveAspectRatio','xMidYMid meet'); c.parentElement.appendChild(o); svg._anno=o;}
     o.setAttribute('viewBox', svg.getAttribute('viewBox')||`0 0 ${vw} ${vh}`);
     o.style.left=c.style.left; o.style.top=c.style.top; o.style.width=c.style.width; o.style.height=c.style.height;
-    if(dim.parentNode!==o) o.appendChild(dim);
+    if(skin.parentNode!==o) o.appendChild(skin);
   }
   return {dpr, sx:w/vw, sy:h/vh};
 }
@@ -141,7 +141,7 @@ function drawStrip(gl, buf, sc, pts){
   if(pts.length<2) return;
   const W=sc.W, H=sc.H, data=[];
   pts.forEach(pt=>{const x=pt.x/W*2-1, yb=1-pt.yb/H*2, ys=1-pt.ys/H*2, col=colorOn?color(pt.v):[30,120,190];
-    data.push(x,ys,col[0]/255,col[1]/255,col[2]/255, x,yb,col[0]/255*0.55,col[1]/255*0.55,col[2]/255*0.65);});
+    data.push(x,ys,col[0]/255,col[1]/255,col[2]/255, x,yb,Math.min(1,col[0]/255+0.25),Math.min(1,col[1]/255+0.28),Math.min(1,col[2]/255+0.3));});
   gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.DYNAMIC_DRAW);
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, data.length/5);
 }
@@ -170,9 +170,9 @@ function fillSeg(g, pts, sx, sy){
     const x0=pts[0].x*sx, x1=pts[pts.length-1].x*sx;
     const grd=g.createLinearGradient(x0,0,Math.max(x1, x0+1),0);
     let prev=-0.001;
-    pts.forEach(pt=>{let t=(pt.x*sx-x0)/Math.max(x1-x0,1); t=Math.max(prev+0.0008, Math.min(0.999, t)); prev=t; const c=color(pt.v); grd.addColorStop(t, `rgba(${c[0]},${c[1]},${c[2]},0.72)`);});
+    pts.forEach(pt=>{let t=(pt.x*sx-x0)/Math.max(x1-x0,1); t=Math.max(prev+0.0008, Math.min(0.999, t)); prev=t; const c=color(pt.v); grd.addColorStop(t, `rgba(${Math.min(255,c[0]+40)},${Math.min(255,c[1]+40)},${Math.min(255,c[2]+30)},0.5)`);});
     g.fillStyle=grd;
-  } else g.fillStyle='rgba(36,130,196,0.72)';
+  } else g.fillStyle='rgba(90,170,220,0.45)';
   g.fill();
 }
 function draw2d(g, segs, dots, sx, sy){
@@ -198,28 +198,28 @@ function segments(sc, s, D, invIn, invOut, length, tw, profile, hw){
   const vEnt=Math.abs(s.q[0])/Math.max(s.h[0],0.2);
   const poolX=Math.max(8, sc.x0-Math.min(120, 0.28*(sc.x1-sc.x0)));
   const lip=Math.min(36, Math.max(16, (sc.x0-poolX)*0.22));
-  const pool=[];
-  for(let k=0;k<=5;k++) pool.push({x:poolX+(sc.x0-lip-poolX)*k/5, ys:yHW, yb:yBed, v:vEnt*0.15});
-  for(let k=1;k<=5;k++){const t=k/5, e=t*t*(3-2*t); pool.push({x:sc.x0-lip+lip*t, ys:yHW+(yFace-yHW)*e, yb:yBed, v:vEnt*e});}
-  const barrel=[]; let vm=Math.max(1, vEnt);
+  const body=[];
+  for(let k=0;k<=6;k++) body.push({x:poolX+(sc.x0-lip-poolX)*k/6, ys:yHW, yb:yBed, v:vEnt*0.12});
+  for(let k=1;k<=8;k++){const t=k/8, e=t*t*(3-2*t); body.push({x:sc.x0-lip+lip*t, ys:yHW+(yFace-yHW)*e, yb:yBed, v:vEnt*(0.12+0.88*e)});}
+  let vm=Math.max(1, vEnt);
   for(let i=0;i<s.N;i++){
     const xft=Math.min(length, Math.max(0,(i+0.5)*s.dx));
     const hd=profY(profile, xft, D, Math.min(s.h[i], D));
     const v=Math.abs(s.q[i])/Math.max(s.h[i],0.05);
     vm=Math.max(vm, v);
-    const bed=s.zb[i];
-    barrel.push({x:sc.x0+scX*xft, ys:sc.Y(bed+hd), yb:sc.Y(bed), v});
+    const bedEl=invIn-(invIn-invOut)*xft/Math.max(length,1e-6);
+    body.push({x:sc.x0+scX*xft, ys:sc.Y(bedEl+hd), yb:sc.Y(bedEl), v});
   }
   const yOut=sc.Y(invOut+profY(profile, length, D, Math.min(s.yout, D)));
   const yTW=sc.Y(invOut+Math.max(tw||0, 0.08));
   const vOut=Math.abs(s.q[s.N-1])/Math.max(s.h[s.N-1],0.05);
-  const tail=[], reach=Math.min(sc.W-8, sc.x1+Math.max(24,(sc.W-sc.x1)*0.55));
-  for(let k=0;k<=6;k++){
-    const t=k/6, e=Math.min(1, t*2.2);
-    tail.push({x:sc.x1+(reach-sc.x1)*t, ys:yOut+(yTW-yOut)*Math.min(1,e), yb:yBedO, v:vOut*(1-t*0.7)});
+  const reach=Math.min(sc.W-8, sc.x1+Math.max(24,(sc.W-sc.x1)*0.55));
+  for(let k=1;k<=6;k++){
+    const t=k/6, e=t*t*(3-2*t);
+    body.push({x:sc.x1+(reach-sc.x1)*t, ys:yOut+(yTW-yOut)*e, yb:yBedO, v:vOut*(1-t*0.65)});
   }
   vmax=vm;
-  return [pool, barrel, tail];
+  return [body];
 }
 function advect(s, dt, length){
   const phone=matchMedia('(max-width:700px)').matches, rows=4, per=phone?7:12, n=rows*per;

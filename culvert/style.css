@@ -59,7 +59,7 @@ body.flowsim canvas.flowcv:not(.flowpic){visibility:hidden}
 #flowbar button,#flowbar select{min-height:32px}
 #flowread{flex:1 1 220px;color:#16324f}
 .flowhost.flowkey{padding-bottom:0}
-.flowkeys{position:static;display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin:6px 0 0;pointer-events:none}
+.flowkeys{position:static;display:flex;flex-direction:row;flex-wrap:nowrap;align-items:stretch;gap:8px;margin:8px 0 0;pointer-events:none}
 .flowlegend{pointer-events:none;background:#fff;border:1px solid #d5dce5;border-radius:6px;padding:4px 6px 3px;color:#1d2733;font:600 12px/1.2 system-ui,sans-serif;box-shadow:0 1px 2px rgba(29,39,51,.08)}
 .linekey{background:#fff;border:1px solid #d5dce5;border-radius:6px;padding:6px 8px;color:#1d2733;font:600 12px/1.45 system-ui,sans-serif;display:grid;gap:2px}
 .linekey i{display:inline-block;width:16px;margin-right:6px;vertical-align:middle;border-top:2px solid}
@@ -92,10 +92,11 @@ body.flowsim canvas.flowcv:not(.flowpic){visibility:hidden}
  main{flex:1;min-height:0;display:grid;grid-template-columns:318px minmax(0,1fr);gap:8px;padding:8px}
  aside{width:auto;min-height:0;overflow:auto}
  #out{min-height:0;display:grid;grid-template-columns:minmax(0,1.42fr) minmax(320px,.82fr);gap:8px;overflow:hidden}
- #work{min-height:0;display:grid;grid-template-rows:minmax(240px,1.22fr) minmax(168px,.78fr);gap:8px}
+ #work{min-height:0;display:grid;grid-template-rows:auto minmax(200px,1fr);gap:8px}
  #profilecard,#curvecard{margin:0;min-height:0;display:flex;flex-direction:column;overflow:hidden}
- #profilecard .flowhost{flex:1;min-height:180px;display:flex}
- #profilecard svg#profile,#curvecard svg#rating{flex:1;min-height:0;height:100%;max-height:none;width:100%}
+ #profilecard .flowhost{flex:none;width:100%;min-height:0;display:block;position:relative}
+ #profilecard svg#profile{width:100%;height:auto;aspect-ratio:900/340;display:block;max-height:none;flex:none}
+ #curvecard svg#rating{flex:1;min-height:0;height:100%;max-height:none;width:100%}
  #rail{min-height:0;overflow:auto;display:flex;flex-direction:column;gap:8px}
  #summary{margin:0;display:flex;flex-direction:column;gap:8px}
  #resulthead b{font-size:32px}
