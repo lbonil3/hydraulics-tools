@@ -128,8 +128,8 @@ function glOf(c){
   if(c._gl) return c._gl;
   const gl=c.getContext('webgl2', {alpha:true, premultipliedAlpha:false});
   if(!gl){c._gl=null; return null;}
-  const vs=gl.createShader(gl.VERTEX_SHADER); gl.shaderSource(vs,'attribute vec2 p; attribute vec3 c; varying vec3 v; void main(){v=c; gl_Position=vec4(p,0.0,1.0);}'); gl.compileShader(vs);
-  const fs=gl.createShader(gl.FRAGMENT_SHADER); gl.shaderSource(fs,'precision mediump float; varying vec3 v; void main(){gl_FragColor=vec4(v,0.82);}'); gl.compileShader(fs);
+  const vs=gl.createShader(gl.VERTEX_SHADER); gl.shaderSource(vs,'attribute vec2 p; attribute vec4 c; varying vec4 v; void main(){v=c; gl_Position=vec4(p,0.0,1.0);}'); gl.compileShader(vs);
+  const fs=gl.createShader(gl.FRAGMENT_SHADER); gl.shaderSource(fs,'precision mediump float; varying vec4 v; void main(){gl_FragColor=v;}'); gl.compileShader(fs);
   if(!gl.getShaderParameter(vs, gl.COMPILE_STATUS)||!gl.getShaderParameter(fs, gl.COMPILE_STATUS)){c._gl=null; return null;}
   const prog=gl.createProgram(); gl.attachShader(prog,vs); gl.attachShader(prog,fs); gl.bindAttribLocation(prog,0,'p'); gl.bindAttribLocation(prog,1,'c'); gl.linkProgram(prog);
   if(!gl.getProgramParameter(prog, gl.LINK_STATUS)){c._gl=null; return null;}
@@ -140,23 +140,24 @@ function glOf(c){
 function drawStrip(gl, buf, sc, pts){
   if(pts.length<2) return;
   const W=sc.W, H=sc.H, data=[];
-  pts.forEach(pt=>{const x=pt.x/W*2-1, yb=1-pt.yb/H*2, ys=1-pt.ys/H*2, col=colorOn?color(pt.v):[30,120,190];
-    data.push(x,ys,col[0]/255,col[1]/255,col[2]/255, x,yb,Math.min(1,col[0]/255+0.25),Math.min(1,col[1]/255+0.28),Math.min(1,col[2]/255+0.3));});
+  pts.forEach(pt=>{const x=pt.x/W*2-1, yb=1-pt.yb/H*2, ys=1-pt.ys/H*2, col=colorOn?color(pt.v):[70,160,210];
+    const a=(pt.a==null?1:pt.a)*0.72;
+    data.push(x,ys,col[0]/255,col[1]/255,col[2]/255,a, x,yb,Math.min(1,col[0]/255+0.15),Math.min(1,col[1]/255+0.18),Math.min(1,col[2]/255+0.2),a);});
   gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.DYNAMIC_DRAW);
-  gl.drawArrays(gl.TRIANGLE_STRIP, 0, data.length/5);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, data.length/6);
 }
 function drawGL(c, sc, segs, dots){
   const G=glOf(c); if(!G) return false;
   const {gl,buf}=G, W=sc.W, H=sc.H;
   gl.viewport(0,0,c.width,c.height); gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
   gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0,2,gl.FLOAT,false,20,0);
-  gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1,3,gl.FLOAT,false,20,8);
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0,2,gl.FLOAT,false,24,0);
+  gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1,4,gl.FLOAT,false,24,8);
   segs.forEach(pts=>drawStrip(gl, buf, sc, pts));
   const dotsData=[], sx=2.2*2/W, sy=2.2*2/H;
   (dots||[]).forEach(d=>{const x=d.x/W*2-1, y=1-d.y/H*2;
-    [[-sx,-sy],[sx,-sy],[sx,sy],[-sx,-sy],[sx,sy],[-sx,sy]].forEach(o=>dotsData.push(x+o[0], y+o[1], 0.95,0.97,1));});
-  if(dotsData.length){gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(dotsData), gl.DYNAMIC_DRAW); gl.drawArrays(gl.TRIANGLES, 0, dotsData.length/5);}
+    [[-sx,-sy],[sx,-sy],[sx,sy],[-sx,-sy],[sx,sy],[-sx,sy]].forEach(o=>dotsData.push(x+o[0], y+o[1], 0.95,0.97,1,0.9));});
+  if(dotsData.length){gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(dotsData), gl.DYNAMIC_DRAW); gl.drawArrays(gl.TRIANGLES, 0, dotsData.length/6);}
   return true;
 }
 function fillSeg(g, pts, sx, sy){
@@ -170,7 +171,7 @@ function fillSeg(g, pts, sx, sy){
     const x0=pts[0].x*sx, x1=pts[pts.length-1].x*sx;
     const grd=g.createLinearGradient(x0,0,Math.max(x1, x0+1),0);
     let prev=-0.001;
-    pts.forEach(pt=>{let t=(pt.x*sx-x0)/Math.max(x1-x0,1); t=Math.max(prev+0.0008, Math.min(0.999, t)); prev=t; const c=color(pt.v); grd.addColorStop(t, `rgba(${Math.min(255,c[0]+40)},${Math.min(255,c[1]+40)},${Math.min(255,c[2]+30)},0.5)`);});
+    pts.forEach(pt=>{let t=(pt.x*sx-x0)/Math.max(x1-x0,1); t=Math.max(prev+0.0008, Math.min(0.999, t)); prev=t; const c=color(pt.v); const a=((pt.a==null?1:pt.a)*0.72).toFixed(3); grd.addColorStop(t, `rgba(${c[0]},${c[1]},${c[2]},${a})`);});
     g.fillStyle=grd;
   } else g.fillStyle='rgba(90,170,220,0.45)';
   g.fill();
@@ -213,10 +214,11 @@ function segments(sc, s, D, invIn, invOut, length, tw, profile, hw){
   const yOut=sc.Y(invOut+profY(profile, length, D, Math.min(s.yout, D)));
   const yTW=sc.Y(invOut+Math.max(tw||0, 0.08));
   const vOut=Math.abs(s.q[s.N-1])/Math.max(s.h[s.N-1],0.05);
-  const reach=Math.min(sc.W-8, sc.x1+Math.max(24,(sc.W-sc.x1)*0.55));
-  for(let k=1;k<=6;k++){
-    const t=k/6, e=t*t*(3-2*t);
-    body.push({x:sc.x1+(reach-sc.x1)*t, ys:yOut+(yTW-yOut)*e, yb:yBedO, v:vOut*(1-t*0.65)});
+  const reach=sc.W-10;
+  for(let k=1;k<=12;k++){
+    const t=k/12, e=t*t*(3-2*t);
+    const fade=t<0.42?1:Math.max(0, 1-(t-0.42)/0.58);
+    body.push({x:sc.x1+(reach-sc.x1)*t, ys:yOut+(yTW-yOut)*Math.min(1,e*1.15), yb:yBedO, v:vOut*(1-t*0.7), a:fade});
   }
   vmax=vm;
   return [body];

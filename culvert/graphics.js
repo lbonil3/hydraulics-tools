@@ -53,7 +53,7 @@ function drawProfile(p,r,allow,ro,bal){
   <pattern id="soil" width="14" height="14" patternUnits="userSpaceOnUse"><rect width="14" height="14" fill="#a67c52"/><path d="M0 14 L14 0 M-2 4 L4 -2 M10 16 L16 10" stroke="#7a5a38" stroke-width="1.1"/></pattern>
   <pattern id="fillp" width="11" height="11" patternUnits="userSpaceOnUse"><rect width="11" height="11" fill="#c4a574"/><circle cx="2" cy="3" r="0.8" fill="#9a7848"/><circle cx="8" cy="8" r="0.7" fill="#ddc79a"/></pattern>
   <linearGradient id="wsurf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d7f0ff"/><stop offset="0.18" stop-color="#7eb6e6"/><stop offset="1" stop-color="#1a4f86"/></linearGradient>
-  <marker id="a" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z"/></marker>
+  <marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto-start-reverse"><path d="M0 1.2 L9 5 L0 8.8 Z" fill="#24323c"/></marker>
   <marker id="flow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 1 L9 5 L0 9 Z" fill="#0c3f73"/></marker>
   <clipPath id="pfbarrel"><path d="${barrel}"/></clipPath>
  </defs>
@@ -97,7 +97,8 @@ function drawProfile(p,r,allow,ro,bal){
  s+=`<path data-part="tw" d="M${x1} ${Y(twEl)} L${S.W-16} ${Y(twEl)}" fill="none" stroke="#0c3f73" stroke-width="2.2"/>
  <path d="M${x1} ${yo} L${x1+apx} ${yo} L${x1+apx} ${yo+11} L${x1} ${yo+11} Z" fill="url(#rock)" stroke="#6b5344"/>
  <text x="${x1+apx/2}" y="${yo+24}" text-anchor="middle" font-size="15" fill="#4a3728">Riprap apron ~${fx(apron.L,0)} ${L}</text>`;
- const tag=(x,y,text,fill,anchor)=>`<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${anchor||'start'}" font-size="16" fill="${fill}" stroke="#fff" stroke-width="5" paint-order="stroke fill" stroke-linejoin="round">${text}</text>`;
+ const tag=(x,y,text,fill,anchor)=>`<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${anchor||'start'}" font-size="15" fill="${fill}" stroke="#fff" stroke-width="2.2" paint-order="stroke fill" stroke-linejoin="round">${text}</text>`;
+ const dim=(x,y,text)=>`<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle" font-size="13" fill="#24323c">${text}</text>`;
  if(isFinite(r.dc)){const y=PZ(0,Math.min(r.dc,r.D)); const slot=y-ti;
   const ly=slot>28?y-16:ti-18;
   s+=`<line x1="${x0+8}" x2="${x0+56}" y1="${y}" y2="${y}" stroke="#2e7d32" stroke-dasharray="4 3" stroke-width="1.4"/>`+tag(x0+60,ly+5,`dc ${fx(r.dc)} ${L}`,'#1b5e20','start');}
@@ -107,8 +108,8 @@ function drawProfile(p,r,allow,ro,bal){
  if(r.jump){const jx=PX(r.jump.x), yA=PZ(r.jump.x,r.jump.y1), yB=PZ(r.jump.x,r.jump.y2);
   s+=`<path d="M${jx.toFixed(1)} ${yA.toFixed(1)} Q${(jx+18).toFixed(1)} ${((yA+yB)/2).toFixed(1)} ${jx.toFixed(1)} ${yB.toFixed(1)}" fill="#c0392b" opacity=".25" stroke="#c0392b" stroke-width="1.6"/>`+tag(jx, Math.min(yA,yB)-8, `Jump @ ${fx(r.jump.x)} ${L}`,'#c0392b','middle');}
  else if(r.steep&&r.yout+0.05<r.dc) s+=tag(x1-8, Math.max(to+16, PZ(p.length, r.yout)-22), `Drawdown ${fx(r.yout)} ${L}`,'#0c3f73','end');
- s+=`<g id="pfdim"><line data-part="length" x1="${x0}" y1="${yo+28}" x2="${x1}" y2="${yo+28}" stroke="#1d2733" stroke-width="1.2" marker-end="url(#a)" marker-start="url(#a)"/>
- ${tag((x0+x1)/2, yo+46, `L = ${fx(p.length,1)} ${L} · S = ${fx(r.S*100)}% · vertical scale ×${fx(S.vex,1)}`,'#1d2733','middle')}</g>
+ s+=`<g id="pfdim"><line data-part="length" x1="${x0}" y1="${yo+26}" x2="${x1}" y2="${yo+26}" stroke="#24323c" stroke-width="0.75" marker-end="url(#a)" marker-start="url(#a)"/>
+ ${dim((x0+x1)/2, yo+42, `L = ${fx(p.length,1)} ${L}  ·  S = ${fx(r.S*100)}%  ·  vertical scale ×${fx(S.vex,1)}`)}</g>
  ${tag(16, 28, `HW El. ${fx(r.EL)} · ${fx(r.HW)} ${L} (${r.control})`,'#0c3f73','start')}
  ${tag(S.W-16, 28, `D = ${fx(r.D)} ${L}`,'#243','end')}
  ${tag(S.W-18, Math.min(Y(twEl)-12, 52), `${p.twMode==='const'?'TW El. '+fx(twEl):'TW free outfall'}`,'#0c3f73','end')}`;

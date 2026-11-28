@@ -300,7 +300,7 @@ function drawRating(p,r){
  const steps=state.extras&&state.extras.length?16:40, pts=[];for(let k=0;k<=steps;k++){const q=q0+(q1-q0)*k/steps;if(q<=0)continue;const k0=state.Qtot;state.Qtot=q;const a=solve(params(q));state.Qtot=k0;pts.push([q,a.HWi,a.HWo,a.HWoHDS]);}
  const W=600,H=320,m=72,hmax=Math.max(...pts.map(t=>Math.max(t[1],t[2],t[3])))*1.1;
  const X=q=>m+(q-q0)/(q1-q0)*(W-m-15),Y=h=>H-m+10-(h/hmax)*(H-m-20);
- const line=(i,c,d)=>`<polyline fill="none" stroke="${c}" stroke-width="2.5" ${d?'stroke-dasharray="6 4"':''} points="${pts.map(t=>X(t[0])+','+Y(t[i])).join(' ')}"/>`;
+ const line=(i,c,d)=>`<polyline fill="none" stroke="${c}" stroke-width="1.6" ${d?'stroke-dasharray="6 4"':''} points="${pts.map(t=>X(t[0])+','+Y(t[i])).join(' ')}"/>`;
  let g='';for(let k=0;k<=5;k++){const h=hmax*k/5,q=q0+(q1-q0)*k/5;g+=`<line x1="${m}" x2="${W-18}" y1="${Y(h)}" y2="${Y(h)}" stroke="#e6ebf1"/><text x="${m-8}" y="${Y(h)+4}" text-anchor="end" font-size="13" fill="#334">${h.toFixed(1)}</text><text x="${X(q)}" y="${H-m+28}" text-anchor="middle" font-size="13" fill="#334">${q.toFixed(0)}</text>`;}
  const u=U[state.units];
  $('#rating').innerHTML=g+`<line x1="${m}" y1="${H-m+10}" x2="${W-18}" y2="${H-m+10}" stroke="#1d2733"/><line x1="${m}" y1="16" x2="${m}" y2="${H-m+10}" stroke="#1d2733"/>
@@ -308,9 +308,9 @@ function drawRating(p,r){
  <line x1="${m}" x2="${W-18}" y1="${Y(r.D)}" y2="${Y(r.D)}" stroke="#8aa0b4" stroke-dasharray="2 3"/><text x="${W-22}" y="${Y(r.D)-4}" text-anchor="end" font-size="13" fill="#526070">HW = D</text>
  <circle cx="${X(p.Q)}" cy="${Y(r.HW)}" r="5" fill="#c0392b"/><text x="${X(p.Q)+8}" y="${Y(r.HW)-8}" font-size="13">Design</text>
  <text x="${(m+W)/2}" y="${H-6}" text-anchor="middle" font-size="14" fill="#1d2733">Discharge (${u.Q})</text><g transform="translate(16,${Math.round(H/2)}) rotate(-90)"><text text-anchor="middle" font-size="14" fill="#1d2733">Headwater depth (${u.L})</text></g>
- <rect x="${m+10}" y="14" width="230" height="66" fill="#fff" stroke="#ccc"/><line x1="${m+18}" x2="${m+45}" y1="28" y2="28" stroke="#2b6cb0" stroke-width="2.5"/><text x="${m+50}" y="32" font-size="12">Inlet control</text>
- <line x1="${m+18}" x2="${m+45}" y1="46" y2="46" stroke="#d35400" stroke-width="2.5" stroke-dasharray="6 4"/><text x="${m+50}" y="50" font-size="12">Outlet, HY-8 profile</text>
- <line x1="${m+18}" x2="${m+45}" y1="64" y2="64" stroke="#6c3483" stroke-width="2.5" stroke-dasharray="2 3"/><text x="${m+50}" y="68" font-size="12">Outlet, HDS-5 full flow</text>`;
+ <rect x="${m+10}" y="14" width="214" height="62" fill="#fff" stroke="#d5dce5"/><line x1="${m+18}" x2="${m+42}" y1="28" y2="28" stroke="#1f4e79" stroke-width="1.6"/><text x="${m+48}" y="32" font-size="12" fill="#1d2733">Inlet control</text>
+ <line x1="${m+18}" x2="${m+42}" y1="44" y2="44" stroke="#c0392b" stroke-width="1.6" stroke-dasharray="6 4"/><text x="${m+48}" y="48" font-size="12" fill="#1d2733">Outlet, profile</text>
+ <line x1="${m+18}" x2="${m+42}" y1="60" y2="60" stroke="#6a1b9a" stroke-width="1.6" stroke-dasharray="2 3"/><text x="${m+48}" y="64" font-size="12" fill="#1d2733">Outlet, full flow</text>`;
  window._curve=pts;
 }
 function drawX(p,r){
