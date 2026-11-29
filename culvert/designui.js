@@ -16,7 +16,7 @@ if(head&&!document.getElementById('undoBtn')){const box=document.createElement('
 const sum=document.getElementById('summary');
 if(sum&&!document.getElementById('sizecard')){
   const size=document.createElement('div'); size.className='card'; size.id='sizecard';
-  size.innerHTML='<h3>Auto-size <button type="button" id="sizebtn">Rank smallest that pass</button></h3><p class="muted" id="sizenote">Uses the design flow, allowable headwater, HW/D limit, freeboard and minimum cover. Only built-in circular pipes and concrete boxes are ranked. Debris blockage, if set, is included.</p><div id="sizetable"></div>';
+  size.innerHTML='<h3>Design mode <button type="button" id="sizebtn">Rank by cost</button></h3><p class="muted" id="sizenote">Click a row to load it.</p><details class="method"><summary>Method notes</summary><p>Standard concrete pipes, CMP, and concrete boxes, one to three barrels. Inlet and outlet control. A row is feasible when headwater, HW/D, freeboard, and cover all pass. Price is dollars per foot of length per foot of span.</p></details><div class="costrow" id="costrow"></div><div id="sizetable"></div>';
   const slot=document.getElementById('tools')||sum;
   slot.before(size);
   const tx=document.createElement('div'); tx.className='card'; tx.id='txcard';
@@ -37,21 +37,33 @@ function panel(){
   const sed=document.getElementById('sedOn'), fish=document.getElementById('fishOn');
   if(sed&&sed.value==='on'){const q=num('Qsed'), Qs=q>0?q:L.p.Q*0.1; try{const rs=C.analyze(Object.assign({}, L.p, {Q:Qs})); const sc=S.sedimentCheck(rs, US); rows.push({storm:'Low flow', item:'Self-cleansing', status:sc.pass?'pass':'check', text:'At '+Qs.toFixed(2)+' the outlet velocity is '+sc.V.toFixed(2)+' vs '+sc.vmin.toFixed(2)+'. '+sc.source});}catch(e){}}
   if(fish&&fish.value==='on'){const q=num('Qfish'); if(!(q>0)) rows.push({storm:'Fish', item:'Passage flow', status:'info', text:'Enter a fish-passage discharge. '+S.SOURCES.fish}); else {try{const rs=C.analyze(Object.assign({}, L.p, {Q:q})); const fc=S.fishCheck(rs); rows.push({storm:'Fish', item:'Velocity', status:fc.vPass?'pass':'fail', text:'Velocity '+fc.V.toFixed(2)+' vs '+fc.vmax.toFixed(2)+'. '+fc.source}); rows.push({storm:'Fish', item:'Depth', status:fc.dPass?'pass':'fail', text:'Controlling depth '+fc.depth.toFixed(2)+' vs '+fc.dmin.toFixed(2)+'.'});}catch(e){}}}
-  box.innerHTML=rows.map(r=>`<div class="rf ${cls(r.status)}"><span class="rb">${badge(r.status)}</span><b>${r.storm} · ${r.item}.</b> ${r.text}</div>`).join('')+'<p class="muted">Sources: TxDOT HDM Ch. 8 §2 (allowable headwater and the 3 ft/s and 12 ft/s velocity rules), Ch. 4 §6 Table 4-2 (design AEP and the 1% check flood), and FHWA HDS-5 §2.2.5 and §3.2. The report lists the links.</p>';
+  box.innerHTML=rows.map(r=>`<div class="rf ${cls(r.status)}"><span class="rb">${badge(r.status)}</span><b>${r.storm} · ${r.item}.</b> ${r.text}</div>`).join('')+'<details class="method"><summary>Method notes</summary><p>TxDOT HDM Ch. 8 §2 and Ch. 4 §6 Table 4-2, and FHWA HDS-5 §2.2.5 and §3.2. The report lists the links.</p></details>';
   const R=document.getElementById('report'); if(!R||R.querySelector('.rtx'))return;
   R.insertAdjacentHTML('beforeend', '<h4 class="rtx">TxDOT screening</h4><ul class="rchk">'+rows.map(r=>`<li class="rf ${cls(r.status)}"><span class="rb">${badge(r.status)}</span><b>${r.storm} · ${r.item}.</b> ${r.text}</li>`).join('')+'</ul><p class="rnote">Same checks as the TxDOT panel. Debris, sediment and fish passage stay off until you turn them on. '+S.SOURCES.debris+' '+S.SOURCES.sediment+' '+S.SOURCES.fish+'</p>');
   if(window.ReportPDF)ReportPDF.prep();
 }
+function costs(){
+  const box=document.getElementById('costrow'); if(!box) return S.DEFAULT_COSTS;
+  let saved={}; try{saved=JSON.parse(localStorage.getItem('culvert.costs')||'{}')||{};}catch(e){}
+  const base=Object.assign({}, S.DEFAULT_COSTS, saved);
+  if(!box.childElementCount){
+    box.innerHTML='<p class="muted">Dollars per foot of length per foot of span. A pipe uses its diameter as the span.</p>'+['pipeConcrete','Concrete pipe','pipeCmp','CMP','boxConcrete','Concrete box'].reduce((h,lab,i,a)=>{if(i%2)return h; const k=a[i]; return h+`<label>${a[i+1]} <input data-cost="${k}" type="number" min="0" step="1" value="${base[k]}"></label>`;},'');
+    box.addEventListener('input',()=>{const o={}; box.querySelectorAll('[data-cost]').forEach(e=>{o[e.dataset.cost]=+e.value;}); try{localStorage.setItem('culvert.costs',JSON.stringify(o));}catch(err){}});
+  }
+  const o={}; box.querySelectorAll('[data-cost]').forEach(e=>{o[e.dataset.cost]=+e.value;});
+  window.StudioCosts=o; return o;
+}
 function rank(){
   const L=window.LAST, note=document.getElementById('sizenote'); if(!L||!L.p){if(note)note.textContent='Run a design first.'; return;}
+  const price=costs();
   note.textContent='Ranking pipe and box options…';
   setTimeout(()=>{
-    const rows=S.rankOptions(L.p, {allowEl:num('allowHW'), hwDMax:(state.criteria&&state.criteria.hwDMax)||1.5, freeboard:num('freeboard')||0, minCover:num('minCover')||0, crest:crestOf(L)});
+    const rows=S.rankOptions(L.p, {allowEl:num('allowHW'), hwDMax:(state.criteria&&state.criteria.hwDMax)||1.5, freeboard:num('freeboard')||0, minCover:num('minCover')||0, crest:crestOf(L), costs:price});
     const pass=rows.filter(r=>r.pass).slice(0,8), fail=pass.length<3?rows.filter(r=>!r.pass).slice(0,4):[];
     const show=pass.concat(fail); window._sizes=show;
-    const u=L.r.US?'ft':'m', v=L.r.US?'ft/s':'m/s';
-    note.textContent=pass.length?pass.length+' passing option'+(pass.length>1?'s':'')+' , smallest first.'+' '+(rows.filter(r=>r.pass).length)+' of '+rows.length+' candidates pass.':'No candidate passes. The nearest misses are listed.';
-    document.getElementById('sizetable').innerHTML=show.length?`<div style="overflow-x:auto"><table class="size"><tr><th>Option</th><th>HW el (${u})</th><th>HW/D</th><th>Control</th><th>V out (${v})</th><th>Cover (${u})</th><th></th></tr>`+show.map((r,i)=>`<tr class="${r.pass?'':'fail'}"><td>${r.label}${r.pass?'':'<br><small>'+r.reasons.join('; ')+'</small>'}</td><td>${r.EL.toFixed(2)}</td><td>${r.HWD.toFixed(2)}</td><td>${r.control}</td><td>${r.Vout.toFixed(2)}</td><td>${isFinite(r.cover)?r.cover.toFixed(2):'—'}</td><td><button type="button" data-use="${i}">Use this</button></td></tr>`).join('')+'</table></div>':'';
+    const u=L.r.US?'ft':'m', v=L.r.US?'ft/s':'m/s', money=n=>isFinite(n)?'$'+Math.round(n).toLocaleString('en-US'):'—';
+    note.textContent=pass.length?pass.length+' passing option'+(pass.length>1?'s':'')+', cheapest first. '+(rows.filter(r=>r.pass).length)+' of '+rows.length+' candidates pass.':'No candidate passes. The nearest misses are listed.';
+    document.getElementById('sizetable').innerHTML=show.length?`<table class="size fit"><tr><th>Option</th><th>Cost</th><th>HW (${u})</th><th>HW/D</th><th>Ctrl</th><th></th></tr>`+show.map((r,i)=>`<tr data-use="${i}" class="${r.pass?'':'fail'}" title="Load this barrel"><td>${r.label}${r.pass?'':'<br><small>'+r.reasons.join('; ')+'</small>'}</td><td>${money(r.cost)}</td><td>${r.EL.toFixed(2)}</td><td>${r.HWD.toFixed(2)}</td><td>${r.control==='Inlet'?'In':'Out'}</td><td class="go" aria-hidden="true">›</td></tr>`).join('')+'</table>':'';
   }, 30);
 }
 function useOpt(o){
@@ -75,4 +87,5 @@ window.drawProfile=function(){const o=prev?prev.apply(this, arguments):undefined
 window.StudioUI={lock:v=>{lock=!!v;}, reset:()=>{hist=[]; fut=[]; pending=null; snap=shot(); paint();}, undo, redo};
 snap=shot(); paint();
 if(window.LAST)panel();
+try{costs();}catch(e){}
 })();

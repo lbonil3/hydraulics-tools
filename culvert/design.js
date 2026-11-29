@@ -62,8 +62,20 @@ function rankOptions(base, opt){
     const area=r.A*c.barrels;
     rows.push({shape:c.shape, material:c.material, n:c.n, span:c.span, rise:c.rise, barrels:c.barrels, inletId:c.inlet.id, label:c.barrels+' × '+c.label, area, cover, pass:!reasons.length, reasons, EL:r.EL, HW:r.HW, HWD:r.HW/r.D, control:r.control, Vout:r.Vout, D:r.D});
   });
-  rows.sort((a,b)=>(a.pass===b.pass?0:(a.pass?-1:1)) || a.area-b.area || a.rise-b.rise || a.barrels-b.barrels);
+  const costs=opt.costs;
+  rows.forEach(r=>{r.cost=costs?optionCost(r, costs, +base.length||0):NaN;});
+  if(costs) rows.sort((a,b)=>(a.pass===b.pass?0:(a.pass?-1:1)) || a.cost-b.cost || a.area-b.area);
+  else rows.sort((a,b)=>(a.pass===b.pass?0:(a.pass?-1:1)) || a.area-b.area || a.rise-b.rise || a.barrels-b.barrels);
   return rows;
+}
+const DEFAULT_COSTS={pipeConcrete:85, pipeCmp:70, boxConcrete:220};
+function costKey(row){return row.shape==='box'?'boxConcrete':(row.material==='cmp'?'pipeCmp':'pipeConcrete');}
+function optionCost(row, costs, length){
+  costs=Object.assign({}, DEFAULT_COSTS, costs||{});
+  const unit=+costs[costKey(row)];
+  const L=Math.max(0,+length||0), n=Math.max(1,+row.barrels||1);
+  const span=Math.max(0,+row.span||+row.rise||0);
+  return unit*L*n*span;
 }
 function stormRow(storm, item, status, text){return {storm, item, status, text};}
 function txdotPanel(o){
@@ -101,6 +113,19 @@ function sedimentCheck(r, US){
   const V=r&&isFinite(r.Vout)?r.Vout:NaN;
   return {V, vmin, pass:isFinite(V)&&V+1e-6>=vmin, source:SOURCES.sediment};
 }
+function aopCheck(o){
+  o=o||{};
+  const span=+o.span, barrels=Math.max(1,+o.barrels||1), rise=+o.rise;
+  const bank=+o.bankfull, embed=+o.embed;
+  const widthMin=isFinite(+o.widthMin)?+o.widthMin:1;
+  const embedMin=isFinite(+o.embedMin)?+o.embedMin:0.30;
+  const ratio=bank>0?span/bank:NaN;
+  const frac=rise>0&&isFinite(embed)?embed/rise:NaN;
+  const widthPass=isFinite(ratio)&&ratio+1e-9>=widthMin;
+  const embedPass=isFinite(frac)&&frac+1e-9>=embedMin;
+  return {span, barrels, rise, bankfull:bank, embed, ratio, frac, widthMin, embedMin, widthPass, embedPass,
+    source:'USFS Stream Simulation (2008) and FHWA HEC-26 Chapter 6: the culvert span is compared with bankfull width, and embedment with a fraction of the rise. Defaults are span/bankfull ≥ 1 and embedment ≥ 30% of the rise. Both limits are editable. This is not a bed-mobility model, and it does not size sediment.'};
+}
 function fishCheck(r, lim){
   lim=lim||{};
   const US=!r||r.US!==false;
@@ -124,7 +149,7 @@ function inputWarnings(p){
   if(p.barrels>12) out.push({id:'barrels', level:'bad', text:'More than 12 barrels is outside normal highway practice. Check the count.'});
   return out;
 }
-const api={SOURCES, catalog, rankOptions, txdotPanel, sedimentCheck, fishCheck, inputWarnings, inletFor};
+const api={SOURCES, catalog, rankOptions, optionCost, DEFAULT_COSTS, costKey, txdotPanel, sedimentCheck, fishCheck, aopCheck, inputWarnings, inletFor};
 root.Studio=api;
 if(typeof module!=='undefined'&&module.exports) module.exports=api;
 })(typeof window!=='undefined'?window:global);

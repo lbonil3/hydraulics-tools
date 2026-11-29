@@ -4,14 +4,14 @@
 const C=window.Culvert, F=window.FlowSim;
 if(!C||!F) return;
 const RM=matchMedia('(prefers-reduced-motion: reduce)');
-let st=null, sig='', playing=!RM.matches, colorOn=true, quality='normal', glMode=false;
+let st=null, sig='', playing=!RM.matches, colorOn=false, particlesOn=false, quality='normal', glMode=false;
 let raf=0, seen=true, parts=[], vmax=1;
 const card=document.querySelector('#profile')&&document.querySelector('#profile').closest('.card');
 if(!card) return;
 const bar=document.createElement('div'); bar.id='flowbar';
-bar.innerHTML='<span class="flab">Flow picture <small>(visualization, not the design result)</small></span> <button type="button" id="flowplay">Pause</button> <button type="button" id="flowreset">Reset</button> <label>Quality <select id="flowqual"><option value="draft">Draft</option><option value="normal" selected>Normal</option></select></label> <label><input type="checkbox" id="flowcolor" checked> Velocity color</label> <span id="flowread"></span>';
+bar.innerHTML='<button type="button" id="flowplay" title="Pause the flow picture">Pause</button> <button type="button" id="flowreset" title="Reset the flow picture">Reset</button> <label title="Picture quality">Q <select id="flowqual"><option value="draft">Draft</option><option value="normal" selected>Normal</option></select></label> <label title="Color the water by velocity"><input type="checkbox" id="flowcolor"> Vel</label> <button type="button" id="flowinfo" title="Visualization, not the design result">i</button> <span id="flowread"></span>';
 const ctl=document.getElementById('pctl');
-(ctl||card).after? (ctl?ctl.after(bar):card.appendChild(bar)) : card.appendChild(bar);
+if(ctl) ctl.appendChild(bar); else card.appendChild(bar);
 const read=document.getElementById('flowread');
 function cells(){return (quality==='draft'||matchMedia('(max-width:700px)').matches)?48:96;}
 function specOf(L){
@@ -19,10 +19,21 @@ function specOf(L){
   return {US:r.US!==false, shape, B:r.B, D:r.D, L:p.length, n:p.n, invIn:p.invIn, invOut:p.invOut, Q:r.Q*(p.barrels||1), barrels:p.barrels||1, tw:Math.max(0, r.TW||0), inlet:p.inlet, Ke:(r.inlet&&r.inlet.Ke)||0.5, cells:cells()};
 }
 function keyOf(s){return [s.shape,s.B,s.D,s.L,s.n,s.invIn,s.invOut,s.Q,s.tw,s.Ke,s.cells,s.inlet&&s.inlet.id].join('|');}
+function warm(sim, ref){
+  for(let k=0;k<8;k++){
+    F.advance(sim, 8);
+    const s=F.sample(sim);
+    const hwE=Math.abs(s.hw-ref.HW)/Math.max(Math.abs(ref.HW),1e-6);
+    const vE=Math.abs(s.vout-ref.Vout)/Math.max(Math.abs(ref.Vout),1e-6);
+    if(sim.t>=48&&hwE<=F.TOL.hw&&vE<=F.TOL.vout){sim.steady=true; return;}
+  }
+  sim.steady=true;
+}
 function reset(keepPlay){
   const L=window.LAST; if(!L||!L.r) return;
   const s=specOf(L); sig=keyOf(s); st=F.create(s); parts=[];
-  if(RM.matches&&!keepPlay){F.advance(st, 40); playing=false;}
+  warm(st, L.r);
+  if(RM.matches&&!keepPlay) playing=false;
   paintBtns();
 }
 function paintBtns(){const b=document.getElementById('flowplay'); if(b) b.textContent=playing?'Pause':'Play';}
@@ -30,9 +41,15 @@ document.getElementById('flowplay').onclick=()=>{playing=!playing; paintBtns();}
 document.getElementById('flowreset').onclick=()=>{reset(true); if(!RM.matches) playing=true; paintBtns();};
 document.getElementById('flowqual').onchange=e=>{quality=e.target.value; reset(true);};
 document.getElementById('flowcolor').onchange=e=>{colorOn=e.target.checked;};
+const flowParts=document.getElementById('flowparts'); if(flowParts) flowParts.onchange=e=>{particlesOn=e.target.checked; parts=[];};
 if(card&&'IntersectionObserver' in window){new IntersectionObserver(es=>{seen=es.some(x=>x.isIntersecting);}).observe(card);}
+function eased(r){
+  const f=window.CulvertFrame;
+  if(!f) return r;
+  return Object.assign({}, r, {EL:isFinite(f.EL)?f.EL:r.EL, HW:isFinite(f.HW)?f.HW:r.HW, yout:isFinite(f.yout)?f.yout:r.yout, profile:f.profile||r.profile});
+}
 function scene(which, L){
-  const p=L.p, r=L.r, allow=L.allow, ro=L.ro;
+  const p=L.p, r=eased(L.r), allow=L.allow, ro=L.ro;
   if(which==='phone'){
     const D=r.D, zc=ro?C.crestMin(ro):p.invIn+D*1.6, tw=p.twMode==='const'?Math.max(p.twElev,p.invOut):p.invOut;
     const zmin=Math.min(p.invOut,p.invIn)-0.45*D, zmax=Math.max(r.EL,zc,isFinite(allow)?allow:-1e9,p.invIn+D,tw)+0.3*D;
@@ -41,14 +58,16 @@ function scene(which, L){
   }
   const zc=ro?C.crestMin(ro):p.invIn+r.D*1.6;
   const zmin=Math.min(p.invOut,p.invIn)-r.D*0.85, zmax=Math.max(r.EL,isFinite(allow)?allow:-1e9,p.invIn+r.D*1.8,zc)+r.D*0.35;
-  const W=900,H=340,x0=200,x1=700;
-  return {W,H,x0,x1,Y:z=>H-30-(z-zmin)/(zmax-zmin)*(H-60)};
+  const W=900,H=424,x0=206,x1=694, top=36, bot=96;
+  const Y=z=>H-bot-(z-zmin)/(zmax-zmin)*(H-top-bot);
+  const prism=window.CulvertLabels&&CulvertLabels.embankment?CulvertLabels.embankment(p, r, allow, ro):null;
+  return {W,H,x0,x1,Y,prism};
 }
 function color(v){
   const t=Math.max(0, Math.min(1, v/Math.max(vmax, 1)));
-  const r=t<0.55? Math.round(20+t*80) : Math.round(64+(t-0.55)*420);
-  const g=t<0.55? Math.round(90+t*280) : Math.round(244-(t-0.55)*360);
-  const b=t<0.55? Math.round(210-t*80) : Math.round(40-(t-0.55)*40);
+  const r=t<0.5? Math.round(12+t*40) : Math.round(32+(t-0.5)*430);
+  const g=t<0.5? Math.round(70+t*250) : Math.round(195-(t-0.5)*150);
+  const b=t<0.5? Math.round(150+t*40) : Math.round(170-(t-0.5)*150);
   return [Math.max(0,Math.min(255,r)), Math.max(0,Math.min(255,g)), Math.max(0,Math.min(255,b))];
 }
 function hostFor(svg){
@@ -100,30 +119,24 @@ function paintLegend(svg, unit){
   el.querySelector('.flowticks').innerHTML=ticks.map(t=>`<span>${t}</span>`).join('');
   el.setAttribute('role','img');
   el.setAttribute('aria-label', `${title}, ${ticks[0]} to ${ticks[ticks.length-1]}`);
-  if(svg.id==='profile'&&!wrap.querySelector('.linekey')){
-    const key=document.createElement('div'); key.className='linekey';
-    key.innerHTML='<span><i class="k-hgl"></i>HGL</span><span><i class="k-egl"></i>EGL</span><span><i class="k-dc"></i>dc</span><span><i class="k-dn"></i>dn</span>';
-    wrap.appendChild(key);
-  }
 }
 function fitCanvas(svg, c){
-  const vb=svg.viewBox&&svg.viewBox.baseVal, vw=vb&&vb.width?vb.width:900, vh=vb&&vb.height?vb.height:340;
-  const W=svg.clientWidth, H=svg.clientHeight, s=Math.min(W/vw, H/vh);
-  const w=vw*s, h=vh*s, x=(W-w)/2, y=(H-h)/2, dpr=Math.min(2, window.devicePixelRatio||1);
-  c.style.left=x+'px'; c.style.top=y+'px'; c.style.width=w+'px'; c.style.height=h+'px';
-  if(c.width!==Math.round(w*dpr)||c.height!==Math.round(h*dpr)){c.width=Math.round(w*dpr); c.height=Math.round(h*dpr); c._gl=undefined;}
-  const skin=svg.querySelector('#pfskin'), notes=svg.querySelector('#pfnotes');
-  if(skin||notes){
-    const NS='http://www.w3.org/2000/svg';
-    let o=svg._anno;
-    if(!o||!o.parentNode){o=document.createElementNS(NS,'svg'); o.setAttribute('class','flowanno'); o.setAttribute('preserveAspectRatio','xMidYMid meet'); c.parentElement.appendChild(o); svg._anno=o;}
-    o.setAttribute('viewBox', svg.getAttribute('viewBox')||`0 0 ${vw} ${vh}`);
-    o.style.left=c.style.left; o.style.top=c.style.top; o.style.width=c.style.width; o.style.height=c.style.height;
-    while(o.firstChild) o.removeChild(o.firstChild);
-    if(skin) o.appendChild(skin);
-    if(notes) o.appendChild(notes);
-  }
-  return {dpr, sx:w/vw, sy:h/vh};
+  const vb=svg.viewBox&&svg.viewBox.baseVal, vw=vb&&vb.width?vb.width:900, vh=vb&&vb.height?vb.height:424;
+  const host=c.parentElement, sr=svg.getBoundingClientRect(), hr=host.getBoundingClientRect();
+  const frame=(window.CulvertLabels&&CulvertLabels.alignFrame?CulvertLabels.alignFrame:function(s,h,bw,bh){const W=s.width,H=s.height,sc=Math.min(W/bw,H/bh),w=bw*sc,ht=bh*sc;return {x:(s.left-h.left)+(W-w)/2,y:(s.top-h.top)+(H-ht)/2,w,h:ht,s:sc};})({left:sr.left,top:sr.top,width:sr.width,height:sr.height},{left:hr.left,top:hr.top,width:hr.width,height:hr.height},vw,vh);
+  const dpr=Math.min(2, window.devicePixelRatio||1);
+  c.style.position='absolute'; c.style.left=frame.x+'px'; c.style.top=frame.y+'px'; c.style.width=frame.w+'px'; c.style.height=frame.h+'px';
+  if(c.width!==Math.round(frame.w*dpr)||c.height!==Math.round(frame.h*dpr)){c.width=Math.round(frame.w*dpr); c.height=Math.round(frame.h*dpr); c._gl=undefined;}
+  const NS='http://www.w3.org/2000/svg';
+  let o=svg._anno;
+  if(!o||!o.parentNode){o=document.createElementNS(NS,'svg'); o.setAttribute('class','flowanno'); o.setAttribute('preserveAspectRatio','none'); c.parentElement.appendChild(o); svg._anno=o;}
+  o.setAttribute('viewBox', svg.getAttribute('viewBox')||`0 0 ${vw} ${vh}`);
+  o.style.position='absolute'; o.style.left=frame.x+'px'; o.style.top=frame.y+'px'; o.style.width=frame.w+'px'; o.style.height=frame.h+'px';
+  const skin=svg.querySelector('#pfskin')||o.querySelector('#pfskin');
+  const notes=svg.querySelector('#pfnotes')||o.querySelector('#pfnotes');
+  if(skin&&skin.parentNode!==o) o.appendChild(skin);
+  if(notes&&notes.parentNode!==o) o.appendChild(notes);
+  return {dpr, sx:frame.w/vw, sy:frame.h/vh};
 }
 function glOf(c){
   if(c._gl===null) return null;
@@ -142,8 +155,8 @@ function glOf(c){
 function drawStrip(gl, buf, sc, pts){
   if(pts.length<2) return;
   const W=sc.W, H=sc.H, data=[];
-  pts.forEach(pt=>{const x=pt.x/W*2-1, yb=1-pt.yb/H*2, ys=1-pt.ys/H*2, col=colorOn?color(pt.v):[70,160,210];
-    const a=(pt.a==null?1:pt.a)*0.72;
+  pts.forEach(pt=>{const x=pt.x/W*2-1, yb=1-pt.yb/H*2, ys=1-pt.ys/H*2, col=colorOn?color(pt.v):[28,176,208];
+    const a=(pt.a==null?1:pt.a)*(colorOn?0.72:0.62);
     data.push(x,ys,col[0]/255,col[1]/255,col[2]/255,a, x,yb,Math.min(1,col[0]/255+0.15),Math.min(1,col[1]/255+0.18),Math.min(1,col[2]/255+0.2),a);});
   gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.DYNAMIC_DRAW);
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, data.length/6);
@@ -156,10 +169,10 @@ function drawGL(c, sc, segs, dots){
   gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0,2,gl.FLOAT,false,24,0);
   gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1,4,gl.FLOAT,false,24,8);
   segs.forEach(pts=>drawStrip(gl, buf, sc, pts));
-  const dotsData=[], sx=2.2*2/W, sy=2.2*2/H;
+  if(particlesOn){const dotsData=[], sx=3.2*2/W, sy=0.7*2/H;
   (dots||[]).forEach(d=>{const x=d.x/W*2-1, y=1-d.y/H*2;
-    [[-sx,-sy],[sx,-sy],[sx,sy],[-sx,-sy],[sx,sy],[-sx,sy]].forEach(o=>dotsData.push(x+o[0], y+o[1], 0.95,0.97,1,0.9));});
-  if(dotsData.length){gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(dotsData), gl.DYNAMIC_DRAW); gl.drawArrays(gl.TRIANGLES, 0, dotsData.length/6);}
+    [[-sx,-sy],[sx,-sy],[sx,sy],[-sx,-sy],[sx,sy],[-sx,sy]].forEach(o=>dotsData.push(x+o[0], y+o[1], 0.75,0.93,1,0.55));});
+  if(dotsData.length){gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(dotsData), gl.DYNAMIC_DRAW); gl.drawArrays(gl.TRIANGLES, 0, dotsData.length/6);}}
   return true;
 }
 function fillSeg(g, pts, sx, sy){
@@ -175,12 +188,14 @@ function fillSeg(g, pts, sx, sy){
     let prev=-0.001;
     pts.forEach(pt=>{let t=(pt.x*sx-x0)/Math.max(x1-x0,1); t=Math.max(prev+0.0008, Math.min(0.999, t)); prev=t; const c=color(pt.v); const a=((pt.a==null?1:pt.a)*0.72).toFixed(3); grd.addColorStop(t, `rgba(${c[0]},${c[1]},${c[2]},${a})`);});
     g.fillStyle=grd;
-  } else g.fillStyle='rgba(90,170,220,0.45)';
+  } else g.fillStyle='rgba(28,176,208,0.55)';
   g.fill();
 }
 function draw2d(g, segs, dots, sx, sy){
   segs.forEach(pts=>fillSeg(g, pts, sx, sy));
-  dots.forEach(d=>{g.beginPath(); g.fillStyle='rgba(240,248,255,0.95)'; g.strokeStyle='#0c3d66'; g.lineWidth=1; g.arc(d.x*sx, d.y*sy, d.r||2, 0, 6.3); g.fill(); g.stroke();});
+  if(!particlesOn) return;
+  g.strokeStyle='rgba(190,230,245,0.55)'; g.lineWidth=1;
+  dots.forEach(d=>{g.beginPath(); g.moveTo(d.x*sx-5, d.y*sy); g.lineTo(d.x*sx+5, d.y*sy); g.stroke();});
 }
 function profY(profile, x, D, fallback){
   if(!profile||profile.length<2) return Math.min(Math.max(fallback,0.05), D);
@@ -193,37 +208,32 @@ function profY(profile, x, D, fallback){
   return Math.min(D, Math.max(0.05, last[1]));
 }
 function segments(sc, s, D, invIn, invOut, length, tw, profile, hw){
+  const fr=window.CulvertFrame;
+  if(fr&&fr.profile) profile=fr.profile;
+  if(fr&&isFinite(fr.HW)) hw=fr.HW;
   const scX=(sc.x1-sc.x0)/Math.max(length,1e-6);
-  const yBed=sc.Y(invIn), yBedO=sc.Y(invOut);
   const hwD=Math.min(Math.max(hw||s.hw,0.05), D*3);
   const yHW=sc.Y(invIn+hwD);
-  const yFace=sc.Y(invIn+profY(profile, 0, D, Math.min(s.h[0], D)));
   const vEnt=Math.abs(s.q[0])/Math.max(s.h[0],0.2);
-  const poolX=Math.max(8, sc.x0-Math.min(120, 0.28*(sc.x1-sc.x0)));
-  const lip=Math.min(36, Math.max(16, (sc.x0-poolX)*0.22));
-  const body=[];
-  for(let k=0;k<=6;k++) body.push({x:poolX+(sc.x0-lip-poolX)*k/6, ys:yHW, yb:yBed, v:vEnt*0.12});
-  for(let k=1;k<=8;k++){const t=k/8, e=t*t*(3-2*t); body.push({x:sc.x0-lip+lip*t, ys:yHW+(yFace-yHW)*e, yb:yBed, v:vEnt*(0.12+0.88*e)});}
+  const barrel=[];
   let vm=Math.max(1, vEnt);
   for(let i=0;i<s.N;i++){
     const xft=Math.min(length, Math.max(0,(i+0.5)*s.dx));
-    const hd=profY(profile, xft, D, Math.min(s.h[i], D));
+    const hd=Math.min(D, profY(profile, xft, D, Math.min(s.h[i], D)));
     const v=Math.abs(s.q[i])/Math.max(s.h[i],0.05);
     vm=Math.max(vm, v);
     const bedEl=invIn-(invIn-invOut)*xft/Math.max(length,1e-6);
-    body.push({x:sc.x0+scX*xft, ys:sc.Y(bedEl+hd), yb:sc.Y(bedEl), v});
+    const ys=sc.Y(bedEl+hd), crown=sc.Y(bedEl+D);
+    barrel.push({x:sc.x0+scX*xft, ys:Math.max(ys, crown), yb:sc.Y(bedEl), v});
   }
-  const yOut=sc.Y(invOut+profY(profile, length, D, Math.min(s.yout, D)));
   const yTW=sc.Y(invOut+Math.max(tw||0, 0.08));
+  const hgl=fr&&fr.hgl&&fr.hgl.length?fr.hgl:null;
+  const yEGL=hgl?sc.Y(invIn+hgl[0][2]):yHW;
   const vOut=Math.abs(s.q[s.N-1])/Math.max(s.h[s.N-1],0.05);
-  const reach=sc.W-10;
-  for(let k=1;k<=12;k++){
-    const t=k/12, e=t*t*(3-2*t);
-    const fade=t<0.42?1:Math.max(0, 1-(t-0.42)/0.58);
-    body.push({x:sc.x1+(reach-sc.x1)*t, ys:yOut+(yTW-yOut)*Math.min(1,e*1.15), yb:yBedO, v:vOut*(1-t*0.7), a:fade});
-  }
   vmax=vm;
-  return [body];
+  const P=sc.prism;
+  if(P&&window.CulvertLabels&&CulvertLabels.liveWater) return CulvertLabels.liveWater(Object.assign({yHW, yTW, yEGL, barrel, vUp:vEnt*0.2, vDn:vOut, W:sc.W}, P));
+  return [barrel];
 }
 function advect(s, dt, length){
   const phone=matchMedia('(max-width:700px)').matches, rows=4, per=phone?7:12, n=rows*per;
@@ -252,8 +262,16 @@ function dots(sc, s, D, length, profile){
 function report(s, r){
   const hwE=Math.abs(s.hw-r.HW)/Math.max(Math.abs(r.HW),1e-6), vE=Math.abs(s.vout-r.Vout)/Math.max(Math.abs(r.Vout),1e-6);
   const L=r.US?'ft':'m', V=r.US?'ft/s':'m/s';
-  const settled=s.t>12;
-  read.textContent=`Sim headwater ${s.hw.toFixed(2)} ${L} vs design ${r.HW.toFixed(2)} ${L} (${(hwE*100).toFixed(0)}%). Outlet velocity ${s.vout.toFixed(2)} vs ${r.Vout.toFixed(2)} ${V} (${(vE*100).toFixed(0)}%). ${settled?(hwE<=F.TOL.hw&&vE<=F.TOL.vout?'Within the 15% / 20% visualization tolerance.':'Outside the 15% / 20% visualization tolerance — the design values above are HDS-5.'):'Still filling.'} ${glMode?'WebGL2':'Canvas'} surface.`;
+  if(!report.trail||report.sig!==sig) report.trail=[];
+  report.sig=sig;
+  report.trail.push({t:s.t,hw:s.hw,v:s.vout});
+  report.trail=report.trail.filter(p=>s.t-p.t<5);
+  const old=report.trail[0];
+  const settled=!!(st&&st.steady)||(s.t>28&&old&&s.t-old.t>3.5&&Math.abs(s.hw-old.hw)<0.06&&Math.abs(s.vout-old.v)<0.2);
+  const agree=hwE<=F.TOL.hw&&vE<=F.TOL.vout;
+  const msg=`Sim headwater ${s.hw.toFixed(2)} ${L} vs design ${r.HW.toFixed(2)} ${L} (${(hwE*100).toFixed(0)}%). Outlet velocity ${s.vout.toFixed(2)} vs ${r.Vout.toFixed(2)} ${V} (${(vE*100).toFixed(0)}%). ${settled?(agree?'Within the 15% / 20% visualization tolerance.':'Outside the 15% / 20% visualization tolerance — the design values above are HDS-5.'):'Still filling.'} ${glMode?'WebGL2':'Canvas'} surface.`;
+  read.textContent=msg;
+  const info=document.getElementById('flowinfo'); if(info) info.title=msg;
 }
 function frame(){
   raf=requestAnimationFrame(frame);
@@ -264,7 +282,7 @@ function frame(){
   if(!st) return;
   if(playing) F.advance(st, matchMedia('(max-width:700px)').matches?0.08:0.18);
   const s=F.sample(st);
-  if(playing) advect(s, matchMedia('(max-width:700px)').matches?0.1:0.18, L.p.length);
+  if(playing&&particlesOn) advect(s, matchMedia('(max-width:700px)').matches?0.1:0.18, L.p.length);
   const phone=matchMedia('(max-width:700px)').matches;
   ['desk','phone'].forEach(which=>{
     const svg=document.getElementById(which==='desk'?'profile':'mprofile');
@@ -273,7 +291,7 @@ function frame(){
     const c=hostFor(svg);
     const fit=fitCanvas(svg, c);
     const segs=segments(sc, s, L.r.D, L.p.invIn, L.p.invOut, L.p.length, L.r.TW||0, L.r.profile, L.r.HW);
-    const ds=dots(sc, s, L.r.D, L.p.length, L.r.profile);
+    const ds=particlesOn?dots(sc, s, L.r.D, L.p.length, L.r.profile):[];
     if(phone||!drawGL(c, sc, segs, ds)){
       const g=c.getContext('2d'); if(!g) return;
       g.setTransform(fit.dpr,0,0,fit.dpr,0,0); g.clearRect(0,0,c.width/fit.dpr,c.height/fit.dpr);

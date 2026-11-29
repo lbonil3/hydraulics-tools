@@ -9,9 +9,9 @@ const card=document.querySelector('#profile').closest('.card');
 const mp=document.createElement('div');mp.id='mprof';mp.innerHTML='<svg id="mprofile" data-nofit="1" viewBox="0 0 340 230" role="img" aria-label="Culvert profile"></svg><table id="mkey"></table>';
 card.querySelector('#profile').after(mp);
 const ctl=document.createElement('div');ctl.id='pctl';
-ctl.innerHTML='<button type="button" id="pSweep">▶ Sweep Q</button><input type="range" id="pQ" min="0" max="1000" step="1" aria-label="Discharge"><button type="button" id="pMotion" aria-pressed="false"></button><div id="pStat" aria-live="polite"></div>';
+ctl.innerHTML='<button type="button" id="pSweep" title="Sweep discharge">▶</button><input type="range" id="pQ" min="0" max="1000" step="1" aria-label="Discharge"><button type="button" id="pMotion" aria-pressed="false" title="Motion"></button><div id="pStat" aria-live="polite"></div>';
 mp.after(ctl);
-const motionLbl=()=>{const s=document.body.classList.contains('still');pMotion.textContent=s?'▶ Motion':'⏸ Motion';pMotion.setAttribute('aria-pressed',s);};motionLbl();
+const motionLbl=()=>{const s=document.body.classList.contains('still');pMotion.textContent=s?'▶':'⏸';pMotion.title=s?'Play motion':'Pause motion';pMotion.setAttribute('aria-pressed',s);};motionLbl();
 pMotion.onclick=()=>{document.body.classList.toggle('still');motionLbl();};
 const Qin=()=>document.getElementById('Q'),num=id=>parseFloat(document.getElementById(id).value);
 function setQ(q){const e=Qin();e.value=(+q).toFixed(q<10?2:1);e.dispatchEvent(new Event('input',{bubbles:true}));}
@@ -19,18 +19,18 @@ function rng(){const a=num('Qmin'),b=num('Qmax');return [Math.min(a,b),Math.max(
 function syncSlider(){const [a,b]=rng(),q=num('Q');pQ.value=Math.round(1000*Math.max(0,Math.min(1,(q-a)/((b-a)||1))));}
 pQ.oninput=()=>{const [a,b]=rng();stopSweep(false);setQ(a+(b-a)*pQ.value/1000);};
 let sweep=null;
-pSweep.onclick=()=>{if(sweep){stopSweep(true);return;}const q0=num('Q'),t0=performance.now();let lastT=0;pSweep.textContent='■ Stop';
+pSweep.onclick=()=>{if(sweep){stopSweep(true);return;}const q0=num('Q'),t0=performance.now();let lastT=0;pSweep.textContent='■';pSweep.title='Stop sweep';
  sweep={q0,raf:0};const step=t=>{if(!sweep)return;if(t-lastT>90){lastT=t;const [a,b]=rng(),ph=((t-t0)/9000)%1;setQ(a+(b-a)*(0.5-0.5*Math.cos(2*Math.PI*ph)));}sweep.raf=requestAnimationFrame(step);};sweep.raf=requestAnimationFrame(step);};
-function stopSweep(restore){if(!sweep)return;cancelAnimationFrame(sweep.raf);const q0=sweep.q0;sweep=null;pSweep.textContent='▶ Sweep Q';if(restore)setQ(q0);}
+function stopSweep(restore){if(!sweep)return;cancelAnimationFrame(sweep.raf);const q0=sweep.q0;sweep=null;pSweep.textContent='▶';pSweep.title='Sweep discharge';if(restore)setQ(q0);}
 // ---------- helpers ----------
 const fmt=x=>isFinite(x)?(+x).toFixed(2):'—';
 const flowDur=V=>Math.max(0.25,Math.min(6,12/Math.max(V,0.5))).toFixed(2)+'s'; // faster for higher velocity
 function el(tag,a){return `<${tag} ${Object.entries(a).map(([k,v])=>`${k}="${v}"`).join(' ')}/>`;}
 // ---------- desktop overlay (same coordinates as original drawProfile) ----------
 function overlay(p,r,allow,ro,bal){const svg=document.getElementById('profile');
- const zc=ro?C.crestMin(ro):p.invIn+r.D*1.6,W=900,H=340,x0=200,x1=700;
- const zmin=Math.min(p.invOut,p.invIn)-r.D*0.6,zmax=Math.max(r.EL,isFinite(allow)?allow:0,p.invIn+r.D*1.8,zc)+r.D*0.3;
- const Y=z=>H-30-(z-zmin)/(zmax-zmin)*(H-60),yi=Y(p.invIn),yo=Y(p.invOut),road=Y(zc);
+ const zc=ro?C.crestMin(ro):p.invIn+r.D*1.6,W=900,H=424,x0=206,x1=694;
+ const zmin=Math.min(p.invOut,p.invIn)-r.D*0.85,zmax=Math.max(r.EL,isFinite(allow)?allow:-1e9,p.invIn+r.D*1.8,zc)+r.D*0.35;
+ const Y=z=>H-96-(z-zmin)/(zmax-zmin)*(H-36-96),yi=Y(p.invIn);
  const twEl=p.twMode==='const'?Math.max(p.twElev,p.invOut):p.invOut;
  const wsIn=Math.min(r.D,r.profile?r.profile[0][1]:r.dc),wsOut=Math.min(r.D,r.yout);
  const ma=(yi+Y(p.invIn+wsIn))/2,mb=(yo+Y(p.invOut+wsOut))/2,d=flowDur(r.V);
@@ -39,7 +39,6 @@ function overlay(p,r,allow,ro,bal){const svg=document.getElementById('profile');
  <line class="flow f2" x1="${x0+4}" y1="${(ma+Y(p.invIn+wsIn))/2+2}" x2="${x1-4}" y2="${(mb+Y(p.invOut+wsOut))/2+2}" style="animation-duration:${d}"/>
  <line class="ripple" x1="42" x2="${x0-2}" y1="${Y(r.EL)+3}" y2="${Y(r.EL)+3}"/>`;
  if(p.twMode==='const'&&twEl>p.invOut+0.01)g+=`<line class="ripple" x1="${x1+4}" x2="858" y1="${Y(twEl)+3}" y2="${Y(twEl)+3}"/>`;
- if(bal&&bal.over){const yw=(Y(r.EL)+road)/2;g+=`<path class="spill" d="M${x0+60} ${yw} L${x1-60} ${road-3} L${x1+40} ${yo-3}" style="animation-duration:${flowDur(Math.sqrt(bal.road.hmax)*3)}"/>`;}
  svg.insertAdjacentHTML('beforeend',g+'</g>');}
 // ---------- phone profile ----------
 function geom(p,r,allow,ro,bal){const zc=ro?C.crestMin(ro):p.invIn+r.D*1.6,tw=p.twMode==='const'?Math.max(p.twElev,p.invOut):p.invOut;
@@ -99,9 +98,53 @@ function tween(to){if(!cur||document.body.classList.contains('still')||!MQ.match
  const from={...cur},t0=performance.now();cancelAnimationFrame(tw);
  const step=t=>{const k=Math.min(1,(t-t0)/320),e=1-Math.pow(1-k,3),g={...to};TK.forEach(n=>{if(isFinite(from[n])&&isFinite(to[n]))g[n]=from[n]+(to[n]-from[n])*e;});
   cur=g;drawPhone(g);if(k<1)tw=requestAnimationFrame(step);else cur=to;};tw=requestAnimationFrame(step);}
+const ex=document.createElement('button'); ex.type='button'; ex.id='pfexpand'; ex.textContent='Expand';
+ctl.appendChild(ex);
+function setFocus(on){card.classList.toggle('pffocus', on); ex.textContent=on?'✕':'⛶'; ex.title=on?'Close focus':'Expand profile'; ex.setAttribute('aria-pressed', on?'true':'false');}
+ex.title='Expand profile'; ex.textContent='⛶';
+ex.onclick=()=>setFocus(!card.classList.contains('pffocus'));
+document.addEventListener('keydown', e=>{if(e.key==='Escape') setFocus(false);});
+const hover=document.createElement('div'); hover.id='pfhover'; card.appendChild(hover);
+const svg0=document.getElementById('profile');
+svg0.addEventListener('mousemove', e=>{
+ const pr=svg0._probe; if(!pr){hover.style.display='none'; return;}
+ const pt=svg0.createSVGPoint(); pt.x=e.clientX; pt.y=e.clientY;
+ const ctm=svg0.getScreenCTM(); if(!ctm) return;
+ const loc=pt.matrixTransform(ctm.inverse());
+ const span=pr.H-36-96;
+ const z=pr.zmin+(pr.H-96-loc.y)/span*(pr.zmax-pr.zmin);
+ const sta=Math.max(0, Math.min(pr.length, (loc.x-pr.x0)/Math.max(pr.x1-pr.x0,1e-6)*pr.length));
+ let depth=NaN; const prof=pr.prof||[];
+ if(prof.length){if(sta<=prof[0][0]) depth=prof[0][1]; else {depth=prof[prof.length-1][1]; for(let i=1;i<prof.length;i++) if(sta<=prof[i][0]){const a=prof[i-1],b=prof[i],u=(sta-a[0])/Math.max(b[0]-a[0],1e-9); depth=a[1]+(b[1]-a[1])*u; break;}}}
+ const yy=Math.max(0.05, Math.min(isFinite(depth)?depth:0, pr.D));
+ let A=Math.max(pr.B||pr.D,0.05)*(yy>=pr.D-1e-6?pr.D:yy);
+ try{const G=window.Culvert.geom(pr.shape==='circular'?'circular':'box', pr.B||pr.D, pr.D, yy); if(G&&G.A>0) A=G.A;}catch(err){}
+ const V=(pr.Q||0)/Math.max(A,1e-6);
+ const L=pr.US?'ft':'m', Vunit=pr.US?'ft/s':'m/s';
+ hover.style.display='block';
+ hover.style.position='fixed';
+ hover.style.left=Math.min(innerWidth-180, e.clientX+14)+'px';
+ hover.style.top=Math.max(8, e.clientY-30)+'px';
+ hover.textContent=`STA ${sta.toFixed(1)} ${L}  EL ${z.toFixed(2)}  Y ${isFinite(depth)?depth.toFixed(2):'—'}  V ${V.toFixed(2)} ${Vunit}`;
+});
+svg0.addEventListener('mouseleave', ()=>{hover.style.display='none';});
+const prevRating=window.drawRating;
+window.drawRating=function(){const o=prevRating?prevRating.apply(this, arguments):undefined; try{paintSpark();}catch(err){} return o;};
+function paintSpark(){
+ const svg=document.getElementById('pfspk'), pts=window._curve; if(!svg||!pts||pts.length<2) return;
+ const q0=pts[0][0], q1=pts[pts.length-1][0], hs=pts.map(t=>t[1]);
+ const h0=Math.min.apply(null, hs), h1=Math.max.apply(null, hs);
+ const X=q=>6+(q-q0)/Math.max(q1-q0,1e-6)*128, Y=h=>22-(h-h0)/Math.max(h1-h0,1e-6)*18;
+ const d=pts.map((t,i)=>`${i?'L':'M'}${X(t[0]).toFixed(1)} ${Y(t[1]).toFixed(1)}`).join(' ');
+ const q=+document.getElementById('Q').value;
+ svg.innerHTML=`<path d="${d}" fill="none" stroke="#3ec6ff" stroke-width="1.2"/><circle cx="${X(Math.max(q0,Math.min(q1,q))).toFixed(1)}" cy="${Y(hs.reduce((b,h,i)=>Math.abs(pts[i][0]-q)<Math.abs(pts[b][0]-q)?i:b,0)).toFixed(1)}" r="2.2" fill="#e6a23c"/>`;
+}
+const prevSweep=pSweep.onclick;
+pSweep.onclick=()=>{const on=!sweep; prevSweep(); document.body.classList.toggle('qsweep', !!sweep);};
 window.drawProfile=function(p,r,allow,ro,bal){orig(p,r,allow,ro,bal);overlay(p,r,allow,ro,bal);
  const g=geom(p,r,allow,ro,bal);last=[p,r,allow,ro,bal];keyTable(p,r,allow,ro,bal,g);tween(g);
- pStat.innerHTML=`Q ${fmt(bal?bal.Qc+bal.Qr:p.Q)} → HW El. ${fmt(r.EL)} · <b>${r.control} control</b>${bal&&bal.over?' · <b class="bad">overtopping</b>':''}`;if(!sweep||true)syncSlider();};
+ const sum=`Q ${fmt(bal?bal.Qc+bal.Qr:p.Q)} → HW El. ${fmt(r.EL)} · ${r.control} control${bal&&bal.over?' · overtopping':''}`;
+ pStat.title=sum; pStat.textContent=r.control+(bal&&bal.over?' · over':''); if(!sweep||true)syncSlider();};
 MQ.addEventListener('change',()=>{if(last)drawProfile(...last);});
 run();
 })();

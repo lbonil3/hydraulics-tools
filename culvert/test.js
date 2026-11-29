@@ -239,7 +239,208 @@ chk('Fig 3.11C kt free flow at 0.6',ktFactor(0.6,'gravel'),1.0,0.1);
  const fv=require('fs').readFileSync(__dirname+'/flowview.js','utf8');
  must('Flow picture source is not an isometric view', !/drawIso|isometric|perspective camera/i.test(fv));
  must('Velocity legend uses the active speed unit and the same color ramp', /Velocity \(\$\{unit\}\)/.test(fv)&&/paintLegend\(svg, L\.r\.US\?'ft\/s':'m\/s'\)/.test(fv)&&/paintBar\(el\.querySelector\('\.flowscale'\), max\)/.test(fv)&&/flowticks/.test(fv)&&/function paintBar/.test(fv));
- must('Service worker cache is past the profile fix', /culvert-studio-v13/.test(require('fs').readFileSync(__dirname+'/sw.js','utf8')));
+ must('Service worker cache is past the profile fix', /culvert-studio-v27/.test(require('fs').readFileSync(__dirname+'/sw.js','utf8')));
+}
+{console.log('\n-- HY-8 file, cost rank, bend check, passage, storms --');
+ function must(name, cond){ok=ok&&!!cond; console.log(`${cond?'PASS':'FAIL'}  ${name}`);}
+ const HY=require('./hy8file.js');
+ const sample=require('fs').readFileSync(__dirname+'/fixtures/dg131-crossing.hy8','utf8');
+ const proj=HY.parse(sample);
+ const c0=proj.crossings[0], v0=c0.culverts[0];
+ must('Sample file is the HY-8 7.6 keyword layout', proj.format==='HY8PROJECTFILE76'&&proj.units==='US');
+ chk('Sample design discharge', c0.qDesign, 200, 0);
+ chk('Sample tailwater elevation', c0.tailwater.elev, 101.5, 0);
+ must('Sample tailwater is constant', c0.tailwater.mode==='const');
+ must('Sample barrel is a 54 in concrete pipe', v0.shape==='circular'&&v0.material==='concrete'&&v0.inletId==='c_gr_hw');
+ chk('Sample rise', v0.rise, 4.5, 0);
+ chk('Sample Manning n', v0.n, 0.012, 0);
+ chk('Sample inlet invert', v0.invIn, 100, 0);
+ chk('Sample outlet invert', v0.invOut, 98, 0);
+ chk('Sample barrel length along the invert', v0.length, Math.hypot(200,2), 0.01);
+ const again=HY.parse(HY.write(proj));
+ const w=again.crossings[0].culverts[0];
+ chk('Round-trip rise', w.rise, 4.5, 0);
+ chk('Round-trip design Q', again.crossings[0].qDesign, 200, 0);
+ chk('Round-trip tailwater', again.crossings[0].tailwater.elev, 101.5, 0);
+ must('Round-trip keeps the groove-end inlet note', w.inletId==='c_gr_hw');
+ const Cul=require('./calc.js').Culvert;
+ const sl=Cul.taperIC({type:'slope',Bf:8,taper:4,St:2,T:2},400,0.044,1,5,5);
+ must('Slope-tapered bend loss is positive and above the throat chart', sl.HWb>sl.HWt&&sl.bendLoss>0);
+ const side=Cul.taperIC({type:'side',Bf:9,taper:4},400,0.043,1,5,5);
+ must('Side-tapered inlet has no bend check', side.HWb==null&&side.ctrl!=='bend');
+ const Studio=require('./design.js');
+ const boxIn=pick('box','b_90');
+ const base={units:'US',shape:'box',span:6,rise:5,barrels:1,length:200,invIn:100,invOut:98,n:0.012,inlet:boxIn,Q:300,twMode:'const',twElev:101.5};
+ const priced=Studio.rankOptions(base,{allowEl:108,hwDMax:1.5,freeboard:0,minCover:0,crest:110,costs:Studio.DEFAULT_COSTS});
+ const passC=priced.filter(x=>x.pass);
+ must('Cost rank keeps feasible options first', passC.length>0&&priced.slice(0,passC.length).every(x=>x.pass));
+ must('Feasible options are cheapest first', passC.every((x,i)=>i===0||x.cost+1e-6>=passC[i-1].cost));
+ chk('Box cost is unit price times length, barrels and span', Studio.optionCost({shape:'box',material:'concrete',barrels:2,span:5}, {boxConcrete:100}, 50), 50000, 0);
+ const wide=Studio.aopCheck({span:8,barrels:2,rise:5,bankfull:6,embed:1.6,widthMin:1,embedMin:0.3});
+ const narrow=Studio.aopCheck({span:4,barrels:1,rise:5,bankfull:6,embed:0.5,widthMin:1,embedMin:0.3});
+ must('Stream-simulation screen passes a wide embedded barrel', wide.widthPass&&wide.embedPass&&Math.abs(wide.ratio-8/6)<1e-9);
+ must('Stream-simulation screen fails a narrow shallow barrel', !narrow.widthPass&&!narrow.embedPass);
+ const Storms=require('./storms.js');
+ const peaks=Storms.peaksFromRational({C:0.5,A:20,tc:15,rows:[[0.8,40,10],[0.8,50,10],[0.8,60,10],[0.8,70,10],[0.8,80,10],[0.8,90,10]]});
+ chk('Rational 10-year peak uses Eq. 4-21', peaks[2].Q, 0.5*(60/Math.pow(15+10,0.8))*20, 0.01);
+ must('Six return periods are returned in order', peaks.map(p=>p.rp).join()==='2,5,10,25,50,100');
+ const judged=Storms.judge([{rp:50,Q:100,result:{EL:109}},{rp:100,Q:160,result:{EL:111}}], 108, 50);
+ must('Design storm fails above the allowable headwater and the 100-year is a check', judged[0].status==='fail'&&judged[0].role==='design'&&judged[1].status==='check'&&judged[1].role==='check');
+ must('New panels are not an isometric view', !/drawIso|isometric|perspective camera/i.test(require('fs').readFileSync(__dirname+'/studio.js','utf8')+require('fs').readFileSync(__dirname+'/compare.js','utf8')));
+ const pipeIn=pick('circular','c_gr_hw');
+ const pipePic=require('./flowsim.js').compare({US:true,shape:'circular',B:4.5,D:4.5,L:200,n:0.012,invIn:100,invOut:98,Q:200,barrels:1,tw:3.5,inlet:pipeIn,Ke:pipeIn.Ke,cells:80},{seconds:70});
+ must('4.5 ft concrete pipe flow picture is within 15% headwater and 20% outlet velocity once filled', pipePic.ok);
+ const spot=require('./graphics.js').drawdownSpot({x0:200,x1:700,text:'Drawdown 3.24 ft', surf:x=>180+(x-200)*0.02, crown:x=>150+(x-200)*0.03, invert:x=>240+(x-200)*0.04});
+ const mid=(spot.l+spot.r)/2;
+ must('Drawdown label stays left of the outlet headwall wing', spot.r<=700-52&&spot.l>216);
+ must('Drawdown label stays below the crown and above the invert', spot.t>150+(mid-200)*0.03+2&&spot.b<240+(mid-200)*0.04-2);
+}
+{console.log('\n-- Profile labels at 1280, 1440 and 1920 --');
+ function must(name, cond){ok=ok&&!!cond; console.log(`${cond?'PASS':'FAIL'}  ${name}`);}
+ global.Culvert=require('./calc.js').Culvert;
+ const C=global.Culvert, G=require('./graphics.js'), fs=require('fs');
+ const css=fs.readFileSync(__dirname+'/style.css','utf8');
+ const html=fs.readFileSync(__dirname+'/index.html','utf8');
+ must('Telemetry HUD is a strip above the profile drawing', /id="pfhud"[\s\S]{0,120}<svg id="profile"/.test(html));
+ must('Desktop profile keeps a 900 by 424 frame', /aspect-ratio:900\/424/.test(css)&&/grid-template-columns:minmax\(0,1\.7fr\) minmax\(340px,0\.7fr\)/.test(css));
+ must('HUD strip is not positioned over the drawing', /#pfhud\{position:static/.test(css));
+ must('HUD carries the live set above the drawing', /repeat\(6,minmax\(0,1fr\)\)/.test(css)&&/\['FR',num\(/.test(fs.readFileSync(__dirname+'/graphics.js','utf8'))&&/pfexpand/.test(fs.readFileSync(__dirname+'/profile.js','utf8')));
+ const af=G.alignFrame;
+ function pin(frame,vx,vy){return {x:frame.x+vx*frame.s, y:frame.y+vy*frame.s};}
+ const fA=af({left:12,top:30,width:640,height:280},{left:0,top:0,width:700,height:360},900,424);
+ const fB=af({left:24,top:60,width:1280,height:560},{left:0,top:0,width:1400,height:720},900,424);
+ const pA=pin(fA,206,210), pB=pin(fB,206,210);
+ must('Profile layers share one scale at two sizes', fB.w>fA.w&&Math.abs((pB.x-fB.x)/(pA.x-fA.x)-fB.w/fA.w)<1e-6&&Math.abs((pB.y-fB.y)/(pA.y-fA.y)-fB.h/fA.h)<1e-6);
+ must('Flow overlay uses that shared frame', /CulvertLabels\.alignFrame/.test(fs.readFileSync(__dirname+'/flowview.js','utf8')));
+ must('Seven rail tabs stay on one line', /#railtabs\{display:flex;flex-wrap:nowrap/.test(css)&&/font:600 10px/.test(css));
+ function svgWidth(vw){
+  const free=vw-16-318-8-8;
+  const rail=Math.max(340, free*0.7/2.4);
+  return free-rail-26;
+ }
+ const widths=[1280,1440,1920].map(svgWidth);
+ must('Callout size scales up with the canvas and stays readable at 1280', widths[0]<widths[1]&&widths[1]<widths[2]&&12*widths[0]/900>=7.5);
+ function clashes(built){
+  const t=built.texts, bad=[];
+  for(let i=0;i<t.length;i++){
+   if(t[i].l<0||t[i].r>built.W||t[i].t<0||t[i].b>built.H) bad.push('outside '+t[i].text);
+   for(let j=i+1;j<t.length;j++){
+    const w=Math.min(t[i].r,t[j].r)-Math.max(t[i].l,t[j].l);
+    const h=Math.min(t[i].b,t[j].b)-Math.max(t[i].t,t[j].t);
+    if(w>0.5&&h>0.5) bad.push(t[i].text+' overlaps '+t[j].text);
+   }
+   for(const g of built.segs){
+    const n=Math.max(4,Math.ceil(Math.hypot(g.x2-g.x1,g.y2-g.y1)/6));
+    for(let k=0;k<=n;k++){
+     const x=g.x1+(g.x2-g.x1)*k/n, y=g.y1+(g.y2-g.y1)*k/n;
+     if(x>=t[i].l-g.pad&&x<=t[i].r+g.pad&&y>=t[i].t-g.pad&&y<=t[i].b+g.pad){bad.push(t[i].text+' crosses a line'); break;}
+    }
+   }
+  }
+  return bad;
+ }
+ const road={segs:[[0,110],[300,110]],Lr:40,surface:'paved',Cd:3,twElev:101.5,US:true};
+ const boxI=C.INLETS.box.find(i=>i.id==='b_90'), pipeI=C.INLETS.circular.find(i=>i.id==='c_gr_hw');
+ const cases=[
+  ['6x5 box',{units:'US',shape:'box',span:6,rise:5,barrels:1,length:200,invIn:100,invOut:98,n:0.012,inlet:boxI,Q:300,twMode:'const',twElev:101.5,fillZ:3}],
+  ['54 in pipe',{units:'US',shape:'circular',span:4.5,rise:4.5,barrels:1,length:200,invIn:100,invOut:98,n:0.012,inlet:pipeI,Q:200,twMode:'const',twElev:101.5,fillZ:3}]
+ ];
+ for(const [name,spec] of cases){
+  const r=C.analyze(spec), built=G.buildProfile(spec,r,108,road,null);
+  for(const vw of [1280,1440,1920]){
+   const scale=svgWidth(vw)/900, svgH=svgWidth(vw)*424/900;
+   const low=Math.max.apply(null, built.texts.map(t=>t.b))*scale;
+   const bad=clashes(built);
+   must(name+' text does not overlap at '+vw, bad.length===0&&low<svgH-2);
+  }
+  const dd=built.texts.find(t=>/^DRAWDOWN /.test(t.text));
+  must(name+' labels drawdown depth as DRAWDOWN and keeps VOUT for velocity', !!dd&&dd.r<=694-52&&!/>[^<]*VOUT/.test(built.svg)&&/class="k">VOUT</.test(built.hud));
+  must(name+' HUD is a two-column key/value grid with a readable summary', /class="pfgrid"/.test(built.hud)&&/class="pfsum"/.test(built.hud)&&/HW EL/.test(built.hud)&&!/data-part="hw"/.test(built.svg));
+  must(name+' barrel keeps air above the free surface', /data-part="water" data-full="0"/.test(built.svg)&&/data-part="crown"/.test(built.svg)&&/data-part="wall"/.test(built.svg));
+  must(name+' has hatched headwalls, a frame title, and the HGL EGL dc dn water legend', /url\(#conchatch\)/.test(built.svg)&&/CULVERT PROFILE \/\/ ELEVATION/.test(built.svg)&&['HGL','EGL','dc','dn','WATER'].every(k=>built.texts.some(t=>t.text===k)));
+  const gap=built.texts.find(t=>/^AIR GAP /.test(t.text));
+  const yOut=r.yout, gapFt=r.D-Math.min(r.D, yOut);
+  const Sc=G.scene(spec,r,108,road);
+  const xm=gap?(gap.l+gap.r)/2:0, f=gap?(xm-Sc.x0)/Math.max(Sc.x1-Sc.x0,1):0;
+  const crown=gap?Sc.Y(spec.invIn+r.D)*(1-f)+Sc.Y(spec.invOut+r.D)*f:0;
+  must(name+' air gap is rise minus the water depth', !!gap&&Math.abs(parseFloat(gap.text.replace(/[^\d.]/g,''))-gapFt)<0.05&&/FT|M/.test(gap.text));
+  const slope=built.segs.filter(g=>g.x1>400&&g.y2-g.y1>80).sort((a,b)=>(b.y2-b.y1)-(a.y2-a.y1))[0];
+  let slopeClear=!!gap&&!!slope;
+  if(slopeClear){
+   const n=120;
+   for(let i=0;i<=n;i++){
+    const x=slope.x1+(slope.x2-slope.x1)*i/n, y=slope.y1+(slope.y2-slope.y1)*i/n;
+    if(x>=gap.l-4&&x<=gap.r+4&&y>=gap.t-4&&y<=gap.b+4) slopeClear=false;
+   }
+  }
+  must(name+' air gap sits above the outlet crown', !!gap&&gap.b<crown-1&&xm>Sc.x0+(Sc.x1-Sc.x0)*0.65);
+  must(name+' air gap clears the embankment slope', slopeClear);
+ }
+ function inside(poly, x, y){
+  let c=false;
+  for(let i=0,j=poly.length-1;i<poly.length;j=i++){
+   const xi=poly[i][0], yi=poly[i][1], xj=poly[j][0], yj=poly[j][1];
+   if(((yi>y)!==(yj>y))&&x<(xj-xi)*(y-yi)/(yj-yi+0)+xi) c=!c;
+  }
+  return c;
+ }
+ const base={units:'US',shape:'box',span:6,rise:5,barrels:1,length:200,invIn:100,invOut:98,n:0.012,inlet:boxI,twMode:'const',twElev:101.5};
+ const elOf=q=>C.analyze(Object.assign({}, base, {Q:q})).EL;
+ let prevEL=null, jump=0;
+ for(let q=340;q<=420;q+=5){const EL=C.balance(q, elOf, road).EL; if(prevEL!=null) jump=Math.max(jump, Math.abs(EL-prevEL)); prevEL=EL;}
+ must('Headwater stays continuous through overtopping', jump<0.5);
+ for(const Qt of [300, 450]){
+  const bal=C.balance(Qt, elOf, road);
+  const spec=Object.assign({}, base, {Q:bal.Qc}), r=C.analyze(spec);
+  const E=G.embankment(spec, r, 108, road);
+  const poly=[[E.toeU,E.yi],[E.roadL,E.road],[E.roadR,E.road],[E.toeD,E.yo],[E.x1,E.yo],[E.x0,E.yi]];
+  const crown=x=>{const u=(x-E.x0)/Math.max(E.x1-E.x0,1); return E.Y(spec.invIn+r.D)*(1-u)+E.Y(spec.invOut+r.D)*u;};
+  const yHW=E.Y(r.EL), yTW=E.Y(101.5);
+  const segs=G.liveWater(Object.assign({yHW, yTW, barrel:[{x:E.x0+20, ys:crown(E.x0+20)+8, yb:E.yi, v:1},{x:E.x1-20, ys:crown(E.x1-20)+8, yb:E.yo, v:1}]}, E));
+  let wetFill=0;
+  segs.forEach(seg=>seg.forEach(pt=>{
+   if(pt.yb-pt.ys<1.5) return;
+   const y=pt.ys+(pt.yb-pt.ys)*0.45;
+   if(inside(poly, pt.x, y)&&y<crown(pt.x)-1) wetFill++;
+  }));
+  must('Pools stay out of the embankment at Q '+Qt, wetFill===0);
+  const poolPts=segs.filter(s=>s.kind==='hw'||s.kind==='tw').reduce((a,s)=>a.concat(s),[]);
+  const inBarrel=poolPts.some(pt=>pt.x>E.x0+1&&pt.x<E.x1-1);
+  must('Pools stop at the headwalls at Q '+Qt, !inBarrel&&segs.some(s=>s.kind==='hw')&&segs.some(s=>s.kind==='tw')&&segs.some(s=>s.kind==='barrel'));
+  const sheets=segs.filter(s=>s.kind==='sheet');
+  const sheetPts=sheets.reduce((a,s)=>a.concat(s),[]);
+  if(yHW<E.road-1){
+   const underHW=sheetPts.every(pt=>pt.ys>=yHW-0.4);
+   const thin=sheetPts.every(pt=>pt.yb-pt.ys<=(E.road-yHW)+1.2);
+   must('Overtopping sheet follows the headwater and stays on the crest at Q '+Qt, sheetPts.length>1&&Math.abs(sheetPts[0].ys-yHW)<1.2&&sheetPts[sheetPts.length-1].ys>sheetPts[0].ys&&underHW&&thin);
+  } else must('No overtopping sheet below the crest at Q '+Qt, sheets.length===0);
+ }
+ function sheetArea(seg){
+  if(!seg||seg.length<2) return 0;
+  const poly=seg.map(p=>[p.x,p.ys]).concat(seg.slice().reverse().map(p=>[p.x,p.yb]));
+  let a=0;
+  for(let i=0,j=poly.length-1;i<poly.length;j=i++) a+=poly[j][0]*poly[i][1]-poly[i][0]*poly[j][1];
+  return Math.abs(a)/2;
+ }
+ const peak=470, areas=[];
+ for(let q=20;q<=peak*1.2;q+=8){
+  const b=C.balance(q, elOf, road);
+  const spec=Object.assign({}, base, {Q:b.over?b.Qc:q}), r=C.analyze(spec);
+  const E=G.embankment(spec, r, 108, road);
+  const segs=G.liveWater(Object.assign({yHW:E.Y(b.EL), yTW:E.Y(101.5), barrel:[{x:1,ys:1,yb:2},{x:2,ys:1,yb:2}]}, E));
+  areas.push(segs.filter(s=>s.kind==='sheet').reduce((a,s)=>a+sheetArea(s),0));
+ }
+ let smooth=true;
+ for(let i=1;i<areas.length;i++){
+  const hi=Math.max(areas[i], areas[i-1]), lo=Math.min(areas[i], areas[i-1]);
+  if(lo>=1&&hi>3*lo) smooth=false;
+ }
+ must('Overtopping sheet area changes smoothly up to 1.2x the peak', smooth&&areas[areas.length-1]>areas[0]);
+ const from={p:{invIn:100,invOut:98,length:200}, r:{EL:108, HW:8, yout:3.2, Vout:12, profile:[[0,2],[200,4]], hgl:[[0,2,3],[200,4,5]]}};
+ const to={p:{invIn:100,invOut:98,length:200}, r:{EL:110.2, HW:10.2, yout:3.6, Vout:14, profile:[[0,3],[100,3.4],[200,5]], hgl:[[0,3,4],[200,5,6]]}};
+ const mid=G.mixVis(from, to, 0.5, to.p, to.r);
+ must('Surface elevations ease between frames', Math.abs(mid.r.EL-109.1)<1e-6&&mid.r.profile[0][1]>2&&mid.r.profile[0][1]<3&&mid.r.profile[mid.r.profile.length-1][1]>4&&mid.r.profile[mid.r.profile.length-1][1]<5);
+ must('Flow picture uses the clipped pools and labels stay above it', /liveWater/.test(fs.readFileSync(__dirname+'/flowview.js','utf8'))&&/appendChild\(notes\)/.test(fs.readFileSync(__dirname+'/graphics.js','utf8'))&&/z-index:6/.test(css));
 }
 {console.log('\n-- Published HY-8 comparisons (HDS-5 Design Guideline 1; pass if within 0.10 ft or 5%) --');
  function must(name, cond){ok=ok&&!!cond; console.log(`${cond?'PASS':'FAIL'}  ${name}`);}
