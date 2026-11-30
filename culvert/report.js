@@ -1,4 +1,9 @@
 /* Design Report: plain-language summary of the current design. Wraps drawProfile (called by run() with p,r,allow,ro,bal). */
+function formatReportTime(date){
+ const fmt=new Intl.DateTimeFormat('en-US',{timeZone:'America/Chicago',year:'numeric',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',hourCycle:'h23'});
+ return fmt.format(date||new Date())+' CT';
+}
+if(typeof window!=='undefined') window.formatReportTime=formatReportTime;
 (function(){const C=window.Culvert,prev=window.drawProfile;
 const f=(x,d=2)=>isFinite(x)?(+x).toFixed(d):'—';
 const v=id=>{const e=document.getElementById(id);return e?((e.tagName==='SELECT'||e.tagName==='TEXTAREA')?e.value:parseFloat(e.value)):null;};
@@ -34,7 +39,7 @@ function report(p,r,allow,ro,bal){const el=document.getElementById('report');if(
  if(isFinite(allow))ck.push(r.EL<=allow?flag('pass',`Headwater El. ${f(r.EL)} ${L} ≤ the allowable El. ${f(allow)} ${L} you entered (TxDOT: set it from potential damage to adjacent property, the roadway and the culvert — ${aHW}).`):flag('fail',`Headwater El. ${f(r.EL)} ${L} exceeds the allowable El. ${f(allow)} ${L} you entered.`));
  ck.push(flag('info',`TxDOT: the change in 1% AEP (100-yr) headwater should be limited to 1.0 ft "if at all practicable" (${aHW}). Run the 1% AEP flow for existing and proposed conditions to check this.`));
  const cr=C.criteriaIn(window.state&&state.criteria, US);
- ck.push(HWD>cr.hwDMax?flag('warn',`HW/D = ${f(HWD)} is above the project limit ${f(cr.hwDMax,2)}. TxDOT gives no HW/D limit; FHWA HDS-5 notes agency limits "commonly range from 1.0 to 1.5" (${aHDS5}). The limit is editable under Design criteria.`)
+ ck.push(HWD>cr.hwDMax?flag('fail',`HW/D = ${f(HWD)} is above the project limit ${f(cr.hwDMax,2)}. TxDOT gives no HW/D limit; FHWA HDS-5 notes agency limits "commonly range from 1.0 to 1.5" (${aHDS5}). The limit is editable under Design criteria.`)
   :HWD>=1.0?flag('pass',`HW/D = ${f(HWD)}, at or below the project limit ${f(cr.hwDMax,2)}. FHWA HDS-5 cites 1.0–1.5 as a common agency range (${aHDS5}); TxDOT sets no HW/D limit.`)
   :flag('info',`HW/D = ${f(HWD)} < 1. TxDOT: "If the headwater is less than the depth, the configuration may not be efficient" — a smaller culvert may work (${aDG}).`));
  const vx=cr.vExcess,vmin=cr.vMin;
@@ -56,7 +61,7 @@ function report(p,r,allow,ro,bal){const el=document.getElementById('report');if(
  const tw=p.twMode==='const'?`El. ${f(p.twElev)} ${L} (depth ${f(r.TW)} ${L} above outlet invert)`:'none / free outfall';
  const road=ro&&!ro.bad?`crest low point El. ${f(zc)} ${L}, top width ${f(ro.Lr)} ${L}, ${ro.surface}`:'not modelled';
  const row=(a,b)=>`<tr><th>${a}</th><td>${b}</td></tr>`;
- el.innerHTML=`<div class="rhead"><div><b>Culvert design report</b><br><small>Generated ${new Date().toLocaleString()} · Culvert Studio (FHWA HDS-5 methods, HY-8-style profile)</small></div><span class="rbtns"><button type="button" class="rprint rpdf" data-act="pdf">Save / Share PDF</button><button type="button" class="rprint rprt" data-act="print">Print</button></span></div>
+ el.innerHTML=`<div class="rhead"><div><b>Culvert design report</b><br><small>Generated ${formatReportTime()} · Culvert Studio (FHWA HDS-5 methods, HY-8-style profile)</small></div><span class="rbtns"><button type="button" class="rprint rpdf" data-act="pdf">Save / Share PDF</button><button type="button" class="rprint rprt" data-act="print">Print</button></span></div>
  <h4>1. Inputs</h4><table class="rt">${row('Culvert',`${p.barrels} × ${size}, ${st('material')}, Manning n = ${p.n}`)}${row('Inlet',`${i.name} (${i.t?i.chart:"HDS-5 "+i.chart}); entrance loss K<sub>e</sub> = ${i.Ke}`)}
  ${row('Length / slope',`${f(p.length,1)} ${L}; S = ${f(r.S*100)}%`)}${row('Inverts',`inlet El. ${f(p.invIn)} ${L}, outlet El. ${f(p.invOut)} ${L}`)}${row('Design flow',`${f(Qt)} ${Q}`)}${row('Tailwater',tw)}${row('Roadway',road)}${isFinite(allow)?row('Allowable HW',`El. ${f(allow)} ${L}`):''}</table>
  <h4>2. Results</h4><table class="rt">${row('Headwater',`El. <b>${f(r.EL)} ${L}</b>; depth HW = ${f(r.HW)} ${L}; HW/D = ${f(HWD)}`)}${row('Control',`<b>${r.control} control</b> (inlet HW ${f(r.HWi)} ${L}; outlet HW, HY-8 profile ${f(r.HWo)} ${L}; outlet HW, HDS-5 full flow ${f(r.HWoHDS)} ${L})`)}
@@ -66,7 +71,14 @@ function report(p,r,allow,ro,bal){const el=document.getElementById('report');if(
  <h4>Why ${r.control.toLowerCase()} control?</h4><p>${ctrlWhy}</p><p>${slope} ${jump}</p>
  <h4>3. Design checks</h4><ul class="rchk">${ck.join('')}</ul>
  <h4>4. Summary</h4><p class="rnar">${nar}</p>
- <p class="rnote"><small>References: TxDOT Hydraulic Design Manual (online edition, txdot.gov/manuals/des/hyd), Ch. 4 §6 and Ch. 8 §2; FHWA HDS-5 <i>Hydraulic Design of Highway Culverts</i>, 3rd ed. (FHWA-HIF-12-026 / FHWA-NHI-12-029, 2012) §2.2.5; FHWA HEC-14 <i>Hydraulic Design of Energy Dissipators for Culverts and Channels</i>, 3rd ed. (FHWA-NHI-06-086, 2006); FHWA HY-8 8.0 User Manual §5.2.7. Values are quoted from those sources. Where they give no number (freeboard, minimum culvert size), the report says so instead of making one up. Check your district's criteria too. This is a screening tool, not a sealed design.</small></p>`;}
+ <p class="rnote"><small>References: TxDOT Hydraulic Design Manual (online edition, txdot.gov/manuals/des/hyd), Ch. 4 §6 and Ch. 8 §2; FHWA HDS-5 <i>Hydraulic Design of Highway Culverts</i>, 3rd ed. (FHWA-HIF-12-026 / FHWA-NHI-12-029, 2012) §2.2.5; FHWA HEC-14 <i>Hydraulic Design of Energy Dissipators for Culverts and Channels</i>, 3rd ed. (FHWA-NHI-06-086, 2006); FHWA HY-8 8.0 User Manual §5.2.7. Values are quoted from those sources. Where they give no number (freeboard, minimum culvert size), the report says so instead of making one up. Check your district's criteria too. This is a screening tool, not a sealed design.</small></p>`;
+ refreshPrintSheet();}
+function refreshPrintSheet(){const el=document.getElementById('report');if(!el)return;
+ const seal=window.SEAL||{}, prof=document.getElementById('profile');
+ let root=document.getElementById('printroot');
+ if(!root){root=document.createElement('div'); root.id='printroot'; document.body.appendChild(root);}
+ root.innerHTML=`<header class="prh"><b>Culvert design report</b><span>${formatReportTime()}</span></header>${prof?`<div class="prdraw">${prof.outerHTML}</div>`:''}${el.innerHTML}<section class="prseal"><h4>Seal</h4><p>Project ${seal.project||'—'} · ${seal.name||'—'} · ${seal.firm||'—'} · License ${seal.lic||'—'}</p></section>`;}
+window.refreshPrintSheet=refreshPrintSheet;
 window.drawProfile=function(p,r,allow,ro,bal){const o=prev.apply(this,arguments);try{report(p,r,allow,ro,bal);if(window.ReportPDF)ReportPDF.prep();}catch(e){console.error(e);}return o;};
 try{if(typeof run==="function")run();}catch(e){console.error(e);}
 })();

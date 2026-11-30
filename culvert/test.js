@@ -239,7 +239,7 @@ chk('Fig 3.11C kt free flow at 0.6',ktFactor(0.6,'gravel'),1.0,0.1);
  const fv=require('fs').readFileSync(__dirname+'/flowview.js','utf8');
  must('Flow picture source is not an isometric view', !/drawIso|isometric|perspective camera/i.test(fv));
  must('Velocity legend uses the active speed unit and the same color ramp', /Velocity \(\$\{unit\}\)/.test(fv)&&/paintLegend\(svg, L\.r\.US\?'ft\/s':'m\/s'\)/.test(fv)&&/paintBar\(el\.querySelector\('\.flowscale'\), max\)/.test(fv)&&/flowticks/.test(fv)&&/function paintBar/.test(fv));
- must('Service worker cache is past the profile fix', /culvert-studio-v27/.test(require('fs').readFileSync(__dirname+'/sw.js','utf8')));
+ must('Service worker cache is past the profile fix', /culvert-studio-v28/.test(require('fs').readFileSync(__dirname+'/sw.js','utf8')));
 }
 {console.log('\n-- HY-8 file, cost rank, bend check, passage, storms --');
  function must(name, cond){ok=ok&&!!cond; console.log(`${cond?'PASS':'FAIL'}  ${name}`);}
@@ -451,5 +451,24 @@ chk('Fig 3.11C kt free flow at 0.6',ktFactor(0.6,'gravel'),1.0,0.1);
   must(r.name+' headwater depth within 0.10 ft or 5%, and control matches', r.pass);
  });
  must('HY-8 validation source is not an isometric view', !/drawIso|isometric|perspective camera/i.test(require('fs').readFileSync(__dirname+'/hy8val.js','utf8')));
+}
+{console.log('\n-- Form faults and report clock --');
+ function must(name, cond){ok=ok&&!!cond; console.log(`${cond?'PASS':'FAIL'}  ${name}`);}
+ const fs=require('fs');
+ const app=fs.readFileSync(__dirname+'/app.js','utf8');
+ const rep=fs.readFileSync(__dirname+'/report.js','utf8');
+ const body=app.match(/function hardFaults\(p\)\{([\s\S]*?return m;)\}/);
+ const hardFaults=new Function('p', body[1]);
+ const bad=hardFaults({length:-10, rise:5, Q:300, barrels:1, invIn:100, invOut:98});
+ must('A negative barrel length is named Length must be > 0', bad[0]==='Length must be > 0'&&bad.length===1);
+ must('Valid geometry produces no hard fault', hardFaults({length:200, rise:5, Q:300, barrels:1, invIn:100, invOut:98}).length===0);
+ must('Invalid inputs replace the profile, curve, and result instead of keeping the last drawing', /function showFault/.test(app)&&/Fix inputs/.test(app)&&/fixinputs/.test(app)&&/window\.LAST=null/.test(app));
+ const clock=rep.match(/function formatReportTime\(date\)\{[\s\S]*?\n\}/);
+ eval(clock[0]);
+ const stamp=formatReportTime(new Date('2026-07-15T18:00:00Z'));
+ must('Report time is America/Chicago with a CT label', /America\/Chicago/.test(rep)&&/\+' CT'/.test(clock[0])&&stamp.endsWith(' CT')&&!/UTC|GMT/.test(stamp)&&/13:00/.test(stamp));
+ const gfx=fs.readFileSync(__dirname+'/graphics.js','utf8');
+ must('HUD status words are PASS, CHECK, and FAIL', /chip='CHECK'/.test(gfx)&&!/chip='WARN'/.test(gfx));
+ must('HUD riprap cell names the HEC-14 class', /RIPRAP/.test(gfx)&&/CL \$\{apron\.cls\}/.test(gfx));
 }
 console.log(ok?'\nALL CHECKS PASSED':'\nSOME CHECKS FAILED'); process.exit(ok?0:1);

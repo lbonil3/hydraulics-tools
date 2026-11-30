@@ -5,12 +5,15 @@ fieldset{background:#fff;border:1px solid #d5dce5;border-radius:8px;margin:0 0 1
 .f{margin:6px 0;padding:4px;border-radius:6px}.f:hover,.f:focus-within{background:#eef5ff}
 .f label{display:grid;grid-template-columns:minmax(92px,1fr) auto;align-items:center;gap:8px}.f input,.f select{width:168px;padding:4px 8px;border:1px solid #c5d0dc;border-radius:4px;background:#fff;color:#1d2733;font:13px system-ui,sans-serif}
 .ctl{display:flex;align-items:center;gap:4px}.unitbox{position:relative;display:inline-flex}.unitbox input{padding-right:32px}.unitbox i{position:absolute;right:8px;top:50%;transform:translateY(-50%);font:11px system-ui,sans-serif;font-style:normal;color:#6a7785;pointer-events:none}
-#resulthead{display:flex;justify-content:space-between;gap:12px;align-items:flex-end;border-radius:8px;padding:10px 12px;margin:0 0 8px}
-#resulthead.ok{background:#e8f6ee;border:1px solid #7cc08d}#resulthead.bad{background:#fdecea;border:1px solid #e6a39c}
+#resulthead{display:block;border-radius:8px;padding:10px 12px;margin:0 0 8px}
+#resulthead.ok{background:#e8f6ee;border:1px solid #7cc08d}#resulthead.check{background:#fff6e5;border:1px solid #e2c48a}#resulthead.bad{background:#fdecea;border:1px solid #e6a39c}#resulthead.fix{background:#eef2f5;border:1px solid #c5d0d8}
 #resulthead .eyebrow{display:block;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#1f4e79}
-#resulthead.bad .eyebrow{color:#8a2a22}#resulthead b{display:block;font-size:34px;line-height:1;letter-spacing:-.03em}#resulthead b small{font-size:16px;font-weight:600;color:#526070}
+#resulthead.bad .eyebrow,#resulthead.fix .eyebrow{color:#8a2a22}#resulthead.check .eyebrow{color:#8a5a12}
+#resulthead .verdict{margin:6px 0 0;font-size:15px;line-height:1.35}
 #resulthead .el{display:block;margin-top:4px;color:#334;font-size:13px}
-#resulthead .hwd{text-align:right;font-size:12px;color:#526070}#resulthead .hwd b{font-size:22px;color:#1d2733}
+#resulthead .demonote{margin:8px 0 0;font-size:13px;font-weight:650}
+body.fixinputs #profilecard,body.fixinputs #curvecard{opacity:.72}
+body.fixinputs #profilecard canvas,body.fixinputs #profilecard .flowanno{visibility:hidden}
 table.rest{width:100%;border-collapse:collapse;font-size:13px;background:#fff;border:1px solid #d5dce5;border-radius:8px}
 table.rest th,table.rest td{padding:5px 8px;border-bottom:1px solid #eef1f5;text-align:left}table.rest th{font-weight:550;color:#526070}table.rest td{text-align:right;font-variant-numeric:tabular-nums;font-weight:650}table.rest tr.bad td{color:#8a2a22}
 #profile,#rating,#xsec{shape-rendering:geometricPrecision;text-rendering:geometricPrecision}
@@ -26,7 +29,7 @@ table.rest th,table.rest td{padding:5px 8px;border-bottom:1px solid #eef1f5;text
 #pfhud .pfspk{flex:none;width:140px;height:26px}
 .pfchip{flex:none;font-size:9px;letter-spacing:.08em;padding:1px 5px;border-radius:2px}
 .pf-pass{color:#8fe3a0;border:1px solid #1f6b3a}
-.pf-warn{color:#e6a23c;border:1px solid #8a5a00}
+.pf-check,.pf-warn{color:#e6a23c;border:1px solid #8a5a00}
 .pf-fail{color:#ff8d7a;border:1px solid #8a2a22}
 #pfexpand{margin-left:auto}
 #pfhover{position:absolute;z-index:7;pointer-events:none;display:none;background:#12161c;border:1px solid #2a3340;color:#e7eef5;font:11px/1.35 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;padding:3px 6px;border-radius:2px;white-space:nowrap}
@@ -177,7 +180,7 @@ td.info{color:#526070}
  .i{width:16px;height:16px;min-height:0;padding:0;font-size:10px;background:#fff;color:#5c6b7c}
  #tools{display:flex;flex-direction:column;gap:8px}
  #tools .card,#valcard,#sizecard,#txcard{margin:0}
- fieldset{margin-bottom:8px;padding:4px 8px 6px}
+ fieldset{margin-bottom:6px;padding:3px 8px 4px}
  .f{margin:1px 0;padding:1px 3px}.f label{font-size:12.5px;grid-template-columns:minmax(88px,.9fr) auto}.f input,.f select,.unitbox input{width:156px}
  .flowhost.flowkey{padding-bottom:0}
  #flowbar{margin:2px 0 0;flex-wrap:nowrap}

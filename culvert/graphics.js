@@ -116,7 +116,7 @@ function hudHtml(p,r,bal,apron,allow){
  const g=r.g||(r.US?32.2:9.81);
  const Fr=r.yout>0.05?r.Vout/Math.sqrt(g*r.yout):NaN;
  const qr=bal&&bal.Qr?bal.Qr:0;
- const apronCls=apron&&apron.cls?String(apron.cls):(apron&&apron.over?'OVER':'—');
+ const apronCls=apron&&apron.cls?`CL ${apron.cls}`:(apron&&apron.over?'NONE':'—');
  const num=(k,v,d,u,mark)=>`<span class="v" data-k="${k}" data-n="${isFinite(v)?v:''}" data-d="${d}" data-u="${u||''}">${mark||''}<span class="num">${isFinite(v)?(+v).toFixed(d):'—'}</span>${u?`<small>${u}</small>`:''}</span>`;
  const rows=[
   ['Q',num('Q',q,q>=100?1:2,Qu)],
@@ -128,13 +128,14 @@ function hudHtml(p,r,bal,apron,allow){
   ['DC',num('DC',r.dc,2,Lu)],
   ['DN',num('DN',r.yn,2,Lu)],
   ['TW',num('TW',p.twMode==='const'?Math.max(p.twElev,p.invOut):NaN,2,Lu)],
-  ['APRON',`<span class="v">${apronCls}</span>`],
+  ['RIPRAP',`<span class="v" title="HEC-14 Table 10.1 riprap apron class, not a side slope">${apronCls}</span>`],
   ['QR',num('QR',qr,1,Qu)],
   [p.shape==='circular'?'RISE':'D', num(p.shape==='circular'?'RISE':'D', r.D, 2, Lu, p.shape==='circular'?'<i class="circ" aria-hidden="true"></i>':'')]
  ];
  let chip='PASS', cc='pf-pass';
- if(isFinite(allow)&&r.EL>allow+0.05){chip='FAIL';cc='pf-fail';}
- else if((isFinite(allow)&&r.EL>allow-0.5)||(bal&&bal.over)||r.HW/r.D>1.5){chip='WARN';cc='pf-warn';}
+ const hwd=r.HW/r.D, vHard=r.US?12:12*0.3048, vLow=r.US?3:3*0.3048;
+ if((isFinite(allow)&&r.EL>allow+0.05)||hwd>1.5+1e-9||r.Vout>vHard||(bal&&bal.over)){chip='FAIL';cc='pf-fail';}
+ else if((isFinite(allow)&&r.EL>allow-0.5)||r.Vout<vLow){chip='CHECK';cc='pf-check';}
  const sum=`Q ${fx(q)} ${Qu}  →  HW EL ${fx(r.EL)} ${Lu}  ·  ${String(r.control||'').toUpperCase()} CONTROL`;
  return `<p class="pfsum"><span class="pfchip ${cc}">${chip}</span><span class="pfsumt">${sum}</span><svg id="pfspk" class="pfspk" viewBox="0 0 140 26" aria-hidden="true"></svg></p><div class="pfgrid">`+rows.map(([k,v])=>`<div class="kv"><span class="k">${k}</span>${v}</div>`).join('')+'</div>';
 }

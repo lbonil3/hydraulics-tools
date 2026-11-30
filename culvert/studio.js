@@ -45,7 +45,7 @@ card('sealcard', `<h3>Report seal</h3>
 <label>License no. <input id="sealLic" type="text" value=""></label>
 </div>`);
 
-function sealSave(){const o={project:sealProject.value,name:sealName.value,firm:sealFirm.value,lic:sealLic.value}; try{localStorage.setItem('culvert.seal',JSON.stringify(o));}catch(e){} window.SEAL=o;}
+function sealSave(){const o={project:sealProject.value,name:sealName.value,firm:sealFirm.value,lic:sealLic.value}; try{localStorage.setItem('culvert.seal',JSON.stringify(o));}catch(e){} window.SEAL=o; if(window.refreshPrintSheet)refreshPrintSheet();}
 try{const s=JSON.parse(localStorage.getItem('culvert.seal')||'null'); if(s){sealProject.value=s.project||''; sealName.value=s.name||''; sealFirm.value=s.firm||''; sealLic.value=s.lic||'';}}catch(e){}
 document.getElementById('sealcard').addEventListener('input', sealSave); sealSave();
 
@@ -107,7 +107,7 @@ function stormTable(list, note){
   const judged=Storms.judge(list, allow, designRp);
   const u=state.units==='US'?'ft':'m';
   const role=r=>r.role==='design'?'<span class="pill">Design</span>':r.role==='check'?'<span class="pill check">Check</span>':'';
-  body.innerHTML=(note?'<p class="muted">'+note+'</p>':'')+(judged.length?`<table class="size fit"><tr><th>Storm</th><th>Q</th><th></th><th>HW el (${u})</th><th></th></tr>`+judged.map(r=>`<tr><td>${r.rp?r.rp+'-yr':'Event'}</td><td>${isFinite(r.Q)?r.Q.toFixed(1):'—'}</td><td>${role(r)}</td><td>${r.result&&isFinite(r.result.EL)?r.result.EL.toFixed(2):'—'}</td><td class="${r.status}">${r.status==='pass'?'Pass':r.status==='fail'?'Fail':r.status==='check'?'Check':'—'}</td></tr>`).join('')+'</table>':'');
+  body.innerHTML=(note?'<p class="muted">'+note+'</p>':'')+(judged.length?`<table class="size fit"><tr><th>Storm</th><th>Q</th><th></th><th>HW el (${u})</th><th></th></tr>`+judged.map(r=>`<tr><td>${r.rp?r.rp+'-yr':'Event'}</td><td>${isFinite(r.Q)?r.Q.toFixed(1):'—'}</td><td>${role(r)}</td><td>${r.result&&isFinite(r.result.EL)?r.result.EL.toFixed(2):'—'}</td><td class="${r.status}">${r.status==='pass'?'PASS':r.status==='fail'?'FAIL':r.status==='check'?'CHECK':'—'}</td></tr>`).join('')+'</table>':'');
 }
 function designRpSelect(){return (document.getElementById('designRp')||{}).value||50;}
 function runStorms(flows, note){
@@ -152,17 +152,17 @@ aopbtn.onclick=()=>{
   const a=S.aopCheck({span:L.p.shape==='box'?L.p.span:L.p.rise, barrels:L.p.barrels||1, rise:L.r.D, bankfull:+aopBank.value, embed:+aopEmbed.value, widthMin:+aopRatio.value, embedMin:+aopFrac.value});
   let fish='';
   const q=num('Qfish');
-  if(document.getElementById('fishOn')&&fishOn.value==='on'&&q>0){try{const rs=C.analyze(Object.assign({}, L.p,{Q:q})); const fc=S.fishCheck(rs); fish=`<tr><td>HEC-26 velocity</td><td>${fc.V.toFixed(2)} vs ${fc.vmax.toFixed(2)}</td><td class="${fc.vPass?'pass':'fail'}">${fc.vPass?'Pass':'Fail'}</td></tr><tr><td>HEC-26 depth</td><td>${fc.depth.toFixed(2)} vs ${fc.dmin.toFixed(2)}</td><td class="${fc.dPass?'pass':'fail'}">${fc.dPass?'Pass':'Fail'}</td></tr>`;}catch(e){}}
+  if(document.getElementById('fishOn')&&fishOn.value==='on'&&q>0){try{const rs=C.analyze(Object.assign({}, L.p,{Q:q})); const fc=S.fishCheck(rs); fish=`<tr><td>HEC-26 velocity</td><td>${fc.V.toFixed(2)} vs ${fc.vmax.toFixed(2)}</td><td class="${fc.vPass?'pass':'fail'}">${fc.vPass?'PASS':'FAIL'}</td></tr><tr><td>HEC-26 depth</td><td>${fc.depth.toFixed(2)} vs ${fc.dmin.toFixed(2)}</td><td class="${fc.dPass?'pass':'fail'}">${fc.dPass?'PASS':'FAIL'}</td></tr>`;}catch(e){}}
   else fish='<tr><td>HEC-26</td><td>Not run</td><td class="info">Not run</td></tr>';
   box.innerHTML=`<table class="size"><tr><th>Check</th><th>Value</th><th></th></tr>
-  <tr><td>Span / bankfull</td><td>${isFinite(a.ratio)?a.ratio.toFixed(2):'—'} vs ${a.widthMin.toFixed(2)}</td><td class="${a.widthPass?'pass':'fail'}">${a.widthPass?'Pass':'Fail'}</td></tr>
-  <tr><td>Embedment / rise</td><td>${isFinite(a.frac)?(a.frac*100).toFixed(0)+'%':'—'} vs ${(a.embedMin*100).toFixed(0)}%</td><td class="${a.embedPass?'pass':'fail'}">${a.embedPass?'Pass':'Fail'}</td></tr>
+  <tr><td>Span / bankfull</td><td>${isFinite(a.ratio)?a.ratio.toFixed(2):'—'} vs ${a.widthMin.toFixed(2)}</td><td class="${a.widthPass?'pass':'fail'}">${a.widthPass?'PASS':'FAIL'}</td></tr>
+  <tr><td>Embedment / rise</td><td>${isFinite(a.frac)?(a.frac*100).toFixed(0)+'%':'—'} vs ${(a.embedMin*100).toFixed(0)}%</td><td class="${a.embedPass?'pass':'fail'}">${a.embedPass?'PASS':'FAIL'}</td></tr>
   ${fish}</table>${document.getElementById('fishOn')&&fishOn.value==='on'?'':'<p class="muted">Turn on Fish passage and enter a flow.</p>'}`;
 };
 function mountTabs(){
   const rail=document.getElementById('rail'); if(!rail||document.getElementById('railtabs')) return;
   const groups=[
-    ['results','Results',['summary','valcard','txcard']],
+    ['results','Results',['summary','txcard']],
     ['design','Design',['sizecard']],
     ['storms','Storms',['stormcard']],
     ['passage','Passage',['aopcard']],
@@ -176,7 +176,11 @@ function mountTabs(){
   groups.forEach((g,i)=>{
     const panel=document.createElement('div'); panel.className='railpanel'; panel.dataset.panel=g[0]; if(i) panel.hidden=true;
     g[2].forEach(id=>{const n=document.getElementById(id); if(n) panel.appendChild(n);});
-    if(g[0]==='results'){const tools=document.getElementById('tools'); if(tools){const det=document.createElement('details'); det.className='method'; det.innerHTML='<summary>Sections and notes</summary>'; det.appendChild(tools); panel.appendChild(det);}}
+    if(g[0]==='results'){
+      const val=document.getElementById('valcard');
+      if(val){const det=document.createElement('details'); det.className='method'; det.id='valfold'; det.innerHTML='<summary>Validation vs HY-8</summary>'; det.appendChild(val); panel.appendChild(det);}
+      const tools=document.getElementById('tools'); if(tools){const det=document.createElement('details'); det.className='method'; det.innerHTML='<summary>Sections and notes</summary>'; det.appendChild(tools); panel.appendChild(det);}
+    }
     rail.appendChild(panel);
   });
   nav.addEventListener('click',e=>{const b=e.target.closest('button[data-tab]'); if(!b) return; nav.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); rail.querySelectorAll('.railpanel').forEach(p=>{p.hidden=p.dataset.panel!==b.dataset.tab;});});

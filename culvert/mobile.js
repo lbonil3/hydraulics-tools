@@ -15,18 +15,17 @@ document.body.appendChild(tabs);
 tabs.onclick=e=>{const b=e.target.closest('button');if(b)setTab(b.dataset.t);};
 function setTab(t){document.body.dataset.tab=t;tabs.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));window.scrollTo(0,0);if(t!=='inputs')requestAnimationFrame(fitAll);}
 setTab('inputs');
-function upBar(){const k=document.querySelector('#summary .kpi');if(!k){bar.textContent='';return;}
- const b=k.querySelector('b'),lbl=(cfg.barLabel||k.firstChild.textContent||'').trim(),sub=[...k.childNodes].slice(2).map(n=>n.textContent).join(' ').trim();
- bar.innerHTML=`<span class="l">${lbl}</span><b>${b?b.textContent:''}</b><span class="s">${sub}</span>`;}
+function upBar(){const h=document.querySelector('#resulthead .eyebrow'),v=document.querySelector('#resulthead .verdict');if(!h){bar.textContent='';return;}
+ bar.innerHTML=`<span class="l">${h.textContent}</span><span class="s">${v?v.textContent:''}</span>`;}
 // accordion: one fieldset open at a time
 let openKey=null;
 function accordion(){const fs=[...form.querySelectorAll('fieldset')];if(!fs.length)return;
  if(openKey===null||!fs.some(f=>key(f)===openKey))openKey=key(fs[0]);
  fs.forEach(f=>{const lg=f.querySelector('legend');if(lg&&!lg.dataset.acc){lg.dataset.acc=1;lg.setAttribute('role','button');lg.tabIndex=0;
-   lg.onclick=()=>{if(!MQ.matches)return;openKey=key(f)===openKey&&!f.classList.contains('shut')?'__none':key(f);paint();if(openKey===key(f))f.scrollIntoView({block:'start',behavior:'smooth'});};}});
+   lg.addEventListener('click',()=>{if(!MQ.matches)return;openKey=key(f)===openKey&&!f.classList.contains('shut')?'__none':key(f);paint();if(openKey===key(f))f.scrollIntoView({block:'start',behavior:'smooth'});});}});
  paint();}
 function key(f){return (f.querySelector('legend')||{}).textContent||'';}
-function paint(){form.querySelectorAll('fieldset').forEach(f=>f.classList.toggle('shut',MQ.matches&&key(f)!==openKey));}
+function paint(){if(!MQ.matches)return; form.querySelectorAll('fieldset').forEach(f=>f.classList.toggle('shut',key(f)!==openKey));}
 // SVG label fitting for narrow widths: enlarge labels to >=12px on screen, keep inside viewBox, de-overlap
 function fit(svg){if(svg.dataset.nofit)return;const vb=svg.viewBox.baseVal;if(!vb||!vb.width)return;const w=svg.getBoundingClientRect().width;if(!w)return;
  const s=w/vb.width,texts=[...svg.querySelectorAll('text')];

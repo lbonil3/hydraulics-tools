@@ -1,3 +1,4 @@
+#printroot{display:none}
 #report table.rt{white-space:normal!important}
 #report h4{margin:14px 0 6px;color:#1f4e79}
 #report .rhead{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
@@ -12,13 +13,20 @@
 #report .rnar{background:#f3f8fc;border-left:4px solid #1f4e79;padding:8px 10px}
 @media (max-width:700px){#report .rt,#report .rt tbody,#report .rt tr{display:block;width:100%;min-width:0}#report{overflow-wrap:anywhere}#report .rt th,#report .rt td{display:block;width:auto;padding:2px 0}#report .rt th{padding-top:8px;border:0}#report .rt{font-size:13.5px}}
 @media print{
- body *{visibility:hidden}
- #reportcard,#reportcard *{visibility:visible}
- #reportcard{position:absolute;left:0;top:0;width:100%;box-shadow:none!important;border:0!important;margin:0!important;display:block!important}
- #report .rprint,#report .rbtns{display:none}
- #report .rt th,#report .rt td{display:table-cell}
- #report .rf,#report .rt td{break-inside:avoid}
- @page{margin:15mm}
+ html,body{background:#fff!important;color:#111!important}
+ body>*{display:none!important}
+ #printroot{display:block!important;position:static!important;width:auto!important;background:#fff!important;color:#111!important;font:11pt/1.45 Georgia,"Times New Roman",serif}
+ #printroot h4{font-family:Georgia,serif;font-size:12pt;margin:14px 0 4px;color:#111}
+ #printroot .prh{display:flex;justify-content:space-between;align-items:baseline;gap:12px;border-bottom:1px solid #222;margin:0 0 8px;padding-bottom:4px}
+ #printroot .prdraw{break-inside:avoid;margin:8px 0 12px}
+ #printroot .prdraw svg{width:100%;height:auto;background:#0b0d10}
+ #printroot .rprint,#printroot .rbtns,#printroot .rlink,#printroot .rhead{display:none!important}
+ #printroot .rt{width:100%;border-collapse:collapse}
+ #printroot .rt th,#printroot .rt td{display:table-cell;text-align:left;vertical-align:top;padding:4px 8px 4px 0;border-bottom:1px solid #ddd}
+ #printroot .rsec,#printroot .rf,#printroot .prseal{break-inside:avoid}
+ #printroot .prseal{margin-top:16px;border:1px solid #222;padding:10px 12px}
+ #printroot .rb{color:#fff}
+ @page{size:letter;margin:0.6in}
 }
 #report .rbtns{display:flex;gap:8px;flex-wrap:wrap}
 #report .rprt{background:#fff;color:#1f4e79;border:1px solid #1f4e79}

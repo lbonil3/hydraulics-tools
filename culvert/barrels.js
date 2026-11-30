@@ -5,7 +5,7 @@ function blank(){const shape=val('shape')==='box'?'box':'circular';
  return {shape,span:+val('span')||+val('rise'),rise:+val('rise'),length:+val('length'),invIn:+val('invIn'),invOut:+val('invOut'),n:+val('n'),inlet:val('inlet')};}
 function draw(){const form=document.getElementById('form');if(!form)return;
  let c=document.getElementById('barrelcard');
- if(!c){c=document.createElement('fieldset');c.id='barrelcard';const crit=document.getElementById('critbox');if(crit)crit.before(c);else form.appendChild(c);}
+ if(!c){c=document.createElement('fieldset');c.id='barrelcard';c.classList.add('shut');const crit=document.getElementById('critbox');if(crit)crit.before(c);else form.appendChild(c);}
  const L=state.units==='US'?'ft':'m';
  const rows=(state.extras||[]).map((e,i)=>{const key=e.shape==='box'?'box':'circular';
   const opts=(Culvert.INLETS[key]||[]).map(inl=>`<option value="${inl.id}"${inl.id===e.inlet?' selected':''}>${inl.name}</option>`).join('');

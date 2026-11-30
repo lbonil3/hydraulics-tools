@@ -29,7 +29,7 @@ function notes(r,o){const a=o.a,US=r.US,L=US?'ft':'m',li=[];
  if(a.over)li.push(`<li class="rf fail"><span class="rb">FAIL</span>Required D<sub>50</sub> is larger than Table 10.1 class 6 (22 in). Use a riprap basin or energy dissipator.</li>`);
  return li.join('');}
 function render(p,r){const o=calc(p,r);window.OUTLET=o;card(p,r,o);
- const sm=document.getElementById('summary');if(sm&&!sm.querySelector('.kop'))sm.insertAdjacentHTML('beforeend',`<div class="kpi kop">Outlet protection<b>${o.a.over?'Dissipator':'Class '+o.a.cls+' apron'}</b>${o.a.over?'D50 beyond Table 10.1':`L ${f(o.a.L,1)} × W ${f(o.a.W,1)} ${r.US?'ft':'m'}`} · Fr ${f(o.Fr)}</div>`);
+ const sm=document.getElementById('summary');if(sm)sm.querySelector('.kop')?.remove();
  const R=document.getElementById('report');if(!R||!R.innerHTML||R.querySelector('.rop'))return;const a=o.a,US=r.US,L=US?'ft':'m';
  const cl=a.over?'None in Table 10.1 (required D50 '+f(a.d50u,1)+(US?' in':' mm')+')':`Class ${a.cls}, D50 ${US?[0,5,6,10,14,20,22][a.cls]+' in':[0,125,150,250,350,500,550][a.cls]+' mm'} (required ${f(a.d50u,1)} ${US?'in':'mm'})`;
  let h=`<h4 class="rop">Outlet protection (FHWA HEC-14)</h4><table class="rt"><tr><th>Outlet flow</th><td>V ${f(r.Vout)} ${US?'ft/s':'m/s'}, depth ${f(r.yout)} ${L}, Fr ${f(o.Fr)}${o.sup?' (supercritical)':''}</td></tr><tr><th>Riprap class (Table 10.1)</th><td>${cl}</td></tr>`;
