@@ -207,7 +207,7 @@ function showFault(msgs){
  const sum=$('#summary'); if(sum) sum.innerHTML=box;
  const hud=document.getElementById('pfhud'); if(hud) hud.innerHTML='';
  const prof=document.getElementById('profile');
- if(prof) prof.innerHTML=`<rect width="900" height="424" fill="#0b0d10"/><text x="450" y="200" text-anchor="middle" fill="#9aa6b2" font-size="18">Fix inputs</text><text x="450" y="226" text-anchor="middle" fill="#6d7886" font-size="13">${msg}</text>`;
+ if(prof){prof.innerHTML=`<rect width="900" height="424" fill="#0b0d10"/><text x="450" y="200" text-anchor="middle" fill="#9aa6b2" font-size="18">Fix inputs</text><text x="450" y="226" text-anchor="middle" fill="#6d7886" font-size="13">${msg}</text>`; if(prof._anno) prof._anno.innerHTML='';}
  const rating=document.getElementById('rating');
  if(rating) rating.innerHTML=`<rect width="600" height="320" fill="#e7eef2"/><text x="300" y="160" text-anchor="middle" fill="#5c6b7a" font-size="16">Fix inputs — ${msg}</text>`;
  const tx=document.getElementById('txbody'); if(tx) tx.innerHTML=`<p class="muted">Fix inputs before the design checks. ${msg}</p>`;

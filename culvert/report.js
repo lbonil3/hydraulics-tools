@@ -73,11 +73,19 @@ function report(p,r,allow,ro,bal){const el=document.getElementById('report');if(
  <h4>4. Summary</h4><p class="rnar">${nar}</p>
  <p class="rnote"><small>References: TxDOT Hydraulic Design Manual (online edition, txdot.gov/manuals/des/hyd), Ch. 4 §6 and Ch. 8 §2; FHWA HDS-5 <i>Hydraulic Design of Highway Culverts</i>, 3rd ed. (FHWA-HIF-12-026 / FHWA-NHI-12-029, 2012) §2.2.5; FHWA HEC-14 <i>Hydraulic Design of Energy Dissipators for Culverts and Channels</i>, 3rd ed. (FHWA-NHI-06-086, 2006); FHWA HY-8 8.0 User Manual §5.2.7. Values are quoted from those sources. Where they give no number (freeboard, minimum culvert size), the report says so instead of making one up. Check your district's criteria too. This is a screening tool, not a sealed design.</small></p>`;
  refreshPrintSheet();}
+function printDrawing(){
+ const prof=document.getElementById('profile'); if(!prof) return '';
+ const main=prof.cloneNode(true);
+ const anno=prof._anno;
+ let extra='';
+ if(anno){const a=anno.cloneNode(true); a.removeAttribute('style'); extra=a.outerHTML;}
+ return `<div class="prdraw">${main.outerHTML}${extra}</div>`;
+}
 function refreshPrintSheet(){const el=document.getElementById('report');if(!el)return;
- const seal=window.SEAL||{}, prof=document.getElementById('profile');
+ const seal=window.SEAL||{};
  let root=document.getElementById('printroot');
  if(!root){root=document.createElement('div'); root.id='printroot'; document.body.appendChild(root);}
- root.innerHTML=`<header class="prh"><b>Culvert design report</b><span>${formatReportTime()}</span></header>${prof?`<div class="prdraw">${prof.outerHTML}</div>`:''}${el.innerHTML}<section class="prseal"><h4>Seal</h4><p>Project ${seal.project||'—'} · ${seal.name||'—'} · ${seal.firm||'—'} · License ${seal.lic||'—'}</p></section>`;}
+ root.innerHTML=`<header class="prh"><b>Culvert design report</b><span>${formatReportTime()}</span></header>${printDrawing()}${el.innerHTML}<section class="prseal"><h4>Seal</h4><p>Project ${seal.project||'—'} · ${seal.name||'—'} · ${seal.firm||'—'} · License ${seal.lic||'—'}</p></section>`;}
 window.refreshPrintSheet=refreshPrintSheet;
 window.drawProfile=function(p,r,allow,ro,bal){const o=prev.apply(this,arguments);try{report(p,r,allow,ro,bal);if(window.ReportPDF)ReportPDF.prep();}catch(e){console.error(e);}return o;};
 try{if(typeof run==="function")run();}catch(e){console.error(e);}

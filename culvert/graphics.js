@@ -499,6 +499,7 @@ function commitProfile(built){
   if(notes) o.appendChild(notes);
  }
  paintHud(built.hud);
+ if(window.refreshPrintSheet) refreshPrintSheet();
  return built;
 }
 function drawProfile(p,r,allow,ro,bal){

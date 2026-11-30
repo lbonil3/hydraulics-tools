@@ -165,7 +165,7 @@ td.info{color:#526070}
 @media (min-width:1180px){
  html,body{height:100%}
  body{overflow:hidden;display:flex;flex-direction:column;background:#e7edf3}
- header{flex:none;padding:6px 12px;gap:10px}header h1{font-size:16px}header>span{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ header{flex:none;padding:6px 12px;gap:10px}header h1{font-size:16px}header>span{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}header span.undobox{flex:none;margin-left:auto;opacity:1}
  main{flex:1;min-height:0;display:grid;grid-template-columns:318px minmax(0,1fr);gap:8px;padding:8px}
  aside{width:auto;min-height:0;overflow:auto}
  #out{min-height:0;display:grid;grid-template-columns:minmax(0,1.7fr) minmax(340px,0.7fr);gap:8px;overflow:hidden}
