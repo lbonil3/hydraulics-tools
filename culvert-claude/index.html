@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Culvert Claude">
+<meta name="theme-color" content="#0f2a44">
+<meta name="format-detection" content="telephone=no">
+<link rel="apple-touch-icon" href="../culvert/apple-touch-icon.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%230f2a44'/%3E%3Cpath d='M4 15a8 8 0 0 1 16 0v3H4z' fill='none' stroke='%237dd3fc' stroke-width='2'/%3E%3Cpath d='M5 17h14' stroke='%2338bdf8' stroke-width='2'/%3E%3C/svg%3E">
+<title>Culvert Claude – culvert crossing analysis, explained</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="../home-btn.css">
+</head>
+<body>
+<header class="top">
+  <a class="homebtn" href="../" aria-label="Back to Hydraulics Tools home">&#8592; Home</a>
+  <div class="brand"><h1>Culvert Claude</h1><span>Culvert crossing analysis per FHWA HDS-5, solved like HY-8, explained step by step · US customary units</span></div>
+  <div class="actions">
+    <button type="button" id="btnSave">Save design</button>
+    <button type="button" id="btnPrint">Report</button>
+    <button type="button" id="btnReset" class="ghost">Reset example</button>
+  </div>
+</header>
+<main>
+  <aside id="form" aria-label="Inputs"></aside>
+  <section id="out">
+    <div id="verdict" aria-live="polite"></div>
+    <div class="card hero">
+      <div class="cardhead">
+        <h2>Profile</h2>
+        <div class="toggles" role="group" aria-label="Profile layers">
+          <label><input type="checkbox" id="tgAnim" checked> Animate flow</label>
+          <label><input type="checkbox" id="tgVel"> Color by velocity</label>
+          <label><input type="checkbox" id="tgEgl" checked> Energy line</label>
+          <label><input type="checkbox" id="tgLines" checked> yn / dc</label>
+        </div>
+      </div>
+      <svg id="profile" role="img" aria-label="Culvert profile with computed water surface"></svg>
+      <div class="scrub">
+        <label for="qscrub">Try a different flow</label>
+        <input type="range" id="qscrub" min="0" max="1000" step="1">
+        <output id="qscrubv"></output>
+        <button type="button" id="btnSweep" class="ghost">▶ Sweep</button>
+        <button type="button" id="btnDesignQ" class="ghost">Back to design Q</button>
+      </div>
+      <div class="vlegend"><span>Velocity</span><i></i><b id="vlo">0</b><b id="vhi"></b></div>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="Result views">
+      <button role="tab" data-tab="story" class="on">What's happening</button>
+      <button role="tab" data-tab="calc">Calculations</button>
+      <button role="tab" data-tab="perf">Performance</button>
+      <button role="tab" data-tab="table">Summary table</button>
+      <button role="tab" data-tab="sections">Sections</button>
+      <button role="tab" data-tab="types">Flow type</button>
+      <button role="tab" data-tab="outlet">Outlet</button>
+      <button role="tab" data-tab="size">Size it</button>
+      <button role="tab" data-tab="compare">Compare</button>
+    </nav>
+    <div class="panels">
+      <div class="panel on" id="p-story"><div class="card"><div id="story"></div></div></div>
+      <div class="panel" id="p-calc"><div class="card"><div id="steps"></div></div><div class="card"><h3>Glossary</h3><div id="gloss"></div></div></div>
+      <div class="panel" id="p-perf"><div class="card"><h3>Performance curve <small>hover to read values</small></h3><svg id="chart" role="img" aria-label="Headwater elevation versus discharge"></svg><p class="note">Inlet- and outlet-control curves are for the culvert alone. The crossing curve includes flow over the road once it overtops. The higher of the two control curves is the culvert headwater.</p></div></div>
+      <div class="panel" id="p-table"><div class="card"><h3>Culvert summary table <button type="button" id="btnCsv" class="ghost sm">CSV</button></h3><div id="sumtable" class="tablewrap"></div></div></div>
+      <div class="panel" id="p-sections"><div class="grid2"><div class="card"><h3>Inlet face</h3><svg id="secIn"></svg></div><div class="card"><h3>Outlet</h3><svg id="secOut"></svg></div></div></div>
+      <div class="panel" id="p-types"><div class="card"><h3>USGS culvert flow types <small>the current design is highlighted</small></h3><div id="ftypes" class="ftypes"></div><p class="note">Types follow Bodhaine (USGS TWRI 3-A3). They describe where the control is and whether the barrel runs part full or full.</p></div></div>
+      <div class="panel" id="p-outlet"><div class="grid2"><div class="card"><h3>Outlet conditions</h3><div id="outletInfo"></div></div><div class="card"><h3>Riprap apron <small>HEC-14 Eq. 10.4</small></h3><svg id="apron"></svg><div id="apronInfo"></div></div></div></div>
+      <div class="panel" id="p-size"><div class="card"><h3>Size it for me</h3><p>Culvert Claude tries every standard size and barrel count (up to the maximum you set) for the current shape, inlet and site. It keeps the options that pass the headwater, HW/D and no-overtopping checks at the design flow, smallest opening first.</p><button type="button" id="btnSize">Find sizes</button><div id="sizeOut"></div></div></div>
+      <div class="panel" id="p-compare"><div class="card"><h3>Saved designs</h3><p>Designs are saved in this browser only.</p><div id="compareOut"></div></div></div>
+    </div>
+    <p class="foot">Engineering aid: verify results with your own judgment. Inlet coefficients: FHWA HDS-5 (2012) Table A.1. Entrance losses: Table C.2. Weir: HDS-5 Eq. 3.9 / Fig. 3.11. Riprap: HEC-14.</p>
+  </section>
+</main>
+<script src="engine.js"></script>
+<script src="draw.js"></script>
+<script src="explain.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
