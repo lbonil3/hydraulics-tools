@@ -13,3 +13,5 @@ jobs:
           node-version: '22'
       - name: HDS-5 culvert checks
         run: node culvert/test.js
+      - name: Culvert Claude engine checks
+        run: node culvert-claude/test.js

@@ -407,6 +407,7 @@ a.tool .local {
 .tool-bid-estimator .icon { background: linear-gradient(155deg, #0d9488 0%, #0f766e 58%, #115e59 100%); }
 .tool-ditch .icon { background: linear-gradient(155deg, #16a34a 0%, #15803d 55%, #166534 100%); }
 .tool-culvert .icon { background: linear-gradient(155deg, #6366f1 0%, #4f46e5 52%, #4338ca 100%); }
+.tool-culvert-claude .icon { background: linear-gradient(155deg, #0ea5e9 0%, #0f6fa8 52%, #0f2a44 100%); }
 .tool-pm .icon { background: linear-gradient(155deg, #4f46e5 0%, #4338ca 58%, #3730a3 100%); }
 .tool-precert .icon { background: linear-gradient(155deg, #d97706 0%, #b45309 55%, #92400e 100%); }
 .tool-swp3 .icon { background: linear-gradient(155deg, #1f7a56 0%, #1b5e45 55%, #134532 100%); }
