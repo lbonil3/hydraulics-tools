@@ -16,7 +16,10 @@
  html,body{background:#fff!important;color:#111!important}
  body>*{display:none!important}
  #printroot{display:block!important;position:static!important;width:auto!important;background:#fff!important;color:#111!important;font:11pt/1.45 Georgia,"Times New Roman",serif}
- #printroot h4{font-family:Georgia,serif;font-size:12pt;margin:14px 0 4px;color:#111}
+ #printroot h4{font-family:Georgia,serif;font-size:12pt;margin:12px 0 4px;color:#111;break-after:avoid;page-break-after:avoid}
+ #printroot .keep{break-inside:avoid;page-break-inside:avoid}
+ #printroot .rinlet svg{max-height:1.7in;width:auto;max-width:100%;margin:0 auto}
+ #printroot .keep p{margin:4px 0 0}
  #printroot .prh{display:flex;justify-content:space-between;align-items:baseline;gap:12px;border-bottom:1px solid #222;margin:0 0 8px;padding-bottom:4px}
  #printroot .prdraw{position:relative;break-inside:avoid;margin:8px 0 12px}
  #printroot .prdraw svg{width:100%;height:auto;aspect-ratio:900/424;background:#0b0d10;display:block}

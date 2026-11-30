@@ -104,7 +104,7 @@ const SHORT={invIn:'Inlet invert',invOut:'Outlet invert',length:'Barrel length',
 function build(){
  let h='',step='';const steps={Site:'Site',Culvert:'Barrel',Inlet:'Inlet',Flows:'Discharge',Tailwater:'Tailwater',Roadway:'Roadway'};
  const open=new Set(['Flows','Site','Culvert']);
- F.forEach(f=>{ if(f[1]!==step){if(step)h+='</fieldset>';step=f[1];h+=`<fieldset${open.has(step)?'':' class="shut"'}><legend>${steps[step]}</legend>`;}
+ F.forEach(f=>{ if(f[1]!==step){if(step)h+='</fieldset>';step=f[1];h+=`<fieldset${open.has(step)?'':' class="shut"'} data-sec="${step}"><legend><i class="chev" aria-hidden="true"></i><span class="ftitle">${steps[step]}</span><span class="fsum"></span></legend>`;}
   const u=f[3]==='L'?U[state.units].L:f[3]==='Q'?U[state.units].Q:'';
   const tip=(f[5]||'').split('. ')[0];
   const inp=f[3]==='txt'?`<textarea id="${f[0]}" rows="4">${(f[4][state.units==='US'?0:1]).replace(/\\n/g,'\n')}</textarea>`:f[3]==='sel'?`<select id="${f[0]}" title="${tip}"></select>`:`<span class="unitbox"><input id="${f[0]}" type="number" inputmode="decimal" step="any" title="${tip}" value="${f[4][state.units==='US'?0:1]??f[4][0]}">${u?`<i>${u}</i>`:''}</span>`;
@@ -248,7 +248,16 @@ function run(){
  const ctrl=String(r.control||'').toUpperCase();
  const vs=isFinite(allow)?(elFail?`Headwater El. ${fx(r.EL)} ${L} is above the allowable ${fx(allow)} ${L}.`:`Headwater El. ${fx(r.EL)} ${L} is ${fx(Math.abs(allow-r.EL))} ${L} ${r.EL<=allow?'under':'over'} the allowable ${fx(allow)} ${L}.`):`Headwater El. ${fx(r.EL)} ${L}.`;
  const demo=hwdFail&&vFail?'<p class="demonote">Demo: fails HW/D and outlet velocity.</p>':'';
- $('#summary').innerHTML=`<div id="resulthead" class="${cls}"><span class="eyebrow">${word} · ${ctrl} CONTROL</span><p class="verdict">${vs} ${ctrl} control governs.</p>${demo}</div>`;
+ const why=[];
+ if(hwdFail) why.push(`HW/D ${fx(r.HW/r.D)} > ${fx(cr.hwDMax,2)}`);
+ if(vFail) why.push(`outlet velocity ${fx(r.Vout)} > ${fx(cr.vExcess)} ${u.V}`);
+ if(elFail) why.push(`headwater El. ${fx(r.EL)} > allowable ${fx(allow)} ${L}`);
+ if(over) why.push('the roadway overtops');
+ if(!hard&&near) why.push(`headwater is within 0.50 ${L} of the allowable`);
+ if(!hard&&lowV) why.push(`outlet velocity ${fx(r.Vout)} < ${fx(cr.vMin)} ${u.V}`);
+ const lead=word==='PASS'?'':`${word==='FAIL'?'Fails':'Check'} ${why.join(' and ')}. `;
+ $('#summary').innerHTML=`<div id="resulthead" class="${cls}"><span class="eyebrow">${word} · ${ctrl} CONTROL</span><p class="verdict">${lead}${vs} ${ctrl} control governs.</p>${demo}</div>`;
+ sectionSums();
  const i=r.inlet,ku=r.US?'1.0':'1.811';
  $('#explain').innerHTML=`<ol>
  <li><b>Geometry.</b> Barrel ${p.section?Shapes.label(p.shape)+' '+fx(p.span)+' × '+fx(p.rise):p.shape==='box'?fx(r.B)+' × '+fx(r.D):fx(r.D)+' diameter'} ${L}, full area A = ${fx(r.A)} ${L}², hydraulic radius R = ${fx(r.R,3)} ${L}. Slope S = (${p.invIn} − ${p.invOut}) / ${p.length} = ${fx(r.S,4)}. Flow per barrel Q = ${fx(r.Q)} ${u.Q} (${r.N} barrel${r.N>1?'s':''}).${r.blockage>0?` Debris blockage ${(r.blockage*100).toFixed(0)}% (HEC-9 screening): losses and the water-surface profile use Q/(1−blockage) = ${fx(r.Qhyd)} ${u.Q} per barrel.`:''}</li>
@@ -358,10 +367,25 @@ function drawX(p,r){
  <text x="${W/2}" y="${yb+20}" text-anchor="middle" font-size="12">${N} × ${p.section?fx(p.span)+' × '+fx(p.rise):p.shape==='box'?fx(r.B)+' × '+fx(r.D):'Ø '+fx(r.D)} ${U[state.units].L}</text>`;
  $('#xsec').innerHTML=s;
 }
+function sectionSums(){
+ const L=U[state.units].L, opt=id=>{const e=document.getElementById(id);return e&&e.selectedIndex>=0?e.options[e.selectedIndex].text:'';};
+ const num=(id,d=2)=>{const v=val(id);return isFinite(v)?(+v).toFixed(d):'—';};
+ const put=(sel,text)=>{const e=document.querySelector(sel+' .fsum');if(e)e.textContent=text;};
+ const inlId=val('inlet'), sk=val('shape'), list=(C.INLETS&&C.INLETS[sk==='box'?'box':'circular'])||[];
+ const inl=(list.find(i=>i.id===inlId)||{}).name||opt('inlet');
+ put('[data-sec="Inlet"]', String(inl).replace(' / 15° wingwalls',''));
+ const tw=val('twMode');
+ put('[data-sec="Tailwater"]', tw==='none'?'Free outfall':tw==='const'?`El. ${num('twElev')} ${L}`:opt('twMode'));
+ put('[data-sec="Roadway"]', val('roadOn')==='off'?'Culvert only':val('roadMode')==='profile'?'Roadway profile':`Crest El. ${num('crestEl')} ${L}`);
+ const n=(state.extras||[]).length;
+ put('#barrelcard', n?`${n} extra barrel${n>1?'s':''}`:'None');
+ const cr=state.criteria;
+ if(cr) put('#critbox', `HW/D ${(+cr.hwDMax).toFixed(2)} · V ${(+cr.vExcessFt).toFixed(0)} ${state.units==='US'?'ft/s':'m/s'}`);
+}
 function criteriaBox(){let box=document.getElementById('critbox');if(!box){box=document.createElement('fieldset');box.id='critbox';$('#form').appendChild(box);}
  const US=state.units==='US',cr=state.criteria,vf=US?1:C.FT,vu=US?'ft/s':'m/s';
  box.classList.add('shut');
- box.innerHTML=`<legend>Design criteria</legend><p class="muted" style="margin:2px 0 6px">Saved with this browser and with each project. Velocity defaults are the TxDOT HDM numbers. HW/D defaults to 1.5, the top of the range HDS-5 §2.2.5 says agencies commonly use. TxDOT sets no HW/D limit.</p>
+ box.innerHTML=`<legend><i class="chev" aria-hidden="true"></i><span class="ftitle">Design criteria</span><span class="fsum"></span></legend><p class="muted" style="margin:2px 0 6px">Saved with this browser and with each project. Velocity defaults are the TxDOT HDM numbers. HW/D defaults to 1.5, the top of the range HDS-5 §2.2.5 says agencies commonly use. TxDOT sets no HW/D limit.</p>
  <div class="f"><label><span>HW/D limit</span><input id="crHWD" type="number" step="0.05" value="${cr.hwDMax}"></label></div>
  <div class="f"><label><span>Excessive outlet velocity (${vu})</span><input id="crVex" type="number" step="0.1" value="${+(cr.vExcessFt*vf).toFixed(3)}"></label></div>
  <div class="f"><label><span>Minimum outlet velocity (${vu})</span><input id="crVmin" type="number" step="0.1" value="${+(cr.vMinFt*vf).toFixed(3)}"></label></div>`;

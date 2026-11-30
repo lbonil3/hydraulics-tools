@@ -60,9 +60,9 @@ function svg(p){const f=classify(p.inlet,p.shape),W=360,H=210;let s='';
 function html(p){const f=classify(p.inlet,p.shape);
  return `<div class="isk">${svg(p)}</div><p class="idesc"><b>${(p.inlet&&p.inlet.name)||''}</b> — ${describe(f,p.inlet)}</p><p class="icoef">${coef(p.inlet)}</p>`;}
 function render(p){const el=document.getElementById('inletsk');if(el)el.innerHTML=html(p);
- const R=document.getElementById('report');if(R&&R.innerHTML&&!R.querySelector('.rinlet')){const t=R.querySelector('table');
-  const blk=`<h4>Inlet configuration</h4><div class="rinlet">${svg(p)}</div><p>${(p.inlet&&p.inlet.name)||''}: ${describe(f0(p),p.inlet)} ${coef(p.inlet)}.</p>`;
-  if(t)t.insertAdjacentHTML('afterend',blk);else R.insertAdjacentHTML('beforeend',blk);
+ const R=document.getElementById('report');if(R&&R.innerHTML&&!R.querySelector('.rinlet')){
+  const blk=`<section class="keep"><h4>Inlet configuration</h4><div class="rinlet">${svg(p)}</div><p>${(p.inlet&&p.inlet.name)||''}: ${describe(f0(p),p.inlet)} ${coef(p.inlet)}.</p></section>`;
+  const sec=R.querySelector('section.keep'); if(sec)sec.insertAdjacentHTML('afterend',blk);else R.insertAdjacentHTML('beforeend',blk);
   if(window.ReportPDF)ReportPDF.prep();}}
 const f0=p=>classify(p.inlet,p.shape);
 window.drawProfile=function(p,r,...a){const o=prev?prev.call(this,p,r,...a):undefined;try{render(p);}catch(e){console.warn('inlet sketch',e);}return o;};

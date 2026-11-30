@@ -24,7 +24,7 @@ function accordion(){const fs=[...form.querySelectorAll('fieldset')];if(!fs.leng
  fs.forEach(f=>{const lg=f.querySelector('legend');if(lg&&!lg.dataset.acc){lg.dataset.acc=1;lg.setAttribute('role','button');lg.tabIndex=0;
    lg.addEventListener('click',()=>{if(!MQ.matches)return;openKey=key(f)===openKey&&!f.classList.contains('shut')?'__none':key(f);paint();if(openKey===key(f))f.scrollIntoView({block:'start',behavior:'smooth'});});}});
  paint();}
-function key(f){return (f.querySelector('legend')||{}).textContent||'';}
+function key(f){const t=f.querySelector('.ftitle');return t?t.textContent:(f.querySelector('legend')||{}).textContent||'';}
 function paint(){if(!MQ.matches)return; form.querySelectorAll('fieldset').forEach(f=>f.classList.toggle('shut',key(f)!==openKey));}
 // SVG label fitting for narrow widths: enlarge labels to >=12px on screen, keep inside viewBox, de-overlap
 function fit(svg){if(svg.dataset.nofit)return;const vb=svg.viewBox.baseVal;if(!vb||!vb.width)return;const w=svg.getBoundingClientRect().width;if(!w)return;

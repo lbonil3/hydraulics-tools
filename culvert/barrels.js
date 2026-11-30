@@ -19,7 +19,8 @@ function draw(){const form=document.getElementById('form');if(!form)return;
    <label>n <input data-k="n" type="number" step="0.001" value="${e.n}"></label>
    <label>Inlet <select data-k="inlet">${opts}</select></label>
    <button type="button" data-del="${i}">Remove</button></div>`;}).join('');
- c.innerHTML=`<legend>Additional barrels at this crossing</legend><p class="muted">Barrel 1 is the form above. Each extra barrel can differ in size, shape and invert. They share one upstream water surface and the tailwater elevation; discharge is split so those elevations match. A count of identical barrels on barrel 1 still divides flow equally and does not use this list.</p>${rows}<button type="button" id="addbarrel">Add a different barrel</button>`;}
+ c.innerHTML=`<legend><i class="chev" aria-hidden="true"></i><span class="ftitle">Additional barrels</span><span class="fsum"></span></legend><p class="muted">Barrel 1 is the form above. Each extra barrel can differ in size, shape and invert. They share one upstream water surface and the tailwater elevation; discharge is split so those elevations match. A count of identical barrels on barrel 1 still divides flow equally and does not use this list.</p>${rows}<button type="button" id="addbarrel">Add a different barrel</button>`;
+ if(typeof sectionSums==='function')sectionSums();}
 document.addEventListener('click',e=>{
  if(e.target.id==='addbarrel'){state.extras=state.extras||[];state.extras.push(blank());persist();draw();if(window.run)run();}
  else if(e.target.dataset&&e.target.dataset.del!=null){state.extras.splice(+e.target.dataset.del,1);persist();draw();if(window.run)run();}});
