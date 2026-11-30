@@ -141,7 +141,7 @@ function paintSpark(){
 }
 const prevSweep=pSweep.onclick;
 pSweep.onclick=()=>{const on=!sweep; prevSweep(); document.body.classList.toggle('qsweep', !!sweep);};
-window.drawProfile=function(p,r,allow,ro,bal){orig(p,r,allow,ro,bal);overlay(p,r,allow,ro,bal);
+window.drawProfile=function(p,r,allow,ro,bal){orig(p,r,allow,ro,bal);try{overlay(p,r,allow,ro,bal);}catch(e){}
  const g=geom(p,r,allow,ro,bal);last=[p,r,allow,ro,bal];keyTable(p,r,allow,ro,bal,g);tween(g);
  const sum=`Q ${fmt(bal?bal.Qc+bal.Qr:p.Q)} → HW El. ${fmt(r.EL)} · ${r.control} control${bal&&bal.over?' · overtopping':''}`;
  pStat.title=sum; pStat.textContent=r.control+(bal&&bal.over?' · over':''); if(!sweep||true)syncSlider();};

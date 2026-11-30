@@ -88,7 +88,7 @@ function txdotPanel(o){
     if(isFinite(allow)) rows.push(stormRow(storm,'Allowable headwater', x.EL<=allow+1e-3?'pass':'fail', 'Headwater El. '+x.EL.toFixed(2)+' vs allowable El. '+allow.toFixed(2)+'.'));
     else rows.push(stormRow(storm,'Allowable headwater','info','No allowable headwater elevation entered.'));
     if(isFinite(crest)) rows.push(stormRow(storm,'Roadway headwater', x.EL<crest-1e-3?'pass':'fail', 'Headwater El. '+x.EL.toFixed(2)+' vs road crest El. '+crest.toFixed(2)+'.'));
-    rows.push(stormRow(storm,'HW/D', x.HW/x.D<=cr.hwDMax+1e-6?'pass':'check', 'HW/D = '+(x.HW/x.D).toFixed(2)+' vs project limit '+cr.hwDMax+'.'));
+    rows.push(stormRow(storm,'HW/D', x.HW/x.D<=cr.hwDMax+1e-6?'pass':'fail', 'HW/D = '+(x.HW/x.D).toFixed(2)+' vs project limit '+cr.hwDMax+'.'));
     rows.push(stormRow(storm,'Outlet velocity', x.Vout>cr.vExcess?'fail':x.Vout+1e-6<cr.vMin?'check':'pass', 'Outlet velocity '+x.Vout.toFixed(2)+' vs '+cr.vMin.toFixed(2)+'–'+cr.vExcess.toFixed(2)+'.'));
     rows.push(stormRow(storm,'Overtopping', over?'fail':'pass', over?'Flow overtops the roadway.':'Headwater stays below the crest; no overtopping.'));
   }

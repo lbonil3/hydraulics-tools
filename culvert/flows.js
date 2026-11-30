@@ -10,7 +10,7 @@ if(!src&&q.get('from')==='rational')src={Q:+q.get('Q'),Qcheck:+q.get('Qcheck'),r
 function srcLine(US){if(!src)return '';const k=US?1:Math.pow(0.3048,3),qu=US?'cfs':'m³/s';return `Flows sent from the Rational Method tool (stored in cfs): design ${f(src.Q*k,US?1:3)} ${qu} (${src.rp}-yr) and check ${f(src.Qcheck*k,US?1:3)} ${qu} (100-yr, 1% AEP), ${src.county} County${src.zone?' · '+src.zone:''} ${src.ser||''} IDF, Tc ${f(src.tc,1)} min, C ${f(src.C,3)}, A ${f(src.A,2)} ac, i ${f(src.i,2)} / ${f(src.i100,2)} in/hr.${US?'':' Values were converted from cfs with 0.3048³ when they were written into the form.'}`;}
 function render(p,r){const K=window.CHECK,US=r.US,L=US?'ft':'m',Qu=US?'cfs':'m³/s',V=US?'ft/s':'m/s';
  const sm=document.getElementById('summary');
- if(sm&&K&&!sm.querySelector('.kchk'))sm.insertAdjacentHTML('beforeend',`<div class="kpi kchk">Check flood (1% AEP) HW<b>${f(K.HW)} ${L}</b>El. ${f(K.EL)} ${L} · Q ${f(K.Qt,1)} ${Qu}${K.over?' · road overtops '+f(K.Qr,1)+' '+Qu:''}</div>`);
+ if(sm)sm.querySelector('.kchk')?.remove();
  const R=document.getElementById('report');if(!R||!R.innerHTML||R.querySelector('.rchkf'))return;
  const allow=parseFloat((document.getElementById('allowHW')||{}).value);
  const T42='<a href="https://www.txdot.gov/manuals/des/hyd/chapter-4--hydrology/section-6--design-flood-and-check-flood-standards.html" target="_blank" rel="noopener">TxDOT HDM Ch. 4 §6</a>';

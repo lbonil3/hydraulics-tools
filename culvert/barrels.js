@@ -5,7 +5,7 @@ function blank(){const shape=val('shape')==='box'?'box':'circular';
  return {shape,span:+val('span')||+val('rise'),rise:+val('rise'),length:+val('length'),invIn:+val('invIn'),invOut:+val('invOut'),n:+val('n'),inlet:val('inlet')};}
 function draw(){const form=document.getElementById('form');if(!form)return;
  let c=document.getElementById('barrelcard');
- if(!c){c=document.createElement('fieldset');c.id='barrelcard';const crit=document.getElementById('critbox');if(crit)crit.before(c);else form.appendChild(c);}
+ if(!c){c=document.createElement('fieldset');c.id='barrelcard';c.classList.add('shut');const crit=document.getElementById('critbox');if(crit)crit.before(c);else form.appendChild(c);}
  const L=state.units==='US'?'ft':'m';
  const rows=(state.extras||[]).map((e,i)=>{const key=e.shape==='box'?'box':'circular';
   const opts=(Culvert.INLETS[key]||[]).map(inl=>`<option value="${inl.id}"${inl.id===e.inlet?' selected':''}>${inl.name}</option>`).join('');
@@ -19,7 +19,8 @@ function draw(){const form=document.getElementById('form');if(!form)return;
    <label>n <input data-k="n" type="number" step="0.001" value="${e.n}"></label>
    <label>Inlet <select data-k="inlet">${opts}</select></label>
    <button type="button" data-del="${i}">Remove</button></div>`;}).join('');
- c.innerHTML=`<legend>Additional barrels at this crossing</legend><p class="muted">Barrel 1 is the form above. Each extra barrel can differ in size, shape and invert. They share one upstream water surface and the tailwater elevation; discharge is split so those elevations match. A count of identical barrels on barrel 1 still divides flow equally and does not use this list.</p>${rows}<button type="button" id="addbarrel">Add a different barrel</button>`;}
+ c.innerHTML=`<legend><i class="chev" aria-hidden="true"></i><span class="ftitle">Additional barrels</span><span class="fsum"></span></legend><p class="muted">Barrel 1 is the form above. Each extra barrel can differ in size, shape and invert. They share one upstream water surface and the tailwater elevation; discharge is split so those elevations match. A count of identical barrels on barrel 1 still divides flow equally and does not use this list.</p>${rows}<button type="button" id="addbarrel">Add a different barrel</button>`;
+ if(typeof sectionSums==='function')sectionSums();}
 document.addEventListener('click',e=>{
  if(e.target.id==='addbarrel'){state.extras=state.extras||[];state.extras.push(blank());persist();draw();if(window.run)run();}
  else if(e.target.dataset&&e.target.dataset.del!=null){state.extras.splice(+e.target.dataset.del,1);persist();draw();if(window.run)run();}});

@@ -20,12 +20,12 @@ async function exportJSON(){const n=(document.getElementById('pjname').value||'c
  try{const file=new File([txt],fn,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:n});msg('Shared '+fn);return;}}catch(e){if(e&&e.name==='AbortError')return;}
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=fn;document.body.appendChild(a);a.click();a.remove();msg('Downloaded '+fn);}
 function mount(){const form=document.getElementById('form');if(!form||document.getElementById('pjcard'))return;
- const c=document.createElement('div');c.className='card';c.id='pjcard';
- c.innerHTML=`<h3>Project</h3><p class="muted" style="margin:2px 0 6px">Save all inputs (and compared options) under a name on this device, or export a JSON file to share or back up.</p>
+ const c=document.createElement('details');c.className='method';c.id='pjcard';
+ c.innerHTML=`<summary>Project save / load</summary><p class="muted" style="margin:2px 0 6px">Save all inputs under a name on this device, or export a JSON file.</p>
  <div style="display:flex;gap:6px;flex-wrap:wrap"><input id="pjname" placeholder="Project name, e.g. FM 123 at Cedar Ck" style="flex:1 1 180px;min-width:0"><button id="pjsave">Save</button></div>
  <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><select id="pjlist" style="flex:1 1 180px;min-width:0"></select><button id="pjload">Load</button><button id="pjdel">Delete</button></div>
  <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button id="pjexp">Export / share JSON</button><label class="btn" style="display:inline-flex;align-items:center;gap:4px"><button type="button" id="pjimpb">Import JSON</button><input id="pjimp" type="file" accept="application/json,.json" style="display:none"></label></div><p id="pjmsg" class="muted" style="margin:4px 0 0"></p>`;
- form.prepend(c);list();}
+ form.appendChild(c);list();}
 document.addEventListener('click',e=>{const id=e.target.id;if(!/^pj/.test(id))return;const a=all(),sel=document.getElementById('pjlist').value;
  if(id==='pjsave'){const n=document.getElementById('pjname').value.trim();if(!n){msg('Enter a project name first.');return;}a[n]=snap(n);put(a);list();document.getElementById('pjlist').value=n;msg('Saved "'+n+'".');}
  else if(id==='pjload'){if(a[sel]){apply(a[sel]);msg('Loaded "'+sel+'".');}}

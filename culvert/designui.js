@@ -40,6 +40,7 @@ function panel(){
   box.innerHTML=rows.map(r=>`<div class="rf ${cls(r.status)}"><span class="rb">${badge(r.status)}</span><b>${r.storm} · ${r.item}.</b> ${r.text}</div>`).join('')+'<details class="method"><summary>Method notes</summary><p>TxDOT HDM Ch. 8 §2 and Ch. 4 §6 Table 4-2, and FHWA HDS-5 §2.2.5 and §3.2. The report lists the links.</p></details>';
   const R=document.getElementById('report'); if(!R||R.querySelector('.rtx'))return;
   R.insertAdjacentHTML('beforeend', '<h4 class="rtx">TxDOT screening</h4><ul class="rchk">'+rows.map(r=>`<li class="rf ${cls(r.status)}"><span class="rb">${badge(r.status)}</span><b>${r.storm} · ${r.item}.</b> ${r.text}</li>`).join('')+'</ul><p class="rnote">Same checks as the TxDOT panel. Debris, sediment and fish passage stay off until you turn them on. '+S.SOURCES.debris+' '+S.SOURCES.sediment+' '+S.SOURCES.fish+'</p>');
+  if(window.refreshPrintSheet)refreshPrintSheet();
   if(window.ReportPDF)ReportPDF.prep();
 }
 function costs(){

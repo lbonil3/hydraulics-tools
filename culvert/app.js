@@ -2,10 +2,21 @@ const C=window.Culvert;const $=s=>document.querySelector(s);
 const U={US:{L:'ft',Q:'cfs',V:'ft/s'},SI:{L:'m',Q:'m³/s',V:'m/s'}};
 // Each field: id, step, label, unit type, default US/SI, help text, source, typical range [min,max] (US,SI), diagram highlight
 const F=[
+ ['Q','Flows','Design discharge','Q',[300,8.5],'Peak flow the culvert must pass (e.g., 25-yr or 50-yr storm).','Hydrology report (Rational method, USGS regression, TR-55, HEC-HMS).',[1,5000,0.03,140],'hw'],
+ ['Qcheck','Flows','Check flood discharge (1% AEP, 100-yr)','Q',[0,0],'TxDOT HDM Ch. 4 §6: "All facilities must be evaluated to the 1% AEP flood event." Enter the 100-yr peak flow to see headwater, overtopping and outlet velocity at that flow. 0 = skip.','Hydrology report, or send it from the Rational Method tool (same county IDF, Tc and C at the 1% AEP intensity).',null,'hw'],
+ ['Qmin','Flows','Rating curve minimum flow','Q',[30,0.85],'Lowest flow plotted on the performance curve.','Your choice; often 10% of design.',null,'hw'],
+ ['Qmax','Flows','Rating curve maximum flow','Q',[450,12.7],'Highest flow plotted (often 1.5× design, to check the 100-yr / check flood).','Hydrology report or your choice.',null,'hw'],
+ ['sedOn','Flows','Low-flow sediment check','sel',['off'],'Off by default. When on, the outlet velocity at the sediment-check discharge is compared with the TxDOT 3 ft/s minimum.','TxDOT HDM Ch. 8 §2. Not a sediment-transport model.',null,'hw'],
+ ['Qsed','Flows','Sediment-check discharge (0 = 10% of design)','Q',[0,0],'Low flow used for the self-cleansing check. 0 uses 10% of the design discharge.','A frequent flow, or about 10% of the design peak.',null,'hw'],
+ ['fishOn','Flows','Fish / aquatic-organism passage check','sel',['off'],'Off by default. When on, barrel velocity and depth at the fish-passage flow are compared with the screening limits (2 ft/s and 0.5 ft). Those limits are not a species design.','FHWA HEC-26 (2010) hydraulic option. USFS stream simulation is not computed.',null,'hw'],
+ ['Qfish','Flows','Fish-passage discharge','Q',[0,0],'Discharge at which passage is judged. Required when the fish check is on.','Agency high or low passage flow (HEC-26). Often well below the design flood.',null,'hw'],
  ['invIn','Site','Inlet invert elevation','L',[100,30.48],'Elevation of the culvert bottom (flowline) at the upstream end.','Plans profile sheet or topographic survey of the channel flowline.',null,'invin'],
  ['invOut','Site','Outlet invert elevation','L',[98,29.87],'Elevation of the culvert bottom at the downstream end. Slope = (inlet − outlet) ÷ length.','Plans or survey. Usually follows the natural streambed slope.',null,'invout'],
  ['length','Site','Culvert length','L',[200,61],'Length of the barrel measured along the flowline, end to end.','Plans: roadway width + side slopes. Often 40–300 ft.',[20,500,6,150],'length'],
  ['allowHW','Site','Allowable headwater elevation','L',[108,32.9],'Highest water level you can accept upstream (e.g., road shoulder minus freeboard, or a building floor).','Design criteria in agency drainage manual; roadway plans.',null,'allow'],
+ ['cover','Site','Cover over crown (0 = unknown)','L',[0,0],'Fill from the outside crown to the finished grade. Negative cover means the crown sticks out of the fill. 0 means you have not entered it.','Roadway typical section. HDS-5 §5.5.2 names the concern and does not give one cover depth.',[-2,30,-0.6,9],'embank'],
+ ['freeboard','Site','Freeboard below road crest (0 = not applied)','L',[0,0],'Extra depth required between the design headwater and the road crest when auto-sizing. 0 does not apply a freeboard test. TxDOT publishes no culvert freeboard number.','Project drainage criteria.',[0,3,0,1],'road'],
+ ['minCover','Site','Minimum cover required (0 = not applied)','L',[0,0],'Project minimum fill over the crown, used by auto-size and the TxDOT panel. 0 does not apply a numeric cover test. The TxDOT HDM culvert chapter gives no single cover depth.','District or project criteria.',[0,10,0,3],'embank'],
  ['shape','Culvert','Barrel shape','sel',['circular'],'All barrel shapes offered by FHWA HY-8 8.0: circular, box, elliptical, pipe arch, open-bottom arches, metal box, concrete open-bottom arch, South Dakota box, or your own x-y outline.','Product selection / existing structure inspection.',null,'barrel'],
  ['size','Culvert','Standard size (HY-8 catalog)','sel',[''],'Standard sizes from the HY-8 8.0 shape database for the chosen shape and material (span × rise). The geometry, area and default Manning n come from the catalog.','Manufacturer catalog / plans. Pick the nominal size.',null,'xs'],
  ['span','Culvert','Span (inside width)','L',[6,1.83],'Inside width of a box culvert (concrete or South Dakota box). Set by the catalog size for other shapes; ignored for circular pipes.','Plans or standard box sizes (3–12 ft).',[2,20,0.6,6],'xs'],
@@ -29,17 +40,6 @@ const F=[
  ['Kj','Inlet','Junction loss Kj (0 = none)','num',[0,0],'Extra loss Hj = Kj·V²/2g added with the bend loss in outlet control. HDS-5 §5.2.4 does not publish a Kj; it points to HEC-22. Enter a coefficient you computed, or leave 0.','HDS-5 §5.2.4; FHWA HEC-22 for the junction itself.',[0,2,0,2],'inlet'],
  ['skewDeg','Inlet','Inlet skew (deg from normal)','num',[0,0],'Angle from the culvert face to a line normal to the barrel. HDS-5 says the effect is small and is already in Charts 11 and 12. This angle is reported either way.','HDS-5 §5.4.2.',[0,45,0,45],'inlet'],
  ['skewApply','Inlet','Apply Table 5.2a skew screening?','sel',['off'],'Optional. Scales the inlet-control discharge by the 6×6 ft box, Chart 11 capacity ratio in HDS-5 Table 5.2a. Off by default because that table is not a general coefficient.','HDS-5 Table 5.2a.',null,'inlet'],
- ['cover','Site','Cover over crown (0 = unknown)','L',[0,0],'Fill from the outside crown to the finished grade. Negative cover means the crown sticks out of the fill. 0 means you have not entered it.','Roadway typical section. HDS-5 §5.5.2 names the concern and does not give one cover depth.',[-2,30,-0.6,9],'embank'],
- ['freeboard','Site','Freeboard below road crest (0 = not applied)','L',[0,0],'Extra depth required between the design headwater and the road crest when auto-sizing. 0 does not apply a freeboard test. TxDOT publishes no culvert freeboard number.','Project drainage criteria.',[0,3,0,1],'road'],
- ['minCover','Site','Minimum cover required (0 = not applied)','L',[0,0],'Project minimum fill over the crown, used by auto-size and the TxDOT panel. 0 does not apply a numeric cover test. The TxDOT HDM culvert chapter gives no single cover depth.','District or project criteria.',[0,10,0,3],'embank'],
- ['Q','Flows','Design discharge','Q',[300,8.5],'Peak flow the culvert must pass (e.g., 25-yr or 50-yr storm).','Hydrology report (Rational method, USGS regression, TR-55, HEC-HMS).',[1,5000,0.03,140],'hw'],
- ['Qcheck','Flows','Check flood discharge (1% AEP, 100-yr)','Q',[0,0],'TxDOT HDM Ch. 4 §6: "All facilities must be evaluated to the 1% AEP flood event." Enter the 100-yr peak flow to see headwater, overtopping and outlet velocity at that flow. 0 = skip.','Hydrology report, or send it from the Rational Method tool (same county IDF, Tc and C at the 1% AEP intensity).',null,'hw'],
- ['Qmin','Flows','Rating curve minimum flow','Q',[30,0.85],'Lowest flow plotted on the performance curve.','Your choice; often 10% of design.',null,'hw'],
- ['Qmax','Flows','Rating curve maximum flow','Q',[450,12.7],'Highest flow plotted (often 1.5× design, to check the 100-yr / check flood).','Hydrology report or your choice.',null,'hw'],
- ['sedOn','Flows','Low-flow sediment check','sel',['off'],'Off by default. When on, the outlet velocity at the sediment-check discharge is compared with the TxDOT 3 ft/s minimum.','TxDOT HDM Ch. 8 §2. Not a sediment-transport model.',null,'hw'],
- ['Qsed','Flows','Sediment-check discharge (0 = 10% of design)','Q',[0,0],'Low flow used for the self-cleansing check. 0 uses 10% of the design discharge.','A frequent flow, or about 10% of the design peak.',null,'hw'],
- ['fishOn','Flows','Fish / aquatic-organism passage check','sel',['off'],'Off by default. When on, barrel velocity and depth at the fish-passage flow are compared with the screening limits (2 ft/s and 0.5 ft). Those limits are not a species design.','FHWA HEC-26 (2010) hydraulic option. USFS stream simulation is not computed.',null,'hw'],
- ['Qfish','Flows','Fish-passage discharge','Q',[0,0],'Discharge at which passage is judged. Required when the fish check is on.','Agency high or low passage flow (HEC-26). Often well below the design flood.',null,'hw'],
  ['twMode','Tailwater','Tailwater condition','sel',['const'],'Water level downstream that can back up into the culvert. "None" = free outfall.','Hydraulic model of the downstream channel, normal-depth calc, or a known pond/river level.',null,'tw'],
  ['twElev','Tailwater','Tailwater elevation','L',[101.5,30.94],'Water surface elevation just downstream of the outlet at the design flow.','Downstream channel normal-depth calc (Manning) or a HEC-RAS model.',null,'tw'],
  ['chB','Tailwater','Channel bottom width','L',[10,3.05],'Bottom width of the downstream channel (rectangular or trapezoidal).','Survey / plans typical section of the outfall channel.',null,'tw'],
@@ -103,7 +103,8 @@ function elOf(Qc){return Qc<=1e-9?val('invIn'):solve(params(Qc)).EL;}
 const SHORT={invIn:'Inlet invert',invOut:'Outlet invert',length:'Barrel length',allowHW:'Allowable HW',shape:'Shape',size:'Catalog size',span:'Span',rise:'Rise / diameter',barrels:'Barrels',material:'Material',corrugation:'Corrugation',n:'Manning n',blockage:'Debris blockage',nBed:'Bed Manning n',udPoly:'Shape outline',inlet:'Inlet',taperType:'Tapered inlet',taperEdge:'Face edges',taperBf:'Face width',taperRatio:'Side taper',taperSt:'Depression slope',taperT:'Throat drop',bendDeg:'Bend angle',bendRD:'Bend R/D',Kj:'Junction Kj',skewDeg:'Skew',skewApply:'Skew screening',cover:'Cover',freeboard:'Freeboard',minCover:'Minimum cover',Q:'Design discharge',Qcheck:'Check flood',Qmin:'Curve minimum',Qmax:'Curve maximum',sedOn:'Sediment check',Qsed:'Sediment flow',fishOn:'Fish passage',Qfish:'Passage flow',twMode:'Tailwater',twElev:'Tailwater elevation',chB:'Bottom width',chZ1:'Left side slope',chZ2:'Right side slope',chS:'Channel slope',chN:'Channel n',chInv:'Channel invert',chPts:'Channel section',chRating:'Rating curve',roadOn:'Road overtopping',roadMode:'Crest description',crestEl:'Crest elevation',crestLen:'Crest length',roadProfile:'Road profile',topWidth:'Road top width',surface:'Road surface',roadCd:'Weir Cd',fillZ:'Side slope'};
 function build(){
  let h='',step='';const steps={Site:'Site',Culvert:'Barrel',Inlet:'Inlet',Flows:'Discharge',Tailwater:'Tailwater',Roadway:'Roadway'};
- F.forEach(f=>{ if(f[1]!==step){if(step)h+='</fieldset>';step=f[1];h+=`<fieldset><legend>${steps[step]}</legend>`;}
+ const open=new Set(['Flows','Site','Culvert']);
+ F.forEach(f=>{ if(f[1]!==step){if(step)h+='</fieldset>';step=f[1];h+=`<fieldset${open.has(step)?'':' class="shut"'} data-sec="${step}"><legend><i class="chev" aria-hidden="true"></i><span class="ftitle">${steps[step]}</span><span class="fsum"></span></legend>`;}
   const u=f[3]==='L'?U[state.units].L:f[3]==='Q'?U[state.units].Q:'';
   const tip=(f[5]||'').split('. ')[0];
   const inp=f[3]==='txt'?`<textarea id="${f[0]}" rows="4">${(f[4][state.units==='US'?0:1]).replace(/\\n/g,'\n')}</textarea>`:f[3]==='sel'?`<select id="${f[0]}" title="${tip}"></select>`:`<span class="unitbox"><input id="${f[0]}" type="number" inputmode="decimal" step="any" title="${tip}" value="${f[4][state.units==='US'?0:1]??f[4][0]}">${u?`<i>${u}</i>`:''}</span>`;
@@ -111,7 +112,7 @@ function build(){
   h+=`<div class="f" data-hl="${f[8]}" id="f_${f[0]}"><label><span>${SHORT[f[0]]||f[2]}</span><span class="ctl">${inp}<button class="i" type="button" title="${tip}. Click for the source.">i</button></span></label>
   <div class="help"><b>${f[2]}.</b> ${f[5]}<br><b>Where to get it:</b> ${f[6]}${rg}</div><div class="warn" id="w_${f[0]}"></div></div>`;});
  $('#form').innerHTML=h+'</fieldset>';
- document.querySelectorAll('#form legend').forEach(lg=>lg.onclick=()=>lg.parentElement.classList.toggle('shut'));
+ if(!document.getElementById('form').dataset.leg){document.getElementById('form').dataset.leg='1'; document.getElementById('form').addEventListener('click',ev=>{const lg=ev.target.closest('legend'); if(!lg||!lg.parentElement||lg.parentElement.tagName!=='FIELDSET')return; if(window.matchMedia('(max-width:700px)').matches)return; lg.parentElement.classList.toggle('shut');});}
  ['shape','material','corrugation','twMode','roadOn','roadMode','surface','taperType','taperEdge','skewApply','sedOn','fishOn'].forEach(id=>fill(id));fill('inlet');
  $('#shape').value='box';fill('inlet');fill('size');$('#inlet').value='b_90';
  document.querySelectorAll('.i').forEach(b=>b.onclick=()=>b.closest('.f').classList.toggle('open'));
@@ -158,7 +159,8 @@ function params(Q){const k=val('shape'),sec=secFor();
 function validate(p){const w={},us=state.units==='US';
  F.forEach(f=>{const v=val(f[0]);if(f[7]&&isFinite(v)){const lo=us?f[7][0]:f[7][2],hi=us?f[7][1]:f[7][3];if(v<lo||v>hi)w[f[0]]=`⚠ ${v} is outside the usual ${lo}–${hi}. Double-check the value and units.`;}
   if(f[3]!=='sel'&&f[3]!=='txt'&&!isFinite(v)&&!(f[1]==='Roadway'&&val('roadOn')!=='on'))w[f[0]]='⚠ Please enter a number.';});
- if(p.invOut>=p.invIn)w.invOut='⚠ Outlet is not lower than the inlet (zero or adverse slope). Normal depth is undefined. The result note states whether the profile method or full-flow energy was used.';
+ if(!(p.length>0))w.length='⚠ Length must be > 0';
+ else if(p.invOut>=p.invIn)w.invOut='⚠ Outlet is not lower than the inlet (zero or adverse slope). Normal depth is undefined. The result note states whether the profile method or full-flow energy was used.';
  else if(p.S>0.1)w.invOut='⚠ Slope over 10% is unusually steep.';
  if(val('Qmin')>=val('Qmax'))w.Qmax='⚠ Maximum must be greater than minimum.';
  if(p.twMode==='const'&&p.twElev<p.invOut)w.twElev='ℹ Tailwater is below the outlet invert — it will have no effect.';
@@ -171,14 +173,17 @@ function validate(p){const w={},us=state.units==='US';
   sh('twElev',m==='const');sh('chB',m==='rect'||m==='trap');sh('chZ1',m==='trap'||m==='tri');sh('chZ2',m==='trap'||m==='tri');['chS','chN'].forEach(x=>sh(x,['rect','trap','tri','irreg'].includes(m)));sh('chInv',['rect','trap','tri'].includes(m));sh('chPts',m==='irreg');sh('chRating',m==='rating');
   const t=p.twCh;if(t&&t.y!=null)w[m==='irreg'?'chPts':'chN']=`ℹ Normal depth ${fx(t.y)} → tailwater El. ${fx(t.el)}; channel velocity ${fx(t.V)}, Froude ${fx(t.Fr)}${t.Fr>1?' (supercritical channel — normal depth may not control)':''}.`;
   else if(t&&m==='rating')w.chRating=`ℹ Tailwater El. ${fx(t.el)} at ${fx(state.Qtot)} (interpolated).`;
-  else if(!['const','none'].includes(m)&&!p.twError)w[m==='rating'?'chRating':m==='irreg'?'chPts':'chS']='⚠ Tailwater could not be computed — check the channel data.';}
+  else if(!['const','none'].includes(m)&&!p.twError)w[m==='rating'?'chRating':m==='irreg'?'chPts':'chS']='⚠ Tailwater could not be computed — check the channel data.';
+  const roadOn=val('roadOn')==='on', roadConst=val('roadMode')!=='profile';
+  sh('roadMode',roadOn); sh('fillZ',roadOn); sh('topWidth',roadOn); sh('surface',roadOn);
+  sh('crestEl',roadOn&&roadConst); sh('crestLen',roadOn&&roadConst); sh('roadProfile',roadOn&&!roadConst);
+  sh('roadCd',roadOn&&val('surface')==='custom');}
  if(p.twMode==='none')w.twElev='ℹ Ignored (tailwater set to none).';
  if(Shapes.isHY(p.shape)&&!p.section)w[p.shape==='user'?'udPoly':'span']='⚠ Shape could not be built — check the size / points.';
  if(p.shape==='user'&&p.section)w.udPoly=`ℹ Outline: span ${p.section.B.toFixed(2)}, rise ${p.section.D.toFixed(2)}, area ${p.section.Afull.toFixed(2)}. Inlet uses HY-8 / HDS-5 Chart 52B coefficients (arch/embedded shapes).`;
  if(p.shape==='coba'&&p.inlet&&p.inlet.ratioUsed){const r=p.span/p.rise;w.inlet=`ℹ Span:rise ${r.toFixed(2)}:1 → HY-8 uses the ${p.inlet.ratioUsed} curves${r<2||r>4?' (outside the tested 2:1–4:1 range)':''}.`;}
- if(val('roadOn')==='on'){const ro=roadObj(p);
-  if(val('roadMode')==='const'){w.roadProfile='ℹ Ignored (constant crest selected).';}else{w.crestEl=w.crestLen='ℹ Ignored (profile selected).';if(ro.bad)w.roadProfile='⚠ Need at least 2 lines of "station, elevation".';}
-  if(val('surface')!=='custom')w.roadCd='ℹ Ignored (Cr comes from HDS-5 Fig. 3.11 curves).';
+  if(val('roadOn')==='on'){const ro=roadObj(p), roadConst=val('roadMode')!=='profile';
+  if(!roadConst&&ro&&ro.bad)w.roadProfile='⚠ Need at least 2 lines of "station, elevation".';
   if(!ro.bad){const zc=C.crestMin(ro);if(zc<=p.invIn+p.rise)w[val('roadMode')==='const'?'crestEl':'roadProfile']='⚠ Road crest is at or below the top of the barrel inlet — check elevations.';
    if(p.twMode==='const'&&p.twElev>zc)w.twElev='⚠ Tailwater is above the road crest — submergence is severe; results uncertain.';}}
  if(window.Studio){let crest=NaN;if(val('roadOn')==='on'){const ro=roadObj(p);if(ro&&!ro.bad)crest=C.crestMin(ro);}
@@ -188,9 +193,35 @@ const fx=(x,d=2)=>isFinite(x)?x.toFixed(d):'—';
 function checkFlood(ro){const Qk=val('Qcheck');if(!(Qk>0))return null;const keep=state.Qtot;state.Qtot=Qk;const p=params(Qk);p.S=(p.invIn-p.invOut)/p.length;if(!p.inlet)return null;
  let bal=null;if(ro&&!ro.bad){bal=balQ(Qk,elOf,ro);p.Q=bal.Qc;}if(p.twError){state.Qtot=keep;return null;}const r=solve(p);state.Qtot=keep;
  return {Qt:Qk,Qc:p.Q,Qr:bal?bal.Qr:0,over:!!(bal&&bal.over),EL:bal&&bal.over?bal.EL:r.EL,HW:(bal&&bal.over?bal.EL:r.EL)-p.invIn,Vout:r.Vout,control:r.control,r};}
+function hardFaults(p){const m=[];
+ if(!(p.length>0)) m.push('Length must be > 0');
+ if(!(p.rise>0)) m.push('Rise must be > 0');
+ if(!(p.Q>0)) m.push('Discharge must be > 0');
+ if(!(p.barrels>=1)) m.push('Barrels must be at least 1');
+ if(!isFinite(p.invIn)||!isFinite(p.invOut)) m.push('Inverts must be numbers');
+ return m;}
+function showFault(msgs){
+ document.body.classList.add('fixinputs');
+ const msg=msgs.join('. ');
+ const box=`<div id="resulthead" class="fix"><span class="eyebrow">FIX INPUTS</span><p class="verdict">${msg}</p><p class="el">Profile, curve, and checks stay blank until the inputs are valid.</p></div>`;
+ const sum=$('#summary'); if(sum) sum.innerHTML=box;
+ const hud=document.getElementById('pfhud'); if(hud) hud.innerHTML='';
+ const prof=document.getElementById('profile');
+ if(prof){prof.innerHTML=`<rect width="900" height="424" fill="#0b0d10"/><text x="450" y="200" text-anchor="middle" fill="#9aa6b2" font-size="18">Fix inputs</text><text x="450" y="226" text-anchor="middle" fill="#6d7886" font-size="13">${msg}</text>`; if(prof._anno) prof._anno.innerHTML='';}
+ const rating=document.getElementById('rating');
+ if(rating) rating.innerHTML=`<rect width="600" height="320" fill="#e7eef2"/><text x="300" y="160" text-anchor="middle" fill="#5c6b7a" font-size="16">Fix inputs — ${msg}</text>`;
+ const tx=document.getElementById('txbody'); if(tx) tx.innerHTML=`<p class="muted">Fix inputs before the design checks. ${msg}</p>`;
+ const rep=document.getElementById('report'); if(rep) rep.innerHTML=`<p class="muted">Fix inputs before the report. ${msg}</p>`;
+ const pr=document.getElementById('printroot'); if(pr) pr.innerHTML=`<p>Fix inputs. ${msg}</p>`;
+ const st=document.getElementById('pStat'); if(st) st.textContent='';
+ window.LAST=null; window._curve=null;
+}
 function run(){
- state.Qtot=val('Q');const p=params();p.S=(p.invIn-p.invOut)/p.length;const bad=validate(p);
- if(!p.inlet||!(p.rise>0)||!(p.Q>0)||!(p.length>0)){$('#explain').textContent='Enter valid inputs to see results.';return;}
+ state.Qtot=val('Q');const p=params();p.S=(p.invIn-p.invOut)/Math.max(p.length,1e-9);const bad=validate(p);
+ const faults=hardFaults(p);
+ if(faults.length){if(!(p.length>0)){const w=document.getElementById('w_length'); if(w) w.textContent='⚠ Length must be > 0';} showFault(faults); return;}
+ document.body.classList.remove('fixinputs');
+ if(!p.inlet){$('#explain').textContent='Enter valid inputs to see results.';return;}
  if(p.twError){$('#summary').innerHTML='';$('#explain').innerHTML=`<div class="flag">⚠ ${p.twError} No headwater is reported until this is fixed. The hidden tailwater elevation is not used.</div>`;return;}
  const ro=roadObj(p),Qt=p.Q;let bal=null;state.Qtot=Qt;
  if(ro&&!ro.bad){bal=balQ(Qt,elOf,ro);p.Q=bal.Qc;}
@@ -211,16 +242,22 @@ function run(){
   if(bal.road.ktMin<1)flags.push(`Tailwater submerges the road weir (k<sub>t</sub> down to ${fx(bal.road.ktMin,3)}).`);}
  if(ro&&ro.bad)flags.push('Roadway profile is incomplete — overtopping skipped.');
  if(bad)flags.push(`${bad} input(s) have warnings — see the form.`);
- const fail=r.HW/r.D>cr.hwDMax+1e-9||(isFinite(allow)&&r.EL>allow+1e-6)||r.Vout>cr.vExcess+1e-9||(bal&&bal.over);
- $('#summary').innerHTML=`<div id="resulthead" class="${fail?'bad':'ok'}"><div><span class="eyebrow">${fail?'Check':'Pass'} · ${r.control} control</span><b>${fx(r.HW)} <small>${L}</small></b><span class="el">Headwater depth · El. ${fx(r.EL)} ${L}</span></div><div class="hwd"><span>HW/D</span><b>${fx(r.HW/r.D)}</b><span>limit ${fx(cr.hwDMax,2)}</span></div></div>
-  <table class="rest"><tbody>
-  <tr><th>Inlet-control depth</th><td>${fx(r.HWi)} ${L}</td></tr>
-  <tr><th>Outlet control, full-flow line</th><td>${fx(r.HWoHDS)} ${L}</td></tr>
-  <tr><th>Outlet control, profile</th><td>${fx(r.HWo)} ${L}</td></tr>
-  <tr><th>Outlet velocity</th><td>${fx(r.Vout)} ${u.V}</td></tr>
-  <tr><th>Slope</th><td>${fx(r.S*100,2)}%</td></tr>
-  ${bal?`<tr class="${bal.over?'bad':''}"><th>Roadway overtopping</th><td>${fx(bal.Qr)} ${u.Q} of ${fx(Qt)}</td></tr>`:''}
-  </tbody></table>`;
+ const hwdFail=r.HW/r.D>cr.hwDMax+1e-9, vFail=r.Vout>cr.vExcess+1e-9, elFail=isFinite(allow)&&r.EL>allow+1e-6, over=!!(bal&&bal.over);
+ const hard=hwdFail||vFail||elFail||over, near=!hard&&isFinite(allow)&&r.EL>allow-0.5, lowV=!hard&&r.Vout<cr.vMin;
+ const word=hard?'FAIL':(near||lowV)?'CHECK':'PASS', cls=word==='FAIL'?'bad':word==='CHECK'?'check':'ok';
+ const ctrl=String(r.control||'').toUpperCase();
+ const vs=isFinite(allow)?(elFail?`Headwater El. ${fx(r.EL)} ${L} is above the allowable ${fx(allow)} ${L}.`:`Headwater El. ${fx(r.EL)} ${L} is ${fx(Math.abs(allow-r.EL))} ${L} ${r.EL<=allow?'under':'over'} the allowable ${fx(allow)} ${L}.`):`Headwater El. ${fx(r.EL)} ${L}.`;
+ const demo=hwdFail&&vFail?'<p class="demonote">Demo: fails HW/D and outlet velocity.</p>':'';
+ const why=[];
+ if(hwdFail) why.push(`HW/D ${fx(r.HW/r.D)} > ${fx(cr.hwDMax,2)}`);
+ if(vFail) why.push(`outlet velocity ${fx(r.Vout)} > ${fx(cr.vExcess)} ${u.V}`);
+ if(elFail) why.push(`headwater El. ${fx(r.EL)} > allowable ${fx(allow)} ${L}`);
+ if(over) why.push('the roadway overtops');
+ if(!hard&&near) why.push(`headwater is within 0.50 ${L} of the allowable`);
+ if(!hard&&lowV) why.push(`outlet velocity ${fx(r.Vout)} < ${fx(cr.vMin)} ${u.V}`);
+ const lead=word==='PASS'?'':`${word==='FAIL'?'Fails':'Check'} ${why.join(' and ')}. `;
+ $('#summary').innerHTML=`<div id="resulthead" class="${cls}"><span class="eyebrow">${word} · ${ctrl} CONTROL</span><p class="verdict">${lead}${vs} ${ctrl} control governs.</p>${demo}</div>`;
+ sectionSums();
  const i=r.inlet,ku=r.US?'1.0':'1.811';
  $('#explain').innerHTML=`<ol>
  <li><b>Geometry.</b> Barrel ${p.section?Shapes.label(p.shape)+' '+fx(p.span)+' × '+fx(p.rise):p.shape==='box'?fx(r.B)+' × '+fx(r.D):fx(r.D)+' diameter'} ${L}, full area A = ${fx(r.A)} ${L}², hydraulic radius R = ${fx(r.R,3)} ${L}. Slope S = (${p.invIn} − ${p.invOut}) / ${p.length} = ${fx(r.S,4)}. Flow per barrel Q = ${fx(r.Q)} ${u.Q} (${r.N} barrel${r.N>1?'s':''}).${r.blockage>0?` Debris blockage ${(r.blockage*100).toFixed(0)}% (HEC-9 screening): losses and the water-surface profile use Q/(1−blockage) = ${fx(r.Qhyd)} ${u.Q} per barrel.`:''}</li>
@@ -330,9 +367,25 @@ function drawX(p,r){
  <text x="${W/2}" y="${yb+20}" text-anchor="middle" font-size="12">${N} × ${p.section?fx(p.span)+' × '+fx(p.rise):p.shape==='box'?fx(r.B)+' × '+fx(r.D):'Ø '+fx(r.D)} ${U[state.units].L}</text>`;
  $('#xsec').innerHTML=s;
 }
+function sectionSums(){
+ const L=U[state.units].L, opt=id=>{const e=document.getElementById(id);return e&&e.selectedIndex>=0?e.options[e.selectedIndex].text:'';};
+ const num=(id,d=2)=>{const v=val(id);return isFinite(v)?(+v).toFixed(d):'—';};
+ const put=(sel,text)=>{const e=document.querySelector(sel+' .fsum');if(e)e.textContent=text;};
+ const inlId=val('inlet'), sk=val('shape'), list=(C.INLETS&&C.INLETS[sk==='box'?'box':'circular'])||[];
+ const inl=(list.find(i=>i.id===inlId)||{}).name||opt('inlet');
+ put('[data-sec="Inlet"]', String(inl).replace(' / 15° wingwalls',''));
+ const tw=val('twMode');
+ put('[data-sec="Tailwater"]', tw==='none'?'Free outfall':tw==='const'?`El. ${num('twElev')} ${L}`:opt('twMode'));
+ put('[data-sec="Roadway"]', val('roadOn')==='off'?'Culvert only':val('roadMode')==='profile'?'Roadway profile':`Crest El. ${num('crestEl')} ${L}`);
+ const n=(state.extras||[]).length;
+ put('#barrelcard', n?`${n} extra barrel${n>1?'s':''}`:'None');
+ const cr=state.criteria;
+ if(cr) put('#critbox', `HW/D ${(+cr.hwDMax).toFixed(2)} · V ${(+cr.vExcessFt).toFixed(0)} ${state.units==='US'?'ft/s':'m/s'}`);
+}
 function criteriaBox(){let box=document.getElementById('critbox');if(!box){box=document.createElement('fieldset');box.id='critbox';$('#form').appendChild(box);}
  const US=state.units==='US',cr=state.criteria,vf=US?1:C.FT,vu=US?'ft/s':'m/s';
- box.innerHTML=`<legend>Design criteria</legend><p class="muted" style="margin:2px 0 6px">Saved with this browser and with each project. Velocity defaults are the TxDOT HDM numbers. HW/D defaults to 1.5, the top of the range HDS-5 §2.2.5 says agencies commonly use. TxDOT sets no HW/D limit.</p>
+ box.classList.add('shut');
+ box.innerHTML=`<legend><i class="chev" aria-hidden="true"></i><span class="ftitle">Design criteria</span><span class="fsum"></span></legend><p class="muted" style="margin:2px 0 6px">Saved with this browser and with each project. Velocity defaults are the TxDOT HDM numbers. HW/D defaults to 1.5, the top of the range HDS-5 §2.2.5 says agencies commonly use. TxDOT sets no HW/D limit.</p>
  <div class="f"><label><span>HW/D limit</span><input id="crHWD" type="number" step="0.05" value="${cr.hwDMax}"></label></div>
  <div class="f"><label><span>Excessive outlet velocity (${vu})</span><input id="crVex" type="number" step="0.1" value="${+(cr.vExcessFt*vf).toFixed(3)}"></label></div>
  <div class="f"><label><span>Minimum outlet velocity (${vu})</span><input id="crVmin" type="number" step="0.1" value="${+(cr.vMinFt*vf).toFixed(3)}"></label></div>`;
