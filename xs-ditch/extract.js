@@ -237,19 +237,21 @@
     return list;
   }
 
-  /* Total flow per run, split into the reaches between cross sections.
-     split 'length': each reach adds Q·L/Lrun, carried toward the outfall, so Q at a reach = Qrun·(length drained so far)/Lrun
-     and the last reach before the outfall carries the full Qrun. split 'full': every reach carries Qrun. */
+  /* One total flow per ditch (one side), split over its runs and the reaches between cross sections by length.
+     Each run gets Q·Lrun/Lditch; inside a run each reach adds Q·L/Lditch and passes it toward the outfall,
+     so the last reach of a run carries the run's whole share and all outfalls together take the ditch Q. */
   function runFlow(list, o) {
-    const qOf = (o && o.qOf) || (() => null), split = o && o.split === 'full' ? 'full' : 'length';
-    for (const run of list.runs || assignRuns(list)) {
-      const q = Number(qOf(run)), Lrun = run.ordered.reduce((a, r) => a + r.length, 0);
-      run.Qtotal = q > 0 ? q : null; run.length = Lrun;
+    const Q = Number(o && o.Q), runs = list.runs || assignRuns(list);
+    const Ld = runs.reduce((a, run) => a + run.ordered.reduce((b, r) => b + r.length, 0), 0);
+    list.Qditch = Q > 0 ? Q : null; list.lengthFt = Ld;
+    for (const run of runs) {
+      const Lrun = run.ordered.reduce((a, r) => a + r.length, 0);
+      run.length = Lrun; run.Qtotal = list.Qditch && Ld > 0 ? list.Qditch * Lrun / Ld : null;
       let cum = 0;
       for (const r of run.ordered) {
         cum += r.length; r.cumL = cum;
         r.Qshare = run.Qtotal && Lrun > 0 ? run.Qtotal * r.length / Lrun : null;
-        r.Qrun = run.Qtotal ? (split === 'full' || !(Lrun > 0) ? run.Qtotal : run.Qtotal * cum / Lrun) : null;
+        r.Qrun = run.Qtotal ? (Lrun > 0 ? run.Qtotal * cum / Lrun : run.Qtotal) : null;
       }
     }
     return list;
