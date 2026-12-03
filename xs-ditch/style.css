@@ -75,3 +75,9 @@ main{padding:0 14px 8px}
   .settings-grid input{min-height:44px;font-size:16px}
   .secinfo{grid-template-columns:1fr}
 }
+#reachTable tr.runhead td{background:#eaf1f8!important;color:#1f4e79;font-weight:600;text-align:left;border-top:2px solid #1f4e79}
+#reachTable td.in{background:#fff4e0;padding:0}
+#reachTable td.in input{width:64px;border:0;background:transparent;padding:4px 6px;font:inherit;text-align:right}
+#reachTable td.in input:focus{outline:2px solid #1f4e79;background:#fff}
+.settings-grid select{padding:6px 8px;border:1px solid #c9d2dd;border-radius:6px;font:inherit;font-size:14px;background:#fff4e0}
+[hidden]{display:none!important}

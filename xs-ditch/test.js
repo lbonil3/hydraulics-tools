@@ -103,8 +103,71 @@ res = X.extractAll(r.sections);
 const rl = X.reaches(res, 'L');
 ok(rl.some(q => /Low point/.test(q.note) && q.staTo === 1000), 'sag at 10+00');
 
+// ---- runs split at low points; rational Q accumulates toward each outfall
+const rls = X.reaches(res, 'L');
+ok(rls.runs.length === 2, 'two runs on the left (split at the sag) ' + rls.runs.length);
+ok(rls.runs[0].dir === 1 && rls.runs[0].outfall === 1000 && rls.runs[1].dir === -1 && rls.runs[1].outfall === 1000, 'both runs drain to 10+00');
+ok(rls.runs[0].outfallType === 'low point (sag)' && rls.runs[0].joins === 2);
+X.rational(rls, { i: 6, C: 0.6, aPer100: 0.5 });
+near(rls.runs[0].Qout, 6 * 0.6 * 0.5 * 10, 1e-9, 'Q at sag from run 1 (10 reaches of 50 ft)');
+const r2 = rls.runs[1].ordered;
+ok(r2[0].staFrom === 1950 && r2[r2.length - 1].staFrom === 1000, 'down-station run accumulates from 20+00 toward 10+00');
+near(r2[0].Qr, 6 * 0.6 * 0.25, 1e-9); near(r2[1].Qr, 6 * 0.6 * 0.5, 1e-9);
+r2[1].Ain = 2; r2[1].Cin = 0.9; X.rational(rls, { i: 6, C: 0.6, aPer100: 0.5 });
+near(r2[1].Qr, 6 * (0.6 * 0.25 + 0.9 * 2), 1e-9, 'per-reach C and area override');
+const rrs = X.reaches(res, 'R');
+ok(rrs.runs.length === 3 && rrs.runs[2].outfallType === 'end of ditch', 'right side: gap where no ditch ends a run');
+
+// ---- ORD 2022 Cross Section Report layout (named points with styles, unnamed ROW/baseline surface, one surface per corridor)
+{
+  const fx = require('fs').readFileSync(path.join(__dirname, 'fixtures', 'ord-2022-cross-section-report.xml'), 'utf8');
+  const rr = P.parseReport(fx, 'ord2022.xml');
+  ok(rr.sections.length === 1 && rr.sections[0].station === 17400, 'station with only ROW/baseline skipped, 174+00 kept');
+  ok(rr.warnings.some(w => /1 station had no corridor points/.test(w)), rr.warnings.join('|'));
+  const pts = rr.sections[0].points;
+  ok(pts.length === 4 && !pts.some(p => /ROW/.test(p.name)), 'ROW points kept out of the section, baseline + 3 ditch points in');
+  ok(rr.sections[0].eg && rr.sections[0].eg.length === 6, 'existing ground from existingGroundElevation');
+  const d = X.ditchOnSide(rr.sections[0], 'R');
+  ok(!d.none && /named/.test(d.how) && /hinge/.test(d.how) && /catch/.test(d.how), d.how);
+  near(d.fl, 106.372118046, 1e-9); near(d.Zfore, 4.0, 1e-6, 'Z fore'); near(d.Zback, 3.0, 1e-3, 'Z back'); near(d.Dd, 2.505347, 1e-6); near(d.B, 0);
+  ok(X.ditchOnSide(rr.sections[0], 'L').none, 'no left ditch in this report');
+  // a second station 100 ft on, 0.5 ft lower, makes a reach that flows up-station
+  const s2 = { station: 17500, label: '175+00.00', points: pts.map(p => Object.assign({}, p, { z: p.z - 0.5 })) };
+  const rs = X.reaches(X.extractAll([rr.sections[0], s2]), 'R');
+  ok(rs.length === 1 && rs.runs.length === 1); near(rs[0].grade, 0.005);
+}
+
+// ---- foolproofing on the ORD 2022 layout
+{
+  const fx = require('fs').readFileSync(path.join(__dirname, 'fixtures', 'ord-2022-cross-section-report.xml'), 'utf8');
+  // UTF-16 LE with BOM, as the report browser can save it
+  const u16 = Buffer.concat([Buffer.from([0xFF, 0xFE]), Buffer.from(fx, 'utf16le')]);
+  const t16 = P.decodeBytes(new Uint8Array(u16));
+  ok(P.parseReport(t16, 'u16.xml').sections.length === 1, 'UTF-16 file decodes and parses');
+  ok(P.decodeBytes(new Uint8Array(Buffer.from(fx, 'utf16le'))).includes('<InRoads'), 'UTF-16 without BOM');
+  // names and styles that match nothing: geometry, but it must stop at the ditch corridor (not climb to the baseline)
+  const anon = fx.replace(/name="(HINGE_R|DITCH_BOT_L|BACKSLOPE_R)"/g, 'name="PT"').replace(/style="Linear\\Template Points\\[^"]*"/g, 'style="X"');
+  const ra = P.parseReport(anon, 'anon.xml');
+  const da = X.ditchOnSide(ra.sections[0], 'R');
+  ok(!da.none && /^geometry/.test(da.how), 'geometry fallback ' + (da.reason || da.how));
+  near(da.foreTop.off, 118.828653604, 1e-6, 'foreslope top is the hinge, not the baseline'); near(da.Zfore, 4, 1e-6); near(da.Dd, 2.505347, 1e-6);
+  // a left ditch corridor, other naming habits
+  const left = fx.replace(/ML_TEST_DitchRight/g, 'ML_TEST_DitchLeft')
+    .replace(/offset="(1[0-9]{2}\.[0-9]+)" corridorName="ML_TEST_DitchLeft"/g, (m, v) => 'offset="-' + v + '" corridorName="ML_TEST_DitchLeft"')
+    .replace('name="HINGE_R"', 'name="hinge pt lt"').replace('name="DITCH_BOT_L"', 'name="Ditch Bottom"').replace('name="BACKSLOPE_R"', 'name="Backslope Lt"');
+  const rl2 = P.parseReport(left, 'left.xml');
+  const dl = X.ditchOnSide(rl2.sections[0], 'L');
+  ok(!dl.none && /named/.test(dl.how), 'left ditch, other names: ' + (dl.reason || dl.how)); near(dl.Zback, 3.0, 1e-3);
+  // only right-of-way / baseline: a clear message, not a blank page
+  const rowOnly = fx.replace(/<CrossSectionSurface name="ML_TEST_DitchRight">[\s\S]*?<\/CrossSectionSurface>/, '');
+  const ro = P.parseReport(rowOnly, 'row.xml');
+  ok(ro.sections.length === 0 && ro.warnings.some(w => /no station had at least 3 corridor points/.test(w)), ro.warnings.join('|'));
+  ok(P.parseReport('<foo/>', 'x.xml').warnings.length === 1, 'unknown XML: one clear message');
+}
+
 // ---- workbook: valid zip with the expected parts and formulas
-const bytes = R.build({ sections: r.sections, results: res, reachesL: rl, reachesR: X.reaches(res, 'R'), meta: { file: 'ex.csv', n: 0.035 } });
+X.rational(rl, { i: 6, C: 0.6, aPer100: 0.5 });
+const bytes = R.build({ sections: r.sections, results: res, reachesL: rl, reachesR: X.reaches(res, 'R'), meta: { file: 'ex.csv', n: 0.035, flow: 'rational', rat: { i: 6, C: 0.6, aPer100: 0.5 } } });
 const buf = Buffer.from(bytes);
 ok(buf.readUInt32LE(0) === 0x04034b50, 'zip signature');
 const files = {};
@@ -119,7 +182,9 @@ while (buf.readUInt32LE(off) === 0x04034b50) {
 }
 for (const f of ['[Content_Types].xml', 'xl/workbook.xml', 'xl/styles.xml', 'xl/worksheets/sheet1.xml', 'xl/worksheets/sheet5.xml']) ok(files[f], 'has ' + f);
 ok(/Left ditch/.test(files['xl/workbook.xml']) && /fullCalcOnLoad/.test(files['xl/workbook.xml']));
-ok(files['xl/worksheets/sheet2.xml'].includes('<f>1.49/N4*P4*R4^(2/3)*SQRT(ABS(H4))</f>') || files['xl/worksheets/sheet2.xml'].includes('1.49/N4*P4*R4^(2/3)*SQRT(ABS(H4))'), 'Manning formula in row 4');
-ok(R.REACH_HEAD.length === 32);
+ok(files['xl/worksheets/sheet2.xml'].includes('1.49/N5*P5*R5^(2/3)*SQRT(ABS(H5))'), 'Manning formula on the first reach row (row 5, after the run header)');
+ok(/Run 1: 0\+00\.00 to 10\+00\.00, flows up-station to low point \(sag\) at 10\+00\.00/.test(files['xl/worksheets/sheet2.xml']), 'run header row');
+ok(files['xl/worksheets/sheet2.xml'].includes('<f>AK6+AL5</f>'), 'sum C*A carried from the reach upstream (up-station run)');
+ok(R.REACH_HEAD.length === 40);
 void zlib; void path;
 console.log('xs-ditch: ' + n + ' checks passed');

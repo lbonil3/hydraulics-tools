@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Layout of an OpenRoads Designer CE 2022 R3 Cross Section Report (commandName CrossSectionReport). Names and styles as exported; coordinates removed, elevations shifted, alignment renamed. -->
+<InRoads productName="OpenRoads Designer CE - 2022 Release 3 Update 1" productVersion="10.12.03.2" linearUnits="Imperial" angularUnits="Degrees" isInternationalFoot="false" commandName="CrossSectionReport">
+ <CrossSectionSet setName="ML_TEST" alignmentName="ML_TEST">
+  <CrossSectionStations>
+   <CrossSectionStation namedBoundary="173+00.00">
+    <Station internalStation="7300.000000000" externalStation="17300.000000000" externalStationName="R1"/>
+    <CrossSectionSurfaces>
+      <CrossSectionSurface>
+       <CrossSectionPoints>
+        <CrossSectionPoint name="P_ROW_LT9" style="Linear\Right of Way\ROW_Prop_Left" easting="0.000000000" northing="0.000000000" elevation="110.438681707" offset="-120.000132471" corridorName="" alternateSurface="" isTop="False" isBottom="False" existingGroundElevation="110.438681707"/>
+        <CrossSectionPoint name="ML_TEST" style="Alignment\Baseline" easting="0.000000000" northing="0.000000000" elevation="125.738322792" offset="0.000000000" corridorName="" alternateSurface="" isTop="False" isBottom="False" existingGroundElevation="108.874376411"/>
+        <CrossSectionPoint name="P_ROW_RT18" style="Linear\Right of Way\ROW_Prop_Right" easting="0.000000000" northing="0.000000000" elevation="113.011947485" offset="129.999867529" corridorName="" alternateSurface="" isTop="False" isBottom="False" existingGroundElevation="113.011947485"/>
+       </CrossSectionPoints>
+      </CrossSectionSurface>
+    </CrossSectionSurfaces>
+   </CrossSectionStation>
+   <CrossSectionStation namedBoundary="174+00.00">
+    <Station internalStation="7400.000000000" externalStation="17400.000000000" externalStationName="R1"/>
+    <CrossSectionSurfaces>
+      <CrossSectionSurface>
+       <CrossSectionPoints>
+        <CrossSectionPoint name="P_ROW_LT9" style="Linear\Right of Way\ROW_Prop_Left" easting="0.000000000" northing="0.000000000" elevation="110.956743183" offset="-120.000131193" corridorName="" alternateSurface="" isTop="False" isBottom="False" existingGroundElevation="110.956743183"/>
+        <CrossSectionPoint name="ML_TEST" style="Alignment\Baseline" easting="0.000000000" northing="0.000000000" elevation="122.748322785" offset="0.000000000" corridorName="" alternateSurface="" isTop="False" isBottom="False" existingGroundElevation="114.840320640"/>
+        <CrossSectionPoint name="P_ROW_RT18" style="Linear\Right of Way\ROW_Prop_Right" easting="0.000000000" northing="0.000000000" elevation="109.182217798" offset="129.998688070" corridorName="" alternateSurface="" isTop="False" isBottom="False" existingGroundElevation="109.182217798"/>
+       </CrossSectionPoints>
+      </CrossSectionSurface>
+      <CrossSectionSurface name="ML_TEST_DitchRight">
+       <CrossSectionPoints>
+        <CrossSectionPoint name="HINGE_R" style="Linear\Template Points\Pavement\TL_Edge of Pavt" easting="0.000000000" northing="0.000000000" elevation="108.877465046" offset="118.828653604" corridorName="ML_TEST_DitchRight" alternateSurface="" isTop="True" isBottom="True" existingGroundElevation="108.877465047"/>
+        <CrossSectionPoint name="DITCH_BOT_L" style="Linear\Template Points\Grading\TL_Ditch_FL" easting="0.000000000" northing="0.000000000" elevation="106.372118046" offset="128.850041605" corridorName="ML_TEST_DitchRight" alternateSurface="" isTop="True" isBottom="True" existingGroundElevation="109.215593755"/>
+        <CrossSectionPoint name="BACKSLOPE_R" style="Linear\Template Points\Grading\TL_End Cond Berm Edge" easting="0.000000000" northing="0.000000000" elevation="109.184601187" offset="137.288334859" corridorName="ML_TEST_DitchRight" alternateSurface="" isTop="True" isBottom="True" existingGroundElevation="109.184601200"/>
+       </CrossSectionPoints>
+      </CrossSectionSurface>
+    </CrossSectionSurfaces>
+   </CrossSectionStation>
+  </CrossSectionStations>
+ </CrossSectionSet>
+</InRoads>
