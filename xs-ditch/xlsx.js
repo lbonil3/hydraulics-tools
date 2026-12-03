@@ -45,7 +45,7 @@
         ' topLeftCell="' + colName(c) + (r + 1) + '" activePane="' + (r && c ? 'bottomRight' : r ? 'bottomLeft' : 'topRight') + '" state="frozen"/></sheetView></sheetViews>');
     }
     if (sh.cols && sh.cols.length) {
-      out.push('<cols>' + sh.cols.map((w, i) => '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + w + '" customWidth="1"/>').join('') + '</cols>');
+      out.push('<cols>' + sh.cols.map((w, i) => w == null ? '' : '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + (w || 0) + '" customWidth="1"' + (w === 0 ? ' hidden="1"' : '') + '/>').join('') + '</cols>');
     }
     out.push('<sheetData>');
     sh.rows.forEach(function (row, ri) {

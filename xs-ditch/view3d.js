@@ -15,6 +15,7 @@ try {
 }
 
 const host = document.getElementById('view3d');
+let flowAnim = null;
 let renderer, scene, camera, controls, group, selLine, pickMesh, data = null, lastOpts = null, fitted = false;
 const raycaster = new THREE.Raycaster();
 
@@ -44,7 +45,13 @@ function init() {
     data.sections.forEach((s, i) => { if (Math.abs(s.station - sta) < Math.abs(data.sections[best].station - sta)) best = i; });
     if (lastOpts.onPick) lastOpts.onPick(best);
   });
-  (function loop() { requestAnimationFrame(loop); controls.update(); renderer.render(scene, camera); })();
+  let last = performance.now();
+  (function loop(now) {
+    requestAnimationFrame(loop);
+    const dt = Math.min(0.1, ((now || performance.now()) - last) / 1000); last = now || performance.now();
+    if (flowAnim) flowAnim(dt);
+    controls.update(); renderer.render(scene, camera);
+  })();
 }
 function resize() {
   const w = host.clientWidth || 600, h = host.clientHeight || 400;
@@ -131,6 +138,7 @@ function render(state, opts) {
       m.position.set(X(r.station), Y(d.fl) + 0.3, Z(d.flOff)); group.add(m);
     });
   }
+  addWater(state, opts, X, Y, Z, offMax - offMin);
   scene.add(group);
   selLine = null;
   select(state.sel);
@@ -143,6 +151,60 @@ function render(state, opts) {
     controls.target.copy(sph.center); camera.near = dist / 1000; camera.far = dist * 20; camera.updateProjectionMatrix();
     fitted = true;
   }
+}
+
+/* Water at normal depth in each reach: a surface between the two end stations at FL + y, cut to the ditch
+   section, colored by status (blue OK, amber freeboard < 0.5 ft, red over capacity), plus particles that
+   move toward the run's outfall at a speed scaled to the velocity. */
+function waterEdges(pts, wl) {
+  // pts: [[off, z]] across the ditch, low point inside; returns [leftOff, rightOff] where the water meets the slopes
+  let iMin = 0; pts.forEach((p, i) => { if (p[1] < pts[iMin][1]) iMin = i; });
+  let l = pts[0][0], r = pts[pts.length - 1][0];
+  for (let i = iMin; i > 0; i--) { const a = pts[i - 1], b = pts[i]; if (a[1] >= wl) { l = b[0] + (a[0] - b[0]) * (wl - b[1]) / ((a[1] - b[1]) || 1e-9); break; } }
+  for (let i = iMin; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1]; if (b[1] >= wl) { r = a[0] + (b[0] - a[0]) * (wl - a[1]) / ((b[1] - a[1]) || 1e-9); break; } }
+  return [l, r];
+}
+function addWater(state, opts, X, Y, Z, width) {
+  const particles = [];
+  const byStation = new Map(state.results.map(r => [r.station.toFixed(3), r]));
+  const pGeo = new THREE.SphereGeometry(Math.max(0.35, width / 320), 6, 4);
+  const mats = { ok: 0x1e88e5, fb: 0xf59e0b, over: 0xe53935 };
+  for (const side of ['L', 'R']) {
+    for (const r of state.reaches[side] || []) {
+      if (r.y == null || !(r.Q > 0)) continue;
+      const a = byStation.get(r.staFrom.toFixed(3)), b = byStation.get(r.staTo.toFixed(3));
+      const da = a && a[side], db = b && b[side];
+      if (!da || !db || da.none || db.none) continue;
+      const over = r.trap && r.Q > r.trap.Q, fbLow = r.Dd - r.y < 0.5;
+      const color = over ? mats.over : fbLow ? mats.fb : mats.ok;
+      const y = Math.min(r.y, r.Dd);
+      const wa = da.fl + y, wb = db.fl + y;
+      const [la, ra] = waterEdges(da.pts, wa), [lb, rb] = waterEdges(db.pts, wb);
+      const v = [X(r.staFrom), Y(wa) + 0.05, Z(la), X(r.staFrom), Y(wa) + 0.05, Z(ra), X(r.staTo), Y(wb) + 0.05, Z(rb), X(r.staTo), Y(wb) + 0.05, Z(lb)];
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
+      g.setIndex([0, 1, 2, 0, 2, 3]); g.computeVertexNormals();
+      group.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false })));
+      // particles along the flowline, moving toward the outfall
+      const V = r.Q / (r.B * y + 0.5 * (r.Z1 + r.Z2) * y * y);
+      const count = Math.max(2, Math.round(r.length / 25));
+      const start = r.grade >= 0 ? { s: r.staFrom, z: wa, o: da.flOff } : { s: r.staTo, z: wb, o: db.flOff };
+      const end = r.grade >= 0 ? { s: r.staTo, z: wb, o: db.flOff } : { s: r.staFrom, z: wa, o: da.flOff };
+      const pm = new THREE.MeshBasicMaterial({ color: 0xffffff });
+      for (let k = 0; k < count; k++) {
+        const m = new THREE.Mesh(pGeo, pm);
+        m.userData = { t: k / count, rate: V / r.length, start, end };
+        group.add(m); particles.push(m);
+      }
+    }
+  }
+  const place = m => {
+    const { t, start, end } = m.userData;
+    m.position.set(X(start.s + (end.s - start.s) * t), Y(start.z + (end.z - start.z) * t) + 0.12, Z(start.o + (end.o - start.o) * t));
+  };
+  particles.forEach(place);
+  // 1 s on screen = 4 s of flow, so a 3 ft/s ditch crosses a 50 ft reach in about 4 s
+  flowAnim = particles.length ? dt => { for (const m of particles) { m.userData.t = (m.userData.t + dt * 4 * m.userData.rate) % 1; place(m); } } : null;
 }
 
 function select(i) {

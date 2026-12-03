@@ -5,6 +5,7 @@
   const XL = root.XLSX_LITE || (typeof require !== 'undefined' ? require('./xlsx.js') : null);
   const P = root.XSParse || (typeof require !== 'undefined' ? require('./parse.js') : null);
   const S = XL.S;
+  const P_ = P;
   const r3 = v => v == null || !Number.isFinite(v) ? null : Math.round(v * 1000) / 1000;
   const r4 = v => v == null || !Number.isFinite(v) ? null : Math.round(v * 1e6) / 1e6;
 
@@ -27,7 +28,7 @@
     const notes = [
       'How to use',
       '1. Left ditch / Right ditch: one row per reach between two report stations. Yellow cells are inputs.',
-      '2. Enter Design Q (cfs) for a reach. If a flow depth y came from the app it is filled in; otherwise run Data > What-If > Goal Seek: set "Q(y) − Q" to 0 by changing "Flow depth y".',
+      '2. Left/Right ditch design sheets follow the station-by-station ditch template (FROM / TO / ditch section / design computation). Flow depth is the normal depth, solved live by Manning\u2019s equation in hidden helper columns, so no Goal Seek is needed: change n, Q, grade or shape and it updates.',
       '3. Full-depth capacity uses a trapezoid: bottom width B, foreslope Z1 and backslope Z2 (H:V) averaged over the reach ends, and the shallower ditch depth of the two ends.',
       '4. "Qfull, irregular" is the capacity of the actual cut section (the shallower end, constant n) computed by the app for comparison.',
       '5. Grade = (FL from − FL to) / length. Positive flows up-station. Manning uses |grade|. Low points (sags) are flagged: they need an outfall or culvert.',
@@ -70,6 +71,7 @@
         continue;
       }
       const r = L.r, run = L.run, n = L.row;
+      r._xlRow = n;
       const up = run.ordered[r.runPos - 1]; // reach just upstream in this run
       const rationalCells = [
         'Run ' + run.id, P.formatStation(run.outfall),
@@ -96,7 +98,7 @@
         { f: 'IF(OR(R' + n + '="",H' + n + '=""),"",1.49/N' + n + '*P' + n + '*R' + n + '^(2/3)*SQRT(ABS(H' + n + ')))', s: S.out },
         { f: 'IF(S' + n + '="","",S' + n + '/P' + n + ')', s: S.n2 },
         { v: r.irr ? Math.round(r.irr.Q * 10) / 10 : null, s: S.n1 },
-        { v: r.y != null ? r3(r.y) : null, s: S.input },
+        meta.designSheet ? { f: 'IF(\'' + meta.designSheet + '\'!O' + (reaches.indexOf(r) + 5) + '="","",\'' + meta.designSheet + '\'!O' + (reaches.indexOf(r) + 5) + ')', s: S.out } : { v: r.y != null ? r3(r.y) : null, s: S.input },
         { f: 'IF(V' + n + '="","",J' + n + '*V' + n + '+0.5*(K' + n + '+L' + n + ')*V' + n + '^2)', s: S.n2 },
         { f: 'IF(V' + n + '="","",J' + n + '+V' + n + '*(SQRT(1+K' + n + '^2)+SQRT(1+L' + n + '^2)))', s: S.n2 },
         { f: 'IF(OR(V' + n + '="",H' + n + '=""),"",1.49/N' + n + '*W' + n + '*(W' + n + '/X' + n + ')^(2/3)*SQRT(ABS(H' + n + ')))', s: S.n2 },
@@ -112,6 +114,77 @@
     }
     if (!reaches.length) rows[3] = ['No reaches: fewer than two consecutive stations with a ditch on this side.'];
     return { name, rows, cols: [10, 10, 10, 10, 9, 10, 10, 9, 13, 10, 10, 10, 10, 9, 10, 10, 10, 9, 12, 9, 12, 10, 9, 9, 9, 12, 9, 10, 10, 9, 10, 40, 8, 10, 8, 9, 9, 10, 9, 11], freeze: { row: 3, col: 2 } };
+  }
+
+  /* Normal depth without Goal Seek: 20 helper cells iterate y <- y * (Q / Q(y))^0.5 on the trapezoid
+     (converges for V and wide ditches alike), so the depth stays live when Q, n, grade or shape change. */
+  const ND_ITER = 20, ND_COL = 30; // helpers start at column AE (index 30), hidden
+  function normalDepthCells(n, ref) {
+    const A = y => '(' + ref.B + n + '*' + y + '+(' + ref.Z1 + n + '+' + ref.Z2 + n + ')/2*' + y + '^2)';
+    const P = y => '(' + ref.B + n + '+' + y + '*(SQRT(1+' + ref.Z1 + n + '^2)+SQRT(1+' + ref.Z2 + n + '^2)))';
+    const cells = [{ f: 'IF(OR(' + ref.Q + n + '="",N(' + ref.Q + n + ')<=0,N(' + ref.S + n + ')<=0,N(' + ref.n + n + ')<=0),"",MAX(0.05,' + ref.D + n + '/2))', s: S.n3 }];
+    for (let k = 1; k <= ND_ITER; k++) {
+      const y = XL.colName(ND_COL + k - 1) + n;
+      cells.push({ f: 'IF(' + y + '="","",' + y + '*(' + ref.Q + n + '/(1.49/' + ref.n + n + '*' + A(y) + '*(' + A(y) + '/' + P(y) + ')^(2/3)*SQRT(' + ref.S + n + ')))^0.5)', s: S.n3 });
+    }
+    return cells;
+  }
+  const ND_LAST = () => XL.colName(ND_COL + ND_ITER);
+
+  /* Ditch design sheet in the layout of Luis's template: FROM / TO / ditch section / design computation. */
+  function designSheet(name, reaches, detailName, meta, side) {
+    const storm = meta.storm || 'DESIGN';
+    const rows = [];
+    rows[0] = [{ v: name.toUpperCase() + (meta.file ? ' — ' + meta.file : ''), s: S.title }];
+    const g = [];
+    g[0] = { v: 'FROM', s: S.head }; g[3] = { v: 'TO', s: S.head }; g[6] = { v: '', s: S.head }; g[7] = { v: 'DITCH SECTION', s: S.head };
+    for (const k of [1, 2, 4, 5, 8, 9]) g[k] = { v: '', s: S.head };
+    g[10] = { v: '', s: S.head }; g[11] = { v: '', s: S.head }; g[12] = { v: '', s: S.head }; g[13] = { v: '', s: S.head };
+    g[14] = { v: storm + ' DESIGN COMPUTATION', s: S.head }; for (let k = 15; k <= 19; k++) g[k] = { v: '', s: S.head };
+    for (let k = 20; k <= 25; k++) g[k] = { v: '', s: S.head };
+    rows[1] = g;
+    rows[2] = ['STATION', 'OFFSET', 'F.L. ELEV', 'STATION', 'OFFSET', 'F.L. ELEV', 'LENGTH', 'LEFT S.S.', 'BOTTOM WIDTH', 'RIGHT S.S.', 'GRADE OF DITCH SECTION', 'DITCH DEPTH', 'DITCH TOP WIDTH', "MANNING'S N-VALUE",
+      'FLOW DEPTH (NORMAL)', 'CROSS SECTIONAL AREA', 'WETTED PERIMETER', 'HYDRAULIC RADIUS', 'VELOCITY', 'VELOCITY HEAD', 'DESIGN FLOW (' + storm + ')', 'FULL FLOW CAPACITY', 'COMMENTS', 'CAPACITY', 'FREEBOARD', 'RUN / FLOWS TO'].map(h => ({ v: h, s: S.head }));
+    rows[2].height = 45;
+    rows[3] = ['(FT)', '(FT)', '(FT)', '(FT)', '(FT)', '(FT)', '(FT)', '(X:1)', '(FT)', '(X:1)', '(FT/FT)', '(FT)', '(FT)', '', '(FT)', '(SF)', '(FT)', '(FT)', '(FT/S)', '(FT)', '(CFS)', '(CFS)', '', '', '(FT)', ''].map(h => ({ v: h, s: S.head }));
+    const offTxt = o => o == null ? '' : Math.abs(o).toFixed(2) + "' " + (o < 0 ? 'Lt' : 'Rt');
+    const ref = { B: 'I', Z1: 'H', Z2: 'J', Q: 'U', S: 'K', n: 'N', D: 'L' };
+    reaches.forEach(function (r, i) {
+      const n = i + 5;
+      // left / right side slopes as seen looking up-station: the smaller offset is on the left
+      const leftSS = side === 'R' ? r.Z1 : r.Z2, rightSS = side === 'R' ? r.Z2 : r.Z1;
+      const dRow = r._xlRow, D = '\'' + detailName + '\'!';
+      const A = '(I' + n + '*L' + n + '+(H' + n + '+J' + n + ')/2*L' + n + '^2)', P = '(I' + n + '+L' + n + '*(SQRT(1+H' + n + '^2)+SQRT(1+J' + n + '^2)))';
+      const row = [
+        P_.formatStation(r.staFrom), offTxt(r.offFrom), { v: r3(r.flFrom), s: S.input },
+        P_.formatStation(r.staTo), offTxt(r.offTo), { v: r3(r.flTo), s: S.input },
+        { v: r3(r.length), s: S.n2 },
+        { v: r3(leftSS), s: S.input }, { v: r3(r.B), s: S.input }, { v: r3(rightSS), s: S.input },
+        { f: 'IF(G' + n + '>0,ABS(C' + n + '-F' + n + ')/G' + n + ',"")', s: S.pct },
+        { v: r3(r.Dd), s: S.input },
+        { f: 'I' + n + '+(H' + n + '+J' + n + ')*L' + n, s: S.n2 },
+        dRow ? { f: D + 'N' + dRow, s: S.n3 } : { v: r.n, s: S.input },
+        { f: 'IF(' + ND_LAST() + n + '="","",' + ND_LAST() + n + ')', s: S.out },
+        { f: 'IF(O' + n + '="","",I' + n + '*O' + n + '+(H' + n + '+J' + n + ')/2*O' + n + '^2)', s: S.n2 },
+        { f: 'IF(O' + n + '="","",I' + n + '+O' + n + '*(SQRT(1+H' + n + '^2)+SQRT(1+J' + n + '^2)))', s: S.n2 },
+        { f: 'IF(O' + n + '="","",P' + n + '/Q' + n + ')', s: S.n2 },
+        { f: 'IF(O' + n + '="","",U' + n + '/P' + n + ')', s: S.n2 },
+        { f: 'IF(O' + n + '="","",S' + n + '^2/(2*32.2))', s: S.n3 },
+        dRow ? { f: 'IF(' + D + 'O' + dRow + '="","",' + D + 'O' + dRow + ')', s: S.input } : { v: r.Q, s: S.input },
+        { f: 'IF(K' + n + '="","",1.49/N' + n + '*' + A + '*(' + A + '/' + P + ')^(2/3)*SQRT(K' + n + '))', s: S.out },
+        { f: 'IF(N' + n + '<0.02,"CONC","GRASS")', s: S.text, v: '' },
+        { f: 'IF(OR(U' + n + '="",V' + n + '=""),"",IF(V' + n + '>=U' + n + ',"OK","OVER"))', s: S.text, v: '' },
+        { f: 'IF(O' + n + '="","",L' + n + '-O' + n + ')', s: S.n2 },
+        'Run ' + (r.run || '') + (r.runDir ? (r.runDir > 0 ? ' → up-station' : ' → down-station') : '') + (r.note ? '; ' + r.note : '')
+      ];
+      while (row.length < ND_COL) row.push(null);
+      rows[n - 1] = row.concat(normalDepthCells(n, ref));
+    });
+    if (!reaches.length) rows[4] = ['No reaches on this side.'];
+    const cols = [10, 10, 9, 10, 10, 9, 9, 8, 9, 8, 10, 8, 9, 9, 10, 10, 10, 10, 9, 9, 10, 10, 10, 9, 10, 42];
+    while (cols.length < ND_COL) cols.push(null);
+    for (let k = 0; k <= ND_ITER; k++) cols.push(0);
+    return { name, rows, cols, freeze: { row: 4, col: 1 }, merges: ['A2:C2', 'D2:F2', 'H2:J2', 'O2:T2'] };
   }
 
   function stationsSheet(results) {
@@ -145,15 +218,19 @@
   /** model: {sections, results, reachesL, reachesR, meta:{file, project, n, storm, date}} -> Uint8Array (.xlsx) */
   function build(model) {
     const m = Object.assign({ n: 0.035 }, model.meta || {});
+    const L = model.reachesL || [], R = model.reachesR || [];
+    const detL = reachSheet('Left ditch', L, Object.assign({}, m, { designSheet: 'Left ditch design' }));
+    const detR = reachSheet('Right ditch', R, Object.assign({}, m, { designSheet: 'Right ditch design' }));
     return XL.workbook([
       inputsSheet(m),
-      reachSheet('Left ditch', model.reachesL || [], m),
-      reachSheet('Right ditch', model.reachesR || [], m),
+      designSheet('Left ditch design', L, 'Left ditch', m, 'L'),
+      designSheet('Right ditch design', R, 'Right ditch', m, 'R'),
+      detL, detR,
       stationsSheet(model.results || []),
       pointsSheet(model.sections || [])
     ]);
   }
 
-  const API = { build, REACH_HEAD, INPUT_ROWS };
+  const API = { build, REACH_HEAD, INPUT_ROWS, ND_ITER };
   if (typeof module !== 'undefined') module.exports = API; else root.XSReport = API;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -164,7 +164,7 @@
     const list = state.reaches[state.side];
     const rat = $('optFlow').value === 'rational';
     const head = ['Sta from', 'Sta to', 'Length', 'FL from', 'FL to', 'Grade %', 'Flows', 'B', 'Z1', 'Z2', 'Dd', 'n', 'Qfull trap', 'Qfull actual']
-      .concat(rat ? ['C', 'Area (ac)', 'ΣA (ac)', 'ΣC·A'] : [], ['Design Q', 'Depth y', 'V', 'Shear τd', 'Freeboard', 'Notes']);
+      .concat(rat ? ['C', 'Area (ac)', 'ΣA (ac)', 'ΣC·A'] : [], ['Design Q', 'Normal depth y', 'V', 'Vel. head', 'Shear τd', 'Freeboard', 'Notes']);
     const sel = state.sections[state.sel] ? state.sections[state.sel].station : null;
     const sideName = state.side === 'L' ? 'Left' : 'Right';
     const rowHtml = function (r) {
@@ -175,7 +175,7 @@
       const fbc = fb != null ? (fb >= 0.5 - 1e-9 ? 'ok' : 'bad') : '';
       const inp = (k, v, d, ph) => '<td class="in"><input type="number" step="any" min="0" data-k="' + k + '" value="' + (r[k + 'in'] != null ? r[k + 'in'] : '') + '" placeholder="' + (v != null ? f(v, d) : ph) + '" aria-label="' + k + '"></td>';
       const ratCells = rat ? inp('C', r.C, 2, 'C') + inp('A', r.A, 2, 'ac') + '<td>' + f(r.sumA, 2) + '</td><td>' + f(r.sumCA, 2) + '</td>' : '';
-      return '<tr data-i="' + i + '"' + (r.staFrom === sel ? ' class="sel"' : '') + '><td class="l">' + P.formatStation(r.staFrom) + '</td><td class="l">' + P.formatStation(r.staTo) + '</td><td>' + f(r.length, 1) + '</td><td>' + f(r.flFrom, 2) + '</td><td>' + f(r.flTo, 2) + '</td><td>' + f(r.grade * 100, 2) + '</td><td class="l">' + r.flow + '</td><td>' + f(r.B, 2) + '</td><td>' + f(r.Z1, 1) + '</td><td>' + f(r.Z2, 1) + '</td><td>' + f(r.Dd, 2) + '</td><td>' + f(r.n, 3) + '</td><td class="' + cap + '">' + f(r.trap && r.trap.Q, 1) + '</td><td>' + f(r.irr && r.irr.Q, 1) + '</td>' + ratCells + '<td>' + f(r.Q, 1) + '</td><td>' + f(y, 2) + '</td><td>' + f(V, 2) + '</td><td>' + f(tau, 2) + '</td><td class="' + fbc + '">' + f(fb, 2) + '</td><td class="note">' + esc(r.note) + '</td></tr>';
+      return '<tr data-i="' + i + '"' + (r.staFrom === sel ? ' class="sel"' : '') + '><td class="l">' + P.formatStation(r.staFrom) + '</td><td class="l">' + P.formatStation(r.staTo) + '</td><td>' + f(r.length, 1) + '</td><td>' + f(r.flFrom, 2) + '</td><td>' + f(r.flTo, 2) + '</td><td>' + f(r.grade * 100, 2) + '</td><td class="l">' + r.flow + '</td><td>' + f(r.B, 2) + '</td><td>' + f(r.Z1, 1) + '</td><td>' + f(r.Z2, 1) + '</td><td>' + f(r.Dd, 2) + '</td><td>' + f(r.n, 3) + '</td><td class="' + cap + '">' + f(r.trap && r.trap.Q, 1) + '</td><td>' + f(r.irr && r.irr.Q, 1) + '</td>' + ratCells + '<td>' + f(r.Q, 1) + '</td><td>' + f(y, 2) + '</td><td>' + f(V, 2) + '</td><td>' + f(V != null ? V * V / 64.4 : null, 3) + '</td><td>' + f(tau, 2) + '</td><td class="' + fbc + '">' + f(fb, 2) + '</td><td class="note">' + esc(r.note) + '</td></tr>';
     };
     const parts = [];
     for (const run of list.runs || []) {
@@ -253,7 +253,7 @@
   ['dragenter', 'dragover'].forEach(t => document.addEventListener(t, e => { e.preventDefault(); dz.classList.add('drag'); }));
   ['dragleave', 'drop'].forEach(t => document.addEventListener(t, e => { e.preventDefault(); if (t === 'drop' || e.target === document.documentElement) dz.classList.remove('drag'); }));
   document.addEventListener('drop', e => { const fl = e.dataTransfer && e.dataTransfer.files[0]; if (fl) readFile(fl); });
-  $('loadExample').addEventListener('click', () => load(window.XSExample.inroadsXml(), 'example-ord-cross-sections.xml'));
+  $('loadExample').addEventListener('click', () => { if ($('optFlow').value === 'rational') { if (!$('optI').value) $('optI').value = '6'; if (!$('optA').value) $('optA').value = '0.5'; } load(window.XSExample.inroadsXml(), 'example-ord-cross-sections.xml'); });
   ['optCl', 'optMinDepth', 'optFlat', 'optBreak', 'optN', 'optQL', 'optQR', 'optFlow', 'optI', 'optC', 'optA'].forEach(id => $(id).addEventListener('change', () => { if (state.sections.length) { analyse(); refreshAll(); } }));
   $('staSlider').addEventListener('input', e => select(+e.target.value));
   $('prevSta').addEventListener('click', () => select(state.sel - 1));
