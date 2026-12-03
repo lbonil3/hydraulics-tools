@@ -82,3 +82,11 @@ main{padding:0 14px 8px}
 .settings-grid select{padding:6px 8px;border:1px solid #c9d2dd;border-radius:6px;font:inherit;font-size:14px;background:#fff4e0}
 [hidden]{display:none!important}
 .sw-wok{background:#1e88e5}.sw-wfb{background:#f59e0b}.sw-wov{background:#e53935}
+#reachTable thead tr.grp th{top:0;background:#c9e3b7;color:#1d2733;border-color:#a9c99a;font-size:12px}
+#reachTable thead tr:not(.grp) th{top:31px;background:#dcefcf;color:#1d2733;border-color:#a9c99a;white-space:normal;min-width:62px;max-width:96px;font-size:11px;line-height:1.25;vertical-align:bottom}
+#reachTable th .unit{display:block;font-weight:500;color:#445}
+#reachTable td.grade{background:#4caf50!important;color:#fff;font-weight:600}
+#reachTable td.depth{background:#2e7d32!important;color:#fff;font-weight:700}
+#reachTable td.lining{text-align:center;font-weight:600}
+#reachTable tr.runhead label.runq{margin-left:12px;font-weight:600;white-space:nowrap}
+#reachTable tr.runhead label.runq input{width:80px;margin:0 4px;padding:2px 6px;border:1px solid #c9a24a;background:#fff4e0;font:inherit;text-align:right}
