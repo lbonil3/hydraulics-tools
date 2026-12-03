@@ -36,10 +36,15 @@
     <label>Flat bottom slope (V:H)<input type="number" id="optFlat" value="0.05" step="0.01" min="0"></label>
     <label>Slope break (V:H)<input type="number" id="optBreak" value="0.10" step="0.01" min="0"></label>
     <label>Default Manning n<input type="number" id="optN" value="0.035" step="0.001" min="0.005"></label>
-    <label>Design Q, left ditch (cfs)<input type="number" id="optQL" placeholder="optional" step="0.1" min="0"></label>
-    <label>Design Q, right ditch (cfs)<input type="number" id="optQR" placeholder="optional" step="0.1" min="0"></label>
+    <label>Design flow<select id="optFlow"><option value="none">None (capacity only)</option><option value="manual">One Q per side</option><option value="rational" selected>Rational method, Q = CiA</option></select></label>
+    <label data-flow="manual">Design Q, left ditch (cfs)<input type="number" id="optQL" placeholder="optional" step="0.1" min="0"></label>
+    <label data-flow="manual">Design Q, right ditch (cfs)<input type="number" id="optQR" placeholder="optional" step="0.1" min="0"></label>
+    <label data-flow="rational">Rainfall intensity i (in/hr)<input type="number" id="optI" placeholder="from Tc Studio" step="0.01" min="0"></label>
+    <label data-flow="rational">Runoff coefficient C (default)<input type="number" id="optC" value="0.6" step="0.01" min="0" max="1"></label>
+    <label data-flow="rational">Drainage area per 100 ft of ditch (ac)<input type="number" id="optA" placeholder="e.g. 0.25" step="0.01" min="0"></label>
     <label>Design storm label<input type="text" id="optStorm" value="25-YR" maxlength="24"></label>
   </div>
+  <p class="small" data-flow="rational">Rational method: each reach adds its own C·A, and the sum is carried down the run to its outfall, so Q at a reach = i·ΣC·A (TxDOT HDM Ch. 4, Q = CIA/Z, Z = 1). Fill C and area per reach in the table to override the defaults. Get i for the run's time of concentration from <a href="../rational/index.html">Tc Studio</a>.</p>
   <p class="small">Point names win when the report has them (flowline / FL, hinge / EOS / shoulder, catch / daylight). Otherwise the deepest low point on each side with ground rising on both sides is the flowline; the bottom is the flat run around it; each slope ends where it flattens below the slope break.</p>
 </details>
 
@@ -84,7 +89,7 @@
       </div>
     </div>
     <div class="tablewrap"><table id="reachTable"></table></div>
-    <p class="small">Geometry per reach: B and slopes averaged over the two end stations, depth Dd = the shallower end. Qfull (trap) uses that trapezoid; Qfull (actual) uses the real cut section at the shallower end. Grade positive = flows up-station. The Excel file keeps Manning's equation as live formulas.</p>
+    <p class="small">Each side is split into runs at low and high points; a run drains one way to its outfall (a sag shared with the next run, or the end of the ditch). Geometry per reach: B and slopes averaged over the two end stations, depth Dd = the shallower end. Qfull (trap) uses that trapezoid; Qfull (actual) uses the real cut section at the shallower end. Grade positive = flows up-station. The Excel file keeps Manning's equation as live formulas.</p>
   </div>
 </main>
 

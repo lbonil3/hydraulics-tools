@@ -160,9 +160,71 @@
       else if (g1 < 0 && g2 > 0) out[i].note = 'High point at end station: ditch splits here';
     }
     out.forEach(r => { if (Math.abs(r.grade) < 0.001) r.note = (r.note ? r.note + '; ' : '') + 'Grade under 0.1%: check ponding'; });
+    assignRuns(out);
     return out;
   }
 
-  const API = { DEFAULTS, RX, ditchOnSide, extractAll, reaches, trapCapacity, irrCapacity, sidePoints };
+  /* Split one side's reaches into runs: a run is a stretch that drains one way, from a high point
+     (or the start of the ditch) to a low point (or the end). Breaks at every change of flow
+     direction and at gaps where no ditch was found. Sets r.run, r.runDir (+1 up-station,
+     -1 down-station), r.runPos (0 = most upstream reach) and returns the run list. */
+  function assignRuns(list) {
+    const runs = [];
+    let cur = null, prev = null;
+    const sgn = g => Math.abs(g) < 1e-9 ? 0 : g > 0 ? 1 : -1;
+    for (const r of list) {
+      const s = sgn(r.grade);
+      const gap = !prev || Math.abs(prev.staTo - r.staFrom) > 1e-6;
+      if (gap || (s !== 0 && cur.dir !== 0 && s !== cur.dir)) {
+        cur = { id: runs.length + 1, side: r.side, dir: s, reaches: [] };
+        runs.push(cur);
+      } else if (cur.dir === 0 && s !== 0) cur.dir = s;
+      cur.reaches.push(r);
+      prev = r;
+    }
+    for (const run of runs) {
+      if (run.dir === 0) run.dir = 1;
+      const rs = run.reaches;
+      run.from = rs[0].staFrom; run.to = rs[rs.length - 1].staTo;
+      run.outfall = run.dir > 0 ? run.to : run.from;
+      run.high = run.dir > 0 ? run.from : run.to;
+      const ordered = run.dir > 0 ? rs : rs.slice().reverse();
+      ordered.forEach((r, k) => { r.run = run.id; r.runDir = run.dir; r.runPos = k; });
+      run.ordered = ordered;
+    }
+    // what is at each outfall: a sag shared with the next run, or the end of the ditch
+    for (const run of runs) {
+      const other = runs.find(o => o !== run && Math.abs(o.outfall - run.outfall) < 1e-6);
+      run.outfallType = other ? 'low point (sag)' : 'end of ditch';
+      run.joins = other ? other.id : null;
+    }
+    list.runs = runs;
+    return runs;
+  }
+
+  /* Rational method per reach, accumulated down each run: Q = i * sum(C*A) (TxDOT HDM Ch. 4, Q = CIA/Z, Z = 1).
+     o: {i (in/hr), C (default runoff coefficient), aPer100 (default acres per 100 ft of ditch)}.
+     A reach's own r.Cin / r.Ain override the defaults. Sets r.C, r.A, r.sumA, r.sumCA, r.Qr. */
+  function rational(list, o) {
+    const i = Number(o && o.i), C0 = Number(o && o.C), a100 = Number(o && o.aPer100);
+    for (const r of list) {
+      r.C = r.Cin != null ? r.Cin : (Number.isFinite(C0) ? C0 : null);
+      r.A = r.Ain != null ? r.Ain : (Number.isFinite(a100) && a100 > 0 ? a100 * r.length / 100 : null);
+      r.CA = r.C != null && r.A != null ? r.C * r.A : null;
+    }
+    for (const run of list.runs || assignRuns(list)) {
+      let sA = 0, sCA = 0;
+      for (const r of run.ordered) {
+        sA += r.A || 0; sCA += r.CA || 0;
+        r.sumA = sA; r.sumCA = sCA;
+        r.Qr = i > 0 && sCA > 0 ? i * sCA : null;
+      }
+      const last = run.ordered[run.ordered.length - 1];
+      run.Qout = last.Qr; run.sumA = last.sumA;
+    }
+    return list;
+  }
+
+  const API = { DEFAULTS, RX, ditchOnSide, extractAll, reaches, assignRuns, rational, trapCapacity, irrCapacity, sidePoints };
   if (typeof module !== 'undefined') module.exports = API; else root.XSDitch = API;
 })(typeof window !== 'undefined' ? window : globalThis);

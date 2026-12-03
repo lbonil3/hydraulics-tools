@@ -8,7 +8,7 @@
   const r3 = v => v == null || !Number.isFinite(v) ? null : Math.round(v * 1000) / 1000;
   const r4 = v => v == null || !Number.isFinite(v) ? null : Math.round(v * 1e6) / 1e6;
 
-  const INPUT_ROWS = { n: 6, Q: 7, fb: 8, gam: 9 };
+  const INPUT_ROWS = { n: 6, Q: 7, fb: 8, gam: 9, i: 10, C: 11, a100: 12, flow: 13 };
 
   function inputsSheet(meta) {
     const rows = [];
@@ -20,6 +20,10 @@
     rows[INPUT_ROWS.Q - 1] = ['Design storm label', { v: meta.storm || '', s: S.input }];
     rows[INPUT_ROWS.fb - 1] = ['Required freeboard (ft)', { v: 0.5, s: S.input }, 'FHWA HEC-15 §2.3.4 (0.5 ft, permanent lining). TxDOT HDM Ch. 7 does not publish a value.'];
     rows[INPUT_ROWS.gam - 1] = ['Unit weight of water γ (lb/ft³)', { v: 62.4, s: S.input }];
+    rows[INPUT_ROWS.i - 1] = ['Rainfall intensity i (in/hr)', { v: meta.rat && meta.rat.i != null ? meta.rat.i : null, s: S.input }, 'Rational method Q = C\u00b7i\u00b7A (TxDOT HDM Ch. 4, Q = CIA/Z, Z = 1). Use i for the run\u2019s time of concentration (Tc Studio).'];
+    rows[INPUT_ROWS.C - 1] = ['Default runoff coefficient C', { v: meta.rat && meta.rat.C != null ? meta.rat.C : null, s: S.input }, 'Reach rows start from this C; type over a row\u2019s C to change only that reach.'];
+    rows[INPUT_ROWS.a100 - 1] = ['Default drainage area per 100 ft of ditch (ac)', { v: meta.rat && meta.rat.aPer100 != null ? meta.rat.aPer100 : null, s: S.input }, 'Reach area starts as this \u00d7 length/100; type over a row\u2019s area to change only that reach.'];
+    rows[INPUT_ROWS.flow - 1] = ['Design Q from rational method (1 = yes, 0 = typed Q)', { v: meta.flow === 'rational' ? 1 : 0, s: S.input }, 'With 1, Design Q on each reach = rational Q carried down its run.'];
     const notes = [
       'How to use',
       '1. Left ditch / Right ditch: one row per reach between two report stations. Yellow cells are inputs.',
@@ -27,11 +31,12 @@
       '3. Full-depth capacity uses a trapezoid: bottom width B, foreslope Z1 and backslope Z2 (H:V) averaged over the reach ends, and the shallower ditch depth of the two ends.',
       '4. "Qfull, irregular" is the capacity of the actual cut section (the shallower end, constant n) computed by the app for comparison.',
       '5. Grade = (FL from − FL to) / length. Positive flows up-station. Manning uses |grade|. Low points (sags) are flagged: they need an outfall or culvert.',
-      '6. Shear: τd = γ·y·S (HEC-15 Eq. 2.3, maximum shear at the bottom). Compare with the lining’s permissible shear in the Ditch tool.',
+      '6. Runs: each side is split at low and high points into runs that drain one way to an outfall (a sag shared with the next run, or the end of the ditch). Rational columns add each reach\u2019s C\u00b7A and carry the sum down the run in flow order, so Q grows toward the outfall.',
+      '7. Shear: τd = γ·y·S (HEC-15 Eq. 2.3, maximum shear at the bottom). Compare with the lining’s permissible shear in the Ditch tool.',
       'Stations sheet: what was detected at each station (offsets left negative). Section points sheet: the raw report points.',
       'Engineering aid: check detected geometry against the plans and use your own judgment.'
     ];
-    notes.forEach((t, i) => { rows[11 + i] = [{ v: t, s: i ? S.wrap : S.title }]; });
+    notes.forEach((t, i) => { rows[15 + i] = [{ v: t, s: i ? S.wrap : S.title }]; });
     rows.forEach(r => { if (r && r.length) { } });
     return { name: 'Inputs', rows, cols: [34, 22, 90] };
   }
@@ -39,7 +44,8 @@
   const REACH_HEAD = ['Sta from', 'Sta to', 'Sta from (ft)', 'Sta to (ft)', 'Length (ft)', 'FL from (ft)', 'FL to (ft)', 'Grade', 'Flow direction',
     'Bottom width B (ft)', 'Foreslope Z1 (H:V)', 'Backslope Z2 (H:V)', 'Ditch depth Dd (ft)', 'Manning n', 'Design Q (cfs)',
     'Full area A (ft²)', 'Full wetted P (ft)', 'Full R (ft)', 'Qfull, trapezoid (cfs)', 'Vfull (ft/s)', 'Qfull, irregular (cfs)',
-    'Flow depth y (ft)', 'A(y) (ft²)', 'P(y) (ft)', 'Q(y) (cfs)', 'Q(y) − Q (Goal Seek to 0)', 'V(y) (ft/s)', 'Shear τd (lb/ft²)', 'Freeboard (ft)', 'Capacity', 'Freeboard check', 'Notes'];
+    'Flow depth y (ft)', 'A(y) (ft²)', 'P(y) (ft)', 'Q(y) (cfs)', 'Q(y) − Q (Goal Seek to 0)', 'V(y) (ft/s)', 'Shear τd (lb/ft²)', 'Freeboard (ft)', 'Capacity', 'Freeboard check', 'Notes',
+    'Run', 'Run outfall', 'C', 'Area A (ac)', 'C\u00b7A', '\u03a3C\u00b7A to here', '\u03a3A to here (ac)', 'Q rational (cfs)'];
   function reachSheet(name, reaches, meta) {
     const rows = [];
     rows[0] = [{ v: name + ' — reaches between report stations', s: S.title }];
@@ -47,8 +53,33 @@
     rows[2] = REACH_HEAD.map(h => ({ v: h, s: S.head }));
     rows[2].height = 45;
     const I = '\'Inputs\'!$B$';
-    reaches.forEach(function (r, i) {
-      const n = i + 4; // excel row
+    // rows grouped by run (header row, then reaches by station); rational sums follow flow order
+    const runs = reaches.runs && reaches.runs.length ? reaches.runs : [];
+    const rowOf = new Map();
+    let next = 4;
+    const layout = [];
+    for (const run of runs) {
+      layout.push({ head: run, row: next++ });
+      for (const r of run.reaches) { rowOf.set(r, next); layout.push({ r, run, row: next++ }); }
+    }
+    for (const L of layout) {
+      if (L.head) {
+        const run = L.head;
+        rows[L.row - 1] = [{ v: 'Run ' + run.id + ': ' + P.formatStation(run.from) + ' to ' + P.formatStation(run.to) + ', flows ' + (run.dir > 0 ? 'up-station' : 'down-station') +
+          ' to ' + run.outfallType + ' at ' + P.formatStation(run.outfall) + (run.joins ? ' (meets run ' + run.joins + ')' : ''), s: S.title }];
+        continue;
+      }
+      const r = L.r, run = L.run, n = L.row;
+      const up = run.ordered[r.runPos - 1]; // reach just upstream in this run
+      const rationalCells = [
+        'Run ' + run.id, P.formatStation(run.outfall),
+        r.Cin != null ? { v: r.Cin, s: S.input } : { f: 'IF(' + I + INPUT_ROWS.C + '="","",' + I + INPUT_ROWS.C + ')', s: S.input },
+        r.Ain != null ? { v: r.Ain, s: S.input } : { f: 'IF(' + I + INPUT_ROWS.a100 + '="","",' + I + INPUT_ROWS.a100 + '*E' + n + '/100)', s: S.input },
+        { f: 'IF(OR(AI' + n + '="",AJ' + n + '=""),0,AI' + n + '*AJ' + n + ')', s: S.n3 },
+        { f: up ? 'AK' + n + '+AL' + rowOf.get(up) : 'AK' + n, s: S.n3 },
+        { f: up ? 'N(AJ' + n + ')+AM' + rowOf.get(up) : 'N(AJ' + n + ')', s: S.n2 },
+        { f: 'IF(OR(' + I + INPUT_ROWS.i + '="",AL' + n + '<=0),"",' + I + INPUT_ROWS.i + '*AL' + n + ')', s: S.out }
+      ];
       const c = (col) => col + n;
       rows[n - 1] = [
         P.formatStation(r.staFrom), P.formatStation(r.staTo), { v: r3(r.staFrom), s: S.n2 }, { v: r3(r.staTo), s: S.n2 },
@@ -58,7 +89,7 @@
         { f: 'IF(H' + n + '="","",IF(H' + n + '>0,"up-station",IF(H' + n + '<0,"down-station","flat")))', s: S.text, v: '' },
         { v: r3(r.B), s: S.input }, { v: r3(r.Z1), s: S.input }, { v: r3(r.Z2), s: S.input }, { v: r3(r.Dd), s: S.input },
         r.nOverride != null ? { v: r.nOverride, s: S.input } : { f: I + INPUT_ROWS.n, s: S.input },
-        { v: r.Q != null ? r.Q : null, s: S.input },
+        meta.flow === 'rational' ? { f: 'IF(AND(' + I + INPUT_ROWS.flow + '=1,AN' + n + '<>""),AN' + n + ',"")', s: S.input } : { v: r.Q != null ? r.Q : null, s: S.input },
         { f: 'J' + n + '*M' + n + '+0.5*(K' + n + '+L' + n + ')*M' + n + '^2', s: S.n2 },
         { f: 'J' + n + '+M' + n + '*(SQRT(1+K' + n + '^2)+SQRT(1+L' + n + '^2))', s: S.n2 },
         { f: 'IF(Q' + n + '>0,P' + n + '/Q' + n + ',"")', s: S.n3 },
@@ -76,11 +107,11 @@
         { f: 'IF(OR(O' + n + '="",S' + n + '=""),"",IF(S' + n + '>=O' + n + ',"OK","OVER"))', s: S.text, v: '' },
         { f: 'IF(AC' + n + '="","",IF(AC' + n + '>=' + I + INPUT_ROWS.fb + ',"OK","LOW"))', s: S.text, v: '' },
         r.note ? { v: r.note, s: S.flag } : ''
-      ];
+      ].concat(rationalCells);
       void c;
-    });
+    }
     if (!reaches.length) rows[3] = ['No reaches: fewer than two consecutive stations with a ditch on this side.'];
-    return { name, rows, cols: [10, 10, 10, 10, 9, 10, 10, 9, 13, 10, 10, 10, 10, 9, 10, 10, 10, 9, 12, 9, 12, 10, 9, 9, 9, 12, 9, 10, 10, 9, 10, 50], freeze: { row: 3, col: 2 } };
+    return { name, rows, cols: [10, 10, 10, 10, 9, 10, 10, 9, 13, 10, 10, 10, 10, 9, 10, 10, 10, 9, 12, 9, 12, 10, 9, 9, 9, 12, 9, 10, 10, 9, 10, 40, 8, 10, 8, 9, 9, 10, 9, 11], freeze: { row: 3, col: 2 } };
   }
 
   function stationsSheet(results) {

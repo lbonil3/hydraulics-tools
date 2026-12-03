@@ -3,7 +3,8 @@
   'use strict';
   const P = window.XSParse, X = window.XSDitch, R = window.XSReport, DT = window.DT, M = window.DitchTableModel;
   const $ = id => document.getElementById(id);
-  const state = { file: '', format: '', sections: [], results: [], reaches: { L: [], R: [] }, sel: 0, side: 'L', warnings: [] };
+  const state = { file: '', format: '', sections: [], results: [], reaches: { L: [], R: [] }, sel: 0, side: 'L', warnings: [], over: {} };
+  const okey = r => r.side + ':' + r.staFrom.toFixed(3);
 
   // ---------- helpers ----------
   const f = (v, d) => v == null || !Number.isFinite(v) ? '' : Number(v).toFixed(d);
@@ -16,7 +17,9 @@
       flatSlope: n($('optFlat').value) ?? 0.05,
       breakSlope: n($('optBreak').value) ?? 0.1,
       n: n($('optN').value) || 0.035,
-      Q: { L: n($('optQL').value), R: n($('optQR').value) }
+      Q: { L: n($('optQL').value), R: n($('optQR').value) },
+      flow: $('optFlow').value,
+      rat: { i: n($('optI').value), C: n($('optC').value), aPer100: n($('optA').value) }
     };
   }
 
@@ -31,18 +34,21 @@
     const o = opts();
     state.results = X.extractAll(state.sections, o);
     for (const side of ['L', 'R']) {
-      state.reaches[side] = X.reaches(state.results, side, o).map(function (r) {
-        const Q = o.Q[side];
-        if (Q > 0) { r.Q = Q; r.y = normalDepth(r, Q); }
-        return r;
+      const list = X.reaches(state.results, side, o);
+      list.forEach(function (r) { const ov = state.over[okey(r)]; if (ov) { r.Cin = ov.C; r.Ain = ov.A; } });
+      X.rational(list, o.rat);
+      list.forEach(function (r) {
+        const Q = o.flow === 'rational' ? r.Qr : o.flow === 'manual' ? o.Q[side] : null;
+        r.Q = Q > 0 ? Q : null; r.y = r.Q ? normalDepth(r, r.Q) : null;
       });
+      state.reaches[side] = list;
     }
   }
 
   function load(text, name) {
     let res;
     try { res = P.parseReport(text, name); } catch (e) { return showStatus('<div class="err">Could not read this file: ' + esc(e.message) + '</div>'); }
-    state.file = name; state.format = res.format; state.sections = res.sections; state.warnings = res.warnings; state.sel = 0; state.refit = true;
+    state.file = name; state.format = res.format; state.sections = res.sections; state.warnings = res.warnings; state.sel = 0; state.over = {}; state.refit = true;
     if (!res.sections.length) {
       $('workspace').hidden = true;
       return showStatus('<strong>' + esc(name) + '</strong> read as ' + esc(res.format) + '. ' + res.warnings.map(w => '<div class="err">' + esc(w) + '</div>').join(''));
@@ -61,8 +67,11 @@
     let html = '<strong>' + esc(state.file) + '</strong> read as ' + esc(state.format) + ': ' + s.length + ' stations (' + P.formatStation(first) + ' to ' + P.formatStation(last) + '), ' + pts + ' points. ' +
       'Ditch found at ' + cnt('L') + ' stations on the left and ' + cnt('R') + ' on the right.';
     html += state.warnings.map(w => '<div class="warn">' + esc(w) + '</div>').join('');
-    const lows = [].concat(state.reaches.L, state.reaches.R).filter(r => /Low point/.test(r.note));
-    if (lows.length) html += '<div class="warn">Low points (sags): ' + lows.map(r => (r.side === 'L' ? 'Left ' : 'Right ') + P.formatStation(r.staTo)).join(', ') + '. Each needs an outfall or culvert.</div>';
+    const sags = [];
+    for (const side of ['L', 'R']) for (const run of state.reaches[side].runs || []) if (run.joins && run.id < run.joins) sags.push((side === 'L' ? 'Left ' : 'Right ') + P.formatStation(run.outfall));
+    const nRuns = (state.reaches.L.runs || []).length + (state.reaches.R.runs || []).length;
+    if (nRuns) html += '<div>Ditches split into ' + nRuns + ' runs at low and high points; each run drains to its outfall.</div>';
+    if (sags.length) html += '<div class="warn">Low points (sags): ' + sags.join(', ') + '. Two runs meet at each one, which needs an outfall or culvert.</div>';
     showStatus(html);
   }
 
@@ -141,17 +150,34 @@
   // ---------- reach table ----------
   function drawTable() {
     const list = state.reaches[state.side];
-    const head = ['Sta from', 'Sta to', 'Length', 'FL from', 'FL to', 'Grade %', 'Flows', 'B', 'Z1', 'Z2', 'Dd', 'n', 'Qfull trap', 'Qfull actual', 'Design Q', 'Depth y', 'V', 'Shear τd', 'Freeboard', 'Notes'];
+    const rat = $('optFlow').value === 'rational';
+    const head = ['Sta from', 'Sta to', 'Length', 'FL from', 'FL to', 'Grade %', 'Flows', 'B', 'Z1', 'Z2', 'Dd', 'n', 'Qfull trap', 'Qfull actual']
+      .concat(rat ? ['C', 'Area (ac)', 'ΣA (ac)', 'ΣC·A'] : [], ['Design Q', 'Depth y', 'V', 'Shear τd', 'Freeboard', 'Notes']);
     const sel = state.sections[state.sel] ? state.sections[state.sel].station : null;
-    const rows = list.map(function (r, i) {
-      const g = Math.abs(r.grade), y = r.y;
+    const sideName = state.side === 'L' ? 'Left' : 'Right';
+    const rowHtml = function (r) {
+      const i = list.indexOf(r), g = Math.abs(r.grade), y = r.y;
       let V = null, tau = null, fb = null;
       if (y != null && r.Q > 0) { const A = r.B * y + 0.5 * (r.Z1 + r.Z2) * y * y; V = r.Q / A; tau = 62.4 * y * g; fb = r.Dd - y; }
       const cap = r.Q > 0 && r.trap ? (r.trap.Q >= r.Q ? 'ok' : 'bad') : '';
       const fbc = fb != null ? (fb >= 0.5 - 1e-9 ? 'ok' : 'bad') : '';
-      return '<tr data-i="' + i + '"' + (r.staFrom === sel ? ' class="sel"' : '') + '><td class="l">' + P.formatStation(r.staFrom) + '</td><td class="l">' + P.formatStation(r.staTo) + '</td><td>' + f(r.length, 1) + '</td><td>' + f(r.flFrom, 2) + '</td><td>' + f(r.flTo, 2) + '</td><td>' + f(r.grade * 100, 2) + '</td><td class="l">' + r.flow + '</td><td>' + f(r.B, 2) + '</td><td>' + f(r.Z1, 1) + '</td><td>' + f(r.Z2, 1) + '</td><td>' + f(r.Dd, 2) + '</td><td>' + f(r.n, 3) + '</td><td class="' + cap + '">' + f(r.trap && r.trap.Q, 1) + '</td><td>' + f(r.irr && r.irr.Q, 1) + '</td><td>' + f(r.Q, 1) + '</td><td>' + f(y, 2) + '</td><td>' + f(V, 2) + '</td><td>' + f(tau, 2) + '</td><td class="' + fbc + '">' + f(fb, 2) + '</td><td class="note">' + esc(r.note) + '</td></tr>';
-    });
-    $('reachTable').innerHTML = '<thead><tr>' + head.map(h => '<th>' + h + '</th>').join('') + '</tr></thead><tbody>' + (rows.join('') || '<tr><td class="l" colspan="20">No reaches on this side: fewer than two consecutive stations with a ditch.</td></tr>') + '</tbody>';
+      const inp = (k, v, d, ph) => '<td class="in"><input type="number" step="any" min="0" data-k="' + k + '" value="' + (r[k + 'in'] != null ? r[k + 'in'] : '') + '" placeholder="' + (v != null ? f(v, d) : ph) + '" aria-label="' + k + '"></td>';
+      const ratCells = rat ? inp('C', r.C, 2, 'C') + inp('A', r.A, 2, 'ac') + '<td>' + f(r.sumA, 2) + '</td><td>' + f(r.sumCA, 2) + '</td>' : '';
+      return '<tr data-i="' + i + '"' + (r.staFrom === sel ? ' class="sel"' : '') + '><td class="l">' + P.formatStation(r.staFrom) + '</td><td class="l">' + P.formatStation(r.staTo) + '</td><td>' + f(r.length, 1) + '</td><td>' + f(r.flFrom, 2) + '</td><td>' + f(r.flTo, 2) + '</td><td>' + f(r.grade * 100, 2) + '</td><td class="l">' + r.flow + '</td><td>' + f(r.B, 2) + '</td><td>' + f(r.Z1, 1) + '</td><td>' + f(r.Z2, 1) + '</td><td>' + f(r.Dd, 2) + '</td><td>' + f(r.n, 3) + '</td><td class="' + cap + '">' + f(r.trap && r.trap.Q, 1) + '</td><td>' + f(r.irr && r.irr.Q, 1) + '</td>' + ratCells + '<td>' + f(r.Q, 1) + '</td><td>' + f(y, 2) + '</td><td>' + f(V, 2) + '</td><td>' + f(tau, 2) + '</td><td class="' + fbc + '">' + f(fb, 2) + '</td><td class="note">' + esc(r.note) + '</td></tr>';
+    };
+    const parts = [];
+    for (const run of list.runs || []) {
+      const dir = run.dir > 0 ? 'flows up-station' : 'flows down-station';
+      let txt = sideName + ' run ' + run.id + ': ' + P.formatStation(run.from) + ' to ' + P.formatStation(run.to) + ', ' + dir + ' to ' + run.outfallType + ' at ' + P.formatStation(run.outfall);
+      if (rat && run.Qout != null) txt += ' · ΣA ' + f(run.sumA, 2) + ' ac, Q at outfall ' + f(run.Qout, 1) + ' cfs';
+      if (run.joins) {
+        const o = list.runs.find(x => x.id === run.joins);
+        if (rat && o && o.Qout != null && run.Qout != null && run.id < o.id) txt += ' · with run ' + o.id + ': ' + f(run.Qout + o.Qout, 1) + ' cfs reaches the sag';
+      }
+      parts.push('<tr class="runhead"><td class="l" colspan="' + head.length + '">' + esc(txt) + '</td></tr>');
+      for (const r of run.reaches) parts.push(rowHtml(r));
+    }
+    $('reachTable').innerHTML = '<thead><tr>' + head.map(h => '<th>' + h + '</th>').join('') + '</tr></thead><tbody>' + (parts.join('') || '<tr><td class="l" colspan="' + head.length + '">No reaches on this side: fewer than two consecutive stations with a ditch.</td></tr>') + '</tbody>';
   }
 
   function select(i) {
@@ -170,7 +196,7 @@
   function exportXlsx() {
     const o = opts();
     const bytes = R.build({ sections: state.sections, results: state.results, reachesL: state.reaches.L, reachesR: state.reaches.R,
-      meta: { file: state.file, n: o.n, storm: $('optStorm').value, date: new Date().toLocaleString() } });
+      meta: { file: state.file, n: o.n, storm: $('optStorm').value, date: new Date().toLocaleString(), flow: o.flow, rat: o.rat } });
     const base = (state.file || 'cross-sections').replace(/\.[^.]+$/, '');
     download(bytes, base + '-ditch-hydraulics.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
   }
@@ -187,7 +213,7 @@
         staFrom: P.formatStation(r.staFrom, 0), staTo: P.formatStation(r.staTo, 0), offFrom: '', offTo: '',
         flFrom: +r.flFrom.toFixed(3), flTo: +r.flTo.toFixed(3), length: +r.length.toFixed(2),
         Z1: +r.Z1.toFixed(2), B: +r.B.toFixed(2), Z2: +r.Z2.toFixed(2), Dd: +r.Dd.toFixed(2), n: r.n,
-        Q: r.Q > 0 ? r.Q : null, comment: name + ' ditch from ORD XS' + (r.note ? ' — ' + r.note : '')
+        Q: r.Q > 0 ? r.Q : null, comment: name + ' ditch run ' + r.run + ' from ORD XS' + (r.note ? ' — ' + r.note : '')
       });
       // Ditch Table needs grade > 0 in its flow direction; carry the magnitude as an override when it flows down-station
       if (r.grade < 0) { row.grade = Math.abs(r.grade); row.gradeOverride = true; }
@@ -216,7 +242,7 @@
   ['dragleave', 'drop'].forEach(t => document.addEventListener(t, e => { e.preventDefault(); if (t === 'drop' || e.target === document.documentElement) dz.classList.remove('drag'); }));
   document.addEventListener('drop', e => { const fl = e.dataTransfer && e.dataTransfer.files[0]; if (fl) readFile(fl); });
   $('loadExample').addEventListener('click', () => load(window.XSExample.inroadsXml(), 'example-ord-cross-sections.xml'));
-  ['optCl', 'optMinDepth', 'optFlat', 'optBreak', 'optN', 'optQL', 'optQR'].forEach(id => $(id).addEventListener('change', () => { if (state.sections.length) { analyse(); refreshAll(); } }));
+  ['optCl', 'optMinDepth', 'optFlat', 'optBreak', 'optN', 'optQL', 'optQR', 'optFlow', 'optI', 'optC', 'optA'].forEach(id => $(id).addEventListener('change', () => { if (state.sections.length) { analyse(); refreshAll(); } }));
   $('staSlider').addEventListener('input', e => select(+e.target.value));
   $('prevSta').addEventListener('click', () => select(state.sel - 1));
   $('nextSta').addEventListener('click', () => select(state.sel + 1));
@@ -228,11 +254,21 @@
     document.querySelectorAll('.seg button').forEach(x => x.classList.toggle('on', x === b));
     state.side = b.dataset.side; drawTable();
   }));
+  $('reachTable').addEventListener('change', e => {
+    const inp = e.target.closest('input[data-k]'); if (!inp) return;
+    const r = state.reaches[state.side][+inp.closest('tr').dataset.i];
+    const k = okey(r), v = parseFloat(inp.value), o = state.over[k] || (state.over[k] = {});
+    o[inp.dataset.k] = Number.isFinite(v) ? v : null;
+    analyse(); summary(); drawTable(); drawSection();
+  });
   $('reachTable').addEventListener('click', e => {
+    if (e.target.closest('input')) return;
     const tr = e.target.closest('tr[data-i]'); if (!tr) return;
     const r = state.reaches[state.side][+tr.dataset.i];
     const i = state.sections.findIndex(s => s.station === r.staFrom); if (i >= 0) select(i);
   });
+  function flowMode() { const m = $('optFlow').value; document.querySelectorAll('[data-flow]').forEach(el => { el.hidden = el.dataset.flow !== m; }); }
+  $('optFlow').addEventListener('change', flowMode); flowMode();
   $('exportXlsx').addEventListener('click', exportXlsx);
   $('toDitchTable').addEventListener('click', toDitchTable);
   ['vex', 'lex'].forEach(id => $(id).addEventListener('input', () => { $(id + 'Out').textContent = $(id).value; if (window.XS3D && state.sections.length) window.XS3D.render(state, view3dOpts()); }));

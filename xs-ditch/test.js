@@ -103,8 +103,24 @@ res = X.extractAll(r.sections);
 const rl = X.reaches(res, 'L');
 ok(rl.some(q => /Low point/.test(q.note) && q.staTo === 1000), 'sag at 10+00');
 
+// ---- runs split at low points; rational Q accumulates toward each outfall
+const rls = X.reaches(res, 'L');
+ok(rls.runs.length === 2, 'two runs on the left (split at the sag) ' + rls.runs.length);
+ok(rls.runs[0].dir === 1 && rls.runs[0].outfall === 1000 && rls.runs[1].dir === -1 && rls.runs[1].outfall === 1000, 'both runs drain to 10+00');
+ok(rls.runs[0].outfallType === 'low point (sag)' && rls.runs[0].joins === 2);
+X.rational(rls, { i: 6, C: 0.6, aPer100: 0.5 });
+near(rls.runs[0].Qout, 6 * 0.6 * 0.5 * 10, 1e-9, 'Q at sag from run 1 (10 reaches of 50 ft)');
+const r2 = rls.runs[1].ordered;
+ok(r2[0].staFrom === 1950 && r2[r2.length - 1].staFrom === 1000, 'down-station run accumulates from 20+00 toward 10+00');
+near(r2[0].Qr, 6 * 0.6 * 0.25, 1e-9); near(r2[1].Qr, 6 * 0.6 * 0.5, 1e-9);
+r2[1].Ain = 2; r2[1].Cin = 0.9; X.rational(rls, { i: 6, C: 0.6, aPer100: 0.5 });
+near(r2[1].Qr, 6 * (0.6 * 0.25 + 0.9 * 2), 1e-9, 'per-reach C and area override');
+const rrs = X.reaches(res, 'R');
+ok(rrs.runs.length === 3 && rrs.runs[2].outfallType === 'end of ditch', 'right side: gap where no ditch ends a run');
+
 // ---- workbook: valid zip with the expected parts and formulas
-const bytes = R.build({ sections: r.sections, results: res, reachesL: rl, reachesR: X.reaches(res, 'R'), meta: { file: 'ex.csv', n: 0.035 } });
+X.rational(rl, { i: 6, C: 0.6, aPer100: 0.5 });
+const bytes = R.build({ sections: r.sections, results: res, reachesL: rl, reachesR: X.reaches(res, 'R'), meta: { file: 'ex.csv', n: 0.035, flow: 'rational', rat: { i: 6, C: 0.6, aPer100: 0.5 } } });
 const buf = Buffer.from(bytes);
 ok(buf.readUInt32LE(0) === 0x04034b50, 'zip signature');
 const files = {};
@@ -119,7 +135,9 @@ while (buf.readUInt32LE(off) === 0x04034b50) {
 }
 for (const f of ['[Content_Types].xml', 'xl/workbook.xml', 'xl/styles.xml', 'xl/worksheets/sheet1.xml', 'xl/worksheets/sheet5.xml']) ok(files[f], 'has ' + f);
 ok(/Left ditch/.test(files['xl/workbook.xml']) && /fullCalcOnLoad/.test(files['xl/workbook.xml']));
-ok(files['xl/worksheets/sheet2.xml'].includes('<f>1.49/N4*P4*R4^(2/3)*SQRT(ABS(H4))</f>') || files['xl/worksheets/sheet2.xml'].includes('1.49/N4*P4*R4^(2/3)*SQRT(ABS(H4))'), 'Manning formula in row 4');
-ok(R.REACH_HEAD.length === 32);
+ok(files['xl/worksheets/sheet2.xml'].includes('1.49/N5*P5*R5^(2/3)*SQRT(ABS(H5))'), 'Manning formula on the first reach row (row 5, after the run header)');
+ok(/Run 1: 0\+00\.00 to 10\+00\.00, flows up-station to low point \(sag\) at 10\+00\.00/.test(files['xl/worksheets/sheet2.xml']), 'run header row');
+ok(files['xl/worksheets/sheet2.xml'].includes('<f>AK6+AL5</f>'), 'sum C*A carried from the reach upstream (up-station run)');
+ok(R.REACH_HEAD.length === 40);
 void zlib; void path;
 console.log('xs-ditch: ' + n + ' checks passed');
