@@ -36,16 +36,16 @@
     <label>Flat bottom slope (V:H)<input type="number" id="optFlat" value="0.05" step="0.01" min="0"></label>
     <label>Slope break (V:H)<input type="number" id="optBreak" value="0.10" step="0.01" min="0"></label>
     <label>Default Manning n<input type="number" id="optN" value="0.035" step="0.001" min="0.005"></label>
-    <label>Design flow<select id="optFlow"><option value="none">None (capacity only)</option><option value="manual">One Q per side</option><option value="run">One Q per ditch, split by section</option><option value="rational" selected>Rational method, Q = CiA</option></select></label>
-    <label data-flow="manual run">Total Q, left ditch (cfs)<input type="number" id="optQL" placeholder="optional" step="0.1" min="0"></label>
-    <label data-flow="manual run">Total Q, right ditch (cfs)<input type="number" id="optQR" placeholder="optional" step="0.1" min="0"></label>
+    <label>Design flow<select id="optFlow"><option value="none">None (capacity only)</option><option value="manual">One Q per side, every reach</option><option value="run">One Q per ditch, split by section</option><option value="rational" selected>Rational method, Q = CiA</option></select></label>
+    <label data-flow="manual">Design Q, left side (cfs)<input type="number" id="optQL" placeholder="optional" step="0.1" min="0"></label>
+    <label data-flow="manual">Design Q, right side (cfs)<input type="number" id="optQR" placeholder="optional" step="0.1" min="0"></label>
     <label data-flow="rational">Rainfall intensity i (in/hr)<input type="number" id="optI" placeholder="from Tc Studio" step="0.01" min="0"></label>
     <label data-flow="rational">Runoff coefficient C (default)<input type="number" id="optC" value="0.6" step="0.01" min="0" max="1"></label>
     <label data-flow="rational">Drainage area per 100 ft of ditch (ac)<input type="number" id="optA" placeholder="e.g. 0.25" step="0.01" min="0"></label>
     <label>Design storm label<input type="text" id="optStorm" value="25-YR" maxlength="24"></label>
   </div>
-  <p class="small" data-flow="run">Type one total flow for each ditch, here or in the box above the Ditch reaches table. The tool splits it along the ditch by length: every reach between two cross sections adds its share, Q·L/L<sub>ditch</sub>, and passes it toward its outfall. Where low points split the ditch into runs, each run's outfall gets the flow from its own length, and all outfalls together take the full Q. Closer cross sections give more, shorter sub-segments.</p>
-  <p class="small" data-flow="rational">Rational method: each reach adds its own C·A, and the sum is carried down the run to its outfall, so Q at a reach = i·ΣC·A (TxDOT HDM Ch. 4, Q = CIA/Z, Z = 1). Fill C and area per reach in the table to override the defaults. Get i for the run's time of concentration from <a href="../rational/index.html">Tc Studio</a>.</p>
+  <p class="small" data-flow="run">Each side is split into ditches at its high and low points: a ditch runs from a high point (or the start) down to its low point or outfall. Type each ditch's flow in the boxes above the Ditch reaches table. Every reach between two cross sections adds its share, Q·L/L<sub>ditch</sub>, and passes it downstream, so the reach at the low point carries the full Q. Closer cross sections give more, shorter sub-segments.</p>
+  <p class="small" data-flow="rational">Rational method: each reach adds its own C·A, and the sum is carried down each ditch to its outfall, so Q at a reach = i·ΣC·A (TxDOT HDM Ch. 4, Q = CIA/Z, Z = 1). Fill C and area per reach in the table to override the defaults. Get i for the ditch's time of concentration from <a href="../rational/index.html">Tc Studio</a>.</p>
   <p class="small">Point names win when the report has them (flowline / FL, hinge / EOS / shoulder, catch / daylight). Otherwise the deepest low point on each side with ground rising on both sides is the flowline; the bottom is the flat run around it; each slope ends where it flattens below the slope break.</p>
 </details>
 
@@ -61,7 +61,7 @@
         </div>
       </div>
       <div id="view3d" class="view3d"><p class="placeholder">3D view loads here.</p></div>
-      <p class="small legend3d"><span class="sw sw-fl"></span>Flowline <span class="sw sw-top"></span>Foreslope / backslope tops <span class="sw sw-sel"></span>Selected station <span class="sw sw-wok"></span>Water OK <span class="sw sw-wfb"></span>Freeboard &lt; 0.5 ft <span class="sw sw-wov"></span>Over capacity. Water is drawn at normal depth and moves toward each run's outfall. Drag to orbit, scroll to zoom, click a section to open it.</p>
+      <p class="small legend3d"><span class="sw sw-fl"></span>Flowline <span class="sw sw-top"></span>Foreslope / backslope tops <span class="sw sw-sel"></span>Selected station <span class="sw sw-wok"></span>Water OK <span class="sw sw-wfb"></span>Freeboard &lt; 0.5 ft <span class="sw sw-wov"></span>Over capacity. Water is drawn at normal depth and moves toward each ditch's low point or outfall. Drag to orbit, scroll to zoom, click a section to open it.</p>
     </div>
     <div class="card">
       <div class="cardhead">
@@ -85,13 +85,14 @@
           <button type="button" class="on" data-side="L">Left</button>
           <button type="button" data-side="R">Right</button>
         </div>
-        <label class="ditchq" data-flow="run manual"><span id="ditchQLabel">Q, left ditch</span><input type="number" id="ditchQ" step="any" min="0" placeholder="cfs"> cfs</label>
+        <label class="ditchq" data-flow="manual"><span id="ditchQLabel">Design Q, left side</span><input type="number" id="ditchQ" step="any" min="0" placeholder="cfs"> cfs</label>
         <button type="button" id="exportXlsx">Download Excel</button>
         <button type="button" id="toDitchTable" class="ghost">Send to Ditch Table</button>
       </div>
     </div>
+    <div id="ditchQs" class="ditchqs" data-flow="run"></div>
     <div class="tablewrap"><table id="reachTable"></table></div>
-    <p class="small">Each side is split into runs at low and high points; a run drains one way to its outfall (a sag shared with the next run, or the end of the ditch). Geometry per reach: B and slopes averaged over the two end stations, depth Dd = the shallower end. Qfull (trap) uses that trapezoid; Qfull (actual) uses the real cut section at the shallower end. Grade positive = flows up-station. The Excel file keeps Manning's equation as live formulas.</p>
+    <p class="small">Each side is split into ditches at its high and low points; a ditch drains one way to its outfall (a low point shared with the next ditch, or the end of the cut). Geometry per reach: B and slopes averaged over the two end stations, depth Dd = the shallower end. Qfull (trap) uses that trapezoid; Qfull (actual) uses the real cut section at the shallower end. Grade positive = flows up-station. The Excel file keeps Manning's equation as live formulas.</p>
   </div>
 </main>
 
