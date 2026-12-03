@@ -9,7 +9,7 @@
   const r3 = v => v == null || !Number.isFinite(v) ? null : Math.round(v * 1000) / 1000;
   const r4 = v => v == null || !Number.isFinite(v) ? null : Math.round(v * 1e6) / 1e6;
 
-  const INPUT_ROWS = { n: 6, Q: 7, fb: 8, gam: 9, i: 10, C: 11, a100: 12, flow: 13 };
+  const INPUT_ROWS = { n: 6, Q: 7, fb: 8, gam: 9, i: 10, C: 11, a100: 12, flow: 13, QL: 14, QR: 15 };
 
   function inputsSheet(meta) {
     const rows = [];
@@ -24,6 +24,8 @@
     rows[INPUT_ROWS.i - 1] = ['Rainfall intensity i (in/hr)', { v: meta.rat && meta.rat.i != null ? meta.rat.i : null, s: S.input }, 'Rational method Q = C\u00b7i\u00b7A (TxDOT HDM Ch. 4, Q = CIA/Z, Z = 1). Use i for the run\u2019s time of concentration (Tc Studio).'];
     rows[INPUT_ROWS.C - 1] = ['Default runoff coefficient C', { v: meta.rat && meta.rat.C != null ? meta.rat.C : null, s: S.input }, 'Reach rows start from this C; type over a row\u2019s C to change only that reach.'];
     rows[INPUT_ROWS.a100 - 1] = ['Default drainage area per 100 ft of ditch (ac)', { v: meta.rat && meta.rat.aPer100 != null ? meta.rat.aPer100 : null, s: S.input }, 'Reach area starts as this \u00d7 length/100; type over a row\u2019s area to change only that reach.'];
+    rows[INPUT_ROWS.QL - 1] = ['Total Q, left ditch (cfs)', { v: meta.Q && meta.Q.L != null ? meta.Q.L : null, s: S.input }, 'One Q per ditch: split along the ditch by length, each reach adding Q\u00b7L/L(ditch) toward its outfall.'];
+    rows[INPUT_ROWS.QR - 1] = ['Total Q, right ditch (cfs)', { v: meta.Q && meta.Q.R != null ? meta.Q.R : null, s: S.input }];
     rows[INPUT_ROWS.flow - 1] = ['Design Q from rational method (1 = yes, 0 = typed Q)', { v: meta.flow === 'rational' ? 1 : 0, s: S.input }, 'With 1, Design Q on each reach = rational Q carried down its run.'];
     const notes = [
       'How to use',
@@ -32,7 +34,7 @@
       '3. Full-depth capacity uses a trapezoid: bottom width B, foreslope Z1 and backslope Z2 (H:V) averaged over the reach ends, and the shallower ditch depth of the two ends.',
       '4. "Qfull, irregular" is the capacity of the actual cut section (the shallower end, constant n) computed by the app for comparison.',
       '5. Grade = (FL from − FL to) / length. Positive flows up-station. Manning uses |grade|. Low points (sags) are flagged: they need an outfall or culvert.',
-      '6. Runs: each side is split at low and high points into runs that drain one way to an outfall (a sag shared with the next run, or the end of the ditch). Rational columns add each reach\u2019s C\u00b7A and carry the sum down the run in flow order, so Q grows toward the outfall. With \u201ctotal Q per run\u201d, type the run\u2019s Q in column O of its header row on the runs sheet: each reach gets Q\u00b7(length drained to its end)/(run length), so the reach at the outfall carries the full Q.',
+      '6. Runs: each side is split at low and high points into runs that drain one way to an outfall (a sag shared with the next run, or the end of the ditch). Rational columns add each reach\u2019s C\u00b7A and carry the sum down the run in flow order, so Q grows toward the outfall. With one Q per ditch (Inputs rows 14\u201315), each run header gets Q\u00b7(run length)/(ditch length) and each reach carries the run\u2019s share \u00d7 (length drained to its end)/(run length), so all outfalls together take the ditch Q.',
       '7. Shear: τd = γ·y·S (HEC-15 Eq. 2.3, maximum shear at the bottom). Compare with the lining’s permissible shear in the Ditch tool.',
       'Stations sheet: what was detected at each station (offsets left negative). Section points sheet: the raw report points.',
       'Engineering aid: check detected geometry against the plans and use your own judgment.'
@@ -71,11 +73,12 @@
           ' to ' + run.outfallType + ' at ' + P.formatStation(run.outfall) + (run.joins ? ' (meets run ' + run.joins + ')' : ''), s: S.title };
         rows[L.row - 1] = [runTxt];
         if (meta.flow === 'run') {
-          // total Q for the run, typed in column O of the header row; reaches take their share in flow order
+          // run Q = ditch Q (Inputs) x run length / ditch length; reaches take their share in flow order
           rows[L.row - 1] = [runTxt, '', '', '', { f: 'SUM(' + run.reaches.map(r => 'E' + rowOf.get(r)).join(',') + ')', s: S.n2 }];
           for (let k = 5; k < 13; k++) rows[L.row - 1].push('');
-          rows[L.row - 1][13] = { v: 'Total Q (cfs) \u2192', s: S.text };
-          rows[L.row - 1][14] = { v: run.Qtotal != null ? run.Qtotal : null, s: S.input };
+          const qi = I + (meta.side === 'R' ? INPUT_ROWS.QR : INPUT_ROWS.QL), heads = runs.map(u => 'E' + runHead.get(u)).join(',');
+          rows[L.row - 1][13] = { v: 'Run Q (cfs) \u2192', s: S.text };
+          rows[L.row - 1][14] = { f: 'IF(N(' + qi + ')<=0,"",' + qi + '*E' + L.row + '/SUM(' + heads + '))', s: S.out };
         }
         continue;
       }
@@ -100,7 +103,7 @@
         { f: 'IF(H' + n + '="","",IF(H' + n + '>0,"up-station",IF(H' + n + '<0,"down-station","flat")))', s: S.text, v: '' },
         { v: r3(r.B), s: S.input }, { v: r3(r.Z1), s: S.input }, { v: r3(r.Z2), s: S.input }, { v: r3(r.Dd), s: S.input },
         r.nOverride != null ? { v: r.nOverride, s: S.input } : { f: I + INPUT_ROWS.n, s: S.input },
-        meta.flow === 'run' ? { f: 'IF(N($O$' + runHead.get(run) + ')<=0,"",$O$' + runHead.get(run) + (meta.split === 'full' ? '' : '*(' + run.ordered.slice(0, r.runPos + 1).map(x => 'E' + rowOf.get(x)).join('+') + ')/$E$' + runHead.get(run)) + ')', s: S.input } :
+        meta.flow === 'run' ? { f: 'IF(N($O$' + runHead.get(run) + ')<=0,"",$O$' + runHead.get(run) + '*(' + run.ordered.slice(0, r.runPos + 1).map(x => 'E' + rowOf.get(x)).join('+') + ')/$E$' + runHead.get(run) + ')', s: S.input } :
         meta.flow === 'rational' ? { f: 'IF(AND(' + I + INPUT_ROWS.flow + '=1,AN' + n + '<>""),AN' + n + ',"")', s: S.input } : { v: r.Q != null ? r.Q : null, s: S.input },
         { f: 'J' + n + '*M' + n + '+0.5*(K' + n + '+L' + n + ')*M' + n + '^2', s: S.n2 },
         { f: 'J' + n + '+M' + n + '*(SQRT(1+K' + n + '^2)+SQRT(1+L' + n + '^2))', s: S.n2 },
@@ -229,10 +232,10 @@
   function build(model) {
     const m = Object.assign({ n: 0.035 }, model.meta || {});
     const L = model.reachesL || [], R = model.reachesR || [];
-    const tag = m.flow === 'run' ? 'run flow' : 'rational';
+    const tag = m.flow === 'run' ? 'ditch Q split' : 'rational';
     const nL = 'Left runs (' + tag + ')', nR = 'Right runs (' + tag + ')';
-    const detL = reachSheet(nL, L, Object.assign({}, m, { designSheet: 'Left ditch design' }));
-    const detR = reachSheet(nR, R, Object.assign({}, m, { designSheet: 'Right ditch design' }));
+    const detL = reachSheet(nL, L, Object.assign({}, m, { designSheet: 'Left ditch design', side: 'L' }));
+    const detR = reachSheet(nR, R, Object.assign({}, m, { designSheet: 'Right ditch design', side: 'R' }));
     return XL.workbook([
       inputsSheet(m),
       designSheet('Left ditch design', L, nL, m, 'L'),
