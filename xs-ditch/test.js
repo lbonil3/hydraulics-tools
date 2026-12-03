@@ -1,0 +1,125 @@
+/* XS Ditch checks: node xs-ditch/test.js */
+const assert = require('assert');
+const path = require('path');
+const zlib = require('zlib');
+const P = require('./parse.js');
+const X = require('./extract.js');
+const R = require('./report.js');
+const XL = require('./xlsx.js');
+const E = require('./example.js');
+let n = 0;
+const ok = (c, m) => { assert.ok(c, m); n++; };
+const near = (a, b, tol, m) => ok(Math.abs(a - b) <= (tol || 1e-6), (m || '') + ' expected ' + b + ' got ' + a);
+
+// ---- stations / offsets
+near(P.parseStation('10+50.25'), 1050.25); near(P.parseStation('1050.25'), 1050.25); near(P.parseStation('0+05'), 5);
+ok(P.formatStation(1050.25) === '10+50.25', P.formatStation(1050.25)); ok(P.formatStation(1000, 0) === '10+00');
+near(P.parseOffset('12.00 L'), -12); near(P.parseOffset('LT 12.5'), -12.5);
+near(P.parseOffset('12.00 RT'), 12); near(P.parseOffset('-7.5'), -7.5);
+
+// one simple section: V ditch both sides, 6:1 foreslope, 3:1 backslope, 2 ft deep ditch, 4 ft flat bottom on the right
+function sec(sta, fl) {
+  const z0 = 100 + (fl || 0);
+  return [
+    [-50, z0 + 1.0], [-44, z0], [-32, z0 + 2], [-20, z0 + 2.2], [0, z0 + 2.5], [20, z0 + 2.2], [32, z0 + 2],
+    [44, z0], [48, z0], [54, z0 + 2], [64, z0 + 2.3]
+  ].map(([o, z]) => ({ off: o, z }));
+}
+// ---- column CSV with stations on every row, no names
+let csv = 'Station,Offset,Elevation\n';
+for (const [sta, d] of [[1000, 0], [1100, -0.5], [1200, -1.0]]) for (const p of sec(sta, d)) csv += P.formatStation(sta) + ',' + p.off + ',' + p.z + '\n';
+let r = P.parseReport(csv, 'a.csv');
+ok(r.sections.length === 3, 'csv sections ' + r.sections.length);
+ok(r.sections[0].points.length === 11);
+ok(r.warnings.some(w => /No point\/feature names/.test(w)));
+let res = X.extractAll(r.sections);
+let L = res[0].L, Rt = res[0].R;
+ok(!L.none && !Rt.none, 'ditch both sides');
+near(L.fl, 100); near(L.B, 0); near(L.Zfore, 6, 1e-9, 'Zfore'); near(L.Dd, 1.0, 1e-9, 'left depth limited by backslope (ground 1 ft up)');
+ok(L.controls === 'backslope');
+near(Rt.B, 4); near(Rt.Zfore, 6); near(Rt.Zback, 3); near(Rt.Dd, 2); near(Rt.flOff, 46);
+let rr = X.reaches(res, 'R', { n: 0.035 });
+ok(rr.length === 2); near(rr[0].grade, 0.005); ok(rr[0].flow === 'up-station');
+// trapezoid capacity by hand: B 4, Z 6/3, D 2: A = 8 + 0.5*9*4 = 26; P = 4 + 2*(sqrt37+sqrt10)
+const A = 26, Pw = 4 + 2 * (Math.sqrt(37) + Math.sqrt(10)), Q = 1.49 / 0.035 * A * Math.pow(A / Pw, 2 / 3) * Math.sqrt(0.005);
+near(rr[0].trap.Q, Q, 1e-9, 'trap Q');
+near(rr[0].irr.Q, Q, 1e-6, 'irregular Q equals trapezoid for a clean trapezoid');
+
+// ---- block text with L/R offsets and names
+let txt = 'Cross Section Report\n\nStation 20+00.00\n';
+txt += '30.00 L   502.00   CATCH_LT\n 20.00 L  500.00  FL_LT\n 12.00 L 501.50 EOS_LT\n0.00  502.00  CL\n12.00 R  501.50 EOS_RT\n 20.00 R 500.50 FL_RT\n 30.00 R 503.00 CATCH_RT\n';
+txt += '\nStation 20+50.00\n30.00 L   501.80   CATCH_LT\n 20.00 L  499.80  FL_LT\n 12.00 L 501.30 EOS_LT\n0.00  501.80  CL\n12.00 R  501.30 EOS_RT\n 20.00 R 500.30 FL_RT\n 30.00 R 502.80 CATCH_RT\n';
+r = P.parseReport(txt, 'b.txt');
+ok(r.sections.length === 2, 'block sections ' + r.sections.length);
+ok(r.sections[0].points[0].off === -30 && r.sections[0].points[0].name === 'CATCH_LT', JSON.stringify(r.sections[0].points[0]));
+res = X.extractAll(r.sections);
+ok(/named/.test(res[0].L.how)); near(res[0].L.fl, 500); near(res[0].L.Zfore, 8 / 1.5); near(res[0].L.Zback, 5);
+near(res[0].R.Dd, 1.0); // foreslope top 501.5 - 500.5
+
+// ---- LandXML
+const lx = '<?xml version="1.0"?><LandXML xmlns="http://www.landxml.org/schema/LandXML-1.2"><Alignments><Alignment name="CL"><CrossSects>' +
+  '<CrossSect sta="1000"><CrossSectSurf name="Existing"><PntList2D>-50 105 0 105 50 105</PntList2D></CrossSectSurf>' +
+  '<CrossSectSurf name="Proposed"><PntList2D>' + sec(1000).map(p => p.off + ' ' + p.z).join(' ') + '</PntList2D></CrossSectSurf></CrossSect>' +
+  '<CrossSect sta="1100"><CrossSectSurf name="Proposed"><PntList2D>' + sec(1100, -0.5).map(p => p.off + ' ' + p.z).join(' ') + '</PntList2D></CrossSectSurf></CrossSect>' +
+  '</CrossSects></Alignment></Alignments></LandXML>';
+r = P.parseReport(lx, 'c.xml');
+ok(r.format === 'LandXML cross sections' && r.sections.length === 2, r.format + ' ' + r.sections.length);
+ok(r.sections[0].points.length === 11, 'picked the Proposed surface');
+
+// ---- generic XML (report-browser style)
+let gx = '<CrossSectionReport>';
+for (const [sta, d] of [[1000, 0], [1100, -0.5]]) {
+  gx += '<CrossSection><Station>' + P.formatStation(sta) + '</Station>';
+  for (const p of sec(sta, d)) gx += '<Point name="P" offset="' + p.off + '" elevation="' + p.z + '"/>';
+  gx += '</CrossSection>';
+}
+gx += '</CrossSectionReport>';
+r = P.parseReport(gx, 'd.xml');
+ok(r.format === 'XML report' && r.sections.length === 2, r.format + ' ' + r.sections.length);
+near(r.sections[1].station, 1100);
+
+// ---- HTML table
+const html = '<html><body><table><tr><th>Station</th><th>Offset</th><th>Elevation</th><th>Feature</th></tr>' +
+  sec(1000).map(p => '<tr><td>10+00.00</td><td>' + p.off + '</td><td>' + p.z + '</td><td>pt</td></tr>').join('') + '</table></body></html>';
+r = P.parseReport(html, 'e.html');
+ok(r.sections.length === 1 && r.sections[0].points.length === 11, 'html ' + r.sections.length);
+
+// ---- fill section: no ditch
+const fill = [[-40, 90], [-20, 98], [0, 100], [20, 98], [40, 90]].map(([o, z]) => ({ off: o, z }));
+const fr = X.ditchOnSide({ station: 0, points: fill }, 'L');
+ok(fr.none && /no low point/.test(fr.reason), fr.reason);
+
+// ---- OpenRoads/InRoads report XML (Bentley EvaluationRpt.xsd): design surface chosen, feature names kept
+r = P.parseReport(E.inroadsXml(), 'ord.xml');
+ok(r.format === 'OpenRoads/InRoads cross-section XML' && r.sections.length === 41, r.format + ' ' + r.sections.length);
+ok(r.sections[0].points.length === 15 && r.sections[0].points.some(p => p.name === 'FL_LT'), 'design surface with names');
+res = X.extractAll(r.sections);
+ok(/named/.test(res[0].L.how)); near(res[0].L.Dd, 3, 1e-3);
+
+// ---- example corridor: names and geometry agree on most stations; sag found
+r = P.parseReport(E.reportText(), 'ex.csv');
+ok(r.sections.length === 41);
+res = X.extractAll(r.sections);
+const rl = X.reaches(res, 'L');
+ok(rl.some(q => /Low point/.test(q.note) && q.staTo === 1000), 'sag at 10+00');
+
+// ---- workbook: valid zip with the expected parts and formulas
+const bytes = R.build({ sections: r.sections, results: res, reachesL: rl, reachesR: X.reaches(res, 'R'), meta: { file: 'ex.csv', n: 0.035 } });
+const buf = Buffer.from(bytes);
+ok(buf.readUInt32LE(0) === 0x04034b50, 'zip signature');
+const files = {};
+let off = 0;
+while (buf.readUInt32LE(off) === 0x04034b50) {
+  const crc = buf.readUInt32LE(off + 14), size = buf.readUInt32LE(off + 18), nl = buf.readUInt16LE(off + 26);
+  const name = buf.slice(off + 30, off + 30 + nl).toString();
+  const data = buf.slice(off + 30 + nl, off + 30 + nl + size);
+  ok(XL.crc32(data) === crc, 'crc ' + name);
+  files[name] = data.toString();
+  off += 30 + nl + size;
+}
+for (const f of ['[Content_Types].xml', 'xl/workbook.xml', 'xl/styles.xml', 'xl/worksheets/sheet1.xml', 'xl/worksheets/sheet5.xml']) ok(files[f], 'has ' + f);
+ok(/Left ditch/.test(files['xl/workbook.xml']) && /fullCalcOnLoad/.test(files['xl/workbook.xml']));
+ok(files['xl/worksheets/sheet2.xml'].includes('<f>1.49/N4*P4*R4^(2/3)*SQRT(ABS(H4))</f>') || files['xl/worksheets/sheet2.xml'].includes('1.49/N4*P4*R4^(2/3)*SQRT(ABS(H4))'), 'Manning formula in row 4');
+ok(R.REACH_HEAD.length === 32);
+void zlib; void path;
+console.log('xs-ditch: ' + n + ' checks passed');

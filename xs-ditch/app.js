@@ -1,0 +1,243 @@
+/* XS Ditch page controller. */
+(function () {
+  'use strict';
+  const P = window.XSParse, X = window.XSDitch, R = window.XSReport, DT = window.DT, M = window.DitchTableModel;
+  const $ = id => document.getElementById(id);
+  const state = { file: '', format: '', sections: [], results: [], reaches: { L: [], R: [] }, sel: 0, side: 'L', warnings: [] };
+
+  // ---------- helpers ----------
+  const f = (v, d) => v == null || !Number.isFinite(v) ? '' : Number(v).toFixed(d);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  function opts() {
+    const n = v => { const x = parseFloat(v); return Number.isFinite(x) ? x : null; };
+    return {
+      cl: n($('optCl').value) || 0,
+      minDepth: n($('optMinDepth').value) ?? 0.5,
+      flatSlope: n($('optFlat').value) ?? 0.05,
+      breakSlope: n($('optBreak').value) ?? 0.1,
+      n: n($('optN').value) || 0.035,
+      Q: { L: n($('optQL').value), R: n($('optQR').value) }
+    };
+  }
+
+  function normalDepth(r, Q) {
+    if (!(Q > 0) || !(Math.abs(r.grade) > 0)) return null;
+    const s = { shape: r.B > 0.01 ? 'trap' : 'v', B: r.B, Z1: r.Z1, Z2: r.Z2, S: Math.abs(r.grade), Dd: r.Dd };
+    try { const nd = DT.normalDepth(s, { type: 'fixed', n: r.n }, Q); return Number.isFinite(nd.d) ? nd.d : null; } catch (_) { return null; }
+  }
+
+  // ---------- pipeline ----------
+  function analyse() {
+    const o = opts();
+    state.results = X.extractAll(state.sections, o);
+    for (const side of ['L', 'R']) {
+      state.reaches[side] = X.reaches(state.results, side, o).map(function (r) {
+        const Q = o.Q[side];
+        if (Q > 0) { r.Q = Q; r.y = normalDepth(r, Q); }
+        return r;
+      });
+    }
+  }
+
+  function load(text, name) {
+    let res;
+    try { res = P.parseReport(text, name); } catch (e) { return showStatus('<div class="err">Could not read this file: ' + esc(e.message) + '</div>'); }
+    state.file = name; state.format = res.format; state.sections = res.sections; state.warnings = res.warnings; state.sel = 0; state.refit = true;
+    if (!res.sections.length) {
+      $('workspace').hidden = true;
+      return showStatus('<strong>' + esc(name) + '</strong> read as ' + esc(res.format) + '. ' + res.warnings.map(w => '<div class="err">' + esc(w) + '</div>').join(''));
+    }
+    analyse();
+    $('workspace').hidden = false;
+    refreshAll();
+  }
+
+  function showStatus(html) { const el = $('status'); el.hidden = false; el.innerHTML = html; }
+
+  function summary() {
+    const s = state.sections, cnt = side => state.results.filter(r => r[side] && !r[side].none).length;
+    const first = s[0].station, last = s[s.length - 1].station;
+    const pts = s.reduce((a, b) => a + b.points.length, 0);
+    let html = '<strong>' + esc(state.file) + '</strong> read as ' + esc(state.format) + ': ' + s.length + ' stations (' + P.formatStation(first) + ' to ' + P.formatStation(last) + '), ' + pts + ' points. ' +
+      'Ditch found at ' + cnt('L') + ' stations on the left and ' + cnt('R') + ' on the right.';
+    html += state.warnings.map(w => '<div class="warn">' + esc(w) + '</div>').join('');
+    const lows = [].concat(state.reaches.L, state.reaches.R).filter(r => /Low point/.test(r.note));
+    if (lows.length) html += '<div class="warn">Low points (sags): ' + lows.map(r => (r.side === 'L' ? 'Left ' : 'Right ') + P.formatStation(r.staTo)).join(', ') + '. Each needs an outfall or culvert.</div>';
+    showStatus(html);
+  }
+
+  function refreshAll() {
+    summary();
+    const sl = $('staSlider'); sl.max = String(state.sections.length - 1); sl.value = String(state.sel);
+    drawSection();
+    drawTable();
+    if (window.XS3D) { window.XS3D.render(state, Object.assign(view3dOpts(), { _refit: state.refit })); state.refit = false; }
+  }
+
+  // ---------- 2D section ----------
+  function drawSection() {
+    const sec = state.sections[state.sel], res = state.results[state.sel];
+    if (!sec) return;
+    $('secTitle').textContent = 'Section ' + P.formatStation(sec.station);
+    const W = 640, H = 300, pad = { l: 46, r: 12, t: 14, b: 30 };
+    const xs = sec.points.map(p => p.off), zs = sec.points.map(p => p.z);
+    let x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs), z0 = Math.min.apply(null, zs), z1 = Math.max.apply(null, zs);
+    const zr = Math.max(z1 - z0, 2); z0 -= zr * 0.12; z1 += zr * 0.2;
+    const sx = v => pad.l + (v - x0) / Math.max(1e-6, x1 - x0) * (W - pad.l - pad.r);
+    const sy = v => pad.t + (z1 - v) / (z1 - z0) * (H - pad.t - pad.b);
+    const parts = [];
+    // grid
+    const zstep = niceStep((z1 - z0) / 5), xstep = niceStep((x1 - x0) / 8);
+    for (let z = Math.ceil(z0 / zstep) * zstep; z <= z1; z += zstep) parts.push('<line x1="' + pad.l + '" x2="' + (W - pad.r) + '" y1="' + sy(z) + '" y2="' + sy(z) + '" stroke="#e6ebf1"/><text x="' + (pad.l - 4) + '" y="' + (sy(z) + 4) + '" font-size="10" text-anchor="end" fill="#667">' + z.toFixed(zstep < 1 ? 1 : 0) + '</text>');
+    for (let x = Math.ceil(x0 / xstep) * xstep; x <= x1; x += xstep) parts.push('<line y1="' + pad.t + '" y2="' + (H - pad.b) + '" x1="' + sx(x) + '" x2="' + sx(x) + '" stroke="#eef1f5"/><text y="' + (H - pad.b + 14) + '" x="' + sx(x) + '" font-size="10" text-anchor="middle" fill="#667">' + x.toFixed(0) + '</text>');
+    // water at design depth / full depth
+    for (const side of ['L', 'R']) {
+      const d = res[side]; if (!d || d.none) continue;
+      const r = state.reaches[side].find(q => q.staFrom === sec.station) || state.reaches[side].find(q => q.staTo === sec.station);
+      const depth = r && r.y != null ? Math.min(r.y, d.Dd) : null;
+      parts.push(waterPoly(d.pts, d.fl + d.Dd, sx, sy, 'rgba(21,101,192,.10)', 'rgba(21,101,192,.35)', '4 3'));
+      if (depth != null) parts.push(waterPoly(d.pts, d.fl + depth, sx, sy, 'rgba(21,101,192,.35)', '#1565c0', ''));
+    }
+    // ground line
+    parts.push('<polyline fill="none" stroke="#2f3b48" stroke-width="2" points="' + sec.points.map(p => sx(p.off) + ',' + sy(p.z)).join(' ') + '"/>');
+    for (const p of sec.points) parts.push('<circle cx="' + sx(p.off) + '" cy="' + sy(p.z) + '" r="2.4" fill="#2f3b48"><title>' + esc((p.name ? p.name + '  ' : '') + 'off ' + p.off.toFixed(2) + ', el ' + p.z.toFixed(3)) + '</title></circle>');
+    // ditch annotations
+    for (const side of ['L', 'R']) {
+      const d = res[side]; if (!d || d.none) continue;
+      const mk = (o, z, c, label, above) => '<circle cx="' + sx(o) + '" cy="' + sy(z) + '" r="5" fill="none" stroke="' + c + '" stroke-width="2"/><text x="' + sx(o) + '" y="' + (sy(z) + (above ? -9 : 17)) + '" font-size="10.5" font-weight="600" text-anchor="middle" fill="' + c + '">' + label + '</text>';
+      parts.push(mk(d.foreTop.off, d.foreTop.z, '#c26a00', 'top', true));
+      parts.push(mk(d.backTop.off, d.backTop.z, '#c26a00', 'top', true));
+      parts.push(mk(d.flOff, d.fl, '#1565c0', 'FL ' + d.fl.toFixed(2), false));
+      if (d.B > 0.01) parts.push('<line x1="' + sx(d.bottomL.off) + '" x2="' + sx(d.bottomR.off) + '" y1="' + (sy(d.fl) + 3) + '" y2="' + (sy(d.fl) + 3) + '" stroke="#1565c0" stroke-width="3"/>');
+    }
+    parts.push('<text x="' + (W - pad.r) + '" y="' + (H - 4) + '" font-size="10" text-anchor="end" fill="#667">offset (ft), left negative</text>');
+    $('sectionSvg').innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Cross section">' + parts.join('') + '</svg>';
+    // info
+    const info = ['L', 'R'].map(function (side) {
+      const d = res[side], name = side === 'L' ? 'Left ditch' : 'Right ditch';
+      if (!d || d.none) return '<div><h3>' + name + '</h3><p class="none">No ditch: ' + esc(d ? d.reason : '') + '</p></div>';
+      const rows = [['Found by', d.how], ['Flowline elev / offset', f(d.fl, 2) + ' / ' + f(d.flOff, 1)], ['Bottom width B', f(d.B, 2) + ' ft'],
+        ['Foreslope Z1 (H:V)', f(d.Zfore, 2) + ':1'], ['Backslope Z2 (H:V)', f(d.Zback, 2) + ':1'],
+        ['Depth at foreslope / backslope', f(d.dFore, 2) + ' / ' + f(d.dBack, 2) + ' ft'], ['Ditch depth Dd', f(d.Dd, 2) + ' ft (' + d.controls + ')'], ['Top width', f(d.topWidth, 1) + ' ft']];
+      if (d.warn.length) rows.push(['Check', d.warn.join('; ')]);
+      return '<div><h3>' + name + '</h3><table>' + rows.map(r => '<tr><td>' + esc(r[0]) + '</td><td>' + esc(r[1]) + '</td></tr>').join('') + '</table></div>';
+    });
+    $('sectionInfo').innerHTML = info.join('');
+  }
+  function waterPoly(pts, wl, sx, sy, fill, stroke, dash) {
+    // clip the ditch cut section to the water level
+    const poly = [];
+    for (let i = 0; i < pts.length - 1; i++) {
+      const [x1, y1] = pts[i], [x2, y2] = pts[i + 1];
+      if (y1 < wl) poly.push([x1, y1]);
+      if ((y1 < wl) !== (y2 < wl)) { const t = (wl - y1) / (y2 - y1); poly.push([x1 + t * (x2 - x1), wl]); }
+    }
+    const last = pts[pts.length - 1]; if (last[1] < wl) poly.push(last);
+    if (poly.length < 3) return '';
+    return '<polygon points="' + poly.map(p => sx(p[0]) + ',' + sy(p[1])).join(' ') + '" fill="' + fill + '" stroke="' + stroke + '"' + (dash ? ' stroke-dasharray="' + dash + '"' : '') + '/>';
+  }
+  function niceStep(raw) { const p = Math.pow(10, Math.floor(Math.log10(raw))); const m = raw / p; return (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * p; }
+
+  // ---------- reach table ----------
+  function drawTable() {
+    const list = state.reaches[state.side];
+    const head = ['Sta from', 'Sta to', 'Length', 'FL from', 'FL to', 'Grade %', 'Flows', 'B', 'Z1', 'Z2', 'Dd', 'n', 'Qfull trap', 'Qfull actual', 'Design Q', 'Depth y', 'V', 'Shear τd', 'Freeboard', 'Notes'];
+    const sel = state.sections[state.sel] ? state.sections[state.sel].station : null;
+    const rows = list.map(function (r, i) {
+      const g = Math.abs(r.grade), y = r.y;
+      let V = null, tau = null, fb = null;
+      if (y != null && r.Q > 0) { const A = r.B * y + 0.5 * (r.Z1 + r.Z2) * y * y; V = r.Q / A; tau = 62.4 * y * g; fb = r.Dd - y; }
+      const cap = r.Q > 0 && r.trap ? (r.trap.Q >= r.Q ? 'ok' : 'bad') : '';
+      const fbc = fb != null ? (fb >= 0.5 - 1e-9 ? 'ok' : 'bad') : '';
+      return '<tr data-i="' + i + '"' + (r.staFrom === sel ? ' class="sel"' : '') + '><td class="l">' + P.formatStation(r.staFrom) + '</td><td class="l">' + P.formatStation(r.staTo) + '</td><td>' + f(r.length, 1) + '</td><td>' + f(r.flFrom, 2) + '</td><td>' + f(r.flTo, 2) + '</td><td>' + f(r.grade * 100, 2) + '</td><td class="l">' + r.flow + '</td><td>' + f(r.B, 2) + '</td><td>' + f(r.Z1, 1) + '</td><td>' + f(r.Z2, 1) + '</td><td>' + f(r.Dd, 2) + '</td><td>' + f(r.n, 3) + '</td><td class="' + cap + '">' + f(r.trap && r.trap.Q, 1) + '</td><td>' + f(r.irr && r.irr.Q, 1) + '</td><td>' + f(r.Q, 1) + '</td><td>' + f(y, 2) + '</td><td>' + f(V, 2) + '</td><td>' + f(tau, 2) + '</td><td class="' + fbc + '">' + f(fb, 2) + '</td><td class="note">' + esc(r.note) + '</td></tr>';
+    });
+    $('reachTable').innerHTML = '<thead><tr>' + head.map(h => '<th>' + h + '</th>').join('') + '</tr></thead><tbody>' + (rows.join('') || '<tr><td class="l" colspan="20">No reaches on this side: fewer than two consecutive stations with a ditch.</td></tr>') + '</tbody>';
+  }
+
+  function select(i) {
+    state.sel = Math.max(0, Math.min(state.sections.length - 1, i));
+    $('staSlider').value = String(state.sel);
+    drawSection(); drawTable();
+    if (window.XS3D) window.XS3D.select(state.sel);
+  }
+
+  // ---------- export ----------
+  function download(bytes, name, type) {
+    const blob = new Blob([bytes], { type });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  }
+  function exportXlsx() {
+    const o = opts();
+    const bytes = R.build({ sections: state.sections, results: state.results, reachesL: state.reaches.L, reachesR: state.reaches.R,
+      meta: { file: state.file, n: o.n, storm: $('optStorm').value, date: new Date().toLocaleString() } });
+    const base = (state.file || 'cross-sections').replace(/\.[^.]+$/, '');
+    download(bytes, base + '-ditch-hydraulics.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+  }
+  function toDitchTable() {
+    const list = state.reaches[state.side];
+    if (!list.length) return alert('No reaches on this side to send.');
+    const name = state.side === 'L' ? 'Left' : 'Right';
+    let existing = null;
+    try { existing = JSON.parse(localStorage.getItem('ditch-table-v1') || 'null'); } catch (_) { /* ignore */ }
+    if (existing && existing.rows && existing.rows.length && !M.isTableEmpty(existing.rows) &&
+      !confirm('Replace the ' + existing.rows.length + ' rows now in Ditch Table with ' + list.length + ' ' + name.toLowerCase() + ' ditch reaches?')) return;
+    const rows = list.map(function (r) {
+      const row = Object.assign(M.emptyRow(), {
+        staFrom: P.formatStation(r.staFrom, 0), staTo: P.formatStation(r.staTo, 0), offFrom: '', offTo: '',
+        flFrom: +r.flFrom.toFixed(3), flTo: +r.flTo.toFixed(3), length: +r.length.toFixed(2),
+        Z1: +r.Z1.toFixed(2), B: +r.B.toFixed(2), Z2: +r.Z2.toFixed(2), Dd: +r.Dd.toFixed(2), n: r.n,
+        Q: r.Q > 0 ? r.Q : null, comment: name + ' ditch from ORD XS' + (r.note ? ' — ' + r.note : '')
+      });
+      // Ditch Table needs grade > 0 in its flow direction; carry the magnitude as an override when it flows down-station
+      if (r.grade < 0) { row.grade = Math.abs(r.grade); row.gradeOverride = true; }
+      let out = M.computeRow(row);
+      if (out.Q > 0) out = M.goalSeekRow(out);
+      return out;
+    });
+    try {
+      localStorage.setItem('ditch-table-v1', JSON.stringify({ stormLabel: $('optStorm').value || '5-YR', chainQn: false, rows }));
+    } catch (e) { return alert('Could not save to Ditch Table: ' + e.message); }
+    location.href = '../ditch-table/index.html';
+  }
+
+  function view3dOpts() { return { vex: +$('vex').value, lex: +$('lex').value, surf: $('showSurf').checked, onPick: select }; }
+
+  // ---------- wiring ----------
+  function readFile(file) {
+    const fr = new FileReader();
+    fr.onload = () => load(String(fr.result), file.name);
+    fr.onerror = () => showStatus('<div class="err">Could not read the file.</div>');
+    fr.readAsText(file);
+  }
+  $('fileInput').addEventListener('change', e => { if (e.target.files[0]) readFile(e.target.files[0]); e.target.value = ''; });
+  const dz = $('dropZone');
+  ['dragenter', 'dragover'].forEach(t => document.addEventListener(t, e => { e.preventDefault(); dz.classList.add('drag'); }));
+  ['dragleave', 'drop'].forEach(t => document.addEventListener(t, e => { e.preventDefault(); if (t === 'drop' || e.target === document.documentElement) dz.classList.remove('drag'); }));
+  document.addEventListener('drop', e => { const fl = e.dataTransfer && e.dataTransfer.files[0]; if (fl) readFile(fl); });
+  $('loadExample').addEventListener('click', () => load(window.XSExample.inroadsXml(), 'example-ord-cross-sections.xml'));
+  ['optCl', 'optMinDepth', 'optFlat', 'optBreak', 'optN', 'optQL', 'optQR'].forEach(id => $(id).addEventListener('change', () => { if (state.sections.length) { analyse(); refreshAll(); } }));
+  $('staSlider').addEventListener('input', e => select(+e.target.value));
+  $('prevSta').addEventListener('click', () => select(state.sel - 1));
+  $('nextSta').addEventListener('click', () => select(state.sel + 1));
+  document.addEventListener('keydown', e => {
+    if (!state.sections.length || /input|textarea|select/i.test(e.target.tagName)) return;
+    if (e.key === 'ArrowLeft') select(state.sel - 1); else if (e.key === 'ArrowRight') select(state.sel + 1);
+  });
+  document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', function () {
+    document.querySelectorAll('.seg button').forEach(x => x.classList.toggle('on', x === b));
+    state.side = b.dataset.side; drawTable();
+  }));
+  $('reachTable').addEventListener('click', e => {
+    const tr = e.target.closest('tr[data-i]'); if (!tr) return;
+    const r = state.reaches[state.side][+tr.dataset.i];
+    const i = state.sections.findIndex(s => s.station === r.staFrom); if (i >= 0) select(i);
+  });
+  $('exportXlsx').addEventListener('click', exportXlsx);
+  $('toDitchTable').addEventListener('click', toDitchTable);
+  ['vex', 'lex'].forEach(id => $(id).addEventListener('input', () => { $(id + 'Out').textContent = $(id).value; if (window.XS3D && state.sections.length) window.XS3D.render(state, view3dOpts()); }));
+  $('showSurf').addEventListener('change', () => { if (window.XS3D && state.sections.length) window.XS3D.render(state, view3dOpts()); });
+  window.addEventListener('xs3d-ready', () => { if (state.sections.length) { window.XS3D.render(state, Object.assign(view3dOpts(), { _refit: true })); state.refit = false; } });
+  window.addEventListener('xs3d-failed', () => { $('view3d').innerHTML = '<p class="placeholder">The 3D view could not start here (it needs WebGL and the page served over http(s), not opened as a local file). The section view, table and Excel export still work.</p>'; });
+  window.XSApp = { state, load, select };
+})();

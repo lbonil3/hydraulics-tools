@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#1f4e79">
+  <title>XS Ditch – ORD cross sections to ditch hydraulics</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="../home-btn.css">
+  <script type="importmap">
+  { "imports": { "three": "./vendor/three/three.module.min.js" } }
+  </script>
+</head>
+<body>
+<header>
+  <a class="homebtn" href="../" aria-label="Back to Hydraulics Tools home">← Home</a>
+  <h1>XS Ditch</h1>
+  <span>Load an OpenRoads Designer cross-section report. The tool builds the corridor in 3D, finds the ditch on each side of every station, and exports the geometry to Excel for hydraulic analysis.</span>
+</header>
+
+<section class="load" id="dropZone">
+  <div class="load-main">
+    <label class="filebtn">Open report<input type="file" id="fileInput" accept=".csv,.txt,.xml,.html,.htm,.prn,.rpt,.landxml"></label>
+    <button type="button" id="loadExample" class="ghost">Load example</button>
+    <span class="hint">or drop a file here (OpenRoads report XML, LandXML, CSV, TXT, or HTML saved from the report browser). The file is read on this device only.</span>
+  </div>
+  <div id="status" class="status" hidden></div>
+</section>
+
+<details class="settings" id="settings">
+  <summary>Detection and hydraulics settings</summary>
+  <div class="settings-grid">
+    <label>Centerline offset (ft)<input type="number" id="optCl" value="0" step="0.1"></label>
+    <label>Minimum ditch depth (ft)<input type="number" id="optMinDepth" value="0.5" step="0.1" min="0"></label>
+    <label>Flat bottom slope (V:H)<input type="number" id="optFlat" value="0.05" step="0.01" min="0"></label>
+    <label>Slope break (V:H)<input type="number" id="optBreak" value="0.10" step="0.01" min="0"></label>
+    <label>Default Manning n<input type="number" id="optN" value="0.035" step="0.001" min="0.005"></label>
+    <label>Design Q, left ditch (cfs)<input type="number" id="optQL" placeholder="optional" step="0.1" min="0"></label>
+    <label>Design Q, right ditch (cfs)<input type="number" id="optQR" placeholder="optional" step="0.1" min="0"></label>
+    <label>Design storm label<input type="text" id="optStorm" value="25-YR" maxlength="24"></label>
+  </div>
+  <p class="small">Point names win when the report has them (flowline / FL, hinge / EOS / shoulder, catch / daylight). Otherwise the deepest low point on each side with ground rising on both sides is the flowline; the bottom is the flat run around it; each slope ends where it flattens below the slope break.</p>
+</details>
+
+<main id="workspace" hidden>
+  <div class="viewgrid">
+    <div class="card card3d">
+      <div class="cardhead">
+        <h2>Corridor 3D</h2>
+        <div class="ctrls">
+          <label>Vertical ×<input type="range" id="vex" min="1" max="20" step="1" value="5"><output id="vexOut">5</output></label>
+          <label>Length ×<input type="range" id="lex" min="0.05" max="1" step="0.05" value="0.25"><output id="lexOut">0.25</output></label>
+          <label class="chk"><input type="checkbox" id="showSurf" checked> Surface</label>
+        </div>
+      </div>
+      <div id="view3d" class="view3d"><p class="placeholder">3D view loads here.</p></div>
+      <p class="small legend3d"><span class="sw sw-fl"></span>Flowline <span class="sw sw-top"></span>Foreslope / backslope tops <span class="sw sw-sel"></span>Selected station. Drag to orbit, scroll to zoom, click a section to open it.</p>
+    </div>
+    <div class="card">
+      <div class="cardhead">
+        <h2 id="secTitle">Section</h2>
+        <div class="ctrls">
+          <button type="button" id="prevSta" class="mini" aria-label="Previous station">◀</button>
+          <input type="range" id="staSlider" min="0" max="0" value="0" aria-label="Station">
+          <button type="button" id="nextSta" class="mini" aria-label="Next station">▶</button>
+        </div>
+      </div>
+      <div id="sectionSvg" class="secsvg"></div>
+      <div id="sectionInfo" class="secinfo"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="cardhead">
+      <h2>Ditch reaches</h2>
+      <div class="ctrls">
+        <div class="seg" role="tablist">
+          <button type="button" class="on" data-side="L">Left</button>
+          <button type="button" data-side="R">Right</button>
+        </div>
+        <button type="button" id="exportXlsx">Download Excel</button>
+        <button type="button" id="toDitchTable" class="ghost">Send to Ditch Table</button>
+      </div>
+    </div>
+    <div class="tablewrap"><table id="reachTable"></table></div>
+    <p class="small">Geometry per reach: B and slopes averaged over the two end stations, depth Dd = the shallower end. Qfull (trap) uses that trapezoid; Qfull (actual) uses the real cut section at the shallower end. Grade positive = flows up-station. The Excel file keeps Manning's equation as live formulas.</p>
+  </div>
+</main>
+
+<p class="cite">Hydraulics: Manning's equation (Q = 1.49/n·A·R<sup>2/3</sup>·S<sup>1/2</sup>), maximum shear τ<sub>d</sub> = γ·y·S (FHWA HEC-15, 3rd ed.), freeboard 0.5 ft per HEC-15 §2.3.4 (TxDOT HDM Ch. 7 Sec. 3 gives no value). Detected ditch geometry is an aid: check it against the plans and use your own judgment.</p>
+
+<script src="../ditch/calc.js"></script>
+<script src="../ditch-table/model.js"></script>
+<script src="parse.js"></script>
+<script src="extract.js"></script>
+<script src="xlsx.js"></script>
+<script src="report.js"></script>
+<script src="example.js"></script>
+<script src="app.js"></script>
+<script src="view3d.js"></script>
+</body>
+</html>
