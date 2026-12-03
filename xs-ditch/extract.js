@@ -19,19 +19,20 @@
   const RX = {
     fl: /flow\s*line|flowline|(?<![a-z])fl(?![a-z])|invert|ditch[\s_-]*(bot|bottom|fl|flow|cl|center)|(?<![a-z])bod(?![a-z])|bottom[\s_-]*of[\s_-]*ditch|(?<![a-z])toe[\s_-]*ditch/i,
     hinge: /hinge|shoulder|(?<![a-z])shldr(?![a-z])|(?<![a-z])eos(?![a-z])|(?<![a-z])esh(?![a-z])|edge[\s_-]*of[\s_-]*sh|(?<![a-z])hp(?![a-z])|foreslope[\s_-]*top|top[\s_-]*of[\s_-]*fore/i,
-    catch: /catch|daylight|tie[\s_-]*in|(?<![a-z])cp(?![a-z])|(?<![a-z])toe[\s_-]*of[\s_-]*(back|cut)|top[\s_-]*of[\s_-]*(back|cut)|backslope[\s_-]*top/i
+    catch: /catch|daylight|backslope|end[\s_-]*cond|tie[\s_-]*in|(?<![a-z])cp(?![a-z])|(?<![a-z])toe[\s_-]*of[\s_-]*(back|cut)|top[\s_-]*of[\s_-]*(back|cut)|backslope[\s_-]*top/i
   };
 
   function sidePoints(points, side, cl) {
     const pts = side === 'L'
       ? points.filter(p => p.off <= cl + 1e-9).slice().reverse()
       : points.filter(p => p.off >= cl - 1e-9);
-    return pts.map(p => ({ u: Math.abs(p.off - cl), off: p.off, z: p.z, name: p.name || '' }));
+    return pts.map(p => ({ u: Math.abs(p.off - cl), off: p.off, z: p.z, name: p.name || '', style: p.style || '' }));
   }
+  const tag = p => (p.name || '') + ' ' + (p.style || '');
   const slope = (a, b) => (b.z - a.z) / Math.max(1e-9, b.u - a.u); // rise going outward
 
   function findNamed(pts, rx, from, to) {
-    for (let i = from; i <= to; i++) if (pts[i] && rx.test(pts[i].name)) return i;
+    for (let i = from; i <= to; i++) if (pts[i] && rx.test(tag(pts[i]))) return i;
     return -1;
   }
 
@@ -40,11 +41,11 @@
     const o = Object.assign({}, DEFAULTS, opt || {});
     const pts = sidePoints(section.points, side, o.cl);
     const n = pts.length;
-    if (n < 3) return { side, none: true, reason: 'fewer than 3 points on this side' };
+    if (n < 3) return { side, none: true, reason: 'no ditch points on this side of the centerline' };
     let iFL = -1, how = 'geometry';
     // 1) named flowline
     const named = [];
-    pts.forEach((p, i) => { if (RX.fl.test(p.name)) named.push(i); });
+    pts.forEach((p, i) => { if (RX.fl.test(tag(p))) named.push(i); });
     if (named.length) {
       iFL = named.reduce((a, b) => pts[b].z < pts[a].z ? b : a);
       how = 'named';

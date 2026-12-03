@@ -118,6 +118,25 @@ near(r2[1].Qr, 6 * (0.6 * 0.25 + 0.9 * 2), 1e-9, 'per-reach C and area override'
 const rrs = X.reaches(res, 'R');
 ok(rrs.runs.length === 3 && rrs.runs[2].outfallType === 'end of ditch', 'right side: gap where no ditch ends a run');
 
+// ---- ORD 2022 Cross Section Report layout (named points with styles, unnamed ROW/baseline surface, one surface per corridor)
+{
+  const fx = require('fs').readFileSync(path.join(__dirname, 'fixtures', 'ord-2022-cross-section-report.xml'), 'utf8');
+  const rr = P.parseReport(fx, 'ord2022.xml');
+  ok(rr.sections.length === 1 && rr.sections[0].station === 17400, 'station with only ROW/baseline skipped, 174+00 kept');
+  ok(rr.warnings.some(w => /1 station had no corridor points/.test(w)), rr.warnings.join('|'));
+  const pts = rr.sections[0].points;
+  ok(pts.length === 4 && !pts.some(p => /ROW/.test(p.name)), 'ROW points kept out of the section, baseline + 3 ditch points in');
+  ok(rr.sections[0].eg && rr.sections[0].eg.length === 6, 'existing ground from existingGroundElevation');
+  const d = X.ditchOnSide(rr.sections[0], 'R');
+  ok(!d.none && /named/.test(d.how) && /hinge/.test(d.how) && /catch/.test(d.how), d.how);
+  near(d.fl, 106.372118046, 1e-9); near(d.Zfore, 4.0, 1e-6, 'Z fore'); near(d.Zback, 3.0, 1e-3, 'Z back'); near(d.Dd, 2.505347, 1e-6); near(d.B, 0);
+  ok(X.ditchOnSide(rr.sections[0], 'L').none, 'no left ditch in this report');
+  // a second station 100 ft on, 0.5 ft lower, makes a reach that flows up-station
+  const s2 = { station: 17500, label: '175+00.00', points: pts.map(p => Object.assign({}, p, { z: p.z - 0.5 })) };
+  const rs = X.reaches(X.extractAll([rr.sections[0], s2]), 'R');
+  ok(rs.length === 1 && rs.runs.length === 1); near(rs[0].grade, 0.005);
+}
+
 // ---- workbook: valid zip with the expected parts and formulas
 X.rational(rl, { i: 6, C: 0.6, aPer100: 0.5 });
 const bytes = R.build({ sections: r.sections, results: res, reachesL: rl, reachesR: X.reaches(res, 'R'), meta: { file: 'ex.csv', n: 0.035, flow: 'rational', rat: { i: 6, C: 0.6, aPer100: 0.5 } } });

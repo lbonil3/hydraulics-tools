@@ -89,7 +89,8 @@
     if (!sec) return;
     $('secTitle').textContent = 'Section ' + P.formatStation(sec.station);
     const W = 640, H = 300, pad = { l: 46, r: 12, t: 14, b: 30 };
-    const xs = sec.points.map(p => p.off), zs = sec.points.map(p => p.z);
+    const egPts = sec.eg || [];
+    const xs = sec.points.map(p => p.off).concat(egPts.map(p => p.off)), zs = sec.points.map(p => p.z).concat(egPts.map(p => p.z));
     let x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs), z0 = Math.min.apply(null, zs), z1 = Math.max.apply(null, zs);
     const zr = Math.max(z1 - z0, 2); z0 -= zr * 0.12; z1 += zr * 0.2;
     const sx = v => pad.l + (v - x0) / Math.max(1e-6, x1 - x0) * (W - pad.l - pad.r);
@@ -107,8 +108,13 @@
       parts.push(waterPoly(d.pts, d.fl + d.Dd, sx, sy, 'rgba(21,101,192,.10)', 'rgba(21,101,192,.35)', '4 3'));
       if (depth != null) parts.push(waterPoly(d.pts, d.fl + depth, sx, sy, 'rgba(21,101,192,.35)', '#1565c0', ''));
     }
+    if (egPts.length) parts.push('<polyline fill="none" stroke="#8d6e63" stroke-width="1.5" stroke-dasharray="6 4" points="' + egPts.map(p => sx(p.off) + ',' + sy(p.z)).join(' ') + '"><title>Existing ground (from the report)</title></polyline>');
     // ground line
-    parts.push('<polyline fill="none" stroke="#2f3b48" stroke-width="2" points="' + sec.points.map(p => sx(p.off) + ',' + sy(p.z)).join(' ') + '"/>');
+    // design line; ORD reports list each corridor's points separately, so only join points of the same corridor
+    let run = [];
+    const flushLine = () => { if (run.length > 1) parts.push('<polyline fill="none" stroke="#2f3b48" stroke-width="2" points="' + run.map(p => sx(p.off) + ',' + sy(p.z)).join(' ') + '"/>'); run = []; };
+    sec.points.forEach(p => { if (run.length && (run[run.length - 1].corridor || '') !== (p.corridor || '')) flushLine(); run.push(p); });
+    flushLine();
     for (const p of sec.points) parts.push('<circle cx="' + sx(p.off) + '" cy="' + sy(p.z) + '" r="2.4" fill="#2f3b48"><title>' + esc((p.name ? p.name + '  ' : '') + 'off ' + p.off.toFixed(2) + ', el ' + p.z.toFixed(3)) + '</title></circle>');
     // ditch annotations
     for (const side of ['L', 'R']) {

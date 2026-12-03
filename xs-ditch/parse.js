@@ -128,7 +128,7 @@
        > CrossSectionSurfaces > CrossSectionSurface@name@type (0 existing, 1 design, 2 substratum, 3 ignore)
          > CrossSectionPoints > CrossSectionPoint@offset@elevation > CrossSectionFeatures > CrossSectionFeature@name */
   function fromInRoadsXml(doc) {
-    const out = [];
+    const out = [], stationsSeen = new Set();
     walk(doc, function (st) {
       if (st.tag !== 'CrossSectionStation') return;
       const sEl = st.children.find(c => c.tag === 'Station');
@@ -145,12 +145,40 @@
           const off = num(p.attrs.offset), z = num(p.attrs.elevation);
           if (off == null || z == null) continue;
           const names = [];
+          if (p.attrs.name) names.push(p.attrs.name);
           walk(p, function (f) { if (f.tag === 'CrossSectionFeature' && f.attrs.name) names.push(f.attrs.name); });
-          pts.push({ off, z, name: names.join(' / ') });
+          const eg = num(p.attrs.existingGroundElevation);
+          pts.push({ off, z, name: names.join(' / '), style: p.attrs.style || '', corridor: p.attrs.corridorName || '', eg });
         }
         if (pts.length) out.push({ station: sta, label: '', surface: sf.attrs.name || '', surfType: sf.attrs.type, points: pts });
       }
+      stationsSeen.add(sta.toFixed(3));
     });
+    // ORD Cross Section Report (2022+): points carry name/style/corridorName; one unnamed surface holds the
+    // alignment and right-of-way points, and each corridor gets its own surface with only its key points.
+    // Merge the corridor surfaces per station, add the baseline point, keep ROW points out of the section.
+    const ordStyle = out.some(s => s.points.some(p => p.style || p.corridor));
+    if (ordStyle) {
+      const byKey = new Map();
+      for (const s of out) { const k = s.station.toFixed(3); if (!byKey.has(k)) byKey.set(k, []); byKey.get(k).push(s); }
+      const res = [];
+      for (const arr of byKey.values()) {
+        const pts = [], eg = [];
+        for (const s of arr) {
+          const isCorr = s.surface || s.points.some(p => p.corridor);
+          for (const p of s.points) {
+            if (p.eg != null) eg.push({ off: p.off, z: p.eg });
+            const row = /right[\s_-]*of[\s_-]*way|(^|[^a-z])row([^a-z]|$)/i.test(p.style + ' ' + p.name);
+            const base = /alignment|baseline/i.test(p.style);
+            if (isCorr || base) { if (!row) pts.push(p); }
+          }
+        }
+        eg.sort((a, b) => a.off - b.off);
+        const hasCorr = pts.some(p => !/alignment|baseline/i.test(p.style));
+        res.push({ station: arr[0].station, label: '', points: hasCorr ? pts : [], eg, surfaces: arr.map(s => s.surface).filter(Boolean) });
+      }
+      return res;
+    }
     // per station prefer a design surface (type 1), then a name that looks proposed
     const byKey = new Map();
     for (const s of out) { const k = s.station.toFixed(3); if (!byKey.has(k)) byKey.set(k, []); byKey.get(k).push(s); }
@@ -305,7 +333,8 @@
           if (last && Math.abs(last.off - p.off) < 1e-6) { if (!last.name && p.name) last.name = p.name; continue; }
           clean.push(Object.assign({}, p));
         }
-        return { station: s.station, label: s.label || formatStation(s.station), points: clean };
+        const eg = (s.eg || []).filter((p, i, a) => !i || Math.abs(p.off - a[i - 1].off) > 1e-6);
+        return { station: s.station, label: s.label || formatStation(s.station), points: clean, eg: eg.length >= 2 ? eg : null };
       })
       .sort((a, b) => a.station - b.station);
     return out;
@@ -332,7 +361,10 @@
       format = /,/.test(head.split('\n')[0] || '') ? 'CSV' : 'Text';
       sections = fromText(t);
     }
+    const before = (sections || []).filter(s => s.station != null).length;
     sections = finish(sections || []);
+    const skipped = before - sections.length;
+    if (sections.length && skipped > 0) warnings.push(skipped + (skipped > 1 ? ' stations' : ' station') + ' had no corridor points (only right of way / baseline, or fewer than 3 points) and ' + (skipped > 1 ? 'were' : 'was') + ' skipped.');
     if (!sections.length) warnings.push('No stations with offset/elevation points were found. Send this file so the parser can be taught its layout.');
     const named = sections.some(s => s.points.some(p => p.name));
     if (sections.length && !named) warnings.push('No point/feature names found; ditch parts are found from geometry only.');
