@@ -26,7 +26,7 @@
     const pts = side === 'L'
       ? points.filter(p => p.off <= cl + 1e-9).slice().reverse()
       : points.filter(p => p.off >= cl - 1e-9);
-    return pts.map(p => ({ u: Math.abs(p.off - cl), off: p.off, z: p.z, name: p.name || '', style: p.style || '' }));
+    return pts.map(p => ({ u: Math.abs(p.off - cl), off: p.off, z: p.z, name: p.name || '', style: p.style || '', corridor: p.corridor || '' }));
   }
   const tag = p => (p.name || '') + ' ' + (p.style || '');
   const slope = (a, b) => (b.z - a.z) / Math.max(1e-9, b.u - a.u); // rise going outward
@@ -43,9 +43,9 @@
     const n = pts.length;
     if (n < 3) return { side, none: true, reason: 'no ditch points on this side of the centerline' };
     let iFL = -1, how = 'geometry';
-    // 1) named flowline
+    // 1) named flowline (skipped on the retry when the named points did not make a ditch)
     const named = [];
-    pts.forEach((p, i) => { if (RX.fl.test(tag(p))) named.push(i); });
+    if (!o._geomOnly) pts.forEach((p, i) => { if (RX.fl.test(tag(p))) named.push(i); });
     if (named.length) {
       iFL = named.reduce((a, b) => pts[b].z < pts[a].z ? b : a);
       how = 'named';
@@ -66,21 +66,31 @@
       iFL = best;
     }
     const zFL0 = pts[iFL].z;
+    // ORD reports list each corridor's points on their own; never walk from the ditch into another corridor or the baseline
+    let lo = 0, hi = n - 1;
+    const corr = pts[iFL].corridor;
+    if (corr) {
+      while (lo < iFL && pts[lo].corridor !== corr) lo++;
+      while (hi > iFL && pts[hi].corridor !== corr) hi--;
+      for (let k = iFL; k > lo; k--) if (pts[k - 1].corridor !== corr) { lo = k; break; }
+      for (let k = iFL; k < hi; k++) if (pts[k + 1].corridor !== corr) { hi = k; break; }
+    }
     // bottom: flat run around the flowline
     let b0 = iFL, b1 = iFL;
-    while (b0 > 0 && Math.abs(slope(pts[b0 - 1], pts[b0])) <= o.flatSlope && pts[b0 - 1].z - zFL0 <= o.bottomTol) b0--;
-    while (b1 < n - 1 && Math.abs(slope(pts[b1], pts[b1 + 1])) <= o.flatSlope && pts[b1 + 1].z - zFL0 <= o.bottomTol) b1++;
+    while (b0 > lo && Math.abs(slope(pts[b0 - 1], pts[b0])) <= o.flatSlope && pts[b0 - 1].z - zFL0 <= o.bottomTol) b0--;
+    while (b1 < hi && Math.abs(slope(pts[b1], pts[b1 + 1])) <= o.flatSlope && pts[b1 + 1].z - zFL0 <= o.bottomTol) b1++;
     // foreslope top: walk inward while the ground keeps rising steeper than breakSlope
     let iTop = b0;
-    while (iTop > 0 && -slope(pts[iTop - 1], pts[iTop]) >= o.breakSlope) iTop--;
-    const hingeNamed = findNamed(pts, RX.hinge, 0, b0 - 1);
+    while (iTop > lo && -slope(pts[iTop - 1], pts[iTop]) >= o.breakSlope) iTop--;
+    const hingeNamed = o._geomOnly ? -1 : findNamed(pts, RX.hinge, lo, b0 - 1);
     if (hingeNamed >= 0) iTop = hingeNamed;
     // backslope top: walk outward while rising steeper than breakSlope
     let iBack = b1;
-    while (iBack < n - 1 && slope(pts[iBack], pts[iBack + 1]) >= o.breakSlope) iBack++;
-    const catchNamed = findNamed(pts, RX.catch, b1 + 1, n - 1);
+    while (iBack < hi && slope(pts[iBack], pts[iBack + 1]) >= o.breakSlope) iBack++;
+    const catchNamed = o._geomOnly ? -1 : findNamed(pts, RX.catch, b1 + 1, hi);
     if (catchNamed >= 0) iBack = catchNamed;
     if (iTop === b0 || iBack === b1) {
+      if (how === 'named') { const g = ditchOnSide(section, side, Object.assign({}, o, { _geomOnly: true })); if (!g.none) { g.how = 'geometry (named flowline had no slopes beside it)'; return g; } }
       return { side, none: true, reason: iTop === b0 ? 'no foreslope found inside the low point' : 'no backslope found outside the low point' };
     }
     const fl = Math.min.apply(null, pts.slice(b0, b1 + 1).map(p => p.z));
@@ -90,6 +100,7 @@
     const Zfore = (pts[b0].u - top.u) / Math.max(1e-9, top.z - pts[b0].z);
     const Zback = (back.u - pts[b1].u) / Math.max(1e-9, back.z - pts[b1].z);
     const Dd = Math.min(dFore, dBack);
+    if (how === 'geometry' && Dd < o.minDepth) return { side, none: true, reason: 'low point only ' + Dd.toFixed(2) + ' ft below the lower slope top (< ' + o.minDepth + ' ft)' };
     const flOff = (pts[b0].off + pts[b1].off) / 2;
     // irregular section between the two tops, in offset order, for capacity
     const slice = pts.slice(iTop, iBack + 1).map(p => [p.off, p.z]).sort((a, b) => a[0] - b[0]);

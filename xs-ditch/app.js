@@ -64,9 +64,15 @@
     const s = state.sections, cnt = side => state.results.filter(r => r[side] && !r[side].none).length;
     const first = s[0].station, last = s[s.length - 1].station;
     const pts = s.reduce((a, b) => a + b.points.length, 0);
-    let html = '<strong>' + esc(state.file) + '</strong> read as ' + esc(state.format) + ': ' + s.length + ' stations (' + P.formatStation(first) + ' to ' + P.formatStation(last) + '), ' + pts + ' points. ' +
+    let html = '<strong>' + esc(state.file) + '</strong> read as ' + esc(state.format) + ': ' + s.length + (s.length === 1 ? ' station (' : ' stations (') + P.formatStation(first) + ' to ' + P.formatStation(last) + '), ' + pts + ' points. ' +
       'Ditch found at ' + cnt('L') + ' stations on the left and ' + cnt('R') + ' on the right.';
     html += state.warnings.map(w => '<div class="warn">' + esc(w) + '</div>').join('');
+    if (!cnt('L') && !cnt('R')) {
+      const reasons = {};
+      state.results.forEach(r => ['L', 'R'].forEach(sd => { const d = r[sd]; if (d && d.none) reasons[d.reason] = (reasons[d.reason] || 0) + 1; }));
+      const top = Object.keys(reasons).sort((a, b) => reasons[b] - reasons[a]).slice(0, 3).map(k => k + ' (' + reasons[k] + ')').join('; ');
+      html += '<div class="err">No ditch was found at any station. Most common reasons: ' + esc(top) + '. Try a smaller minimum ditch depth or slope break under Detection settings, and step through the sections on the right to see what was read.</div>';
+    }
     const sags = [];
     for (const side of ['L', 'R']) for (const run of state.reaches[side].runs || []) if (run.joins && run.id < run.joins) sags.push((side === 'L' ? 'Left ' : 'Right ') + P.formatStation(run.outfall));
     const nRuns = (state.reaches.L.runs || []).length + (state.reaches.R.runs || []).length;
@@ -238,9 +244,9 @@
   // ---------- wiring ----------
   function readFile(file) {
     const fr = new FileReader();
-    fr.onload = () => load(String(fr.result), file.name);
+    fr.onload = () => { let text; try { text = P.decodeBytes(new Uint8Array(fr.result)); } catch (e) { return showStatus('<div class="err">Could not read the file: ' + esc(e.message) + '</div>'); } load(text, file.name); };
     fr.onerror = () => showStatus('<div class="err">Could not read the file.</div>');
-    fr.readAsText(file);
+    fr.readAsArrayBuffer(file);
   }
   $('fileInput').addEventListener('change', e => { if (e.target.files[0]) readFile(e.target.files[0]); e.target.value = ''; });
   const dz = $('dropZone');

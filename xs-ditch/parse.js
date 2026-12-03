@@ -340,11 +340,25 @@
     return out;
   }
 
+  /** Bytes -> text: UTF-8, or UTF-16 LE/BE (the ORD report browser can save XML as UTF-16), with or without a BOM. */
+  function decodeBytes(bytes) {
+    const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+    let enc = 'utf-8';
+    if (b[0] === 0xFF && b[1] === 0xFE) enc = 'utf-16le';
+    else if (b[0] === 0xFE && b[1] === 0xFF) enc = 'utf-16be';
+    else if (b.length > 3 && b[1] === 0 && b[3] === 0 && b[0] !== 0) enc = 'utf-16le';
+    else if (b.length > 3 && b[0] === 0 && b[2] === 0 && b[1] !== 0) enc = 'utf-16be';
+    let t;
+    try { t = new TextDecoder(enc).decode(b); } catch (_) { t = new TextDecoder('utf-8').decode(b); }
+    if (enc === 'utf-8' && t.indexOf('\uFFFD') >= 0) { try { t = new TextDecoder('windows-1252').decode(b); } catch (_) { /* keep utf-8 */ } }
+    return t.replace(/^\uFEFF/, '');
+  }
+
   /** Detect the format and parse. Returns {format, sections, warnings}. */
   function parseReport(text, filename) {
     const t = String(text || '').replace(/^﻿/, '');
     const warnings = [];
-    let format, sections;
+    let format, sections, diag = '';
     const head = t.slice(0, 2000).trim();
     if (/^<(\?xml|[A-Za-z])/.test(head) && !/<html|<table/i.test(head)) {
       const doc = parseXml(t);
@@ -352,7 +366,12 @@
       walk(doc, el => { if (el.tag === 'CrossSect') isLand = true; });
       let isInr = false;
       walk(doc, el => { if (el.tag === 'CrossSectionStation') isInr = true; });
-      if (isInr) { format = 'OpenRoads/InRoads cross-section XML'; sections = fromInRoadsXml(doc); }
+      if (isInr) {
+        format = 'OpenRoads/InRoads cross-section XML'; sections = fromInRoadsXml(doc);
+        let nSta = 0, nSurf = 0, nPt = 0;
+        walk(doc, el => { if (el.tag === 'CrossSectionStation') nSta++; else if (el.tag === 'CrossSectionSurface') nSurf++; else if (el.tag === 'CrossSectionPoint') nPt++; });
+        diag = nSta + ' stations, ' + nSurf + ' surfaces, ' + nPt + ' points in the file';
+      }
       else if (isLand) { format = 'LandXML cross sections'; sections = fromLandXml(doc); }
       else { format = 'XML report'; sections = fromGenericXml(doc); }
     } else if (/<html|<table/i.test(head) || /\.html?$/i.test(filename || '')) {
@@ -365,12 +384,15 @@
     sections = finish(sections || []);
     const skipped = before - sections.length;
     if (sections.length && skipped > 0) warnings.push(skipped + (skipped > 1 ? ' stations' : ' station') + ' had no corridor points (only right of way / baseline, or fewer than 3 points) and ' + (skipped > 1 ? 'were' : 'was') + ' skipped.');
-    if (!sections.length) warnings.push('No stations with offset/elevation points were found. Send this file so the parser can be taught its layout.');
+    if (!sections.length) {
+      if (diag) warnings.push('Read the OpenRoads report (' + diag + ') but no station had at least 3 corridor points. In ORD, run the Cross Section Report with the ditch corridor(s) included, so each station lists the HINGE, ditch bottom and BACKSLOPE points, then save the XML again.');
+      else warnings.push('No stations with offset/elevation points were found. This tool reads the OpenRoads Cross Section Report XML (or LandXML / CSV with station, offset, elevation). Open the file in a text editor to check it holds those values.');
+    }
     const named = sections.some(s => s.points.some(p => p.name));
     if (sections.length && !named) warnings.push('No point/feature names found; ditch parts are found from geometry only.');
     return { format, sections, warnings };
   }
 
-  const API = { parseReport, parseStation, formatStation, parseOffset, parseXml, splitLine };
+  const API = { parseReport, decodeBytes, parseStation, formatStation, parseOffset, parseXml, splitLine };
   if (typeof module !== 'undefined') module.exports = API; else root.XSParse = API;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -137,6 +137,34 @@ ok(rrs.runs.length === 3 && rrs.runs[2].outfallType === 'end of ditch', 'right s
   ok(rs.length === 1 && rs.runs.length === 1); near(rs[0].grade, 0.005);
 }
 
+// ---- foolproofing on the ORD 2022 layout
+{
+  const fx = require('fs').readFileSync(path.join(__dirname, 'fixtures', 'ord-2022-cross-section-report.xml'), 'utf8');
+  // UTF-16 LE with BOM, as the report browser can save it
+  const u16 = Buffer.concat([Buffer.from([0xFF, 0xFE]), Buffer.from(fx, 'utf16le')]);
+  const t16 = P.decodeBytes(new Uint8Array(u16));
+  ok(P.parseReport(t16, 'u16.xml').sections.length === 1, 'UTF-16 file decodes and parses');
+  ok(P.decodeBytes(new Uint8Array(Buffer.from(fx, 'utf16le'))).includes('<InRoads'), 'UTF-16 without BOM');
+  // names and styles that match nothing: geometry, but it must stop at the ditch corridor (not climb to the baseline)
+  const anon = fx.replace(/name="(HINGE_R|DITCH_BOT_L|BACKSLOPE_R)"/g, 'name="PT"').replace(/style="Linear\\Template Points\\[^"]*"/g, 'style="X"');
+  const ra = P.parseReport(anon, 'anon.xml');
+  const da = X.ditchOnSide(ra.sections[0], 'R');
+  ok(!da.none && /^geometry/.test(da.how), 'geometry fallback ' + (da.reason || da.how));
+  near(da.foreTop.off, 118.828653604, 1e-6, 'foreslope top is the hinge, not the baseline'); near(da.Zfore, 4, 1e-6); near(da.Dd, 2.505347, 1e-6);
+  // a left ditch corridor, other naming habits
+  const left = fx.replace(/ML_TEST_DitchRight/g, 'ML_TEST_DitchLeft')
+    .replace(/offset="(1[0-9]{2}\.[0-9]+)" corridorName="ML_TEST_DitchLeft"/g, (m, v) => 'offset="-' + v + '" corridorName="ML_TEST_DitchLeft"')
+    .replace('name="HINGE_R"', 'name="hinge pt lt"').replace('name="DITCH_BOT_L"', 'name="Ditch Bottom"').replace('name="BACKSLOPE_R"', 'name="Backslope Lt"');
+  const rl2 = P.parseReport(left, 'left.xml');
+  const dl = X.ditchOnSide(rl2.sections[0], 'L');
+  ok(!dl.none && /named/.test(dl.how), 'left ditch, other names: ' + (dl.reason || dl.how)); near(dl.Zback, 3.0, 1e-3);
+  // only right-of-way / baseline: a clear message, not a blank page
+  const rowOnly = fx.replace(/<CrossSectionSurface name="ML_TEST_DitchRight">[\s\S]*?<\/CrossSectionSurface>/, '');
+  const ro = P.parseReport(rowOnly, 'row.xml');
+  ok(ro.sections.length === 0 && ro.warnings.some(w => /no station had at least 3 corridor points/.test(w)), ro.warnings.join('|'));
+  ok(P.parseReport('<foo/>', 'x.xml').warnings.length === 1, 'unknown XML: one clear message');
+}
+
 // ---- workbook: valid zip with the expected parts and formulas
 X.rational(rl, { i: 6, C: 0.6, aPer100: 0.5 });
 const bytes = R.build({ sections: r.sections, results: res, reachesL: rl, reachesR: X.reaches(res, 'R'), meta: { file: 'ex.csv', n: 0.035, flow: 'rational', rat: { i: 6, C: 0.6, aPer100: 0.5 } } });
