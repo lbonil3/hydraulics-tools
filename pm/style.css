@@ -810,6 +810,7 @@ details.menu.active>summary{border-color:var(--brand);background:var(--brand-sof
 .report.eng .etoc{break-after:page;page-break-after:always;border:0;padding:0}
 .report.eng .etoc h2{font-size:13pt;border-bottom:1pt solid #000;margin-bottom:8pt}
 .report.eng .etoc ol{columns:1;font-size:11pt;line-height:1.9}
+.report.eng .etoc ul.eappx{list-style:none;margin:8pt 0 0;padding-left:0;font-size:11pt;line-height:1.9;border-top:.5pt solid #E6E6E6;padding-top:6pt}
 .report.eng h2{font:700 12.5pt Arial,Helvetica,sans-serif;text-transform:uppercase;letter-spacing:.04em;margin:18pt 0 8pt}
 .report.eng .esub{font:700 10.5pt Arial,Helvetica,sans-serif;margin:10pt 0 3pt;display:block}
 .report.eng p{text-align:justify;margin:0 0 7pt;hyphens:auto}

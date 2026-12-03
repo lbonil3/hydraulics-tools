@@ -2,7 +2,8 @@
    A carried sheet counts in every package that has it. Unique plan sheets are labeled separately.
    Sheets carried into a package are listed in the same section and group as the original.
    Browser: window.PMEng (needs window.PMModel). Node: require('./engreport.js').
-   Stored in the optional st.engReport = { meta: { csj, highway, limits, county, district, title }, secs: { <id>: { on, text, mode } }, refs }.
+   Stored in the optional st.engReport = { meta: { csj, highway, limits, county, district, title, engineer, license, firm, submittal, revision }, secs: { <id>: { on, text, mode, page } }, refs }.
+   Ten numbered sections, then lettered appendices (road length, sheets by package, plan sheet index).
    Generated text only restates tracker data (names, roads, stations, sheet counts, dates). Anything an engineer must supply
    (conditions, criteria values, sizes, findings) is a bracketed placeholder — never an invented value. */
 (function (root, factory) {
@@ -10,8 +11,8 @@
   else root.PMEng = factory(root.PMModel);
 })(typeof self !== 'undefined' ? self : this, function (M) {
   'use strict';
+  /* Numbered sections, then lettered appendices (APPX). Section ids are stored, so keep them stable. */
   const SECS = [
-    ['length', 'Road Length by Sub-project'],
     ['intro', 'Introduction and Purpose'],
     ['desc', 'Project Description and Location'],
     ['scope', 'Scope of Work'],
@@ -22,9 +23,14 @@
     ['sheets', 'Deliverables and Plan Sheet Index'],
     ['schedule', 'Schedule and Milestones'],
     ['concl', 'Conclusions and Recommendations'],
+    ['length', 'Road Length by Sub-project'],
+    ['pkgs', 'Sheets by Package'],
+    ['index', 'Plan Sheet Index'],
   ];
+  const APPX = new Set(['length', 'pkgs', 'index']);
   const META = [['title', 'Report title'], ['csj', 'CSJ'], ['highway', 'Highway / road'], ['limits', 'Project limits'], ['county', 'County'], ['district', 'TxDOT district'],
-    ['engineer', 'Engineer of record'], ['license', 'P.E. license no.'], ['firm', 'Firm registration no.']];
+    ['engineer', 'Engineer of record'], ['license', 'P.E. license no.'], ['firm', 'Firm registration no.'],
+    ['submittal', 'Submittal'], ['revision', 'Revision']];
   /* Review status printed on the cover, in the page footer and in the text copy. The report is a working draft until sealed outside this tool. */
   const STATUS = 'PRELIMINARY — NOT SEALED. For review only.';
   /* Interim review statement with bracketed blanks for anything not entered. */
@@ -48,6 +54,8 @@
   const MAXT = 20000;
   const PH = {
     length: '',
+    pkgs: '',
+    index: '',
     intro: '[Engineer to state who authorized this report, its purpose and the design phase it supports.]',
     desc: '[Engineer to describe the project location (city, county, nearby landmarks), the existing roadway section and the proposed roadway improvements.]',
     scope: '[Engineer to confirm the drainage scope and list any work by others.]',
@@ -60,6 +68,14 @@
     concl: '[Engineer to state conclusions and recommendations, open issues and any design exceptions or waivers.]',
   };
   const pl = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
+  /* Sheet-number order for the index: numbered sheets by their number, unnumbered ones after, in tracker order. */
+  function numKey(x) { const m = /(\d+(?:\.\d+)?)/.exec(String(x.sh.number || '')); return m ? Number(m[1]) : Infinity; }
+  /* Numbers restart in each package when numbering is per package, so the index keeps packages together then. */
+  function indexOrder(st, rows) {
+    const perPkg = typeof M.numberingMode === 'function' && M.numberingMode(st) === 'package';
+    const subAt = new Map(M.orderedSubs(st).map((s, i) => [s.id, i]));
+    return rows.slice().sort((a, b) => (perPkg ? subAt.get(a.sub.id) - subAt.get(b.sub.id) : 0) || (numKey(a) === numKey(b) ? 0 : numKey(a) < numKey(b) ? -1 : 1));
+  }
   const list = (a) => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
   const fmtFt = (n) => Math.round(n).toLocaleString('en-US') + ' ft';
   const fmtMi = (ft) => { const mi = ft / 5280; return (Math.abs(mi) >= 10 ? mi.toFixed(1) : mi.toFixed(2)) + ' mi'; };
@@ -260,6 +276,13 @@
   }
   const isHds = (g) => typeof M.isHydSec === 'function' ? M.isHydSec(g) : /^dr-hds/.test(String(g.key || '')) || /hydraulic data/i.test(String(g.title || ''));
   const carryOn = (sh) => typeof M.isCarryOn === 'function' && M.isCarryOn(sh);
+  /* Any sign that someone has worked on the sheet. A sheet made by setting a count (hydraulic data sheets, laterals,
+     ponds, boxes, other counted sections) was asked for on purpose, so it counts too. A standard-set sheet that nobody
+     has touched does not. */
+  function worked(sh) {
+    return !!sh && (!!sh.unit || !!sh.hyd || !!sh.cnt || sh.status !== 'Not started' || !!String(sh.number || '').trim() || !!String(sh.owner || '').trim() || !!sh.due || !!sh.milestone ||
+      !!String(sh.notes || '').trim() || Number(sh.pct) > 0 || Number(sh.hoursActual) > 0 || Object.keys(sh.qc || {}).length > 0 || (sh.revs || []).length > 0 || carryOn(sh));
+  }
   function pkgCode(sub) { return sub.code + (M.subCustom(sub) ? ' (' + M.subName(sub) + ')' : ''); }
   function carryCell(st, sheets) {
     const cs = (sheets || []).filter(carryOn);
@@ -484,11 +507,12 @@
     }
     if (pkgRows.length) pushPkg(['Total', '', '', '', String(grandS), String(grandC)], 'total');
     if (!scope.length && !pkgRows.length) scope.push({ p: 'No plan sheets are tracked yet.' });
+    out.pkgs = [];
     if (pkgRows.length) {
       const uniqN = M.allSheets(st).filter((r) => !carryOn(r.sh)).length;
-      scope.push({ h: 'Sheets by package' });
-      scope.push({ p: 'Sheet counts include every sheet in that package, including sheets carried on from an earlier package. The Carry-on sheets column is how many of those are carried on. The total row adds the packages, so a carried sheet is counted in each package that has it. Unique plan sheets, counted once, are ' + uniqN + '.' });
-      scope.push({ table: { head: ['Package', 'Discipline', 'Section', 'Group', 'Sheets', 'Carry-on sheets'], rows: pkgRows, kinds: pkgKinds, cls: 'pkgs' } });
+      scope.push({ p: 'Sheet counts by package and group are in {app}.', xref: 'pkgs' });
+      out.pkgs.push({ p: 'Sheet counts include every sheet in that package, including sheets carried on from an earlier package. The Carry-on sheets column is how many of those are carried on. The total row adds the packages, so a carried sheet is counted in each package that has it. Unique plan sheets, counted once, are ' + uniqN + '.' });
+      out.pkgs.push({ table: { head: ['Package', 'Discipline', 'Section', 'Group', 'Sheets', 'Carry-on sheets'], rows: pkgRows, kinds: pkgKinds, cls: 'pkgs' } });
     }
     if (R.pp && R.pp.total) scope.push({ p: 'Plan and profile sheets are counted from the road stations and plan scale: ' + R.pp.total + ' in total (Drainage ' + R.pp.byDisc.Drainage + ', SWP3 ' + R.pp.byDisc.SWP3 + ').' });
     out.scope = scope;
@@ -505,7 +529,12 @@
       prop.push({ p: 'Drainage plan and profile sheets are being prepared for:' });
       prop.push({ ul: ppRows.map((x) => M.subTag(x.sub) + ' · ' + x.g.title + ' — ' + x.rg.name + (M.groupAligns(x.rg.entries).length ? ' (' + M.groupAligns(x.rg.entries).join(', ') + ')' : '') + ', ' + (x.rg.entries.length ? x.rg.entries.map(sta).join('; ') : 'carried on') + ' — ' + pl(x.n, 'sheet')) });
     }
-    const hds = F.secsWith((g) => isHds(g) && ownCount(g));
+    /* A component is described only when at least one of its sheets has been worked on. Sheets that are still
+       untouched placeholders (for example from the standard set) are counted in Scope and the index, not here. */
+    const skipped = new Set(), shown = new Set();
+    const gate = (g) => { if (!ownCount(g)) return false; if (g.sheets.some(worked)) { shown.add(g.title); return true; } skipped.add(g.title); return false; };
+    const gateUnits = (g) => { const gs = M.viewUnitGroups(st, g).filter((x) => x.sheets.length); if (!gs.length) return false; if (gs.some((x) => x.sheets.some(worked))) { shown.add(g.title); return true; } skipped.add(g.title); return false; };
+    const hds = F.secsWith((g) => isHds(g) && gate(g));
     if (hds.length) {
       prop.push({ h: 'Hydraulic computations (hydraulic data sheets)' });
       const by = new Map(); for (const x of hds) by.set(x.g.title, (by.get(x.g.title) || 0) + ownCount(x.g));
@@ -513,13 +542,13 @@
       const cross = hds.filter((x) => /crossing|culvert/i.test(x.g.title)).flatMap((x) => x.g.sheets.filter((s) => s.road || !/^hydraulic data sheet/i.test(s.title)).map((s) => M.subTag(x.sub) + ' · ' + s.title + (s.road ? ' (' + s.road + ')' : '')));
       if (cross.length) prop.push({ p: 'Crossings tracked:' }, { ul: cross });
     }
-    const dams = F.subs.map((sub) => ({ sub, g: M.damSection(sub) })).filter((x) => x.g && ownCount(x.g));
-    const odam = F.secsWith((g) => g.key === 'dr-odam' && ownCount(g));
+    const dams = F.subs.map((sub) => ({ sub, g: M.damSection(sub) })).filter((x) => x.g && gate(x.g));
+    const odam = F.secsWith((g) => g.key === 'dr-odam' && gate(g));
     if (dams.length || odam.length) {
       prop.push({ h: 'Drainage area maps' });
       prop.push({ p: (odam.length ? pl(odam.reduce((a, x) => a + ownCount(x.g), 0), 'overall drainage area map') + ' and ' : '') + pl(dams.reduce((a, x) => a + ownCount(x.g), 0), 'drainage area map sheet') + ' are tracked' + (dams.some((x) => (M.damBranches ? M.damBranches(x.g) : []).length) ? ', following the plan and profile sheet breaks of ' + list([...new Set(dams.flatMap((x) => (M.damBranches ? M.damBranches(x.g) : []).map((b) => b.road)))]) : '') + '.' });
     }
-    const lats = F.secsWith((g) => typeof M.isLatSec === 'function' && M.isLatSec(g) && ownCount(g));
+    const lats = F.secsWith((g) => typeof M.isLatSec === 'function' && M.isLatSec(g) && gate(g));
     if (lats.length) {
       prop.push({ h: 'Drainage laterals' });
       prop.push({ p: 'Drainage laterals are double-banked profile sheets. ' + pl(lats.reduce((a, x) => a + ownCount(x.g), 0), 'sheet') + ' are tracked, counted by how many sheets are needed rather than by road.' });
@@ -527,9 +556,9 @@
       const latBuilt = latRows.length > 1 ? { rows: latRows.concat([['Total', String(latRows.reduce((a, r) => a + Number(r[1]), 0))]]), kinds: latRows.map(() => '').concat(['total']) } : { rows: latRows, kinds: latRows.map(() => '') };
       prop.push({ table: { head: ['Sub-project', 'Sheets'], rows: latBuilt.rows, kinds: latBuilt.kinds, cls: 'lats' } });
     }
-    const ponds = F.secsWith((g) => typeof M.isPondSec === 'function' && M.isPondSec(g) && M.viewUnitGroups(st, g).some((x) => x.sheets.length));
+    const ponds = F.secsWith((g) => typeof M.isPondSec === 'function' && M.isPondSec(g) && gateUnits(g));
     if (ponds.length) {
-      const views = ponds.map((x) => ({ sub: x.sub, g: x.g, groups: M.viewUnitGroups(st, x.g).filter((gg) => gg.sheets.length) }));
+      const views = ponds.map((x) => ({ sub: x.sub, g: x.g, groups: M.viewUnitGroups(st, x.g).filter((gg) => gg.sheets.some(worked)) }));
       const ng = views.reduce((a, x) => a + x.groups.length, 0), ns = views.reduce((a, x) => a + x.groups.reduce((b, gg) => b + gg.sheets.length, 0), 0);
       prop.push({ h: 'Detention basins' });
       prop.push({ p: pl(ng, 'detention pond') + ' (' + pl(ns, 'sheet') + '). Each pond has a Layout, Cross Sections, and two Geometric Layout sheets.' });
@@ -542,9 +571,9 @@
       if (pondData.length > 1) { pondRows.push(['Total', '', '', String(pondData.reduce((a, r) => a + Number(r[3]), 0))]); pondKinds.push('total'); }
       prop.push({ table: { head: ['Sub-project', 'Pond', 'Sheets', 'Count'], rows: pondRows, kinds: pondKinds, cls: 'ponds' } });
     }
-    const boxes = F.secsWith((g) => typeof M.isBoxSec === 'function' && M.isBoxSec(g) && M.viewUnitGroups(st, g).some((x) => x.sheets.length));
+    const boxes = F.secsWith((g) => typeof M.isBoxSec === 'function' && M.isBoxSec(g) && gateUnits(g));
     if (boxes.length) {
-      const views = boxes.map((x) => ({ sub: x.sub, groups: M.viewUnitGroups(st, x.g).filter((gg) => gg.sheets.length) }));
+      const views = boxes.map((x) => ({ sub: x.sub, groups: M.viewUnitGroups(st, x.g).filter((gg) => gg.sheets.some(worked)) }));
       const ng = views.reduce((a, x) => a + x.groups.length, 0), ns = views.reduce((a, x) => a + x.groups.reduce((b, gg) => b + gg.sheets.length, 0), 0);
       prop.push({ h: 'Special junction boxes' });
       prop.push({ p: ng + ' special junction box' + (ng === 1 ? '' : 'es') + ', 3 sheets each (' + pl(ns, 'sheet') + ').' });
@@ -560,7 +589,7 @@
     const deck = [['dr-bd-welded', 'Bridge deck drawing details (welded)'], ['dr-bd-det', 'Bridge deck drain details'], ['dr-bd-sum', 'Bridge deck drain summary']];
     const deckRows = [], deckKinds = [];
     for (const [k, lab] of deck) {
-      const hits = F.secsWith((g) => g.key === k && ownCount(g));
+      const hits = F.secsWith((g) => g.key === k && gate(g));
       if (!hits.length) continue;
       for (const x of hits) { deckRows.push([M.subTag(x.sub), lab, String(ownCount(x.g))]); deckKinds.push(''); }
       if (hits.length > 1) { deckRows.push(['', lab + ' subtotal', String(hits.reduce((a, x) => a + ownCount(x.g), 0))]); deckKinds.push('sub'); }
@@ -571,6 +600,8 @@
       prop.push({ h: 'Bridge deck drainage' });
       prop.push({ table: { head: ['Sub-project', 'Item', 'Sheets'], rows: deckRows, kinds: deckKinds, cls: 'deck' } });
     }
+    const notYet = [...skipped].filter((t) => !shown.has(t));
+    if (notYet.length) prop.push({ p: 'Not described yet, because every sheet is still an untouched placeholder (not started, with no number, owner, due date, milestone or notes): ' + list(notYet) + '. These sheets are still counted in Scope of Work and the sheet index.' });
     out.proposed = prop;
     /* 7 */
     const sw = F.subs.flatMap((sub) => M.sectionsOf(sub, 'SWP3').filter((g) => ownCount(g)).map((g) => ({ sub, g })));
@@ -587,12 +618,13 @@
       const tab = standardTable(stdGroups, disc);
       if (tab) sheetBlocks.push({ h: title }, tab);
     }
-    if (rows.length) sheetBlocks.push({ table: { head: ['No.', 'Sheet title', 'Sub-project', 'Section', 'Status'], rows: rows.map((x) => {
+    if (rows.length) sheetBlocks.push({ p: 'The full plan sheet index, in sheet-number order, is in {app}.', xref: 'index' });
+    out.index = rows.length ? [{ table: { head: ['No.', 'Sheet title', 'Sub-project', 'Section', 'Status'], rows: indexOrder(st, rows).map((x) => {
       const from = carryOn(x.sh) && M.carryOrigin(st, x.sh);
       const by = !from && typeof M.carriersOf === 'function' ? M.carriersOf(st, x.sh.id) : [];
       const title = x.sh.title + (from ? ' (carried from ' + from.sub.code + ')' : '') + (by.length ? ' (carried on by ' + by.map((c) => c.sub.code).join(', ') + ')' : '');
       return [M.sheetNumberText(st, x.sh) || '—', title, x.sub.code, x.seg.title, x.sh.status];
-    }), cls: 'eidx' } });
+    }), cls: 'eidx' } }] : [];
     out.sheets = sheetBlocks.length ? sheetBlocks : [{ p: 'No plan sheets are tracked yet.' }];
     /* 9 */
     const sch = [{ p: 'As of ' + today + ', the plan sheets are ' + Math.round(R.overall.pct) + '% complete (weighted by status): ' + R.overall.done + ' of ' + pl(R.overall.total, 'sheet') + ' done' + carryNote + '.' }];
@@ -604,13 +636,19 @@
     /* 10 */
     const open = R.overall.total - R.overall.done;
     out.concl = [{ p: open ? pl(open, 'plan sheet') + (open === 1 ? ' remains' : ' remain') + ' open' + (R.overdue.length ? ', ' + R.overdue.length + ' past their due date' : '') + (carryNote ? ' (carried-on sheets are counted in each package that has them)' : '') + '.' : R.overall.total ? 'All tracked plan sheets are done.' : '' }].filter((b) => b.p);
-    return SECS.map(([id, title]) => ({ id, title, blocks: out[id], ph: PH[id], present: out[id] !== null }));
+    /* Appendices with nothing in them are left out. Letters follow the appendices that print. */
+    for (const id of ['pkgs', 'index']) if (!out[id] || !out[id].length) out[id] = null;
+    const letters = {};
+    let k = 0;
+    for (const [id] of SECS) if (APPX.has(id) && out[id] !== null && secState(st, id).on) letters[id] = 'Appendix ' + String.fromCharCode(65 + k++);
+    for (const id of Object.keys(out)) if (Array.isArray(out[id])) out[id] = out[id].filter((b) => !b.xref || letters[b.xref]).map((b) => b.xref ? Object.assign({}, b, { p: b.p.replace('{app}', letters[b.xref]) }) : b);
+    return SECS.map(([id, title]) => ({ id, title, blocks: out[id], ph: PH[id], present: out[id] !== null, appendix: APPX.has(id), letter: letters[id] ? letters[id].slice(-1) : '' }));
   }
   /* the report as printed: on sections only, numbered, engineer text added or replacing */
   function outline(st, today) {
     let n = 0;
     return build(st, today).map((s) => { const e = secState(st, s.id); return Object.assign(s, { on: e.on && s.present, text: e.text, mode: e.mode, hidden: !s.present }); })
-      .filter((s) => s.on).map((s) => Object.assign(s, { no: ++n, auto: s.mode === 'replace' && s.text.trim() ? [] : s.blocks || [], showPh: !s.text.trim() && !!s.ph }));
+      .filter((s) => s.on).map((s) => Object.assign(s, { no: s.appendix ? s.letter : ++n, auto: s.mode === 'replace' && s.text.trim() ? [] : s.blocks || [], showPh: !s.text.trim() && !!s.ph }));
   }
   function blockText(b, st) {
     if (b.p) return b.p;
@@ -641,9 +679,9 @@
     const m = meta(st), rm = M.reportMeta(st), L = [];
     const lab = (k, v) => v ? k + ': ' + v : '';
     L.push(...[(m.title || 'Drainage Design Report').toUpperCase(), st.project.name || '', lab('CSJ', m.csj), lab('Highway', m.highway), lab('Limits', m.limits), lab('County', m.county), lab('District', m.district),
-      lab('Prepared for', rm.preparedFor), lab('Prepared by', rm.preparedBy), 'Date: ' + today].filter(Boolean), STATUS, interimText(st, today), '');
+      lab('Submittal', m.submittal), lab('Revision', m.revision), lab('Prepared for', rm.preparedFor), lab('Prepared by', rm.preparedBy), 'Date: ' + today].filter(Boolean), STATUS, interimText(st, today), '');
     for (const s of outline(st, today)) {
-      L.push(s.no + '. ' + s.title.toUpperCase());
+      L.push((s.appendix ? 'APPENDIX ' + s.no + '. ' : s.no + '. ') + s.title.toUpperCase());
       for (const b of s.auto) L.push(blockText(b, st));
       if (s.text.trim()) L.push(s.text.trim());
       else if (s.showPh) L.push(s.ph);
@@ -651,5 +689,5 @@
     }
     return L.filter((x, i, a) => !(x === '' && a[i - 1] === '')).join('\n').replace(/\n+$/, '') + '\n';
   }
-  return { SECS, META, STATUS, interimText, DEFAULT_REFS, KNOWN_REFS, PH, meta, secState, pageEach, refs, refsText, refItems, serializeRefs, setMeta, setSec, setPageEach, setRefs, resetRefs, build, outline, text };
+  return { SECS, APPX, META, STATUS, interimText, DEFAULT_REFS, KNOWN_REFS, PH, meta, secState, pageEach, refs, refsText, refItems, serializeRefs, setMeta, setSec, setPageEach, setRefs, resetRefs, build, outline, text };
 });

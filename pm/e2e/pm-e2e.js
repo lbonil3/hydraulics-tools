@@ -822,7 +822,7 @@ function v2Fixture() {
     let trunkFt = 0;
     for (const sub of st.subs) for (const sec of sub.segments) if (M.isTrunkSec(sec)) trunkFt += M.roadsOf(sub, sec).reduce((a, r) => a + (M.hasSta(r) ? M.segLength(r) : 0), 0);
     const proposed = built.find((s) => s.id === 'proposed').blocks.filter((b) => b.ul).flatMap((b) => b.ul).join('\n');
-    const sheets = built.find((s) => s.id === 'sheets').blocks.find((b) => b.table && b.table.cls === 'eidx').table.rows.map((r) => r[1]).join('\n');
+    const sheets = built.find((s) => s.id === 'index').blocks.find((b) => b.table && b.table.cls === 'eidx').table.rows.map((r) => r[1]).join('\n');
     return { blobHas: /Trunk A-3|Trunk copy/.test(blob), count, bodies: tab.bodies.length, shown, pie, trunkFt, proposed: /Trunkline Plan & Profile/.test(proposed) && /Trunk A-3/.test(proposed), sheets: /Trunk A-3/.test(sheets) };
   });
   ok(!trunkRoads.blobHas && trunkRoads.count === 'Roadway drainage work is tracked on ' + trunkRoads.bodies + ' road' + (trunkRoads.bodies === 1 ? '' : 's') + ':' && trunkRoads.trunkFt > 0 && Math.round(trunkRoads.pie) === trunkRoads.shown && trunkRoads.pie < trunkRoads.shown + trunkRoads.trunkFt, 'engineering roads table, road count, and length chart leave out trunk lines');
@@ -880,7 +880,7 @@ function v2Fixture() {
     };
   });
   ok(printCss.page && printCss.coverFirst && printCss.dateWide && printCss.roadsHead === 'table-header-group' && printCss.gridHead === 'table-header-group' && printCss.avoid === 'avoid' && /\d{4}-\d{2}-\d{2}/.test(printCss.date), 'print: cover is its own page, table headers repeat, road groups stay together, footer date and page number share the margin ' + JSON.stringify(printCss));
-  ok((await pg.$$('#report section.np')).length === 0, 'sections share pages until a new-page option is turned on');
+  ok((await pg.$$eval('#report section.np', (els) => els.map((e) => e.getAttribute('data-sec')))).join(',') === 'length', 'sections share pages until a new-page option is turned on; the appendices start on a new page');
   await click('#engPageEach'); await sleep(150);
   ok(await pg.$eval('#engPage-criteria', (e) => e.checked && e.disabled), 'the global option checks every section and locks the individual toggles');
   await pg.evaluate(() => window.dispatchEvent(new Event('beforeprint'))); await sleep(100);
@@ -893,7 +893,7 @@ function v2Fixture() {
   await click('#engPageEach'); await sleep(150);
   await click('#engPage-criteria'); await sleep(150);
   await pg.evaluate(() => window.dispatchEvent(new Event('beforeprint'))); await sleep(100);
-  ok((await pg.$$eval('#report section.np', (els) => els.map((e) => e.getAttribute('data-sec')))).join(',') === 'criteria', 'one section can start on a new page by itself');
+  ok((await pg.$$eval('#report section.np', (els) => els.map((e) => e.getAttribute('data-sec')))).join(',') === 'criteria,length', 'one section can start on a new page by itself');
   await click('#engPage-criteria'); await sleep(150);
   const refLink = await pg.$eval('#eng-criteria a.ereflink', (e) => ({ href: e.href, color: getComputedStyle(e).color }));
   ok(refLink.href === 'https://www.txdot.gov/manuals/des/hyd/' && refLink.color === 'rgb(0, 133, 202)', 'design criteria references link in process blue to the official manual');

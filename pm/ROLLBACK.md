@@ -392,8 +392,14 @@ The printed cover, the page footer and the text copy say "Preliminary, not seale
 
 Copy as text repeats the road name on each sub-project row, so every row keeps its columns, and it falls back to the older copy method when the browser blocks the clipboard. Existing Conditions no longer lists trunk lines as roads. When carried-on sheets exist, the sheet index, schedule and conclusions say their totals count a carried sheet in each package and give the unique count.
 
+Road Length by Sub-project, Sheets by Package and the Plan Sheet Index are now lettered appendices after Conclusions, so the report opens with Introduction. Scope of Work and Deliverables point to them by letter. An appendix that is turned off, or has nothing to list, is left out and the rest are re-lettered. The appendices start on a new page, and the index is in sheet-number order (kept by package when numbering is per package).
+
+The cover has Submittal and Revision fields. The submittal field suggests the tracker's milestone names. Both show on the cover, in the running header and in the text copy.
+
+Proposed Drainage Improvements describes a component only when at least one of its sheets has been worked on: a status past Not started, a number, owner, due date, milestone, notes, QC, revisions or progress, or a sheet made by setting a count (hydraulic data sheets, laterals, ponds, boxes). Untouched standard-set sheets are named in one sentence as not described yet. They are still counted in Scope of Work and the index.
+
 Undo (code): `git checkout 5266d75 -- pm` (main before v3.29), commit, push (no force).
-Data: no schema change. Optional fields engReport.meta.engineer, license and firm; older versions ignore them.
+Data: no schema change. Optional fields engReport.meta.engineer, license, firm, submittal and revision, and engReport.secs.pkgs / index; older versions ignore them. The stored 'length' section settings carry over to Appendix A.
 
 ## v3.28 (milestone grid and section breaks)
 

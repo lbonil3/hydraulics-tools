@@ -694,9 +694,9 @@ tbl('rstat', ['Status', 'Sheets', 'Share'], M.STATUSES.map((x) => h('tr', {}, h(
       const refsEl = s.id === 'criteria' ? refEditor() : null;
       return h('section', { class: 'npart esec' + (on ? '' : ' off'), 'data-sec': s.id, id: 'eng-' + s.id },
         h('div', { class: 'ehead' }, h('label', { class: 'chk' }, h('input', { type: 'checkbox', id: 'engOn-' + s.id, checked: on, disabled: !s.present, onchange: (ev) => { commit(() => E.setSec(st, s.id, { on: ev.target.checked }), { render: false }); renderEngView(); } }),
-          h('b', {}, (on ? ++n + '. ' : '') + s.title)),
+          h('b', {}, (on ? (s.appendix ? 'Appendix ' + s.letter + '. ' : ++n + '. ') : '') + s.title)),
           on ? h('label', { class: 'chk small' }, h('input', { type: 'checkbox', id: 'engPage-' + s.id, checked: E.pageEach(st) || e.page, disabled: E.pageEach(st), onchange: (ev) => { commit(() => E.setSec(st, s.id, { page: ev.target.checked }), { render: false }); renderEngView(); } }), 'New page') : null,
-          !s.present ? h('span', { class: 'muted small' }, 'No SWP3 sheets tracked — section left out') : null),
+          !s.present ? h('span', { class: 'muted small' }, s.id === 'swp3' ? 'No SWP3 sheets tracked — section left out' : 'Nothing to list yet — appendix left out') : null),
         on ? [h('div', { class: 'gen egen' + (e.mode === 'replace' && e.text.trim() ? ' struck' : '') }, h('div', { class: 'muted small' }, 'Generated from the tracker data' + (e.mode === 'replace' && e.text.trim() ? ' (replaced by your text)' : '')), engBlocks(s.blocks), !(s.blocks || []).length ? h('p', { class: 'muted' }, 'Nothing in the tracker for this section yet.') : null),
           h('div', { class: 'eedit' }, ta, refsEl, h('div', { class: 'row small' }, mode, h('span', { class: 'muted' }, e.text.trim() ? '' : s.ph ? 'Empty: the bracketed placeholder is printed.' : '')))] : null);
     });
@@ -705,11 +705,14 @@ tbl('rstat', ['Status', 'Sheets', 'Share'], M.STATUSES.map((x) => h('tr', {}, h(
           h('button', { type: 'button', class: 'btn sm', id: 'engPrint', onclick: () => $('#printBtn').click() }, '⎙ Print / PDF'))),
       h('p', { class: 'muted small epurpose' }, 'A narrative drainage design report built from the tracker (roads, alignments, stations, sections, sheets, milestones). It never makes up engineering values: anything only you can supply is a [bracketed placeholder] until you write it. Your text is saved on this device.'),
       h('section', { class: 'npart rpset', id: 'engSet' }, h('h3', {}, 'Cover'),
-        h('div', { class: 'rpgrid' }, E.META.map(([k, label]) => fld('engM-' + k, label, m[k], k === 'title' ? 'Drainage Design Report' : k === 'csj' ? 'e.g. 0000-00-000' : k === 'limits' ? 'e.g. From X to Y' : k === 'engineer' ? 'Name, P.E.' : k === 'license' ? 'e.g. 123456' : k === 'firm' ? 'e.g. F-1234' : '', (v) => E.setMeta(st, k, v))),
+        h('div', { class: 'rpgrid' }, E.META.map(([k, label]) => fld('engM-' + k, label, m[k], k === 'title' ? 'Drainage Design Report' : k === 'csj' ? 'e.g. 0000-00-000' : k === 'limits' ? 'e.g. From X to Y' : k === 'engineer' ? 'Name, P.E.' : k === 'license' ? 'e.g. 123456' : k === 'firm' ? 'e.g. F-1234' : k === 'submittal' ? 'e.g. 60% submittal' : k === 'revision' ? 'e.g. 0' : '', (v) => E.setMeta(st, k, v))),
           fld('engFor', 'Prepared for', rm.preparedFor, 'e.g. TxDOT Houston District', (v) => M.setReportMeta(st, 'preparedFor', v)), fld('engBy', 'Prepared by', rm.preparedBy, 'Name, firm', (v) => M.setReportMeta(st, 'preparedBy', v)),
           h('label', { class: 'f' }, h('span', {}, 'Paper'), paper),
           h('label', { class: 'chk' }, h('input', { type: 'checkbox', id: 'engPageEach', checked: E.pageEach(st), onchange: (e) => { commit(() => E.setPageEach(st, e.target.checked)); renderEngView(); } }), 'Each section starts on a new page'))),
       h('article', { class: 'narr engnarr' }, cards));
+    /* Offer the tracker's milestones as submittal names; any text is still allowed. */
+    const subIn = $('#engM-submittal');
+    if (subIn) { subIn.setAttribute('list', 'engSubList'); subIn.after(h('datalist', { id: 'engSubList' }, [...new Set(st.milestones.map((x) => x.name).filter(Boolean))].map((v) => h('option', { value: v })))); }
   }
   function renderEngPrint() {
     const O = rptOpts(), m = E.meta(st), rm = M.reportMeta(st), today = M.todayISO(), secs = E.outline(st, today);
@@ -727,18 +730,22 @@ tbl('rstat', ['Status', 'Sheets', 'Share'], M.STATUSES.map((x) => h('tr', {}, h(
         h('dt', {}, 'County'), h('dd', {}, blank(m.county, '[County]')), h('dt', {}, 'District'), h('dd', {}, blank(m.district, '[TxDOT district]')),
         h('dt', { class: 'rwide' }, 'Sub-projects'), h('dd', { class: 'rwide' }, subs || '—'),
         h('dt', {}, 'Prepared for'), h('dd', {}, blank(rm.preparedFor, '[Prepared for]')), h('dt', {}, 'Prepared by'), h('dd', {}, blank(rm.preparedBy, '[Prepared by]')),
+        h('dt', {}, 'Submittal'), h('dd', {}, blank(m.submittal, '[Submittal]')), h('dt', {}, 'Revision'), h('dd', {}, blank(m.revision, '[Revision]')),
         h('dt', { class: 'rwide' }, 'Date'), h('dd', { class: 'rwide' }, today)),
       h('div', { class: 'ereview' }, h('p', { class: 'estatus' }, E.STATUS), h('p', {}, E.interimText(st, today)))));
     const rest = [];
-    rest.push(h('nav', { class: 'rtoc etoc' }, h('h2', {}, 'Table of contents'), h('ol', {}, secs.map((s) => h('li', { value: String(s.no) }, s.title)))));
+    const mainSecs = secs.filter((s) => !s.appendix), appSecs = secs.filter((s) => s.appendix);
+    rest.push(h('nav', { class: 'rtoc etoc' }, h('h2', {}, 'Table of contents'), h('ol', {}, mainSecs.map((s) => h('li', { value: String(s.no) }, s.title))),
+      appSecs.length ? h('ul', { class: 'eappx' }, appSecs.map((s) => h('li', {}, 'Appendix ' + s.no + '. ' + s.title))) : null));
     const eachPage = E.pageEach(st);
-    secs.forEach((s, i) => rest.push(h('section', { class: 'esecp' + ((eachPage || E.secState(st, s.id).page) && i > 0 ? ' np' : ''), 'data-sec': s.id }, h('h2', {}, h('span', { class: 'rnum' }, s.no + '.'), ' ' + s.title),
+    /* The appendices start on a new page. */
+    secs.forEach((s, i) => rest.push(h('section', { class: 'esecp' + ((eachPage || E.secState(st, s.id).page || (s.appendix && !secs[i - 1].appendix)) && i > 0 ? ' np' : ''), 'data-sec': s.id }, h('h2', {}, h('span', { class: 'rnum' }, (s.appendix ? 'Appendix ' + s.no : s.no) + '.'), ' ' + s.title),
       engBlocks(s.auto), s.text.trim() ? s.text.trim().split(/\n\s*\n/).map((para) => h('p', { class: 'etxt' }, para)) : s.showPh ? h('p', { class: 'eph' }, s.ph) : null)));
     rest.push(h('p', { class: 'rend rm' }, 'Generated by Project Tracker on ' + today + ' from the tracked plan sheets. Bracketed text is a placeholder for the engineer.'));
     document.documentElement.style.setProperty('--eng-date', '"' + today + ' · Preliminary, not sealed"');
     $('#report').className = 'report eng ' + (O.paper === 'a4' ? 'pg-a4' : 'pg-letter');
     $('#report').replaceChildren(body[0], h('table', { class: 'rpage' },
-      h('thead', {}, h('tr', {}, h('td', {}, h('div', { class: 'rrun' }, h('b', {}, st.project.name || 'Project'), h('span', {}, (m.title || 'Drainage Design Report') + (m.csj ? ' · CSJ ' + m.csj : '')))))),
+      h('thead', {}, h('tr', {}, h('td', {}, h('div', { class: 'rrun' }, h('b', {}, st.project.name || 'Project'), h('span', {}, (m.title || 'Drainage Design Report') + (m.csj ? ' · CSJ ' + m.csj : '') + (m.submittal ? ' · ' + m.submittal : '') + (m.revision ? ' · Rev ' + m.revision : '')))))),
       h('tbody', {}, h('tr', {}, h('td', {}, rest)))));
   }
   function renderWorkView() {
