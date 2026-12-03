@@ -888,8 +888,8 @@ function engState() {
 t('engineering report: sections, placeholders, no invented values', () => {
   const st = engState();
   const O = E.outline(st, today);
-  assert.deepStrictEqual(O.map((s) => s.id), ['length', 'intro', 'desc', 'scope', 'criteria', 'existing', 'proposed', 'swp3', 'sheets', 'schedule', 'concl']);
-  assert.deepStrictEqual(O.map((s) => s.no), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+  assert.deepStrictEqual(O.map((s) => s.id), ['intro', 'desc', 'scope', 'criteria', 'existing', 'proposed', 'swp3', 'sheets', 'schedule', 'concl', 'length', 'pkgs', 'index']);
+  assert.deepStrictEqual(O.map((s) => s.no), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 'A', 'B', 'C']);
   const ex = O.find((s) => s.id === 'existing');
   assert(ex.showPh && /^\[Engineer to describe existing drainage conditions/.test(ex.ph));
   const desc = O.find((s) => s.id === 'desc'), tab = desc.auto.find((b) => b.table).table;
@@ -898,7 +898,7 @@ t('engineering report: sections, placeholders, no invented values', () => {
   assert.strictEqual(tab.cls, 'roads');
   assert.deepStrictEqual(tab.cols.map((c) => c.align || (c.stack ? 'stack' : '')), ['', 'stack', 'stack', 'right', 'center']);
   const txt = E.text(st, today);
-  assert(/PRELIMINARY — NOT SEALED/.test(txt) && /2\. INTRODUCTION AND PURPOSE/.test(txt) && /11\. CONCLUSIONS AND RECOMMENDATIONS/.test(txt));
+  assert(/PRELIMINARY — NOT SEALED/.test(txt) && /1\. INTRODUCTION AND PURPOSE/.test(txt) && /10\. CONCLUSIONS AND RECOMMENDATIONS/.test(txt) && /APPENDIX A\. ROAD LENGTH BY SUB-PROJECT/.test(txt));
   assert(!/\b(cfs|in\/hr|\d+-year|year storm|acres?)\b/i.test(txt), 'no design values invented');
   const urls = new Set(txt.match(/https?:\/\/\S+/g) || []);
   for (const u of ['https://www.txdot.gov/manuals/des/hyd/', 'https://www.txdot.gov/manuals/des/rdw/index.html', 'https://www.txdot.gov/manuals/des/pse/chapter-6--ps-e-submission--review-and-processing/section-2--engineering-reviews.html', 'https://www.fhwa.dot.gov/engineering/hydraulics/pubs/hif24006.pdf', 'https://www.tceq.texas.gov/permitting/stormwater/construction']) assert.ok(urls.has(u), u);
@@ -935,6 +935,93 @@ t('v3.23 roads table gives each sub-project its own row', () => {
   const pie = E.build(st, today).find((s) => s.id === 'length').blocks.find((b) => b.pie).pie.total;
   assert.strictEqual(shown, Math.round(pie));
 });
+t('v3.29 engineering report: overlapping ranges counted once, text keeps columns, trunk lines, status, carry-on totals', () => {
+  const st = M.newState('Overlap');
+  for (const s of st.subs) M.addStandardSet(st, s.id);
+  const [A, B] = st.subs;
+  M.addRoad(st, M.secOf(A, 'dr-pp').id, { road: 'FM 1960', start: '10+00', end: '58+00', alignment: 'BL FM 1960' });
+  M.addRoad(st, M.secOf(B, 'dr-pp').id, { road: 'FM 1960', start: '50+00', end: '80+00', alignment: 'BL FM 1960' });
+  M.addRoad(st, M.secOf(A, 'dr-trunk').id, { road: 'Trunk Line A', start: '0+00', end: '20+00' });
+  M.syncPP(st);
+  const secs = E.build(st, today);
+  const pie = secs.find((s) => s.id === 'length').blocks.find((b) => b.pie).pie;
+  const by = Object.fromEntries(pie.rows.map((r) => [r.code, r.ft]));
+  assert.strictEqual(Math.round(pie.total), 7000, 'the 800 ft overlap is counted once');
+  assert.strictEqual(by.A, 4400); assert.strictEqual(by.B, 2600); assert.ok(pie.split);
+  const roads = secs.find((s) => s.id === 'desc').blocks.find((b) => b.table && b.table.cls === 'roads').table;
+  const cells = (r) => Array.isArray(r) ? r : r.cells;
+  assert.deepStrictEqual(roads.rows.map((r) => cells(r)[3]), ['4,400 ft', '2,600 ft']);
+  assert.ok(roads.rows.every((r) => /†/.test(cells(r)[2])) && /overlapping footage is split evenly and counted once/.test(roads.note));
+  // a range that does not overlap is not marked
+  const apart = M.newState('Apart');
+  M.addRoad(apart, M.secOf(apart.subs[0], 'dr-pp').id, { road: 'Main', start: '0+00', end: '10+00' });
+  M.addRoad(apart, M.secOf(apart.subs[1], 'dr-pp').id, { road: 'Main', start: '10+00', end: '20+00' });
+  const ap = E.build(apart, today).find((s) => s.id === 'desc').blocks.find((b) => b.table && b.table.cls === 'roads').table;
+  assert.ok(!ap.rows.some((r) => /†/.test(cells(r)[2])) && !ap.note);
+  // plain text keeps every column on merged rows
+  const txt = E.text(st, today);
+  const lines = txt.split('\n').filter((l) => /^FM 1960 \|/.test(l));
+  assert.strictEqual(lines.length, 2, txt);
+  assert.ok(lines.every((l) => l.split(' | ').length === 5));
+  // trunk lines are not roads in Existing Conditions
+  const ex = secs.find((s) => s.id === 'existing').blocks[0].p;
+  assert.ok(/FM 1960/.test(ex) && !/Trunk Line A/.test(ex), ex);
+  // review status and interim review statement, with blanks until filled
+  assert.ok(txt.includes(E.STATUS) && /interim review under the authority of \[Engineer of record\], P\.E\. No\. \[license no\.\]/.test(txt));
+  E.setMeta(st, 'engineer', 'Jane Doe'); E.setMeta(st, 'license', '123456'); E.setMeta(st, 'firm', 'F-1234');
+  assert.ok(/authority of Jane Doe, P\.E\. No\. 123456 on 2026-10-28\..*Firm registration no\. F-1234\./.test(E.text(st, today)));
+  assert.ok(['engineer', 'license', 'firm'].every((k) => E.META.some(([x]) => x === k)));
+  // carry-on copies are labeled in the totals
+  assert.ok(!/unique plan sheets/.test(E.text(st, today)));
+  const odam = M.secOf(A, 'dr-odam').sheets[0];
+  M.addCarryOn(st, odam.id, B.id);
+  const t2 = E.text(st, today);
+  const uniq = M.allSheets(st).filter((r) => !M.isCarryOn(r.sh)).length;
+  assert.ok(new RegExp('counting a carried-on sheet in each package that has it; ' + uniq + ' are unique plan sheets').test(t2), t2);
+  assert.ok(/counted in each package that has them/.test(t2));
+});
+t('v3.29 engineering report: appendices, submittal and revision, placeholder sheets left out of Proposed', () => {
+  const st = engState();
+  const [A] = st.subs;
+  let O = E.outline(st, today);
+  const app = O.filter((s) => s.appendix);
+  assert.deepStrictEqual(app.map((s) => [s.id, s.no]), [['length', 'A'], ['pkgs', 'B'], ['index', 'C']]);
+  const scopeTxt = O.find((s) => s.id === 'scope').auto.map((b) => b.p || '').join(' ');
+  const sheetsTxt = O.find((s) => s.id === 'sheets').auto.map((b) => b.p || '').join(' ');
+  assert.ok(/in Appendix B\./.test(scopeTxt) && /in Appendix C\./.test(sheetsTxt), scopeTxt + ' / ' + sheetsTxt);
+  assert.ok(!O.find((s) => s.id === 'scope').auto.some((b) => b.table) && !O.find((s) => s.id === 'sheets').auto.some((b) => b.table && b.table.cls === 'eidx'));
+  // turning an appendix off re-letters the rest and drops the cross-reference
+  E.setSec(st, 'length', { on: false });
+  O = E.outline(st, today);
+  assert.deepStrictEqual(O.filter((s) => s.appendix).map((s) => s.no), ['A', 'B']);
+  assert.ok(/in Appendix A\./.test(O.find((s) => s.id === 'scope').auto.map((b) => b.p || '').join(' ')));
+  E.setSec(st, 'pkgs', { on: false });
+  assert.ok(!E.outline(st, today).find((s) => s.id === 'scope').auto.some((b) => /Appendix/.test(b.p || '')));
+  E.setSec(st, 'length', { on: true }); E.setSec(st, 'pkgs', { on: true });
+  // an empty project has no package or index appendix
+  const empty = E.outline(M.newState('Empty'), today);
+  assert.deepStrictEqual(empty.filter((s) => s.appendix).map((s) => s.id), ['length']);
+  // the index is in sheet-number order
+  const idx = E.outline(st, today).find((s) => s.id === 'index').auto[0].table.rows.map((r) => r[0]).filter((n) => n !== '—').map(Number);
+  assert.ok(idx.length && idx.every((n, i) => i === 0 || n >= idx[i - 1]), JSON.stringify(idx));
+  // submittal and revision on the cover text
+  E.setMeta(st, 'submittal', '60% submittal'); E.setMeta(st, 'revision', '1');
+  const txt = E.text(st, today);
+  assert.ok(/Submittal: 60% submittal/.test(txt) && /Revision: 1/.test(txt) && /APPENDIX C\. PLAN SHEET INDEX/.test(txt));
+  // untouched standard-set sheets are not described as proposed design
+  let prop = E.outline(st, today).find((s) => s.id === 'proposed').auto;
+  assert.ok(!prop.some((b) => b.h === 'Bridge deck drainage' || b.h === 'Drainage laterals'), 'placeholders only');
+  assert.ok(prop.some((b) => /untouched placeholder/.test(b.p || '') && /Bridge Deck Drain Details/.test(b.p)));
+  assert.ok(prop.some((b) => b.h && /plan and profile/.test(b.h)), 'roads with stations are still described');
+  // working on one sheet brings that component in
+  M.updateSheet(st, M.secOf(A, 'dr-bd-det').sheets[0].id, { status: 'In progress' });
+  prop = E.outline(st, today).find((s) => s.id === 'proposed').auto;
+  const deck = prop.find((b) => b.table && b.table.cls === 'deck').table;
+  assert.ok(deck.rows.some((r) => r[0] === 'A' && r[1] === 'Bridge deck drain details'));
+  assert.ok(!prop.some((b) => /untouched placeholder/.test(b.p || '') && /Bridge Deck Drain Details/.test(b.p)));
+  // scope and the index still count every sheet
+  assert.ok(/Bridge Deck Drain Details — 4 sheets/.test(E.text(st, today)));
+});
 t('v3.22 road length chart matches the roads table and splits a shared range', () => {
   const st = M.newState('Pie');
   const [A, B, C, D] = st.subs;
@@ -968,8 +1055,8 @@ t('v3.22 road length chart matches the roads table and splits a shared range', (
   const none = E.build(M.newState('None'), today).find((s) => s.id === 'length');
   assert.strictEqual(none.blocks.find((b) => b.pie).pie.total, 0);
   assert.ok(/No roadway length/.test(none.blocks[0].p));
-  assert.strictEqual(E.outline(st, today)[0].id, 'length');
-  assert.strictEqual(E.outline(st, today)[0].no, 1);
+  const lenSec = E.outline(st, today).find((s) => s.id === 'length');
+  assert.ok(lenSec.appendix && lenSec.no === 'A', 'road length is Appendix A');
 });
 t('v3.25 trunk lines stay off the roads table, the road count, and the length chart', () => {
   const st = M.newState('Trunk');
@@ -994,7 +1081,7 @@ t('v3.25 trunk lines stay off the roads table, the road count, and the length ch
   assert.ok(/not trunk lines/.test(length.blocks[0].p));
   const proposed = built.find((s) => s.id === 'proposed').blocks.filter((b) => b.ul).flatMap((b) => b.ul).join('\n');
   assert.ok(/Trunkline Plan & Profile — Trunk A-3/.test(proposed) && /Oak Trunk/.test(proposed), proposed);
-  const sheets = built.find((s) => s.id === 'sheets').blocks.find((b) => b.table && b.table.cls === 'eidx').table.rows.map((r) => r[1]).join('\n');
+  const sheets = built.find((s) => s.id === 'index').blocks.find((b) => b.table && b.table.cls === 'eidx').table.rows.map((r) => r[1]).join('\n');
   assert.ok(/Trunk A-3/.test(sheets) && /Oak Trunk/.test(sheets), sheets);
   const only = M.newState('Only trunk');
   M.addRoad(only, M.secOf(only.subs[0], 'dr-trunk').id, { road: 'Trunk only', start: '0+00', end: '5+00' });
@@ -1146,7 +1233,7 @@ t('engineering report: edits, toggles, replace mode, refs, storage', () => {
   assert.strictEqual(ex.auto.length, 0);
   E.setSec(st, 'scope', { on: false });
   const O = E.outline(st, today);
-  assert(!O.some((s) => s.id === 'scope') && O.find((s) => s.id === 'criteria').no === 4);
+  assert(!O.some((s) => s.id === 'scope') && O.find((s) => s.id === 'criteria').no === 3);
   const txt = E.text(st, today);
   assert(/CSJ: 1234-56-789/.test(txt) && /Harris County/.test(txt) && /Existing ditches drain north\./.test(txt) && !/SCOPE OF WORK/.test(txt));
   E.setRefs(st, 'Ref one\n\n Ref two ');
@@ -1174,7 +1261,7 @@ t('engineering report: SWP3 hidden without SWP3 sheets; junk tolerated', () => {
   for (const junk of [null, 5, 'x', [], { meta: 7, secs: 'no', refs: 9 }, { secs: { intro: null, existing: { text: 5, on: 'x' } } }]) {
     const s2 = engState(); s2.engReport = junk;
     assert.doesNotThrow(() => E.text(s2, today), JSON.stringify(junk));
-    assert.strictEqual(E.outline(s2, today).length, 11);
+    assert.strictEqual(E.outline(s2, today).length, 13);
   }
   const empty = M.newState('Empty');
   assert.doesNotThrow(() => E.text(empty, today));
@@ -1524,7 +1611,7 @@ t('v3.16 engineering report lists ponds, standards, packages, and item counts', 
   assert.ok(deckTab.rows.some((r) => r[0] === 'B' && r[1] === 'Bridge deck drawing details (welded)' && r[2] === '1'));
   assert.ok(deckTab.rows.some((r) => r[0] === 'A' && r[1] === 'Bridge deck drain summary' && r[2] === '3'));
   const scope = O.find((s) => s.id === 'scope');
-  const pkgs = scope.auto.find((b) => b.table && b.table.cls === 'pkgs').table;
+  const pkgs = O.find((s) => s.id === 'pkgs').auto.find((b) => b.table && b.table.cls === 'pkgs').table;
   const latA = pkgs.rows.find((r) => r[0] === 'A' && r[2] === 'Drainage Laterals');
   const latB = pkgs.rows.find((r) => r[0] === 'B' && r[2] === 'Drainage Laterals');
   assert.deepStrictEqual([latA[3], latA[4], latA[5]], ['—', '4', '0']);
@@ -1548,7 +1635,7 @@ t('v3.16 engineering report lists ponds, standards, packages, and item counts', 
   assert.deepStrictEqual(nums, ['Drainage detail sheet 2', 'Drainage detail sheet 19', 'Drainage detail sheet 20']);
   const sw = sheets[sheets.findIndex((b) => b.h === 'SWP3 standards') + 1].table;
   assert.ok(sw.rows.some((r) => r[0] === 'EC(1)-16' && r[1] === '1' && r[2] === 'B' && r[3] === 'Pick list'));
-  const idx = sheets.find((b) => b.table && b.table.cls === 'eidx').table.rows;
+  const idx = O.find((s) => s.id === 'index').auto.find((b) => b.table && b.table.cls === 'eidx').table.rows;
   assert.strictEqual(idx.filter((r) => r[1] === 'PSL (1 of 2)' || r[1].startsWith('PSL (1 of 2)')).length, 2, 'the carried PSL sheet is listed in both packages');
   const txt = E.text(st, today);
   assert.ok(/North Pond/.test(txt) && /SHEETS BY PACKAGE/.test(txt) && /Carry-on sheets/.test(txt) && /HIL-C-25 \(HOU\)/.test(txt) && /City inlet detail/.test(txt) && /EC\(1\)-16/.test(txt));
@@ -1670,8 +1757,7 @@ t('v3.18 carry-ons stay in their group and count in every package', () => {
   assert.strictEqual(before, M.allSheets(st).length);
   const W = require('./workreport.js');
   assert.ok(/North Pond/.test(W.text(st)) && /Main St/.test(W.text(st)));
-  const scope = E.outline(st, today).find((s) => s.id === 'scope');
-  const table = scope.auto.find((b) => b.table && b.table.cls === 'pkgs').table;
+  const table = E.outline(st, today).find((s) => s.id === 'pkgs').auto.find((b) => b.table && b.table.cls === 'pkgs').table;
   assert.strictEqual(table.head[5], 'Carry-on sheets');
   const bAll = table.rows.find((r) => r[0] === 'B' && r[2] === 'All sections');
   const cAll = table.rows.find((r) => r[0] === 'C' && r[2] === 'All sections');
@@ -1697,7 +1783,7 @@ t('v3.19 engineering report subtotals add up', () => {
   M.setSheetCount(st, M.secOf(B, 'dr-bd-det').id, 1);
   M.addStandardSheets(st, M.secOf(A, 'dr-std').id, ['HIL-C-25 (HOU)', 'PSL']);
   const O = E.outline(st, today);
-  const pkgs = O.find((s) => s.id === 'scope').auto.find((b) => b.table && b.table.cls === 'pkgs').table;
+  const pkgs = O.find((s) => s.id === 'pkgs').auto.find((b) => b.table && b.table.cls === 'pkgs').table;
   const kindOf = (i) => (pkgs.kinds && pkgs.kinds[i]) || '';
   const leaf = (pkg, sec) => pkgs.rows.map((r, i) => ({ r, i })).filter((x) => x.r[0] === pkg && x.r[2] === sec && !kindOf(x.i));
   for (let i = 0; i < pkgs.rows.length; i++) {
@@ -1757,9 +1843,12 @@ t('engineering report: counts v3.9 hydraulic data sheets (by count)', () => {
   M.setHydCount(st, inl.id, 3); M.setHydCount(st, x.id, 2);
   const hydN = (title) => st.subs.reduce((a, sub) => a + sub.segments.filter((g) => g.title === title).reduce((b, g) => b + g.sheets.length, 0), 0);
   const prop = E.outline(st, today).find((s) => s.id === 'proposed'), ptxt = prop.auto.map((b) => b.p || '').join(' ');
-  assert(new RegExp(hydN(inl.title) + ' sheets of Inlet Computations').test(ptxt) && new RegExp(hydN(x.title) + ' sheets of Crossing').test(ptxt), ptxt);
+  // only the counted sections are described; the other packages still hold untouched standard-set placeholders
+  assert(hydN(inl.title) > inl.sheets.length);
+  assert(new RegExp(inl.sheets.length + ' sheets of Inlet Computations').test(ptxt) && new RegExp(x.sheets.length + ' sheets of Crossing').test(ptxt), ptxt);
+  assert(/Not described yet, because every sheet is still an untouched placeholder/.test(ptxt), ptxt);
   assert(!prop.auto.some((b) => b.ul && b.ul.some((li) => /\(1 of 2\)/.test(li))), 'generic counted titles are not listed as crossings');
-  const idx = E.outline(st, today).find((s) => s.id === 'sheets').auto.find((b) => b.table && b.table.cls === 'eidx').table.rows;
+  const idx = E.outline(st, today).find((s) => s.id === 'index').auto.find((b) => b.table && b.table.cls === 'eidx').table.rows;
   assert(idx.some((r) => /Inlet Computations \(3 of 3\)/.test(r[1])) && idx.some((r) => /Crossing \(2 of 2\)/.test(r[1])));
 });
 t('v3.20 report font choices stay out of the project', () => {

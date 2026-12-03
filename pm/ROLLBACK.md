@@ -384,6 +384,23 @@ Tags: pm-pre-report (before), pm-v3.3, pm-v3.3-final.
 Undo (code): `git checkout pm-pre-report -- pm`, commit, push (no force).
 Data: no schema change. Optional fields project.report {preparedFor, preparedBy, scope, reportNo} in pm.data.v3 and ui.rpt in pm.ui.v3; older versions ignore them.
 
+## v3.29 (engineering report: lengths, review status, text copy)
+
+Road length counts overlapping station ranges once. When ranges in different sub-projects overlap, only the shared footage is split evenly between them, so the road-length chart, the roads table and its † note agree with the actual road length. Before, only identical ranges were counted once.
+
+The printed cover, the page footer and the text copy say "Preliminary, not sealed" and carry an interim review statement. Three new cover fields fill it in: engineer of record, P.E. license no. and firm registration no. Blank fields print as bracketed placeholders. There is still no seal graphic.
+
+Copy as text repeats the road name on each sub-project row, so every row keeps its columns, and it falls back to the older copy method when the browser blocks the clipboard. Existing Conditions no longer lists trunk lines as roads. When carried-on sheets exist, the sheet index, schedule and conclusions say their totals count a carried sheet in each package and give the unique count.
+
+Road Length by Sub-project, Sheets by Package and the Plan Sheet Index are now lettered appendices after Conclusions, so the report opens with Introduction. Scope of Work and Deliverables point to them by letter. An appendix that is turned off, or has nothing to list, is left out and the rest are re-lettered. The appendices start on a new page, and the index is in sheet-number order (kept by package when numbering is per package).
+
+The cover has Submittal and Revision fields. The submittal field suggests the tracker's milestone names. Both show on the cover, in the running header and in the text copy.
+
+Proposed Drainage Improvements describes a component only when at least one of its sheets has been worked on: a status past Not started, a number, owner, due date, milestone, notes, QC, revisions or progress, or a sheet made by setting a count (hydraulic data sheets, laterals, ponds, boxes). Untouched standard-set sheets are named in one sentence as not described yet. They are still counted in Scope of Work and the index.
+
+Undo (code): `git checkout 5266d75 -- pm` (main before v3.29), commit, push (no force).
+Data: no schema change. Optional fields engReport.meta.engineer, license, firm, submittal and revision, and engReport.secs.pkgs / index; older versions ignore them. The stored 'length' section settings carry over to Appendix A.
+
 ## v3.28 (milestone grid and section breaks)
 
 A long list of milestones keeps the Schedule and Milestones grid on the page. The name wraps. The date and the sheet count stay on one line. When the dates cover more months than fit, the columns become single letters under a year, then quarters. Up to about five years stays in quarters, with the year above and Q1–Q4 below. Longer than that is one column per year, labeled once. In quarters and years the diamond sits at the date within the cell, and so does the dashed line for today. Today is written in that header. Each milestone row stays together, and the header repeats on the next page.
