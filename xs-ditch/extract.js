@@ -237,6 +237,24 @@
     return list;
   }
 
-  const API = { DEFAULTS, RX, ditchOnSide, extractAll, reaches, assignRuns, rational, trapCapacity, irrCapacity, sidePoints };
+  /* Total flow per run, split into the reaches between cross sections.
+     split 'length': each reach adds Q·L/Lrun, carried toward the outfall, so Q at a reach = Qrun·(length drained so far)/Lrun
+     and the last reach before the outfall carries the full Qrun. split 'full': every reach carries Qrun. */
+  function runFlow(list, o) {
+    const qOf = (o && o.qOf) || (() => null), split = o && o.split === 'full' ? 'full' : 'length';
+    for (const run of list.runs || assignRuns(list)) {
+      const q = Number(qOf(run)), Lrun = run.ordered.reduce((a, r) => a + r.length, 0);
+      run.Qtotal = q > 0 ? q : null; run.length = Lrun;
+      let cum = 0;
+      for (const r of run.ordered) {
+        cum += r.length; r.cumL = cum;
+        r.Qshare = run.Qtotal && Lrun > 0 ? run.Qtotal * r.length / Lrun : null;
+        r.Qrun = run.Qtotal ? (split === 'full' || !(Lrun > 0) ? run.Qtotal : run.Qtotal * cum / Lrun) : null;
+      }
+    }
+    return list;
+  }
+
+  const API = { DEFAULTS, RX, ditchOnSide, extractAll, reaches, assignRuns, rational, runFlow, trapCapacity, irrCapacity, sidePoints };
   if (typeof module !== 'undefined') module.exports = API; else root.XSDitch = API;
 })(typeof window !== 'undefined' ? window : globalThis);
