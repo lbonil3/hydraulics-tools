@@ -2,6 +2,7 @@
    Output: [{station (ft), label, points:[{off, z, name}]}] sorted by station, points sorted by offset.
    Offsets: left negative, right positive (ORD convention). "12.00 L"/"12.00 LT" is read as -12.
    Accepted inputs (draft until a real export is checked):
+     - OpenRoads/InRoads report XML (CrossSectionStation / CrossSectionSurface / CrossSectionPoint, Bentley EvaluationRpt.xsd)
      - LandXML <CrossSects><CrossSect sta=".."><CrossSectSurf><PntList2D>off elev off elev ...
      - XML with station-bearing elements whose descendants carry offset + elevation (attributes or child elements)
      - HTML saved from the Civil Report Browser (tables become tab-separated lines)
@@ -120,6 +121,44 @@
       out.push(pref);
     }
     return out;
+  }
+
+  /* Bentley InRoads/OpenRoads report XML (schema EvaluationRpt.xsd, namespace "InRoads"):
+     CrossSectionSet > CrossSectionStations > CrossSectionStation > Station@internalStation|externalStation
+       > CrossSectionSurfaces > CrossSectionSurface@name@type (0 existing, 1 design, 2 substratum, 3 ignore)
+         > CrossSectionPoints > CrossSectionPoint@offset@elevation > CrossSectionFeatures > CrossSectionFeature@name */
+  function fromInRoadsXml(doc) {
+    const out = [];
+    walk(doc, function (st) {
+      if (st.tag !== 'CrossSectionStation') return;
+      const sEl = st.children.find(c => c.tag === 'Station');
+      if (!sEl) return;
+      const sta = num(sEl.attrs.externalStation != null ? sEl.attrs.externalStation : sEl.attrs.internalStation);
+      if (sta == null) return;
+      const surfs = [];
+      walk(st, function (c) { if (c.tag === 'CrossSectionSurface') surfs.push(c); });
+      for (const sf of surfs) {
+        const pts = [];
+        const ptsEl = sf.children.find(c => c.tag === 'CrossSectionPoints');
+        for (const p of ptsEl ? ptsEl.children : []) {
+          if (p.tag !== 'CrossSectionPoint') continue;
+          const off = num(p.attrs.offset), z = num(p.attrs.elevation);
+          if (off == null || z == null) continue;
+          const names = [];
+          walk(p, function (f) { if (f.tag === 'CrossSectionFeature' && f.attrs.name) names.push(f.attrs.name); });
+          pts.push({ off, z, name: names.join(' / ') });
+        }
+        if (pts.length) out.push({ station: sta, label: '', surface: sf.attrs.name || '', surfType: sf.attrs.type, points: pts });
+      }
+    });
+    // per station prefer a design surface (type 1), then a name that looks proposed
+    const byKey = new Map();
+    for (const s of out) { const k = s.station.toFixed(3); if (!byKey.has(k)) byKey.set(k, []); byKey.get(k).push(s); }
+    const res = [];
+    for (const arr of byKey.values()) {
+      res.push(arr.find(s => String(s.surfType) === '1') || arr.find(s => /prop|design|final|corridor|fg|finish/i.test(s.surface)) || arr.find(s => String(s.surfType) !== '0') || arr[0]);
+    }
+    return res;
   }
 
   function fromGenericXml(doc) {
@@ -282,7 +321,10 @@
       const doc = parseXml(t);
       let isLand = false;
       walk(doc, el => { if (el.tag === 'CrossSect') isLand = true; });
-      if (isLand) { format = 'LandXML cross sections'; sections = fromLandXml(doc); }
+      let isInr = false;
+      walk(doc, el => { if (el.tag === 'CrossSectionStation') isInr = true; });
+      if (isInr) { format = 'OpenRoads/InRoads cross-section XML'; sections = fromInRoadsXml(doc); }
+      else if (isLand) { format = 'LandXML cross sections'; sections = fromLandXml(doc); }
       else { format = 'XML report'; sections = fromGenericXml(doc); }
     } else if (/<html|<table/i.test(head) || /\.html?$/i.test(filename || '')) {
       format = 'HTML report'; sections = fromText(htmlToText(t));

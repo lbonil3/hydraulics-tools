@@ -53,6 +53,38 @@
     }
     return lines.join('\n');
   }
-  const API = { sections, reportText, profile };
+  /** Same corridor as XML in Bentley's InRoads/OpenRoads report schema (EvaluationRpt.xsd):
+      design surface (type 1) with feature names, existing ground (type 0) without. */
+  function inroadsXml() {
+    const x = v => v.toFixed(4);
+    const out = ['<?xml version="1.0" encoding="utf-8"?>',
+      '<!-- Synthetic sample built from the published Bentley schema; not a real project export. -->',
+      '<InRoads productName="OpenRoads Designer" outputGridScaleFactor="1.000000" xmlns="InRoads">',
+      '  <CrossSectionSet setName="Example Rd" alignmentOID="1" alignmentName="CL_EXAMPLE">',
+      '    <CrossSectionStations>'];
+    for (const s of sections()) {
+      out.push('      <CrossSectionStation leftOffset="' + x(s.points[0].off) + '" rightOffset="' + x(s.points[s.points.length - 1].off) + '" elevation="' + x(profile(s.station)) + '">');
+      out.push('        <Station internalStation="' + x(s.station) + '" externalStation="' + x(s.station) + '"/>');
+      out.push('        <CrossSectionSurfaces>');
+      out.push('          <CrossSectionSurface name="Existing Ground" type="0">', '            <CrossSectionPoints>');
+      for (let o = -100; o <= 100; o += 25) out.push('              <CrossSectionPoint type="0" offset="' + x(o) + '" elevation="' + x(ground(s.station, o)) + '"/>');
+      out.push('            </CrossSectionPoints>', '          </CrossSectionSurface>');
+      out.push('          <CrossSectionSurface name="Proposed Corridor" type="1">', '            <CrossSectionPoints>');
+      s.points.forEach(function (p, i) {
+        const nx = s.points[i + 1];
+        out.push('              <CrossSectionPoint type="0" offset="' + x(p.off) + '" elevation="' + x(p.z) + '"' + (i === 0 ? ' flag="Begin"' : !nx ? ' flag="End"' : '') + '>');
+        out.push('                <CrossSectionFeatures><CrossSectionFeature name="' + p.name + '" style="' + p.name.replace(/_(LT|RT)$/, '') + '"/></CrossSectionFeatures>');
+        if (nx) {
+          const w = nx.off - p.off, h = nx.z - p.z;
+          out.push('                <CrossSectionSegment width="' + x(w) + '" height="' + x(h) + '" length="' + x(Math.hypot(w, h)) + '" slope="' + x(w ? h / w : 0) + '"/>');
+        }
+        out.push('              </CrossSectionPoint>');
+      });
+      out.push('            </CrossSectionPoints>', '          </CrossSectionSurface>', '        </CrossSectionSurfaces>', '      </CrossSectionStation>');
+    }
+    out.push('    </CrossSectionStations>', '  </CrossSectionSet>', '</InRoads>');
+    return out.join('\n');
+  }
+  const API = { sections, reportText, inroadsXml, profile };
   if (typeof module !== 'undefined') module.exports = API; else root.XSExample = API;
 })(typeof window !== 'undefined' ? window : globalThis);

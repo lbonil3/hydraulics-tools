@@ -89,6 +89,13 @@ const fill = [[-40, 90], [-20, 98], [0, 100], [20, 98], [40, 90]].map(([o, z]) =
 const fr = X.ditchOnSide({ station: 0, points: fill }, 'L');
 ok(fr.none && /no low point/.test(fr.reason), fr.reason);
 
+// ---- OpenRoads/InRoads report XML (Bentley EvaluationRpt.xsd): design surface chosen, feature names kept
+r = P.parseReport(E.inroadsXml(), 'ord.xml');
+ok(r.format === 'OpenRoads/InRoads cross-section XML' && r.sections.length === 41, r.format + ' ' + r.sections.length);
+ok(r.sections[0].points.length === 15 && r.sections[0].points.some(p => p.name === 'FL_LT'), 'design surface with names');
+res = X.extractAll(r.sections);
+ok(/named/.test(res[0].L.how)); near(res[0].L.Dd, 3, 1e-3);
+
 // ---- example corridor: names and geometry agree on most stations; sag found
 r = P.parseReport(E.reportText(), 'ex.csv');
 ok(r.sections.length === 41);

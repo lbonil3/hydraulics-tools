@@ -215,7 +215,7 @@
   ['dragenter', 'dragover'].forEach(t => document.addEventListener(t, e => { e.preventDefault(); dz.classList.add('drag'); }));
   ['dragleave', 'drop'].forEach(t => document.addEventListener(t, e => { e.preventDefault(); if (t === 'drop' || e.target === document.documentElement) dz.classList.remove('drag'); }));
   document.addEventListener('drop', e => { const fl = e.dataTransfer && e.dataTransfer.files[0]; if (fl) readFile(fl); });
-  $('loadExample').addEventListener('click', () => load(window.XSExample.reportText(), 'example-corridor.csv'));
+  $('loadExample').addEventListener('click', () => load(window.XSExample.inroadsXml(), 'example-ord-cross-sections.xml'));
   ['optCl', 'optMinDepth', 'optFlat', 'optBreak', 'optN', 'optQL', 'optQR'].forEach(id => $(id).addEventListener('change', () => { if (state.sections.length) { analyse(); refreshAll(); } }));
   $('staSlider').addEventListener('input', e => select(+e.target.value));
   $('prevSta').addEventListener('click', () => select(state.sel - 1));
