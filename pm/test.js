@@ -935,6 +935,51 @@ t('v3.23 roads table gives each sub-project its own row', () => {
   const pie = E.build(st, today).find((s) => s.id === 'length').blocks.find((b) => b.pie).pie.total;
   assert.strictEqual(shown, Math.round(pie));
 });
+t('v3.29 engineering report: overlapping ranges counted once, text keeps columns, trunk lines, status, carry-on totals', () => {
+  const st = M.newState('Overlap');
+  for (const s of st.subs) M.addStandardSet(st, s.id);
+  const [A, B] = st.subs;
+  M.addRoad(st, M.secOf(A, 'dr-pp').id, { road: 'FM 1960', start: '10+00', end: '58+00', alignment: 'BL FM 1960' });
+  M.addRoad(st, M.secOf(B, 'dr-pp').id, { road: 'FM 1960', start: '50+00', end: '80+00', alignment: 'BL FM 1960' });
+  M.addRoad(st, M.secOf(A, 'dr-trunk').id, { road: 'Trunk Line A', start: '0+00', end: '20+00' });
+  M.syncPP(st);
+  const secs = E.build(st, today);
+  const pie = secs.find((s) => s.id === 'length').blocks.find((b) => b.pie).pie;
+  const by = Object.fromEntries(pie.rows.map((r) => [r.code, r.ft]));
+  assert.strictEqual(Math.round(pie.total), 7000, 'the 800 ft overlap is counted once');
+  assert.strictEqual(by.A, 4400); assert.strictEqual(by.B, 2600); assert.ok(pie.split);
+  const roads = secs.find((s) => s.id === 'desc').blocks.find((b) => b.table && b.table.cls === 'roads').table;
+  const cells = (r) => Array.isArray(r) ? r : r.cells;
+  assert.deepStrictEqual(roads.rows.map((r) => cells(r)[3]), ['4,400 ft', '2,600 ft']);
+  assert.ok(roads.rows.every((r) => /†/.test(cells(r)[2])) && /overlapping footage is split evenly and counted once/.test(roads.note));
+  // a range that does not overlap is not marked
+  const apart = M.newState('Apart');
+  M.addRoad(apart, M.secOf(apart.subs[0], 'dr-pp').id, { road: 'Main', start: '0+00', end: '10+00' });
+  M.addRoad(apart, M.secOf(apart.subs[1], 'dr-pp').id, { road: 'Main', start: '10+00', end: '20+00' });
+  const ap = E.build(apart, today).find((s) => s.id === 'desc').blocks.find((b) => b.table && b.table.cls === 'roads').table;
+  assert.ok(!ap.rows.some((r) => /†/.test(cells(r)[2])) && !ap.note);
+  // plain text keeps every column on merged rows
+  const txt = E.text(st, today);
+  const lines = txt.split('\n').filter((l) => /^FM 1960 \|/.test(l));
+  assert.strictEqual(lines.length, 2, txt);
+  assert.ok(lines.every((l) => l.split(' | ').length === 5));
+  // trunk lines are not roads in Existing Conditions
+  const ex = secs.find((s) => s.id === 'existing').blocks[0].p;
+  assert.ok(/FM 1960/.test(ex) && !/Trunk Line A/.test(ex), ex);
+  // review status and interim review statement, with blanks until filled
+  assert.ok(txt.includes(E.STATUS) && /interim review under the authority of \[Engineer of record\], P\.E\. No\. \[license no\.\]/.test(txt));
+  E.setMeta(st, 'engineer', 'Jane Doe'); E.setMeta(st, 'license', '123456'); E.setMeta(st, 'firm', 'F-1234');
+  assert.ok(/authority of Jane Doe, P\.E\. No\. 123456 on 2026-10-28\..*Firm registration no\. F-1234\./.test(E.text(st, today)));
+  assert.ok(['engineer', 'license', 'firm'].every((k) => E.META.some(([x]) => x === k)));
+  // carry-on copies are labeled in the totals
+  assert.ok(!/unique plan sheets/.test(E.text(st, today)));
+  const odam = M.secOf(A, 'dr-odam').sheets[0];
+  M.addCarryOn(st, odam.id, B.id);
+  const t2 = E.text(st, today);
+  const uniq = M.allSheets(st).filter((r) => !M.isCarryOn(r.sh)).length;
+  assert.ok(new RegExp('counting a carried-on sheet in each package that has it; ' + uniq + ' are unique plan sheets').test(t2), t2);
+  assert.ok(/counted in each package that has them/.test(t2));
+});
 t('v3.22 road length chart matches the roads table and splits a shared range', () => {
   const st = M.newState('Pie');
   const [A, B, C, D] = st.subs;

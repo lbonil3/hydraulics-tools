@@ -1,4 +1,4 @@
-/* Project Tracker v3.28 (testing mode: plain JSON in localStorage, no login).
+/* Project Tracker v3.29 (testing mode: plain JSON in localStorage, no login).
    Storage keys: pm.data.v3 (project JSON), pm.ui.v3 (view prefs, including the report font).
    v2 data (pm.data.v2) is never modified: on first v3 start it is copied to pm.data.v2.pre-v3-backup and migrated into pm.data.v3.
    Old encrypted v1 vault (pm.vault.v1) is only read for one-time migration. */
@@ -524,8 +524,8 @@ tbl('rstat', ['Status', 'Sheets', 'Share'], M.STATUSES.map((x) => h('tr', {}, h(
   function openKeys() { openModal('Keyboard shortcuts', h('div', { id: 'keysHelp' }, h('ul', { class: 'keys' }, KEYS.map(([k, v]) => h('li', {}, h('kbd', {}, k), ' ' + v))), h('p', { class: 'muted small' }, 'Shortcuts are ignored while you type in a field (except Ctrl/Cmd+K).'))); }
 
   /* ----- v2.19 Report view: generated narrative + editable notes per part ----- */
-  function copyText(t) {
-    const done = () => toast('Narrative copied to the clipboard.');
+  function copyText(t, msg) {
+    const done = () => toast(msg || 'Narrative copied to the clipboard.');
     if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(t).then(done, () => fallback());
     fallback();
     function fallback() { const ta = h('textarea', { 'aria-hidden': 'true', class: 'offscreen' }); ta.value = t; document.body.append(ta); ta.select(); try { document.execCommand('copy'); done(); } catch (e) { toast('Copy failed — select the text and copy manually.'); } ta.remove(); }
@@ -701,11 +701,11 @@ tbl('rstat', ['Status', 'Sheets', 'Share'], M.STATUSES.map((x) => h('tr', {}, h(
           h('div', { class: 'eedit' }, ta, refsEl, h('div', { class: 'row small' }, mode, h('span', { class: 'muted' }, e.text.trim() ? '' : s.ph ? 'Empty: the bracketed placeholder is printed.' : '')))] : null);
     });
     $('#reportWrap').replaceChildren(h('div', { class: 'vhead' }, h('h2', {}, 'Engineering report'), rptTypeSel(), rptFontSel(),
-        h('span', { class: 'vfbar' }, h('button', { type: 'button', class: 'btn sec sm', id: 'engCopy', onclick: () => { const t = E.text(st); if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(() => toast('Engineering report copied as text.'), () => toast('Copy failed.')); else toast('Copy is not available here.'); } }, 'Copy as text'),
+        h('span', { class: 'vfbar' }, h('button', { type: 'button', class: 'btn sec sm', id: 'engCopy', onclick: () => copyText(E.text(st), 'Engineering report copied as text.') }, 'Copy as text'),
           h('button', { type: 'button', class: 'btn sm', id: 'engPrint', onclick: () => $('#printBtn').click() }, '⎙ Print / PDF'))),
       h('p', { class: 'muted small epurpose' }, 'A narrative drainage design report built from the tracker (roads, alignments, stations, sections, sheets, milestones). It never makes up engineering values: anything only you can supply is a [bracketed placeholder] until you write it. Your text is saved on this device.'),
       h('section', { class: 'npart rpset', id: 'engSet' }, h('h3', {}, 'Cover'),
-        h('div', { class: 'rpgrid' }, E.META.map(([k, label]) => fld('engM-' + k, label, m[k], k === 'title' ? 'Drainage Design Report' : k === 'csj' ? 'e.g. 0000-00-000' : k === 'limits' ? 'e.g. From X to Y' : '', (v) => E.setMeta(st, k, v))),
+        h('div', { class: 'rpgrid' }, E.META.map(([k, label]) => fld('engM-' + k, label, m[k], k === 'title' ? 'Drainage Design Report' : k === 'csj' ? 'e.g. 0000-00-000' : k === 'limits' ? 'e.g. From X to Y' : k === 'engineer' ? 'Name, P.E.' : k === 'license' ? 'e.g. 123456' : k === 'firm' ? 'e.g. F-1234' : '', (v) => E.setMeta(st, k, v))),
           fld('engFor', 'Prepared for', rm.preparedFor, 'e.g. TxDOT Houston District', (v) => M.setReportMeta(st, 'preparedFor', v)), fld('engBy', 'Prepared by', rm.preparedBy, 'Name, firm', (v) => M.setReportMeta(st, 'preparedBy', v)),
           h('label', { class: 'f' }, h('span', {}, 'Paper'), paper),
           h('label', { class: 'chk' }, h('input', { type: 'checkbox', id: 'engPageEach', checked: E.pageEach(st), onchange: (e) => { commit(() => E.setPageEach(st, e.target.checked)); renderEngView(); } }), 'Each section starts on a new page'))),
@@ -727,14 +727,15 @@ tbl('rstat', ['Status', 'Sheets', 'Share'], M.STATUSES.map((x) => h('tr', {}, h(
         h('dt', {}, 'County'), h('dd', {}, blank(m.county, '[County]')), h('dt', {}, 'District'), h('dd', {}, blank(m.district, '[TxDOT district]')),
         h('dt', { class: 'rwide' }, 'Sub-projects'), h('dd', { class: 'rwide' }, subs || '—'),
         h('dt', {}, 'Prepared for'), h('dd', {}, blank(rm.preparedFor, '[Prepared for]')), h('dt', {}, 'Prepared by'), h('dd', {}, blank(rm.preparedBy, '[Prepared by]')),
-        h('dt', { class: 'rwide' }, 'Date'), h('dd', { class: 'rwide' }, today))));
+        h('dt', { class: 'rwide' }, 'Date'), h('dd', { class: 'rwide' }, today)),
+      h('div', { class: 'ereview' }, h('p', { class: 'estatus' }, E.STATUS), h('p', {}, E.interimText(st, today)))));
     const rest = [];
     rest.push(h('nav', { class: 'rtoc etoc' }, h('h2', {}, 'Table of contents'), h('ol', {}, secs.map((s) => h('li', { value: String(s.no) }, s.title)))));
     const eachPage = E.pageEach(st);
     secs.forEach((s, i) => rest.push(h('section', { class: 'esecp' + ((eachPage || E.secState(st, s.id).page) && i > 0 ? ' np' : ''), 'data-sec': s.id }, h('h2', {}, h('span', { class: 'rnum' }, s.no + '.'), ' ' + s.title),
       engBlocks(s.auto), s.text.trim() ? s.text.trim().split(/\n\s*\n/).map((para) => h('p', { class: 'etxt' }, para)) : s.showPh ? h('p', { class: 'eph' }, s.ph) : null)));
     rest.push(h('p', { class: 'rend rm' }, 'Generated by Project Tracker on ' + today + ' from the tracked plan sheets. Bracketed text is a placeholder for the engineer.'));
-    document.documentElement.style.setProperty('--eng-date', '"' + today + '"');
+    document.documentElement.style.setProperty('--eng-date', '"' + today + ' · Preliminary, not sealed"');
     $('#report').className = 'report eng ' + (O.paper === 'a4' ? 'pg-a4' : 'pg-letter');
     $('#report').replaceChildren(body[0], h('table', { class: 'rpage' },
       h('thead', {}, h('tr', {}, h('td', {}, h('div', { class: 'rrun' }, h('b', {}, st.project.name || 'Project'), h('span', {}, (m.title || 'Drainage Design Report') + (m.csj ? ' · CSJ ' + m.csj : '')))))),

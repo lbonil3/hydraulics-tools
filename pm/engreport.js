@@ -1,4 +1,4 @@
-/* Project Tracker v3.28: Engineering Report (drainage design report style), derived from the tracker data.
+/* Project Tracker v3.29: Engineering Report (drainage design report style), derived from the tracker data.
    A carried sheet counts in every package that has it. Unique plan sheets are labeled separately.
    Sheets carried into a package are listed in the same section and group as the original.
    Browser: window.PMEng (needs window.PMModel). Node: require('./engreport.js').
@@ -23,7 +23,16 @@
     ['schedule', 'Schedule and Milestones'],
     ['concl', 'Conclusions and Recommendations'],
   ];
-  const META = [['title', 'Report title'], ['csj', 'CSJ'], ['highway', 'Highway / road'], ['limits', 'Project limits'], ['county', 'County'], ['district', 'TxDOT district']];
+  const META = [['title', 'Report title'], ['csj', 'CSJ'], ['highway', 'Highway / road'], ['limits', 'Project limits'], ['county', 'County'], ['district', 'TxDOT district'],
+    ['engineer', 'Engineer of record'], ['license', 'P.E. license no.'], ['firm', 'Firm registration no.']];
+  /* Review status printed on the cover, in the page footer and in the text copy. The report is a working draft until sealed outside this tool. */
+  const STATUS = 'PRELIMINARY — NOT SEALED. For review only.';
+  /* Interim review statement with bracketed blanks for anything not entered. */
+  function interimText(st, today) {
+    const m = meta(st);
+    return 'This document is released for the purpose of interim review under the authority of ' + (m.engineer || '[Engineer of record]') + ', P.E. No. ' + (m.license || '[license no.]') +
+      ' on ' + (today || M.todayISO()) + '. It is not to be used for construction, bidding or permit purposes. ' + 'Firm registration no. ' + (m.firm || '[firm no.]') + '.';
+  }
   /* Official document pages only. A reference with no entry here stays plain text until someone types a URL. */
   const KNOWN_REFS = [
     ['TxDOT Hydraulic Design Manual (current edition)', 'https://www.txdot.gov/manuals/des/hyd/'],
@@ -78,28 +87,44 @@
   function isISO(s) { return typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s); }
   /* Plan and profile roads only. Trunk lines live on the Trunkline section and are not roads. */
   function reportRoadSec(sec) { return M.isPPSec(sec) && !M.isTrunkSec(sec); }
-  /* Same station lengths as the roads table: each range is counted once. A range that is
-     tracked in more than one sub-project is split evenly across those sub-projects. */
+  /* Station footage on one road, counted once. Every stretch of station is split evenly among the
+     sub-projects whose ranges cover it, so identical and partly overlapping ranges are both counted
+     once. items = [{ a, b, id }] in feet; returns per-id feet and which items share footage. */
+  function splitRanges(items) {
+    const pts = [...new Set(items.flatMap((x) => [x.a, x.b]))].sort((p, q) => p - q);
+    const ft = new Map(), shared = new Set();
+    for (let i = 0; i + 1 < pts.length; i++) {
+      const lo = pts[i], hi = pts[i + 1];
+      const cover = items.map((x, k) => (x.a <= lo && x.b >= hi ? k : -1)).filter((k) => k >= 0);
+      const ids = [...new Set(cover.map((k) => items[k].id))];
+      if (!ids.length) continue;
+      for (const id of ids) ft.set(id, (ft.get(id) || 0) + (hi - lo) / ids.length);
+      if (ids.length > 1) cover.forEach((k) => shared.add(k));
+    }
+    return { ft, shared };
+  }
+  /* Plan and profile ranges per road: [{ name, items: [{ a, b, id, e, sub }] }]. */
+  function roadRanges(st) {
+    const byRoad = new Map();
+    for (const sub of M.orderedSubs(st)) for (const d of M.DISCIPLINES) for (const sec of M.sectionsOf(sub, d)) {
+      if (!reportRoadSec(sec)) continue;
+      for (const g of M.roadGroups(sub, sec)) {
+        if (!byRoad.has(g.slug)) byRoad.set(g.slug, []);
+        for (const e of g.entries) if (M.hasSta(e) && M.segLength(e) > 0) byRoad.get(g.slug).push({ a: M.parseStation(e.start), b: M.parseStation(e.end), id: sub.id });
+      }
+    }
+    return byRoad;
+  }
+  /* Same station lengths as the roads table: footage is counted once, and a stretch tracked in more
+     than one sub-project is split evenly across those sub-projects. */
   function lengthSplit(st) {
     const subs = M.orderedSubs(st);
     const acc = new Map(subs.map((s) => [s.id, 0]));
-    const seen = new Map();
     let split = false;
-    for (const sub of subs) for (const d of M.DISCIPLINES) for (const sec of M.sectionsOf(sub, d)) {
-      if (!reportRoadSec(sec)) continue;
-      for (const g of M.roadGroups(sub, sec)) for (const e of g.entries) {
-        const ft = M.segLength(e);
-        if (!(ft > 0) || !M.hasSta(e)) continue;
-        const key = g.slug + '\t' + M.parseStation(e.start) + '|' + M.parseStation(e.end);
-        if (!seen.has(key)) seen.set(key, { ft, subs: [] });
-        const rec = seen.get(key);
-        if (!rec.subs.includes(sub.id)) rec.subs.push(sub.id);
-      }
-    }
-    for (const rec of seen.values()) {
-      if (rec.subs.length > 1) split = true;
-      const share = rec.ft / rec.subs.length;
-      for (const id of rec.subs) acc.set(id, (acc.get(id) || 0) + share);
+    for (const items of roadRanges(st).values()) {
+      const r = splitRanges(items);
+      if (r.shared.size) split = true;
+      for (const [id, ft] of r.ft) acc.set(id, (acc.get(id) || 0) + ft);
     }
     const total = [...acc.values()].reduce((a, n) => a + n, 0);
     const rows = subs.map((s, i) => {
@@ -128,7 +153,7 @@
           const align = M.roadAlign(e);
           if (align && !bucket.aligns.includes(align)) bucket.aligns.push(align);
           const key = M.hasSta(e) ? M.parseStation(e.start) + '|' + M.parseStation(e.end) : 'open:' + (e.id || sec.id);
-          if (!road.ranges.has(key)) road.ranges.set(key, { text: M.hasSta(e) ? M.formatStation(e.start) + ' to ' + M.formatStation(e.end) : 'stations not yet set', ft: M.segLength(e), subs: [] });
+          if (!road.ranges.has(key)) road.ranges.set(key, { text: M.hasSta(e) ? M.formatStation(e.start) + ' to ' + M.formatStation(e.end) : 'stations not yet set', ft: M.segLength(e), a: M.hasSta(e) ? M.parseStation(e.start) : null, b: M.hasSta(e) ? M.parseStation(e.end) : null, subs: [] });
           const rec = road.ranges.get(key);
           if (!rec.subs.some((s) => s.id === sub.id)) rec.subs.push(sub);
         }
@@ -138,17 +163,18 @@
     const rows = [], bodies = [];
     for (const road of byRoad.values()) {
       const ids = [...road.subs.keys()].sort((a, b) => order.get(a) - order.get(b));
+      const items = [];
+      for (const rec of road.ranges.values()) if (rec.ft > 0 && rec.a != null) for (const s of rec.subs) items.push({ a: rec.a, b: rec.b, id: s.id, rec });
+      const split = splitRanges(items);
+      split.shared.forEach((k) => { items[k].rec.shared = true; });
       const lines = ids.map((id) => {
         const bucket = road.subs.get(id);
         const ranges = [...road.ranges.values()].filter((rec) => rec.subs.some((s) => s.id === id));
-        let ft = 0;
         const staLines = ranges.map((rec) => {
-          const many = rec.subs.length > 1 && rec.ft > 0;
-          if (many) shared = true;
-          ft += many ? rec.ft / rec.subs.length : rec.ft;
-          return rec.text + (many ? ' †' : '');
+          if (rec.shared) shared = true;
+          return rec.text + (rec.shared ? ' †' : '');
         });
-        return { aligns: bucket.aligns.join('\n') || '—', sta: staLines.join('\n') || '—', ft, label: bucket.sub.code };
+        return { aligns: bucket.aligns.join('\n') || '—', sta: staLines.join('\n') || '—', ft: split.ft.get(id) || 0, label: bucket.sub.code };
       });
       const n = lines.length;
       const body = lines.map((line, i) => {
@@ -162,7 +188,7 @@
       bodies.push(body);
       rows.push(...body);
     }
-    return { rows, bodies, note: shared ? '† This station range is tracked in more than one sub-project, so it is listed under each. The length on the row is that sub-project’s share. The range is counted once, the same way as the road-length chart.' : '' };
+    return { rows, bodies, note: shared ? '† All or part of this station range is also tracked in another sub-project. The length on the row is this sub-project’s share: overlapping footage is split evenly and counted once, the same way as the road-length chart.' : '' };
   }
   /* ---- stored edits (tolerant reads; writes keep the data small) ---- */
   function data(st) { const e = st.engReport; return e && typeof e === 'object' && !Array.isArray(e) ? e : {}; }
@@ -224,7 +250,7 @@
   function facts(st) {
     const subs = M.orderedSubs(st), all = M.allSheets(st);
     const roadGroupsAll = [];
-    for (const sub of subs) for (const d of M.DISCIPLINES) for (const sec of M.sectionsOf(sub, d)) if (M.isPPSec(sec)) for (const g of M.roadGroups(sub, sec)) roadGroupsAll.push({ sub, sec, g });
+    for (const sub of subs) for (const d of M.DISCIPLINES) for (const sec of M.sectionsOf(sub, d)) if (reportRoadSec(sec)) for (const g of M.roadGroups(sub, sec)) roadGroupsAll.push({ sub, sec, g });
     const byRoad = new Map();
     for (const x of roadGroupsAll) { const k = x.g.slug; if (!byRoad.has(k)) byRoad.set(k, { name: x.g.name, aligns: new Set(), entries: [], subs: new Set(), secs: new Set() }); const r = byRoad.get(k); M.groupAligns(x.g.entries).forEach((a) => r.aligns.add(a)); x.g.entries.forEach((e) => { const dk = M.hasSta(e) ? M.parseStation(e.start) + '|' + M.parseStation(e.end) : null; if (dk && r.entries.some((y) => M.hasSta(y.e) && M.parseStation(y.e.start) + '|' + M.parseStation(y.e.end) === dk)) return; r.entries.push({ e, sub: x.sub, sec: x.sec }); }); r.subs.add(x.sub.code); r.secs.add(x.sec.title); }
     const roads = [...byRoad.values()].map((r) => { const ok = r.entries.filter((x) => M.hasSta(x.e)); const lo = ok.length ? Math.min(...ok.map((x) => M.parseStation(x.e.start))) : null, hi = ok.length ? Math.max(...ok.map((x) => M.parseStation(x.e.end))) : null;
@@ -394,7 +420,7 @@
     const nSheets = F.all.length;
     /* 1 road length, then the narrative */
     const split = lengthSplit(st);
-    const lengthNote = split.split ? 'Where the same station range is tracked in more than one sub-project, that length is counted once, as in the roads table, and split evenly across those sub-projects.' : '';
+    const lengthNote = split.split ? 'Where station ranges in different sub-projects overlap, the overlapping length is counted once, as in the roads table, and split evenly across those sub-projects.' : '';
     out.length = split.total > 0
       ? [{ p: 'Road length is the station length tracked on plan and profile roads, not trunk lines. It matches the roads table in Project Description and Location.' }, { pie: split }, lengthNote ? { p: lengthNote } : null].filter(Boolean)
       : [{ p: 'No roadway length is tracked yet. Add stations to a plan and profile road and the chart will split that length by sub-project.' }, { pie: split }];
@@ -551,9 +577,12 @@
     out.swp3 = sw.length ? [{ p: 'SWP3 sheets are tracked for ' + list([...new Set(sw.map((x) => M.subLabel(x.sub)))]) + ': ' + list([...new Set(sw.map((x) => x.g.title))]) + ' (' + pl(sw.reduce((a, x) => a + ownCount(x.g), 0), 'sheet') + ').' }] : null;
     /* 8 */
     const rows = M.orderedRows(st);
+    /* Sheet counts in sections 9 to 11 include carry-on copies, like the package table. Say so whenever it differs from the unique count. */
+    const uniqAll = F.all.filter((r) => !carryOn(r.sh)).length;
+    const carryNote = F.all.length > uniqAll ? ', counting a carried-on sheet in each package that has it; ' + uniqAll + ' are unique plan sheets' : '';
     const stdGroups = standardGroups(st);
     const sheetBlocks = [];
-    if (rows.length) sheetBlocks.push({ p: pl(rows.length, 'plan sheet') + ' are tracked (' + R.overall.done + ' done). Sheet numbers are as assigned in the tracker.' });
+    if (rows.length) sheetBlocks.push({ p: pl(rows.length, 'plan sheet') + (rows.length === 1 ? ' is' : ' are') + ' tracked (' + R.overall.done + ' done)' + carryNote + '. Sheet numbers are as assigned in the tracker.' });
     for (const [disc, title] of [['Drainage', 'Drainage standards'], ['SWP3', 'SWP3 standards']]) {
       const tab = standardTable(stdGroups, disc);
       if (tab) sheetBlocks.push({ h: title }, tab);
@@ -566,7 +595,7 @@
     }), cls: 'eidx' } });
     out.sheets = sheetBlocks.length ? sheetBlocks : [{ p: 'No plan sheets are tracked yet.' }];
     /* 9 */
-    const sch = [{ p: 'As of ' + today + ', the plan sheets are ' + Math.round(R.overall.pct) + '% complete (weighted by status): ' + R.overall.done + ' of ' + pl(R.overall.total, 'sheet') + ' done.' }];
+    const sch = [{ p: 'As of ' + today + ', the plan sheets are ' + Math.round(R.overall.pct) + '% complete (weighted by status): ' + R.overall.done + ' of ' + pl(R.overall.total, 'sheet') + ' done' + carryNote + '.' }];
     const ms = R.milestones.filter((x) => x.m.name);
     const gantt = scheduleChart(today, ms);
     if (gantt.rows.length) sch.push({ gantt });
@@ -574,7 +603,7 @@
     out.schedule = sch;
     /* 10 */
     const open = R.overall.total - R.overall.done;
-    out.concl = [{ p: open ? pl(open, 'plan sheet') + ' remain open' + (R.overdue.length ? ', ' + R.overdue.length + ' past their due date' : '') + '.' : R.overall.total ? 'All tracked plan sheets are done.' : '' }].filter((b) => b.p);
+    out.concl = [{ p: open ? pl(open, 'plan sheet') + (open === 1 ? ' remains' : ' remain') + ' open' + (R.overdue.length ? ', ' + R.overdue.length + ' past their due date' : '') + (carryNote ? ' (carried-on sheets are counted in each package that has them)' : '') + '.' : R.overall.total ? 'All tracked plan sheets are done.' : '' }].filter((b) => b.p);
     return SECS.map(([id, title]) => ({ id, title, blocks: out[id], ph: PH[id], present: out[id] !== null }));
   }
   /* the report as printed: on sections only, numbered, engineer text added or replacing */
@@ -588,7 +617,17 @@
     if (b.h) return b.h.toUpperCase();
     if (b.ul) return b.ul.map((x) => '  • ' + x).join('\n');
     if (b.refs) return refItems(st).map((r, i) => '  ' + (i + 1) + '. ' + r.text + (r.url ? ' ' + r.url : '')).join('\n');
-    if (b.table) return [b.table.head.join(' | ')].concat(b.table.rows.map((r) => { const cells = Array.isArray(r) ? r : r.cells; const skip = new Set((r && r.skip) || []); return cells.filter((c, i) => !skip.has(i)).join(' | '); })).join('\n') + (b.table.note ? '\n' + b.table.note : '');
+    if (b.table) {
+      /* A cell merged down several rows is repeated on each of them, so every line keeps its columns. */
+      const held = {};
+      const lines = b.table.rows.map((r) => {
+        const cells = Array.isArray(r) ? r : r.cells;
+        const skip = new Set((r && r.skip) || []);
+        if (r && r.span) for (const j of Object.keys(r.span)) held[j] = cells[j];
+        return cells.map((c, i) => (skip.has(i) && held[i] != null ? held[i] : String(c == null ? '' : c).replace(/\n/g, '; '))).join(' | ');
+      });
+      return [b.table.head.join(' | ')].concat(lines).join('\n') + (b.table.note ? '\n' + b.table.note : '');
+    }
     if (b.pie) {
       const L = b.pie.rows.map((r) => r.label + ' | ' + r.ftText + ' | ' + r.miText + ' | ' + r.pctText);
       L.push('Total | ' + b.pie.totalText + ' | ' + b.pie.totalMi + ' | ' + b.pie.totalPct);
@@ -602,7 +641,7 @@
     const m = meta(st), rm = M.reportMeta(st), L = [];
     const lab = (k, v) => v ? k + ': ' + v : '';
     L.push(...[(m.title || 'Drainage Design Report').toUpperCase(), st.project.name || '', lab('CSJ', m.csj), lab('Highway', m.highway), lab('Limits', m.limits), lab('County', m.county), lab('District', m.district),
-      lab('Prepared for', rm.preparedFor), lab('Prepared by', rm.preparedBy), 'Date: ' + today].filter(Boolean), 'PRELIMINARY — NOT SEALED. For review only.', '');
+      lab('Prepared for', rm.preparedFor), lab('Prepared by', rm.preparedBy), 'Date: ' + today].filter(Boolean), STATUS, interimText(st, today), '');
     for (const s of outline(st, today)) {
       L.push(s.no + '. ' + s.title.toUpperCase());
       for (const b of s.auto) L.push(blockText(b, st));
@@ -612,5 +651,5 @@
     }
     return L.filter((x, i, a) => !(x === '' && a[i - 1] === '')).join('\n').replace(/\n+$/, '') + '\n';
   }
-  return { SECS, META, DEFAULT_REFS, KNOWN_REFS, PH, meta, secState, pageEach, refs, refsText, refItems, serializeRefs, setMeta, setSec, setPageEach, setRefs, resetRefs, build, outline, text };
+  return { SECS, META, STATUS, interimText, DEFAULT_REFS, KNOWN_REFS, PH, meta, secState, pageEach, refs, refsText, refItems, serializeRefs, setMeta, setSec, setPageEach, setRefs, resetRefs, build, outline, text };
 });
