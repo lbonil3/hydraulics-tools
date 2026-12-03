@@ -3,9 +3,11 @@
   'use strict';
   const P = window.XSParse, X = window.XSDitch, R = window.XSReport, DT = window.DT, M = window.DitchTableModel;
   const $ = id => document.getElementById(id);
-  const state = { file: '', format: '', sections: [], results: [], reaches: { L: [], R: [] }, sel: 0, side: 'L', warnings: [], over: {}, runQ: {} };
+  const state = { file: '', format: '', sections: [], results: [], reaches: { L: [], M: [], R: [] }, sel: 0, side: 'L', warnings: [], over: {}, runQ: {} };
   const rkey = (side, run) => side + ':' + run.from.toFixed(3) + ':' + run.to.toFixed(3);
-  const ditchName = (side, run) => (side === 'L' ? 'Left' : 'Right') + ' ditch ' + run.id;
+  const SIDES = ['L', 'M', 'R'], SIDE_NAME = { L: 'Left', M: 'Median', R: 'Right' };
+  const ditchName = (side, run) => SIDE_NAME[side] + ' ditch ' + run.id;
+  const hasSide = side => side !== 'M' || state.results.some(r => r.M && !r.M.none);
   const okey = r => r.side + ':' + r.staFrom.toFixed(3);
 
   // ---------- helpers ----------
@@ -19,7 +21,7 @@
       flatSlope: n($('optFlat').value) ?? 0.05,
       breakSlope: n($('optBreak').value) ?? 0.1,
       n: n($('optN').value) || 0.035,
-      Q: { L: n($('optQL').value), R: n($('optQR').value) },
+      Q: { L: n($('optQL').value), M: n($('optQM').value), R: n($('optQR').value) },
       flow: $('optFlow').value,
       rat: { i: n($('optI').value), C: n($('optC').value), aPer100: n($('optA').value) }
     };
@@ -35,7 +37,7 @@
   function analyse() {
     const o = opts();
     state.results = X.extractAll(state.sections, o);
-    for (const side of ['L', 'R']) {
+    for (const side of SIDES) {
       const list = X.reaches(state.results, side, o);
       list.forEach(function (r) { const ov = state.over[okey(r)]; if (ov) { r.Cin = ov.C; r.Ain = ov.A; } });
       X.rational(list, o.rat);
@@ -68,23 +70,26 @@
     const first = s[0].station, last = s[s.length - 1].station;
     const pts = s.reduce((a, b) => a + b.points.length, 0);
     let html = '<strong>' + esc(state.file) + '</strong> read as ' + esc(state.format) + ': ' + s.length + (s.length === 1 ? ' station (' : ' stations (') + P.formatStation(first) + ' to ' + P.formatStation(last) + '), ' + pts + ' points. ' +
-      'Ditch found at ' + cnt('L') + ' stations on the left and ' + cnt('R') + ' on the right.';
+      'Ditch found at ' + cnt('L') + ' stations on the left, ' + (cnt('M') ? cnt('M') + ' in the median' : 'none in the median') + ' and ' + cnt('R') + ' on the right.';
     html += state.warnings.map(w => '<div class="warn">' + esc(w) + '</div>').join('');
-    if (!cnt('L') && !cnt('R')) {
+    if (!cnt('L') && !cnt('R') && !cnt('M')) {
       const reasons = {};
-      state.results.forEach(r => ['L', 'R'].forEach(sd => { const d = r[sd]; if (d && d.none) reasons[d.reason] = (reasons[d.reason] || 0) + 1; }));
+      state.results.forEach(r => SIDES.forEach(sd => { const d = r[sd]; if (d && d.none) reasons[d.reason] = (reasons[d.reason] || 0) + 1; }));
       const top = Object.keys(reasons).sort((a, b) => reasons[b] - reasons[a]).slice(0, 3).map(k => k + ' (' + reasons[k] + ')').join('; ');
       html += '<div class="err">No ditch was found at any station. Most common reasons: ' + esc(top) + '. Try a smaller minimum ditch depth or slope break under Detection settings, and step through the sections on the right to see what was read.</div>';
     }
     const sags = [];
-    for (const side of ['L', 'R']) for (const run of state.reaches[side].runs || []) if (run.joins && run.id < run.joins) sags.push((side === 'L' ? 'Left ' : 'Right ') + P.formatStation(run.outfall));
-    const nL = (state.reaches.L.runs || []).length, nR = (state.reaches.R.runs || []).length;
-    if (nL + nR) html += '<div>Split at high and low points into ' + nL + (nL === 1 ? ' ditch' : ' ditches') + ' on the left and ' + nR + (nR === 1 ? ' ditch' : ' ditches') + ' on the right; each drains one way to its low point or outfall.</div>';
+    for (const side of SIDES) for (const run of state.reaches[side].runs || []) if (run.joins && run.id < run.joins) sags.push(SIDE_NAME[side] + ' ' + P.formatStation(run.outfall));
+    const nd = side => { const k = (state.reaches[side].runs || []).length; return k + (k === 1 ? ' ditch' : ' ditches'); };
+    const tot = SIDES.reduce((a, sd) => a + (state.reaches[sd].runs || []).length, 0);
+    if (tot) html += '<div>Split at high and low points into ' + nd('L') + ' on the left, ' + (hasSide('M') ? nd('M') + ' in the median, ' : '') + nd('R') + ' on the right; each drains one way to its low point or outfall.</div>';
     if (sags.length) html += '<div class="warn">Low points (sags): ' + sags.join(', ') + '. Two ditches meet at each one, which needs an outfall or culvert.</div>';
     showStatus(html);
   }
 
   function refreshAll() {
+    const mb = document.querySelector('.seg button[data-side="M"]'); mb.hidden = !hasSide('M');
+    if (mb.hidden && state.side === 'M') { state.side = 'L'; document.querySelectorAll('.seg button').forEach(x => x.classList.toggle('on', x.dataset.side === 'L')); syncDitchQ(); }
     summary();
     const sl = $('staSlider'); sl.max = String(state.sections.length - 1); sl.value = String(state.sel);
     drawSection();
@@ -110,7 +115,7 @@
     for (let z = Math.ceil(z0 / zstep) * zstep; z <= z1; z += zstep) parts.push('<line x1="' + pad.l + '" x2="' + (W - pad.r) + '" y1="' + sy(z) + '" y2="' + sy(z) + '" stroke="#e6ebf1"/><text x="' + (pad.l - 4) + '" y="' + (sy(z) + 4) + '" font-size="10" text-anchor="end" fill="#667">' + z.toFixed(zstep < 1 ? 1 : 0) + '</text>');
     for (let x = Math.ceil(x0 / xstep) * xstep; x <= x1; x += xstep) parts.push('<line y1="' + pad.t + '" y2="' + (H - pad.b) + '" x1="' + sx(x) + '" x2="' + sx(x) + '" stroke="#eef1f5"/><text y="' + (H - pad.b + 14) + '" x="' + sx(x) + '" font-size="10" text-anchor="middle" fill="#667">' + x.toFixed(0) + '</text>');
     // water at design depth / full depth
-    for (const side of ['L', 'R']) {
+    for (const side of SIDES) {
       const d = res[side]; if (!d || d.none) continue;
       const r = state.reaches[side].find(q => q.staFrom === sec.station) || state.reaches[side].find(q => q.staTo === sec.station);
       const depth = r && r.y != null ? Math.min(r.y, d.Dd) : null;
@@ -126,7 +131,7 @@
     flushLine();
     for (const p of sec.points) parts.push('<circle cx="' + sx(p.off) + '" cy="' + sy(p.z) + '" r="2.4" fill="#2f3b48"><title>' + esc((p.name ? p.name + '  ' : '') + 'off ' + p.off.toFixed(2) + ', el ' + p.z.toFixed(3)) + '</title></circle>');
     // ditch annotations
-    for (const side of ['L', 'R']) {
+    for (const side of SIDES) {
       const d = res[side]; if (!d || d.none) continue;
       const mk = (o, z, c, label, above) => '<circle cx="' + sx(o) + '" cy="' + sy(z) + '" r="5" fill="none" stroke="' + c + '" stroke-width="2"/><text x="' + sx(o) + '" y="' + (sy(z) + (above ? -9 : 17)) + '" font-size="10.5" font-weight="600" text-anchor="middle" fill="' + c + '">' + label + '</text>';
       parts.push(mk(d.foreTop.off, d.foreTop.z, '#c26a00', 'top', true));
@@ -137,11 +142,13 @@
     parts.push('<text x="' + (W - pad.r) + '" y="' + (H - 4) + '" font-size="10" text-anchor="end" fill="#667">offset (ft), left negative</text>');
     $('sectionSvg').innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Cross section">' + parts.join('') + '</svg>';
     // info
-    const info = ['L', 'R'].map(function (side) {
-      const d = res[side], name = side === 'L' ? 'Left ditch' : 'Right ditch';
+    const shown = SIDES.filter(hasSide);
+    $('sectionInfo').classList.toggle('three', shown.length === 3);
+    const info = shown.map(function (side) {
+      const d = res[side], name = SIDE_NAME[side] + ' ditch';
       if (!d || d.none) return '<div><h3>' + name + '</h3><p class="none">No ditch: ' + esc(d ? d.reason : '') + '</p></div>';
       const rows = [['Found by', d.how], ['Flowline elev / offset', f(d.fl, 2) + ' / ' + f(d.flOff, 1)], ['Bottom width B', f(d.B, 2) + ' ft'],
-        ['Foreslope Z1 (H:V)', f(d.Zfore, 2) + ':1'], ['Backslope Z2 (H:V)', f(d.Zback, 2) + ':1'],
+        [side === 'M' ? 'Left slope Z1 (H:V)' : 'Foreslope Z1 (H:V)', f(d.Zfore, 2) + ':1'], [side === 'M' ? 'Right slope Z2 (H:V)' : 'Backslope Z2 (H:V)', f(d.Zback, 2) + ':1'],
         ['Depth at foreslope / backslope', f(d.dFore, 2) + ' / ' + f(d.dBack, 2) + ' ft'], ['Ditch depth Dd', f(d.Dd, 2) + ' ft (' + d.controls + ')'], ['Top width', f(d.topWidth, 1) + ' ft']];
       if (d.warn.length) rows.push(['Check', d.warn.join('; ')]);
       return '<div><h3>' + name + '</h3><table>' + rows.map(r => '<tr><td>' + esc(r[0]) + '</td><td>' + esc(r[1]) + '</td></tr>').join('') + '</table></div>';
@@ -177,13 +184,12 @@
       .concat(rat ? [['C', ''], ['AREA', '(AC)'], ['ΣA', '(AC)'], ['ΣC·A', '']] : [], byRun ? [['Q ADDED', '(CFS)'], ['LENGTH DRAINED', '(FT)']] : [], [['CAPACITY', ''], ['FREEBOARD', '(FT)'], ['NOTES', '']]);
     const ncol = head.length;
     const sel = state.sections[state.sel] ? state.sections[state.sel].station : null;
-    const sideName = state.side === 'L' ? 'Left' : 'Right';
     const offTxt = o => o == null ? '' : Math.abs(o).toFixed(2) + "' " + (o < 0 ? 'Lt' : 'Rt');
     const td = (v, cls) => '<td' + (cls ? ' class="' + cls + '"' : '') + '>' + v + '</td>';
     const rowHtml = function (r) {
       const i = list.indexOf(r), g = Math.abs(r.grade), y = r.y;
       // left / right side slopes looking up-station: the smaller offset is on the left
-      const lss = state.side === 'R' ? r.Z1 : r.Z2, rss = state.side === 'R' ? r.Z2 : r.Z1;
+      const lss = state.side === 'L' ? r.Z2 : r.Z1, rss = state.side === 'L' ? r.Z1 : r.Z2;
       let A = null, Pw = null, Rh = null, V = null, fb = null;
       if (y != null && r.Q > 0) { A = r.B * y + 0.5 * (r.Z1 + r.Z2) * y * y; Pw = r.B + y * (Math.hypot(1, r.Z1) + Math.hypot(1, r.Z2)); Rh = A / Pw; V = r.Q / A; fb = r.Dd - y; }
       const qf = r.trap && r.trap.Q;
@@ -255,7 +261,7 @@
   }
   function exportXlsx() {
     const o = opts();
-    const bytes = R.build({ sections: state.sections, results: state.results, reachesL: state.reaches.L, reachesR: state.reaches.R,
+    const bytes = R.build({ sections: state.sections, results: state.results, reachesL: state.reaches.L, reachesR: state.reaches.R, reachesM: state.reaches.M,
       meta: { file: state.file, n: o.n, storm: $('optStorm').value, date: new Date().toLocaleString(), flow: o.flow, rat: o.rat } });
     const base = (state.file || 'cross-sections').replace(/\.[^.]+$/, '');
     download(bytes, base + '-ditch-hydraulics.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
@@ -263,7 +269,7 @@
   function toDitchTable() {
     const list = state.reaches[state.side];
     if (!list.length) return alert('No reaches on this side to send.');
-    const name = state.side === 'L' ? 'Left' : 'Right';
+    const name = SIDE_NAME[state.side];
     let existing = null;
     try { existing = JSON.parse(localStorage.getItem('ditch-table-v1') || 'null'); } catch (_) { /* ignore */ }
     if (existing && existing.rows && existing.rows.length && !M.isTableEmpty(existing.rows) &&
@@ -301,8 +307,8 @@
   ['dragenter', 'dragover'].forEach(t => document.addEventListener(t, e => { e.preventDefault(); dz.classList.add('drag'); }));
   ['dragleave', 'drop'].forEach(t => document.addEventListener(t, e => { e.preventDefault(); if (t === 'drop' || e.target === document.documentElement) dz.classList.remove('drag'); }));
   document.addEventListener('drop', e => { const fl = e.dataTransfer && e.dataTransfer.files[0]; if (fl) readFile(fl); });
-  $('loadExample').addEventListener('click', () => { if ($('optFlow').value === 'rational') { if (!$('optI').value) $('optI').value = '6'; if (!$('optA').value) $('optA').value = '0.5'; } load(window.XSExample.inroadsXml(), 'example-ord-cross-sections.xml'); });
-  ['optCl', 'optMinDepth', 'optFlat', 'optBreak', 'optN', 'optQL', 'optQR', 'optFlow', 'optI', 'optC', 'optA'].forEach(id => $(id).addEventListener('change', () => { if (state.sections.length) { analyse(); refreshAll(); } }));
+  $('loadExample').addEventListener('click', () => { if ($('optFlow').value === 'rational') { if (!$('optI').value) $('optI').value = '6'; if (!$('optA').value) $('optA').value = '0.5'; } load(window.XSExample.inroadsXml({ median: true }), 'example-divided-highway.xml'); });
+  ['optCl', 'optMinDepth', 'optFlat', 'optBreak', 'optN', 'optQL', 'optQR', 'optQM', 'optFlow', 'optI', 'optC', 'optA'].forEach(id => $(id).addEventListener('change', () => { if (state.sections.length) { analyse(); refreshAll(); } }));
   $('staSlider').addEventListener('input', e => select(+e.target.value));
   $('prevSta').addEventListener('click', () => select(state.sel - 1));
   $('nextSta').addEventListener('click', () => select(state.sel + 1));
@@ -330,14 +336,14 @@
   function flowMode() { const m = $('optFlow').value; document.querySelectorAll('[data-flow]').forEach(el => { el.hidden = el.dataset.flow.split(' ').indexOf(m) < 0; }); syncDitchQ(); }
   // the box above the reaches table edits the total Q of the ditch on show (same value as the settings box)
   function syncDitchQ() {
-    $('ditchQLabel').textContent = 'Design Q, ' + (state.side === 'L' ? 'left' : 'right') + ' side';
-    $('ditchQ').value = $(state.side === 'L' ? 'optQL' : 'optQR').value;
+    $('ditchQLabel').textContent = 'Design Q, ' + (state.side === 'M' ? 'median' : SIDE_NAME[state.side].toLowerCase() + ' side');
+    $('ditchQ').value = $('optQ' + state.side).value;
   }
   $('ditchQ').addEventListener('change', () => {
-    const t = $(state.side === 'L' ? 'optQL' : 'optQR'); t.value = $('ditchQ').value;
+    const t = $('optQ' + state.side); t.value = $('ditchQ').value;
     t.dispatchEvent(new Event('change'));
   });
-  ['optQL', 'optQR'].forEach(id => $(id).addEventListener('input', syncDitchQ));
+  ['optQL', 'optQR', 'optQM'].forEach(id => $(id).addEventListener('input', syncDitchQ));
   $('optFlow').addEventListener('change', flowMode); flowMode();
   $('exportXlsx').addEventListener('click', exportXlsx);
   $('toDitchTable').addEventListener('click', toDitchTable);

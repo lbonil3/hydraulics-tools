@@ -32,7 +32,7 @@
       '3. Full-depth capacity uses a trapezoid: bottom width B, foreslope Z1 and backslope Z2 (H:V) averaged over the reach ends, and the shallower ditch depth of the two ends.',
       '4. "Qfull, irregular" is the capacity of the actual cut section (the shallower end, constant n) computed by the app for comparison.',
       '5. Grade = (FL from − FL to) / length. Positive flows up-station. Manning uses |grade|. Low points (sags) are flagged: they need an outfall or culvert.',
-      '6. Ditches: each side is split at its high and low points into ditches that drain one way to an outfall (a low point shared with the next ditch, or the end of the cut). Rational columns add each reach\u2019s C\u00b7A and carry the sum down the ditch in flow order, so Q grows toward the outfall. With one Q per ditch, type it in column O of the ditch\u2019s header row on the ditches sheet: each reach carries Q \u00d7 (length drained to its end)/(ditch length), so the reach at the low point carries the full Q.',
+      '6. Ditches: each side is split at its high and low points into ditches that drain one way to an outfall (a low point shared with the next ditch, or the end of the cut). Rational columns add each reach\u2019s C\u00b7A and carry the sum down the ditch in flow order, so Q grows toward the outfall. With one Q per ditch, type it in column O of the ditch\u2019s header row on the ditches sheet: each reach carries Q \u00d7 (length drained to its end)/(ditch length), so the reach at the low point carries the full Q. A median ditch (between the roadside ditches of a divided highway) gets its own sheets; its Z1 is the left slope and Z2 the right slope.',
       '7. Shear: τd = γ·y·S (HEC-15 Eq. 2.3, maximum shear at the bottom). Compare with the lining’s permissible shear in the Ditch tool.',
       'Stations sheet: what was detected at each station (offsets left negative). Section points sheet: the raw report points.',
       'Engineering aid: check detected geometry against the plans and use your own judgment.'
@@ -67,7 +67,7 @@
     for (const L of layout) {
       if (L.head) {
         const run = L.head;
-        const runTxt = { v: (meta.side === 'R' ? 'Right' : 'Left') + ' ditch ' + run.id + ': ' + P.formatStation(run.from) + ' to ' + P.formatStation(run.to) + ', flows ' + (run.dir > 0 ? 'up-station' : 'down-station') +
+        const runTxt = { v: ({ L: 'Left', M: 'Median', R: 'Right' }[meta.side] || 'Left') + ' ditch ' + run.id + ': ' + P.formatStation(run.from) + ' to ' + P.formatStation(run.to) + ', flows ' + (run.dir > 0 ? 'up-station' : 'down-station') +
           ' to ' + run.outfallType + ' at ' + P.formatStation(run.outfall) + (run.joins ? ' (meets ditch ' + run.joins + ')' : ''), s: S.title };
         rows[L.row - 1] = [runTxt];
         if (meta.flow === 'run') {
@@ -162,7 +162,7 @@
     reaches.forEach(function (r, i) {
       const n = i + 5;
       // left / right side slopes as seen looking up-station: the smaller offset is on the left
-      const leftSS = side === 'R' ? r.Z1 : r.Z2, rightSS = side === 'R' ? r.Z2 : r.Z1;
+      const leftSS = side === 'L' ? r.Z2 : r.Z1, rightSS = side === 'L' ? r.Z1 : r.Z2;
       const dRow = r._xlRow, D = '\'' + detailName + '\'!';
       const A = '(I' + n + '*L' + n + '+(H' + n + '+J' + n + ')/2*L' + n + '^2)', P = '(I' + n + '+L' + n + '*(SQRT(1+H' + n + '^2)+SQRT(1+J' + n + '^2)))';
       const row = [
@@ -204,9 +204,10 @@
     const rows = [[{ v: 'Ditch geometry detected at each station (ft; offsets left negative)', s: S.title }], [], head.map(h => ({ v: h, s: S.head }))];
     rows[2].height = 45;
     for (const res of results) {
-      for (const side of ['L', 'R']) {
+      for (const side of ['L', 'M', 'R']) {
         const d = res[side];
-        const sd = side === 'L' ? 'Left' : 'Right';
+        const sd = { L: 'Left', M: 'Median', R: 'Right' }[side];
+        if (side === 'M' && (!d || d.none)) continue;
         if (!d || d.none) { rows.push([res.label || P.formatStation(res.station), { v: r3(res.station), s: S.n2 }, sd, 'no ditch'].concat(new Array(18).fill(''), [{ v: d ? d.reason : '', s: S.flag }])); continue; }
         rows.push([res.label || P.formatStation(res.station), { v: r3(res.station), s: S.n2 }, sd, d.how,
           { v: r3(d.foreTop.off), s: S.n2 }, { v: r3(d.foreTop.z), s: S.n3 }, d.foreTop.name, { v: r3(d.Zfore), s: S.n2 },
@@ -228,19 +229,12 @@
   /** model: {sections, results, reachesL, reachesR, meta:{file, project, n, storm, date}} -> Uint8Array (.xlsx) */
   function build(model) {
     const m = Object.assign({ n: 0.035 }, model.meta || {});
-    const L = model.reachesL || [], R = model.reachesR || [];
     const tag = m.flow === 'run' ? 'Q per ditch' : 'rational';
-    const nL = 'Left ditches (' + tag + ')', nR = 'Right ditches (' + tag + ')';
-    const detL = reachSheet(nL, L, Object.assign({}, m, { designSheet: 'Left ditch design', side: 'L' }));
-    const detR = reachSheet(nR, R, Object.assign({}, m, { designSheet: 'Right ditch design', side: 'R' }));
-    return XL.workbook([
-      inputsSheet(m),
-      designSheet('Left ditch design', L, nL, m, 'L'),
-      designSheet('Right ditch design', R, nR, m, 'R'),
-      detL, detR,
-      stationsSheet(model.results || []),
-      pointsSheet(model.sections || [])
-    ]);
+    const lines = [['L', 'Left', model.reachesL || []], ['M', 'Median', model.reachesM || []], ['R', 'Right', model.reachesR || []]]
+      .filter(x => x[0] !== 'M' || x[2].length); // median sheets only when there is a median ditch
+    const det = lines.map(x => reachSheet(x[1] + ' ditches (' + tag + ')', x[2], Object.assign({}, m, { designSheet: x[1] + ' ditch design', side: x[0] })));
+    const design = lines.map(x => designSheet(x[1] + ' ditch design', x[2], x[1] + ' ditches (' + tag + ')', m, x[0]));
+    return XL.workbook([inputsSheet(m)].concat(design, det, [stationsSheet(model.results || []), pointsSheet(model.sections || [])]));
   }
 
   const API = { build, REACH_HEAD, INPUT_ROWS, ND_ITER };
