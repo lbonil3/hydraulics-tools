@@ -180,11 +180,28 @@ while (buf.readUInt32LE(off) === 0x04034b50) {
   files[name] = data.toString();
   off += 30 + nl + size;
 }
-for (const f of ['[Content_Types].xml', 'xl/workbook.xml', 'xl/styles.xml', 'xl/worksheets/sheet1.xml', 'xl/worksheets/sheet5.xml']) ok(files[f], 'has ' + f);
+for (const f of ['[Content_Types].xml', 'xl/workbook.xml', 'xl/styles.xml', 'xl/worksheets/sheet1.xml', 'xl/worksheets/sheet7.xml']) ok(files[f], 'has ' + f);
 ok(/Left ditch/.test(files['xl/workbook.xml']) && /fullCalcOnLoad/.test(files['xl/workbook.xml']));
-ok(files['xl/worksheets/sheet2.xml'].includes('1.49/N5*P5*R5^(2/3)*SQRT(ABS(H5))'), 'Manning formula on the first reach row (row 5, after the run header)');
-ok(/Run 1: 0\+00\.00 to 10\+00\.00, flows up-station to low point \(sag\) at 10\+00\.00/.test(files['xl/worksheets/sheet2.xml']), 'run header row');
-ok(files['xl/worksheets/sheet2.xml'].includes('<f>AK6+AL5</f>'), 'sum C*A carried from the reach upstream (up-station run)');
+ok(files['xl/worksheets/sheet4.xml'].includes('1.49/N5*P5*R5^(2/3)*SQRT(ABS(H5))'), 'Manning formula on the first reach row (row 5, after the run header)');
+ok(/Run 1: 0\+00\.00 to 10\+00\.00, flows up-station to low point \(sag\) at 10\+00\.00/.test(files['xl/worksheets/sheet4.xml']), 'run header row');
+ok(files['xl/worksheets/sheet4.xml'].includes('<f>AK6+AL5</f>'), 'sum C*A carried from the reach upstream (up-station run)');
 ok(R.REACH_HEAD.length === 40);
+// design sheet in the template layout: normal depth from hidden helper columns, no Goal Seek
+const ds = files['xl/worksheets/sheet2.xml'];
+ok(/Left ditch design/.test(files['xl/workbook.xml']) && /FLOW DEPTH \(NORMAL\)/.test(ds) && /FULL FLOW CAPACITY/.test(ds), 'design sheet headers');
+ok(ds.includes('<f>IF(AY5=&quot;&quot;,&quot;&quot;,AY5)</f>'), 'flow depth = last helper (AY)');
+ok(ds.includes('hidden="1"'), 'helper columns hidden');
+ok(files['xl/worksheets/sheet4.xml'].includes("'Left ditch design'!O5"), 'detail sheet depth comes from the design sheet');
+// the helper iteration converges to Manning's normal depth (same recurrence as the sheet)
+(function () {
+  const B = 2.5, z1 = 2, z2 = 2, n = 0.035, S = 0.0127, Q = 20;
+  const A = y => B * y + (z1 + z2) / 2 * y * y, Pw = y => B + y * (Math.sqrt(1 + z1 * z1) + Math.sqrt(1 + z2 * z2));
+  let y = 0.5; for (let k = 0; k < R.ND_ITER; k++) y = y * Math.pow(Q / (1.49 / n * A(y) * Math.pow(A(y) / Pw(y), 2 / 3) * Math.sqrt(S)), 0.5);
+  near(y, 1.11, 0.01, 'template row: B 2.5, 2:1, n 0.035, 1.27%, 20 cfs -> 1.11 ft');
+  near(A(y), 5.27, 0.03, 'area 5.27 sf');
+  let yv = 1; for (let k = 0; k < R.ND_ITER; k++) yv = yv * Math.pow(10 / (1.49 / 0.012 * (5.5 * yv * yv) * Math.pow(5.5 * yv * yv / (yv * (Math.sqrt(37) + Math.sqrt(26))), 2 / 3) * Math.sqrt(0.008)), 0.5);
+  near(yv, 0.61, 0.01, 'template row 2: V ditch 6:1/5:1, n 0.012, 0.80%, 10 cfs -> 0.61 ft');
+})();
+
 void zlib; void path;
 console.log('xs-ditch: ' + n + ' checks passed');

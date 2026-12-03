@@ -160,7 +160,7 @@
       const irr = irrCapacity(ctrl, o.n, S);
       out.push({
         side, staFrom: results[i].station, staTo: results[i + 1].station, length: L,
-        flFrom: a.fl, flTo: b.fl, grade, flow: grade > 0 ? 'up-station' : grade < 0 ? 'down-station' : 'flat',
+        flFrom: a.fl, flTo: b.fl, offFrom: a.flOff, offTo: b.flOff, grade, flow: grade > 0 ? 'up-station' : grade < 0 ? 'down-station' : 'flat',
         B, Z1, Z2, Dd, n: o.n, trap, irr, note: ''
       });
     }
