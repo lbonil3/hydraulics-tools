@@ -1,0 +1,128 @@
+/* XS Ditch: lay out the Excel workbook for hydraulic analysis.
+   Reach sheets keep Manning's equation as live formulas so n, Q, depth or geometry can be edited in Excel. */
+(function (root) {
+  'use strict';
+  const XL = root.XLSX_LITE || (typeof require !== 'undefined' ? require('./xlsx.js') : null);
+  const P = root.XSParse || (typeof require !== 'undefined' ? require('./parse.js') : null);
+  const S = XL.S;
+  const r3 = v => v == null || !Number.isFinite(v) ? null : Math.round(v * 1000) / 1000;
+  const r4 = v => v == null || !Number.isFinite(v) ? null : Math.round(v * 1e6) / 1e6;
+
+  const INPUT_ROWS = { n: 6, Q: 7, fb: 8, gam: 9 };
+
+  function inputsSheet(meta) {
+    const rows = [];
+    rows[0] = [{ v: 'Ditch hydraulics from ORD cross sections', s: S.title }];
+    rows[2] = [{ v: 'Project', s: S.text }, { v: meta.project || '', s: S.input }];
+    rows[3] = ['Source report', meta.file || ''];
+    rows[4] = ['Exported', meta.date || ''];
+    rows[INPUT_ROWS.n - 1] = ['Default Manning n', { v: meta.n, s: S.input }, 'Every reach row starts from this n; overwrite a row’s n to change just that reach.'];
+    rows[INPUT_ROWS.Q - 1] = ['Design storm label', { v: meta.storm || '', s: S.input }];
+    rows[INPUT_ROWS.fb - 1] = ['Required freeboard (ft)', { v: 0.5, s: S.input }, 'FHWA HEC-15 §2.3.4 (0.5 ft, permanent lining). TxDOT HDM Ch. 7 does not publish a value.'];
+    rows[INPUT_ROWS.gam - 1] = ['Unit weight of water γ (lb/ft³)', { v: 62.4, s: S.input }];
+    const notes = [
+      'How to use',
+      '1. Left ditch / Right ditch: one row per reach between two report stations. Yellow cells are inputs.',
+      '2. Enter Design Q (cfs) for a reach. If a flow depth y came from the app it is filled in; otherwise run Data > What-If > Goal Seek: set "Q(y) − Q" to 0 by changing "Flow depth y".',
+      '3. Full-depth capacity uses a trapezoid: bottom width B, foreslope Z1 and backslope Z2 (H:V) averaged over the reach ends, and the shallower ditch depth of the two ends.',
+      '4. "Qfull, irregular" is the capacity of the actual cut section (the shallower end, constant n) computed by the app for comparison.',
+      '5. Grade = (FL from − FL to) / length. Positive flows up-station. Manning uses |grade|. Low points (sags) are flagged: they need an outfall or culvert.',
+      '6. Shear: τd = γ·y·S (HEC-15 Eq. 2.3, maximum shear at the bottom). Compare with the lining’s permissible shear in the Ditch tool.',
+      'Stations sheet: what was detected at each station (offsets left negative). Section points sheet: the raw report points.',
+      'Engineering aid: check detected geometry against the plans and use your own judgment.'
+    ];
+    notes.forEach((t, i) => { rows[11 + i] = [{ v: t, s: i ? S.wrap : S.title }]; });
+    rows.forEach(r => { if (r && r.length) { } });
+    return { name: 'Inputs', rows, cols: [34, 22, 90] };
+  }
+
+  const REACH_HEAD = ['Sta from', 'Sta to', 'Sta from (ft)', 'Sta to (ft)', 'Length (ft)', 'FL from (ft)', 'FL to (ft)', 'Grade', 'Flow direction',
+    'Bottom width B (ft)', 'Foreslope Z1 (H:V)', 'Backslope Z2 (H:V)', 'Ditch depth Dd (ft)', 'Manning n', 'Design Q (cfs)',
+    'Full area A (ft²)', 'Full wetted P (ft)', 'Full R (ft)', 'Qfull, trapezoid (cfs)', 'Vfull (ft/s)', 'Qfull, irregular (cfs)',
+    'Flow depth y (ft)', 'A(y) (ft²)', 'P(y) (ft)', 'Q(y) (cfs)', 'Q(y) − Q (Goal Seek to 0)', 'V(y) (ft/s)', 'Shear τd (lb/ft²)', 'Freeboard (ft)', 'Capacity', 'Freeboard check', 'Notes'];
+  function reachSheet(name, reaches, meta) {
+    const rows = [];
+    rows[0] = [{ v: name + ' — reaches between report stations', s: S.title }];
+    rows[1] = [{ v: 'Yellow = input. Blue = result. Formulas recalculate when you edit any input.', s: S.text }];
+    rows[2] = REACH_HEAD.map(h => ({ v: h, s: S.head }));
+    rows[2].height = 45;
+    const I = '\'Inputs\'!$B$';
+    reaches.forEach(function (r, i) {
+      const n = i + 4; // excel row
+      const c = (col) => col + n;
+      rows[n - 1] = [
+        P.formatStation(r.staFrom), P.formatStation(r.staTo), { v: r3(r.staFrom), s: S.n2 }, { v: r3(r.staTo), s: S.n2 },
+        { f: 'D' + n + '-C' + n, s: S.n2 },
+        { v: r3(r.flFrom), s: S.input }, { v: r3(r.flTo), s: S.input },
+        { f: 'IF(E' + n + '>0,(F' + n + '-G' + n + ')/E' + n + ',"")', s: S.pct },
+        { f: 'IF(H' + n + '="","",IF(H' + n + '>0,"up-station",IF(H' + n + '<0,"down-station","flat")))', s: S.text, v: '' },
+        { v: r3(r.B), s: S.input }, { v: r3(r.Z1), s: S.input }, { v: r3(r.Z2), s: S.input }, { v: r3(r.Dd), s: S.input },
+        r.nOverride != null ? { v: r.nOverride, s: S.input } : { f: I + INPUT_ROWS.n, s: S.input },
+        { v: r.Q != null ? r.Q : null, s: S.input },
+        { f: 'J' + n + '*M' + n + '+0.5*(K' + n + '+L' + n + ')*M' + n + '^2', s: S.n2 },
+        { f: 'J' + n + '+M' + n + '*(SQRT(1+K' + n + '^2)+SQRT(1+L' + n + '^2))', s: S.n2 },
+        { f: 'IF(Q' + n + '>0,P' + n + '/Q' + n + ',"")', s: S.n3 },
+        { f: 'IF(OR(R' + n + '="",H' + n + '=""),"",1.49/N' + n + '*P' + n + '*R' + n + '^(2/3)*SQRT(ABS(H' + n + ')))', s: S.out },
+        { f: 'IF(S' + n + '="","",S' + n + '/P' + n + ')', s: S.n2 },
+        { v: r.irr ? Math.round(r.irr.Q * 10) / 10 : null, s: S.n1 },
+        { v: r.y != null ? r3(r.y) : null, s: S.input },
+        { f: 'IF(V' + n + '="","",J' + n + '*V' + n + '+0.5*(K' + n + '+L' + n + ')*V' + n + '^2)', s: S.n2 },
+        { f: 'IF(V' + n + '="","",J' + n + '+V' + n + '*(SQRT(1+K' + n + '^2)+SQRT(1+L' + n + '^2)))', s: S.n2 },
+        { f: 'IF(OR(V' + n + '="",H' + n + '=""),"",1.49/N' + n + '*W' + n + '*(W' + n + '/X' + n + ')^(2/3)*SQRT(ABS(H' + n + ')))', s: S.n2 },
+        { f: 'IF(OR(Y' + n + '="",O' + n + '=""),"",Y' + n + '-O' + n + ')', s: S.n3 },
+        { f: 'IF(OR(O' + n + '="",W' + n + '=""),"",O' + n + '/W' + n + ')', s: S.out },
+        { f: 'IF(OR(V' + n + '="",H' + n + '=""),"",' + I + INPUT_ROWS.gam + '*V' + n + '*ABS(H' + n + '))', s: S.out },
+        { f: 'IF(V' + n + '="","",M' + n + '-V' + n + ')', s: S.out },
+        { f: 'IF(OR(O' + n + '="",S' + n + '=""),"",IF(S' + n + '>=O' + n + ',"OK","OVER"))', s: S.text, v: '' },
+        { f: 'IF(AC' + n + '="","",IF(AC' + n + '>=' + I + INPUT_ROWS.fb + ',"OK","LOW"))', s: S.text, v: '' },
+        r.note ? { v: r.note, s: S.flag } : ''
+      ];
+      void c;
+    });
+    if (!reaches.length) rows[3] = ['No reaches: fewer than two consecutive stations with a ditch on this side.'];
+    return { name, rows, cols: [10, 10, 10, 10, 9, 10, 10, 9, 13, 10, 10, 10, 10, 9, 10, 10, 10, 9, 12, 9, 12, 10, 9, 9, 9, 12, 9, 10, 10, 9, 10, 50], freeze: { row: 3, col: 2 } };
+  }
+
+  function stationsSheet(results) {
+    const head = ['Station', 'Station (ft)', 'Side', 'Found by', 'Foreslope top offset', 'Foreslope top elev', 'Foreslope top point', 'Foreslope Z1 (H:V)',
+      'Bottom inside offset', 'Bottom outside offset', 'Bottom width B', 'Flowline offset', 'Flowline elev', 'Backslope Z2 (H:V)',
+      'Backslope top offset', 'Backslope top elev', 'Backslope top point', 'Depth at foreslope', 'Depth at backslope', 'Ditch depth Dd', 'Top width', 'Controlling side', 'Warnings / reason'];
+    const rows = [[{ v: 'Ditch geometry detected at each station (ft; offsets left negative)', s: S.title }], [], head.map(h => ({ v: h, s: S.head }))];
+    rows[2].height = 45;
+    for (const res of results) {
+      for (const side of ['L', 'R']) {
+        const d = res[side];
+        const sd = side === 'L' ? 'Left' : 'Right';
+        if (!d || d.none) { rows.push([res.label || P.formatStation(res.station), { v: r3(res.station), s: S.n2 }, sd, 'no ditch'].concat(new Array(18).fill(''), [{ v: d ? d.reason : '', s: S.flag }])); continue; }
+        rows.push([res.label || P.formatStation(res.station), { v: r3(res.station), s: S.n2 }, sd, d.how,
+          { v: r3(d.foreTop.off), s: S.n2 }, { v: r3(d.foreTop.z), s: S.n3 }, d.foreTop.name, { v: r3(d.Zfore), s: S.n2 },
+          { v: r3(d.bottomL.off), s: S.n2 }, { v: r3(d.bottomR.off), s: S.n2 }, { v: r3(d.B), s: S.n2 }, { v: r3(d.flOff), s: S.n2 }, { v: r3(d.fl), s: S.n3 }, { v: r3(d.Zback), s: S.n2 },
+          { v: r3(d.backTop.off), s: S.n2 }, { v: r3(d.backTop.z), s: S.n3 }, d.backTop.name,
+          { v: r3(d.dFore), s: S.n2 }, { v: r3(d.dBack), s: S.n2 }, { v: r3(d.Dd), s: S.out }, { v: r3(d.topWidth), s: S.n2 }, d.controls,
+          d.warn.length ? { v: d.warn.join('; '), s: S.flag } : '']);
+      }
+    }
+    return { name: 'Stations', rows, cols: [11, 10, 6, 22, 10, 10, 14, 10, 10, 10, 9, 10, 10, 10, 10, 10, 14, 10, 10, 10, 9, 11, 40], freeze: { row: 3, col: 3 } };
+  }
+
+  function pointsSheet(sections) {
+    const rows = [[{ v: 'Section points as read from the report', s: S.title }], [], ['Station', 'Station (ft)', 'Offset (ft)', 'Elevation (ft)', 'Point / feature'].map(h => ({ v: h, s: S.head }))];
+    for (const s of sections) for (const p of s.points) rows.push([s.label, { v: r3(s.station), s: S.n2 }, { v: r3(p.off), s: S.n2 }, { v: r4(p.z), s: S.n3 }, p.name || '']);
+    return { name: 'Section points', rows, cols: [12, 11, 11, 13, 24], freeze: { row: 3 } };
+  }
+
+  /** model: {sections, results, reachesL, reachesR, meta:{file, project, n, storm, date}} -> Uint8Array (.xlsx) */
+  function build(model) {
+    const m = Object.assign({ n: 0.035 }, model.meta || {});
+    return XL.workbook([
+      inputsSheet(m),
+      reachSheet('Left ditch', model.reachesL || [], m),
+      reachSheet('Right ditch', model.reachesR || [], m),
+      stationsSheet(model.results || []),
+      pointsSheet(model.sections || [])
+    ]);
+  }
+
+  const API = { build, REACH_HEAD, INPUT_ROWS };
+  if (typeof module !== 'undefined') module.exports = API; else root.XSReport = API;
+})(typeof window !== 'undefined' ? window : globalThis);

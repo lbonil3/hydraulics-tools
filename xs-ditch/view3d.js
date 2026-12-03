@@ -1,0 +1,159 @@
+/* XS Ditch 3D corridor: each section is placed at its station along a straight baseline
+   (x = station, z = offset, y = elevation × vertical exaggeration). Report files carry no alignment
+   coordinates, so curves are shown straightened.
+   Classic script with dynamic import so it also runs when the page is opened from disk (file://). */
+(async function () {
+'use strict';
+let THREE, OrbitControls;
+try {
+  THREE = await import('three');
+  ({ OrbitControls } = await import('./vendor/three/OrbitControls.js'));
+} catch (e) {
+  console.error(e);
+  window.dispatchEvent(new Event('xs3d-failed'));
+  return;
+}
+
+const host = document.getElementById('view3d');
+let renderer, scene, camera, controls, group, selLine, pickMesh, data = null, lastOpts = null, fitted = false;
+const raycaster = new THREE.Raycaster();
+
+function init() {
+  host.innerHTML = '';
+  renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+  host.appendChild(renderer.domElement);
+  scene = new THREE.Scene();
+  camera = new THREE.PerspectiveCamera(40, 1, 0.5, 50000);
+  controls = new OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8899aa, 1.1));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.2); sun.position.set(-300, 600, 400); scene.add(sun);
+  new ResizeObserver(resize).observe(host);
+  resize();
+  let down = null;
+  renderer.domElement.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
+  renderer.domElement.addEventListener('pointerup', e => {
+    if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5 || !pickMesh || !data) return;
+    const r = renderer.domElement.getBoundingClientRect();
+    raycaster.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1), camera);
+    const hit = raycaster.intersectObject(pickMesh, false)[0];
+    if (!hit) return;
+    const sta = hit.point.x / lastOpts.lex + data.sta0;
+    let best = 0;
+    data.sections.forEach((s, i) => { if (Math.abs(s.station - sta) < Math.abs(data.sections[best].station - sta)) best = i; });
+    if (lastOpts.onPick) lastOpts.onPick(best);
+  });
+  (function loop() { requestAnimationFrame(loop); controls.update(); renderer.render(scene, camera); })();
+}
+function resize() {
+  const w = host.clientWidth || 600, h = host.clientHeight || 400;
+  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+
+function line(pts, color, width) {
+  const g = new THREE.BufferGeometry().setFromPoints(pts);
+  return new THREE.Line(g, new THREE.LineBasicMaterial({ color, linewidth: width || 1 }));
+}
+
+function render(state, opts) {
+  if (!renderer) init();
+  lastOpts = opts;
+  const secs = state.sections;
+  if (!secs.length) return;
+  const sta0 = secs[0].station;
+  let zmin = Infinity, offMin = Infinity, offMax = -Infinity;
+  for (const s of secs) for (const p of s.points) { zmin = Math.min(zmin, p.z); offMin = Math.min(offMin, p.off); offMax = Math.max(offMax, p.off); }
+  data = { sections: secs, sta0, zmin };
+  const X = sta => (sta - sta0) * opts.lex, Y = z => (z - zmin) * opts.vex, Z = off => off;
+  if (group) { scene.remove(group); group.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
+  group = new THREE.Group();
+
+  // surface: resample every section on a shared offset grid, stitch neighbours
+  const N = 160, step = (offMax - offMin) / N;
+  const grid = secs.map(s => {
+    const row = new Array(N + 1).fill(null);
+    let k = 0;
+    for (let j = 0; j <= N; j++) {
+      const o = offMin + j * step;
+      if (o < s.points[0].off - 1e-6 || o > s.points[s.points.length - 1].off + 1e-6) continue;
+      while (k < s.points.length - 2 && s.points[k + 1].off < o) k++;
+      const a = s.points[k], b = s.points[Math.min(k + 1, s.points.length - 1)];
+      const t = b.off === a.off ? 0 : (o - a.off) / (b.off - a.off);
+      row[j] = a.z + Math.max(0, Math.min(1, t)) * (b.z - a.z);
+    }
+    return row;
+  });
+  const pos = [], col = [], idx = [];
+  const vid = secs.map(() => new Array(N + 1).fill(-1));
+  const cLow = new THREE.Color(0x6d8f5a), cHigh = new THREE.Color(0xc9c2a6), tmp = new THREE.Color();
+  let zmaxAll = -Infinity; grid.forEach(r => r.forEach(z => { if (z != null) zmaxAll = Math.max(zmaxAll, z); }));
+  secs.forEach((s, i) => grid[i].forEach((z, j) => {
+    if (z == null) return;
+    vid[i][j] = pos.length / 3;
+    pos.push(X(s.station), Y(z), Z(offMin + j * step));
+    tmp.copy(cLow).lerp(cHigh, (z - zmin) / Math.max(1e-6, zmaxAll - zmin));
+    col.push(tmp.r, tmp.g, tmp.b);
+  }));
+  for (let i = 0; i + 1 < secs.length; i++) for (let j = 0; j < N; j++) {
+    const a = vid[i][j], b = vid[i + 1][j], c = vid[i + 1][j + 1], d = vid[i][j + 1];
+    if (a < 0 || b < 0 || c < 0 || d < 0) continue;
+    idx.push(a, b, c, a, c, d);
+  }
+  const sg = new THREE.BufferGeometry();
+  sg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  sg.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  sg.setIndex(idx); sg.computeVertexNormals();
+  pickMesh = new THREE.Mesh(sg, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, transparent: !opts.surf, opacity: opts.surf ? 1 : 0, depthWrite: opts.surf, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }));
+  group.add(pickMesh);
+
+  // section lines
+  for (const s of secs) group.add(line(s.points.map(p => new THREE.Vector3(X(s.station), Y(p.z) + 0.02, Z(p.off))), 0x3a4652));
+  // ditch flowlines and slope tops
+  for (const side of ['L', 'R']) {
+    const runs = { fl: [], ft: [], bt: [] };
+    const flush = () => {
+      if (runs.fl.length > 1) { group.add(line(runs.fl, 0x1565c0)); group.add(line(runs.ft, 0xc26a00)); group.add(line(runs.bt, 0xc26a00)); }
+      runs.fl = []; runs.ft = []; runs.bt = [];
+    };
+    state.results.forEach(r => {
+      const d = r[side];
+      if (!d || d.none) { flush(); return; }
+      runs.fl.push(new THREE.Vector3(X(r.station), Y(d.fl) + 0.3, Z(d.flOff)));
+      runs.ft.push(new THREE.Vector3(X(r.station), Y(d.foreTop.z) + 0.3, Z(d.foreTop.off)));
+      runs.bt.push(new THREE.Vector3(X(r.station), Y(d.backTop.z) + 0.3, Z(d.backTop.off)));
+    });
+    flush();
+    // flowline markers so single-station ditches still show
+    state.results.forEach(r => {
+      const d = r[side]; if (!d || d.none) return;
+      const m = new THREE.Mesh(new THREE.SphereGeometry(Math.max(0.4, (offMax - offMin) / 260), 8, 6), new THREE.MeshBasicMaterial({ color: 0x1565c0 }));
+      m.position.set(X(r.station), Y(d.fl) + 0.3, Z(d.flOff)); group.add(m);
+    });
+  }
+  scene.add(group);
+  selLine = null;
+  select(state.sel);
+
+  if (!fitted || opts._refit) {
+    const box = new THREE.Box3().setFromObject(group), sph = box.getBoundingSphere(new THREE.Sphere());
+    const dist = sph.radius / Math.sin(camera.fov * Math.PI / 360) * 0.62;
+    const dir = new THREE.Vector3(-0.45, 0.55, 0.7).normalize();
+    camera.position.copy(sph.center).addScaledVector(dir, dist);
+    controls.target.copy(sph.center); camera.near = dist / 1000; camera.far = dist * 20; camera.updateProjectionMatrix();
+    fitted = true;
+  }
+}
+
+function select(i) {
+  if (!data || !group) return;
+  if (selLine) { group.remove(selLine); selLine.geometry.dispose(); }
+  const s = data.sections[i]; if (!s) return;
+  const X = sta => (sta - data.sta0) * lastOpts.lex, Y = z => (z - data.zmin) * lastOpts.vex;
+  selLine = line(s.points.map(p => new THREE.Vector3(X(s.station), Y(p.z) + 0.15, p.off)), 0xd32f2f);
+  group.add(selLine);
+}
+
+window.XS3D = { render, select };
+window.dispatchEvent(new Event('xs3d-ready'));
+})();

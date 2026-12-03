@@ -15,3 +15,5 @@ jobs:
         run: node culvert/test.js
       - name: Culvert Claude engine checks
         run: node culvert-claude/test.js
+      - name: XS Ditch checks
+        run: node xs-ditch/test.js
