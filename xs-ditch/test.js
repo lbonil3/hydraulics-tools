@@ -115,23 +115,19 @@ ok(r2[0].staFrom === 1950 && r2[r2.length - 1].staFrom === 1000, 'down-station r
 near(r2[0].Qr, 6 * 0.6 * 0.25, 1e-9); near(r2[1].Qr, 6 * 0.6 * 0.5, 1e-9);
 r2[1].Ain = 2; r2[1].Cin = 0.9; X.rational(rls, { i: 6, C: 0.6, aPer100: 0.5 });
 near(r2[1].Qr, 6 * (0.6 * 0.25 + 0.9 * 2), 1e-9, 'per-reach C and area override');
-// ---- one total Q per ditch, split over its runs and reaches by length
-X.runFlow(rls, { Q: 40 });
-const Ld = rls.runs[0].length + rls.runs[1].length;
-near(Ld, rls.reduce((a, q) => a + q.length, 0), 1e-9, 'ditch length = sum of reaches');
-near(rls.runs[0].Qtotal + rls.runs[1].Qtotal, 40, 1e-9, 'outfalls together take the ditch Q');
-near(rls.runs[1].Qtotal, 40 * rls.runs[1].length / Ld, 1e-9, 'run share by length');
-near(r2[0].Qrun, 40 * r2[0].length / Ld, 1e-9, 'first reach carries its own share');
-near(r2[r2.length - 1].Qrun, rls.runs[1].Qtotal, 1e-9, 'reach at the outfall carries the run share');
-near(rls.reduce((a, q) => a + q.Qshare, 0), 40, 1e-9, 'reach shares add up to the ditch Q');
-ok(r2.every((q, k) => !k || q.Qrun > r2[k - 1].Qrun), 'Q grows toward the outfall');
-X.runFlow(rls, { Q: null }); ok(rls.every(q => q.Qrun === null), 'no ditch Q, no flow');
+// ---- one Q per ditch (high point to low point), split into the reaches between cross sections by length
+X.runFlow(rls, { qOf: run => run.id === 2 ? 40 : null });
+ok(rls.runs[0].Qtotal === null && r2[0].Qrun != null, 'ditch without a Q stays blank; ditch 2 gets one');
+near(rls.runs[1].length, r2.reduce((a, q) => a + q.length, 0), 1e-9, 'ditch length');
+near(r2[0].Qrun, 40 * r2[0].length / rls.runs[1].length, 1e-9, 'first reach carries its share');
+near(r2[r2.length - 1].Qrun, 40, 1e-9, 'reach at the low point carries the full Q');
+near(r2.reduce((a, q) => a + q.Qshare, 0), 40, 1e-9, 'shares add up to the ditch Q');
+ok(r2.every((q, k) => !k || q.Qrun > r2[k - 1].Qrun), 'Q grows toward the low point');
 {
-  X.runFlow(rls, { Q: 40 });
-  const wb = Buffer.from(R.build({ sections: r.sections, results: res, reachesL: rls, reachesR: [], meta: { n: 0.035, flow: 'run', Q: { L: 40 } } })).toString('latin1');
-  ok(wb.includes('Left runs (ditch Q split)'), 'ditch-Q detail sheet name');
-  ok(/'Inputs'!\$B\$14\*E\d+\/SUM\(E\d+,E\d+\)/.test(wb), 'run Q = ditch Q x run length / ditch length');
-  ok(/\$O\$\d+\*\(E\d+\)\/\$E\$\d+/.test(wb), 'first reach Q = run Q x its length / run length');
+  const wb = Buffer.from(R.build({ sections: r.sections, results: res, reachesL: rls, reachesR: [], meta: { n: 0.035, flow: 'run' } })).toString('latin1');
+  ok(wb.includes('Left ditches (Q per ditch)'), 'per-ditch detail sheet name');
+  ok(/\$O\$\d+\*\(E\d+\)\/\$E\$\d+/.test(wb), 'first reach Q = ditch Q x its length / ditch length');
+  ok(/<v>40<\/v>/.test(wb) && wb.includes('Left ditch 2: 10+00.00 to 20+00.00'), 'ditch Q typed in the ditch header row');
 }
 const rrs = X.reaches(res, 'R');
 ok(rrs.runs.length === 3 && rrs.runs[2].outfallType === 'end of ditch', 'right side: gap where no ditch ends a run');
@@ -201,7 +197,7 @@ while (buf.readUInt32LE(off) === 0x04034b50) {
 for (const f of ['[Content_Types].xml', 'xl/workbook.xml', 'xl/styles.xml', 'xl/worksheets/sheet1.xml', 'xl/worksheets/sheet7.xml']) ok(files[f], 'has ' + f);
 ok(/Left ditch/.test(files['xl/workbook.xml']) && /fullCalcOnLoad/.test(files['xl/workbook.xml']));
 ok(files['xl/worksheets/sheet4.xml'].includes('1.49/N5*P5*R5^(2/3)*SQRT(ABS(H5))'), 'Manning formula on the first reach row (row 5, after the run header)');
-ok(/Run 1: 0\+00\.00 to 10\+00\.00, flows up-station to low point \(sag\) at 10\+00\.00/.test(files['xl/worksheets/sheet4.xml']), 'run header row');
+ok(/Left ditch 1: 0\+00\.00 to 10\+00\.00, flows up-station to low point \(sag\) at 10\+00\.00/.test(files['xl/worksheets/sheet4.xml']), 'run header row');
 ok(files['xl/worksheets/sheet4.xml'].includes('<f>AK6+AL5</f>'), 'sum C*A carried from the reach upstream (up-station run)');
 ok(R.REACH_HEAD.length === 40);
 // design sheet in the template layout: normal depth from hidden helper columns, no Goal Seek

@@ -90,3 +90,6 @@ main{padding:0 14px 8px}
 #reachTable td.lining{text-align:center;font-weight:600}
 .ditchq{display:inline-flex;align-items:center;gap:6px;font-weight:600;color:#1f4e79;background:#fff4e0;border:1px solid #c9a24a;border-radius:6px;padding:3px 8px}
 .ditchq input{width:80px;padding:3px 6px;border:1px solid #c9a24a;border-radius:4px;font:inherit;text-align:right;background:#fff}
+.ditchqs{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
+.ditchqs .ttl{font-weight:600;color:#1f4e79;margin-right:4px}
+.ditchqs small{font-weight:400;color:#555}

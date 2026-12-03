@@ -3,7 +3,9 @@
   'use strict';
   const P = window.XSParse, X = window.XSDitch, R = window.XSReport, DT = window.DT, M = window.DitchTableModel;
   const $ = id => document.getElementById(id);
-  const state = { file: '', format: '', sections: [], results: [], reaches: { L: [], R: [] }, sel: 0, side: 'L', warnings: [], over: {} };
+  const state = { file: '', format: '', sections: [], results: [], reaches: { L: [], R: [] }, sel: 0, side: 'L', warnings: [], over: {}, runQ: {} };
+  const rkey = (side, run) => side + ':' + run.from.toFixed(3) + ':' + run.to.toFixed(3);
+  const ditchName = (side, run) => (side === 'L' ? 'Left' : 'Right') + ' ditch ' + run.id;
   const okey = r => r.side + ':' + r.staFrom.toFixed(3);
 
   // ---------- helpers ----------
@@ -37,7 +39,7 @@
       const list = X.reaches(state.results, side, o);
       list.forEach(function (r) { const ov = state.over[okey(r)]; if (ov) { r.Cin = ov.C; r.Ain = ov.A; } });
       X.rational(list, o.rat);
-      X.runFlow(list, { Q: o.Q[side] });
+      X.runFlow(list, { qOf: run => state.runQ[rkey(side, run)] });
       list.forEach(function (r) {
         const Q = o.flow === 'rational' ? r.Qr : o.flow === 'manual' ? o.Q[side] : o.flow === 'run' ? r.Qrun : null;
         r.Q = Q > 0 ? Q : null; r.y = r.Q ? normalDepth(r, r.Q) : null;
@@ -49,7 +51,7 @@
   function load(text, name) {
     let res;
     try { res = P.parseReport(text, name); } catch (e) { return showStatus('<div class="err">Could not read this file: ' + esc(e.message) + '</div>'); }
-    state.file = name; state.format = res.format; state.sections = res.sections; state.warnings = res.warnings; state.sel = 0; state.over = {}; state.refit = true;
+    state.file = name; state.format = res.format; state.sections = res.sections; state.warnings = res.warnings; state.sel = 0; state.over = {}; state.runQ = {}; state.refit = true;
     if (!res.sections.length) {
       $('workspace').hidden = true;
       return showStatus('<strong>' + esc(name) + '</strong> read as ' + esc(res.format) + '. ' + res.warnings.map(w => '<div class="err">' + esc(w) + '</div>').join(''));
@@ -76,9 +78,9 @@
     }
     const sags = [];
     for (const side of ['L', 'R']) for (const run of state.reaches[side].runs || []) if (run.joins && run.id < run.joins) sags.push((side === 'L' ? 'Left ' : 'Right ') + P.formatStation(run.outfall));
-    const nRuns = (state.reaches.L.runs || []).length + (state.reaches.R.runs || []).length;
-    if (nRuns) html += '<div>Ditches split into ' + nRuns + ' runs at low and high points; each run drains to its outfall.</div>';
-    if (sags.length) html += '<div class="warn">Low points (sags): ' + sags.join(', ') + '. Two runs meet at each one, which needs an outfall or culvert.</div>';
+    const nL = (state.reaches.L.runs || []).length, nR = (state.reaches.R.runs || []).length;
+    if (nL + nR) html += '<div>Split at high and low points into ' + nL + (nL === 1 ? ' ditch' : ' ditches') + ' on the left and ' + nR + (nR === 1 ? ' ditch' : ' ditches') + ' on the right; each drains one way to its low point or outfall.</div>';
+    if (sags.length) html += '<div class="warn">Low points (sags): ' + sags.join(', ') + '. Two ditches meet at each one, which needs an outfall or culvert.</div>';
     showStatus(html);
   }
 
@@ -167,7 +169,7 @@
     const storm = ($('optStorm').value || 'DESIGN').toUpperCase();
     // same columns and order as the station-by-station ditch template
     const groups = [['FROM', 3], ['TO', 3], ['', 1], ['DITCH SECTION', 3], ['', 4], [storm + ' DESIGN COMPUTATION', 6], ['', 3]]
-      .concat(rat ? [['RATIONAL', 4]] : [], byRun ? [['RUN FLOW', 2]] : [], [['CHECKS', 3]]);
+      .concat(rat ? [['RATIONAL', 4]] : [], byRun ? [['DITCH FLOW', 2]] : [], [['CHECKS', 3]]);
     const head = [['STATION', '(FT)'], ['OFFSET', '(FT)'], ['F.L. ELEV', '(FT)'], ['STATION', '(FT)'], ['OFFSET', '(FT)'], ['F.L. ELEV', '(FT)'], ['LENGTH', '(FT)'],
       ['LEFT S.S.', '(X:1)'], ['BOTTOM WIDTH', '(FT)'], ['RIGHT S.S.', '(X:1)'], ['GRADE OF DITCH SECTION', '(FT/FT)'], ['DITCH DEPTH', '(FT)'], ['DITCH TOP WIDTH', '(FT)'], ["MANNING'S N-VALUE", ''],
       ['FLOW DEPTH', '(FT)'], ['CROSS SECTIONAL AREA', '(SF)'], ['WETTED PERIMETER', '(FT)'], ['HYDRAULIC RADIUS', '(FT)'], ['VELOCITY', '(FT/S)'], ['VELOCITY HEAD', '(FT)'],
@@ -205,13 +207,13 @@
     const parts = [];
     for (const run of list.runs || []) {
       const dir = run.dir > 0 ? 'flows up-station' : 'flows down-station';
-      let txt = sideName + ' run ' + run.id + ': ' + P.formatStation(run.from) + ' to ' + P.formatStation(run.to) + ', ' + dir + ' to ' + run.outfallType + ' at ' + P.formatStation(run.outfall);
+      let txt = ditchName(state.side, run) + ': ' + P.formatStation(run.from) + ' to ' + P.formatStation(run.to) + ', ' + dir + ' to ' + run.outfallType + ' at ' + P.formatStation(run.outfall);
       if (rat && run.Qout != null) txt += ' · ΣA ' + f(run.sumA, 2) + ' ac, Q at outfall ' + f(run.Qout, 1) + ' cfs';
-      if (byRun && run.Qtotal != null) txt += ' · ' + f(run.length, 0) + ' of ' + f(list.lengthFt, 0) + ' ft of ditch, Q at outfall ' + f(run.Qtotal, 1) + ' of ' + f(list.Qditch, 1) + ' cfs';
+      if (byRun) txt += ' · ' + f(run.length, 0) + ' ft' + (run.Qtotal != null ? ', Q ' + f(run.Qtotal, 1) + ' cfs' : ', no Q typed yet');
       if (run.joins) {
         const o = list.runs.find(x => x.id === run.joins);
-        if (rat && o && o.Qout != null && run.Qout != null && run.id < o.id) txt += ' · with run ' + o.id + ': ' + f(run.Qout + o.Qout, 1) + ' cfs reaches the sag';
-        if (byRun && o && o.Qtotal != null && run.Qtotal != null && run.id < o.id) txt += ' · with run ' + o.id + ': ' + f(run.Qtotal + o.Qtotal, 1) + ' cfs reaches the sag';
+        if (rat && o && o.Qout != null && run.Qout != null && run.id < o.id) txt += ' · with ditch ' + o.id + ': ' + f(run.Qout + o.Qout, 1) + ' cfs reaches the sag';
+        if (byRun && o && o.Qtotal != null && run.Qtotal != null && run.id < o.id) txt += ' · with ditch ' + o.id + ': ' + f(run.Qtotal + o.Qtotal, 1) + ' cfs reaches the sag';
       }
       parts.push('<tr class="runhead"><td class="l" colspan="' + ncol + '">' + esc(txt) + '</td></tr>');
       for (const r of run.reaches) parts.push(rowHtml(r));
@@ -219,7 +221,24 @@
     $('reachTable').innerHTML = '<thead><tr class="grp">' + groups.map(gp => '<th colspan="' + gp[1] + '">' + esc(gp[0]) + '</th>').join('') + '</tr><tr>' +
       head.map(h => '<th>' + esc(h[0]) + '<span class="unit">' + esc(h[1]) + '</span></th>').join('') + '</tr></thead><tbody>' +
       (parts.join('') || '<tr><td class="l" colspan="' + ncol + '">No reaches on this side: fewer than two consecutive stations with a ditch.</td></tr>') + '</tbody>';
+    drawDitchQs(list);
   }
+
+  // one flow box per ditch (high point to low point) on the side on show
+  function drawDitchQs(list) {
+    const runs = list.runs || [];
+    $('ditchQs').innerHTML = runs.length ? '<span class="ttl">Flow per ditch</span>' + runs.map(function (run) {
+      const v = state.runQ[rkey(state.side, run)];
+      return '<label class="ditchq"><span>' + esc(ditchName(state.side, run)) + ' <small>' + esc(P.formatStation(run.from, 0) + ' to ' + P.formatStation(run.to, 0) + ', ' + (/sag/.test(run.outfallType) ? 'low point ' : 'outfall ') + P.formatStation(run.outfall, 0)) + '</small></span>' +
+        '<input type="number" step="any" min="0" data-run="' + run.id + '" value="' + (v != null ? v : '') + '" placeholder="cfs" aria-label="Q for ' + esc(ditchName(state.side, run)) + '"> cfs</label>';
+    }).join('') : '';
+  }
+  $('ditchQs').addEventListener('change', e => {
+    const ri = e.target.closest('input[data-run]'); if (!ri) return;
+    const run = (state.reaches[state.side].runs || []).find(x => String(x.id) === ri.dataset.run); if (!run) return;
+    const v = parseFloat(ri.value); state.runQ[rkey(state.side, run)] = Number.isFinite(v) && v >= 0 ? v : null;
+    analyse(); refreshAll();
+  });
 
   function select(i) {
     state.sel = Math.max(0, Math.min(state.sections.length - 1, i));
@@ -237,7 +256,7 @@
   function exportXlsx() {
     const o = opts();
     const bytes = R.build({ sections: state.sections, results: state.results, reachesL: state.reaches.L, reachesR: state.reaches.R,
-      meta: { file: state.file, n: o.n, storm: $('optStorm').value, date: new Date().toLocaleString(), flow: o.flow, rat: o.rat, Q: o.Q } });
+      meta: { file: state.file, n: o.n, storm: $('optStorm').value, date: new Date().toLocaleString(), flow: o.flow, rat: o.rat } });
     const base = (state.file || 'cross-sections').replace(/\.[^.]+$/, '');
     download(bytes, base + '-ditch-hydraulics.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
   }
@@ -254,7 +273,7 @@
         staFrom: P.formatStation(r.staFrom, 0), staTo: P.formatStation(r.staTo, 0), offFrom: '', offTo: '',
         flFrom: +r.flFrom.toFixed(3), flTo: +r.flTo.toFixed(3), length: +r.length.toFixed(2),
         Z1: +r.Z1.toFixed(2), B: +r.B.toFixed(2), Z2: +r.Z2.toFixed(2), Dd: +r.Dd.toFixed(2), n: r.n,
-        Q: r.Q > 0 ? r.Q : null, comment: name + ' ditch run ' + r.run + ' from ORD XS' + (r.note ? ' — ' + r.note : '')
+        Q: r.Q > 0 ? r.Q : null, comment: name + ' ditch ' + r.run + ' from ORD XS' + (r.note ? ' — ' + r.note : '')
       });
       // Ditch Table needs grade > 0 in its flow direction; carry the magnitude as an override when it flows down-station
       if (r.grade < 0) { row.grade = Math.abs(r.grade); row.gradeOverride = true; }
@@ -311,7 +330,7 @@
   function flowMode() { const m = $('optFlow').value; document.querySelectorAll('[data-flow]').forEach(el => { el.hidden = el.dataset.flow.split(' ').indexOf(m) < 0; }); syncDitchQ(); }
   // the box above the reaches table edits the total Q of the ditch on show (same value as the settings box)
   function syncDitchQ() {
-    $('ditchQLabel').textContent = ($('optFlow').value === 'run' ? 'Total Q, ' : 'Design Q, ') + (state.side === 'L' ? 'left' : 'right') + ' ditch';
+    $('ditchQLabel').textContent = 'Design Q, ' + (state.side === 'L' ? 'left' : 'right') + ' side';
     $('ditchQ').value = $(state.side === 'L' ? 'optQL' : 'optQR').value;
   }
   $('ditchQ').addEventListener('change', () => {

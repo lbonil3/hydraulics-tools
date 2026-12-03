@@ -237,16 +237,14 @@
     return list;
   }
 
-  /* One total flow per ditch (one side), split over its runs and the reaches between cross sections by length.
-     Each run gets Q·Lrun/Lditch; inside a run each reach adds Q·L/Lditch and passes it toward the outfall,
-     so the last reach of a run carries the run's whole share and all outfalls together take the ditch Q. */
+  /* One flow per ditch. A ditch is one run: high point (or start) to its low point / outfall.
+     Each reach between two cross sections adds Q·L/Lditch and passes it downstream, so the reach at the
+     outfall carries the full Q. qOf(run) gives the ditch's Q. */
   function runFlow(list, o) {
-    const Q = Number(o && o.Q), runs = list.runs || assignRuns(list);
-    const Ld = runs.reduce((a, run) => a + run.ordered.reduce((b, r) => b + r.length, 0), 0);
-    list.Qditch = Q > 0 ? Q : null; list.lengthFt = Ld;
-    for (const run of runs) {
-      const Lrun = run.ordered.reduce((a, r) => a + r.length, 0);
-      run.length = Lrun; run.Qtotal = list.Qditch && Ld > 0 ? list.Qditch * Lrun / Ld : null;
+    const qOf = (o && o.qOf) || (() => null);
+    for (const run of list.runs || assignRuns(list)) {
+      const q = Number(qOf(run)), Lrun = run.ordered.reduce((a, r) => a + r.length, 0);
+      run.Qtotal = q > 0 ? q : null; run.length = Lrun;
       let cum = 0;
       for (const r of run.ordered) {
         cum += r.length; r.cumL = cum;
