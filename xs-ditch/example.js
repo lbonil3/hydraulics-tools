@@ -33,10 +33,24 @@
     add(ub + 15, ground(sta, sgn * (ub + 15)) + 0.2, 'EG');
     return pts;
   }
-  function sections(from, to, step) {
-    const out = [];
+  /* Divided highway: each roadway shifted 24 ft out, with a median ditch between them (6:1 slopes,
+     4 ft bottom, its own grade so it has a low point of its own). */
+  function median(sta) {
+    const cl = profile(sta), fl = cl - 3.2 - 0.5 * Math.sin(sta / 330);
+    const zIn = cl - 0.02 * 12 - 0.04 * 10; // inside shoulder edge
+    const u = 2 + (zIn - fl) * 6;
+    return [{ off: -u, z: zIn, name: 'EOS_MED_LT' }, { off: -2, z: fl, name: 'DITCH_BOT_MED_L' }, { off: 0, z: fl, name: 'FL_MED' },
+      { off: 2, z: fl, name: 'DITCH_BOT_MED_R' }, { off: u, z: zIn, name: 'EOS_MED_RT' }];
+  }
+  function sections(from, to, step, opt) {
+    const out = [], med = opt && opt.median;
     for (let s = from == null ? 0 : from; s <= (to == null ? 2000 : to) + 1e-9; s += step || 50) {
-      const pts = side(s, -1).reverse().concat([{ off: 0, z: profile(s), name: 'CL' }], side(s, 1));
+      let pts;
+      if (med) {
+        const m = median(s), w = m[m.length - 1].off + 22; // roadway crown 22 ft outside the median edge
+        const shift = (arr, sg) => arr.map(p => Object.assign({}, p, { off: p.off + sg * w }));
+        pts = shift(side(s, -1).reverse(), -1).concat([{ off: -w, z: profile(s), name: 'CROWN_LT' }], m, [{ off: w, z: profile(s), name: 'CROWN_RT' }], shift(side(s, 1), 1));
+      } else pts = side(s, -1).reverse().concat([{ off: 0, z: profile(s), name: 'CL' }], side(s, 1));
       out.push({ station: s, points: pts });
     }
     return out;
@@ -55,19 +69,19 @@
   }
   /** Same corridor as XML in Bentley's InRoads/OpenRoads report schema (EvaluationRpt.xsd):
       design surface (type 1) with feature names, existing ground (type 0) without. */
-  function inroadsXml() {
+  function inroadsXml(opt) {
     const x = v => v.toFixed(4);
     const out = ['<?xml version="1.0" encoding="utf-8"?>',
       '<!-- Synthetic sample built from the published Bentley schema; not a real project export. -->',
       '<InRoads productName="OpenRoads Designer" outputGridScaleFactor="1.000000" xmlns="InRoads">',
       '  <CrossSectionSet setName="Example Rd" alignmentOID="1" alignmentName="CL_EXAMPLE">',
       '    <CrossSectionStations>'];
-    for (const s of sections()) {
+    for (const s of sections(null, null, null, opt)) {
       out.push('      <CrossSectionStation leftOffset="' + x(s.points[0].off) + '" rightOffset="' + x(s.points[s.points.length - 1].off) + '" elevation="' + x(profile(s.station)) + '">');
       out.push('        <Station internalStation="' + x(s.station) + '" externalStation="' + x(s.station) + '"/>');
       out.push('        <CrossSectionSurfaces>');
       out.push('          <CrossSectionSurface name="Existing Ground" type="0">', '            <CrossSectionPoints>');
-      for (let o = -100; o <= 100; o += 25) out.push('              <CrossSectionPoint type="0" offset="' + x(o) + '" elevation="' + x(ground(s.station, o)) + '"/>');
+      for (let o = -150; o <= 150; o += 25) out.push('              <CrossSectionPoint type="0" offset="' + x(o) + '" elevation="' + x(ground(s.station, o)) + '"/>');
       out.push('            </CrossSectionPoints>', '          </CrossSectionSurface>');
       out.push('          <CrossSectionSurface name="Proposed Corridor" type="1">', '            <CrossSectionPoints>');
       s.points.forEach(function (p, i) {

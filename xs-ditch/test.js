@@ -132,6 +132,28 @@ ok(r2.every((q, k) => !k || q.Qrun > r2[k - 1].Qrun), 'Q grows toward the low po
 const rrs = X.reaches(res, 'R');
 ok(rrs.runs.length === 3 && rrs.runs[2].outfallType === 'end of ditch', 'right side: gap where no ditch ends a run');
 
+// ---- median ditch on a divided highway
+{
+  const sec = E.sections(null, null, null, { median: true });
+  const mr = X.extractAll(sec, {});
+  ok(mr.every(q => !q.L.none && !q.M.none) && mr.filter(q => q.R.none).map(q => q.station).join() === '1550,1600,1650', 'left and median ditch at every station; right one missing only where too shallow');
+  ok(mr.every(q => Math.abs(q.M.flOff) < 1e-9 && q.L.flOff < -60 && (q.R.none || q.R.flOff > 50)), 'median flowline at 0, roadside ditches outside');
+  near(mr[0].M.B, 4, 1e-9, 'median bottom width'); near(mr[0].L.Zfore, 6, 1e-6, 'left foreslope stops at its own hinge, not the median edge'); near(mr[0].R.Zfore, 6, 1e-6); near(mr[0].M.Zfore, 6, 1e-6, 'median left slope 6:1'); near(mr[0].M.Zback, 6, 1e-6, 'median right slope 6:1');
+  const mrs = X.reaches(mr, 'M');
+  ok(mrs.length === 40 && mrs.runs.length === 2, 'median reaches split into two ditches at its low point');
+  // centerline on the left roadway: the median is on the right side but still inside the right roadside ditch
+  const w = sec[0].points.find(p => p.name === 'CROWN_LT').off;
+  const shifted = sec.map(q => ({ station: q.station, points: q.points.map(p => Object.assign({}, p, { off: p.off - w, name: '' })) }));
+  const sr = X.extractAll(shifted, {});
+  ok(sr.every(q => !q.M.none && Math.abs(q.M.flOff + w) < 1e-6), 'unnamed points, centerline off the median: median still found');
+  ok(sr.every((q, i) => (q.R.none || Math.abs(q.R.flOff - (mr[i].R.flOff - w)) < 1e-6) && sr.filter(x => !x.R.none).length >= 30 && Math.abs(q.L.flOff - (mr[i].L.flOff - w)) < 1e-6), 'roadside ditches are the outer valleys');
+  // an undivided road has no median
+  ok(X.extractAll(E.sections(), {}).every(q => q.M.none), 'no median on an undivided road');
+  const wbm = Buffer.from(R.build({ sections: sec, results: mr, reachesL: X.reaches(mr, 'L'), reachesM: mrs, reachesR: X.reaches(mr, 'R'), meta: { n: 0.035, flow: 'run' } })).toString('latin1');
+  ok(wbm.includes('Median ditch design') && wbm.includes('Median ditches (Q per ditch)') && wbm.includes('Median ditch 1:'), 'median sheets in the workbook');
+  ok(!Buffer.from(R.build({ sections: sec, results: mr, reachesL: X.reaches(mr, 'L'), reachesR: [], meta: { n: 0.035 } })).toString('latin1').includes('Median ditch design'), 'no median sheets without a median');
+}
+
 // ---- ORD 2022 Cross Section Report layout (named points with styles, unnamed ROW/baseline surface, one surface per corridor)
 {
   const fx = require('fs').readFileSync(path.join(__dirname, 'fixtures', 'ord-2022-cross-section-report.xml'), 'utf8');

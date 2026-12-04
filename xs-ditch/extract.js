@@ -19,6 +19,7 @@
   const RX = {
     fl: /flow\s*line|flowline|(?<![a-z])fl(?![a-z])|invert|ditch[\s_-]*(bot|bottom|fl|flow|cl|center)|(?<![a-z])bod(?![a-z])|bottom[\s_-]*of[\s_-]*ditch|(?<![a-z])toe[\s_-]*ditch/i,
     hinge: /hinge|shoulder|(?<![a-z])shldr(?![a-z])|(?<![a-z])eos(?![a-z])|(?<![a-z])esh(?![a-z])|edge[\s_-]*of[\s_-]*sh|(?<![a-z])hp(?![a-z])|foreslope[\s_-]*top|top[\s_-]*of[\s_-]*fore/i,
+    median: /median|(?<![a-z])med(?![a-z])/i,
     catch: /catch|daylight|backslope|end[\s_-]*cond|tie[\s_-]*in|(?<![a-z])cp(?![a-z])|(?<![a-z])toe[\s_-]*of[\s_-]*(back|cut)|top[\s_-]*of[\s_-]*(back|cut)|backslope[\s_-]*top/i
   };
 
@@ -29,10 +30,13 @@
     return pts.map(p => ({ u: Math.abs(p.off - cl), off: p.off, z: p.z, name: p.name || '', style: p.style || '', corridor: p.corridor || '' }));
   }
   const tag = p => (p.name || '') + ' ' + (p.style || '');
+  const isMedian = p => RX.median.test(tag(p) + ' ' + (p.corridor || ''));
   const slope = (a, b) => (b.z - a.z) / Math.max(1e-9, b.u - a.u); // rise going outward
 
   function findNamed(pts, rx, from, to) {
-    for (let i = from; i <= to; i++) if (pts[i] && rx.test(tag(pts[i]))) return i;
+    // nearest to the ditch first: from > to walks inward
+    const step = from <= to ? 1 : -1;
+    for (let i = from; step > 0 ? i <= to : i >= to; i += step) if (pts[i] && rx.test(tag(pts[i]))) return i;
     return -1;
   }
 
@@ -45,13 +49,16 @@
     let iFL = -1, how = 'geometry';
     // 1) named flowline (skipped on the retry when the named points did not make a ditch)
     const named = [];
-    if (!o._geomOnly) pts.forEach((p, i) => { if (RX.fl.test(tag(p))) named.push(i); });
+    // a roadside ditch skips flowlines named as median; the median search (o._median) takes any
+    if (!o._geomOnly) pts.forEach((p, i) => { if (RX.fl.test(tag(p)) && (o._median || !isMedian(p))) named.push(i); });
     if (named.length) {
-      iFL = named.reduce((a, b) => pts[b].z < pts[a].z ? b : a);
+      // roadside: the outermost named flowline (a median one may sit inside it); median: the lowest
+      iFL = o._median ? named.reduce((a, b) => pts[b].z < pts[a].z ? b : a) : named[named.length - 1];
       how = 'named';
     } else {
-      // 2) deepest valley: local minimum with rise on both sides
-      let best = -1, bestDepth = 0;
+      // 2) valley: local minimum with rise on both sides. Roadside takes the outermost one deep enough
+      // (a median ditch can sit inside it); the median search takes the deepest.
+      let best = -1, bestDepth = 0, outer = -1, outerDepth = 0;
       for (let i = 1; i < n - 1; i++) {
         if (!(pts[i].z <= pts[i - 1].z && pts[i].z <= pts[i + 1].z)) continue;
         let inMax = -Infinity, outMax = -Infinity;
@@ -59,7 +66,9 @@
         for (let k = i + 1; k < n; k++) outMax = Math.max(outMax, pts[k].z);
         const d = Math.min(inMax, outMax) - pts[i].z;
         if (d > bestDepth + 1e-6) { bestDepth = d; best = i; }
+        if (d >= o.minDepth && !(o._median) && !isMedian(pts[i])) { outer = i; outerDepth = d; }
       }
+      if (outer >= 0) { best = outer; bestDepth = outerDepth; }
       if (best < 0 || bestDepth < o.minDepth) {
         return { side, none: true, reason: best < 0 ? 'no low point with ground rising on both sides (fill slope or no ditch)' : 'low point only ' + bestDepth.toFixed(2) + ' ft deep (< ' + o.minDepth + ' ft)' };
       }
@@ -82,7 +91,7 @@
     // foreslope top: walk inward while the ground keeps rising steeper than breakSlope
     let iTop = b0;
     while (iTop > lo && -slope(pts[iTop - 1], pts[iTop]) >= o.breakSlope) iTop--;
-    const hingeNamed = o._geomOnly ? -1 : findNamed(pts, RX.hinge, lo, b0 - 1);
+    const hingeNamed = o._geomOnly ? -1 : findNamed(pts, RX.hinge, b0 - 1, lo);
     if (hingeNamed >= 0) iTop = hingeNamed;
     // backslope top: walk outward while rising steeper than breakSlope
     let iBack = b1;
@@ -100,6 +109,7 @@
     const Zfore = (pts[b0].u - top.u) / Math.max(1e-9, top.z - pts[b0].z);
     const Zback = (back.u - pts[b1].u) / Math.max(1e-9, back.z - pts[b1].z);
     const Dd = Math.min(dFore, dBack);
+    if (how === 'named' && !(Dd > 0.05)) { const g = ditchOnSide(section, side, Object.assign({}, o, { _geomOnly: true })); if (!g.none) { g.how = 'geometry (named flowline sat above its slope tops)'; return g; } return Object.assign(g, { reason: 'named flowline is not below the slope tops (' + Dd.toFixed(2) + ' ft); ' + g.reason }); }
     if (how === 'geometry' && Dd < o.minDepth) return { side, none: true, reason: 'low point only ' + Dd.toFixed(2) + ' ft below the lower slope top (< ' + o.minDepth + ' ft)' };
     const flOff = (pts[b0].off + pts[b1].off) / 2;
     // irregular section between the two tops, in offset order, for capacity
@@ -124,9 +134,27 @@
     return res;
   }
 
+  /** Median ditch: a valley between the two roadside ditches (between their inner slope tops), e.g. the
+      ditch between the lanes of a divided highway. Walks left to right, so the foreslope (Z1) is the
+      left slope and the backslope (Z2) the right one. */
+  function medianDitch(section, L, R, opt) {
+    const o = Object.assign({}, DEFAULTS, opt || {});
+    const lo = L && !L.none ? L.foreTop.off : -Infinity, hi = R && !R.none ? R.foreTop.off : Infinity;
+    const band = section.points.filter(p => p.off >= lo - 1e-9 && p.off <= hi + 1e-9);
+    if (band.length < 3) return { side: 'M', none: true, reason: 'no points between the roadside ditches' };
+    const named = band.some(p => RX.fl.test(tag(p)) && isMedian(p));
+    // only call it a median when names say so or a real valley lies between two roadway sides
+    const d = ditchOnSide({ station: section.station, points: band }, 'R', Object.assign({}, o, { cl: band[0].off, _median: true }));
+    d.side = 'M';
+    if (d.none) return d;
+    if (!named && (!(d.foreTop.off > lo + 1e-6) || !(d.backTop.off < hi - 1e-6))) return { side: 'M', none: true, reason: 'no valley between the roadside ditches' };
+    return d;
+  }
+
   function extractAll(sections, opt) {
     return sections.map(function (s) {
-      return { station: s.station, label: s.label, L: ditchOnSide(s, 'L', opt), R: ditchOnSide(s, 'R', opt) };
+      const L = ditchOnSide(s, 'L', opt), R = ditchOnSide(s, 'R', opt);
+      return { station: s.station, label: s.label, L, R, M: medianDitch(s, L, R, opt) };
     });
   }
 

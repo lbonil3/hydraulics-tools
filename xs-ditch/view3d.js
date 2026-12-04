@@ -117,7 +117,7 @@ function render(state, opts) {
   // section lines
   for (const s of secs) group.add(line(s.points.map(p => new THREE.Vector3(X(s.station), Y(p.z) + 0.02, Z(p.off))), 0x3a4652));
   // ditch flowlines and slope tops
-  for (const side of ['L', 'R']) {
+  for (const side of ['L', 'M', 'R']) {
     const runs = { fl: [], ft: [], bt: [] };
     const flush = () => {
       if (runs.fl.length > 1) { group.add(line(runs.fl, 0x1565c0)); group.add(line(runs.ft, 0xc26a00)); group.add(line(runs.bt, 0xc26a00)); }
@@ -169,7 +169,7 @@ function addWater(state, opts, X, Y, Z, width) {
   const byStation = new Map(state.results.map(r => [r.station.toFixed(3), r]));
   const pGeo = new THREE.SphereGeometry(Math.max(0.35, width / 320), 6, 4);
   const mats = { ok: 0x1e88e5, fb: 0xf59e0b, over: 0xe53935 };
-  for (const side of ['L', 'R']) {
+  for (const side of ['L', 'M', 'R']) {
     for (const r of state.reaches[side] || []) {
       if (r.y == null || !(r.Q > 0)) continue;
       const a = byStation.get(r.staFrom.toFixed(3)), b = byStation.get(r.staTo.toFixed(3));
