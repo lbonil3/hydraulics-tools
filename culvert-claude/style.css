@@ -1,14 +1,14 @@
 :root{
-  --bg:#eef2f6; --panel:#fff; --panel-2:#f6f8fb; --ink:#14212e; --ink-2:#4a5a6b; --ink-3:#7b8a99; --line:#dbe2ea; --accent:#1d6fd6; --accent-2:#e8f1fd;
+  --bg:#eef2f6; --panel:#fff; --panel-2:#f6f8fb; --ink:#14212e; --ink-2:#4a5a6b; --ink-3:#7b8a99; --line:#dbe2ea; --accent:#155e8c; --accent-2:#e8f1fd;
   --ok:#137a4b; --ok-bg:#e6f5ed; --bad:#b4322a; --bad-bg:#fdecea; --warn:#9a5b00; --warn-bg:#fff4e0;
   --inlet:#6d3fd8; --outlet:#0e7d74;
   --sky-top:#e3eefa; --sky-bot:#f7fafd; --soil:#c9b28e; --soil-dot:#a88f68; --fill:#d8c9a8; --fill-line:#cbb994; --fill-edge:#a5926d; --grass:#5b9a4a;
   --conc:#c8ccd1; --conc-dot:#aeb3ba; --conc-edge:#7d848c; --barrel-in:#eef0f2; --pave:#3b4148; --pave-line:#f3d35b;
   --water-top:#5aaef0; --water-bot:#2f7fd0; --water-line:#1a5fae; --white:#fff; --rock:#9aa0a6; --rock-dot:#6f767d;
-  --head:#0f2a44; --head-2:#174a73;
-  font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--ink);
+  --head:#0f2a3d; --head-2:#155e8c;
+  font:14px/1.45 "Barlow",system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--ink); font-variant-numeric:tabular-nums;
 }
-@media (prefers-color-scheme:dark){:root{
+@media (prefers-color-scheme:dark){html:not([data-theme=light]){
   --bg:#0d141c; --panel:#141e29; --panel-2:#1a2633; --ink:#e3ebf3; --ink-2:#a9b8c7; --ink-3:#7f90a1; --line:#273546; --accent:#5aa2ff; --accent-2:#172a42;
   --ok:#5fd39a; --ok-bg:#12301f; --bad:#ff8b80; --bad-bg:#3a1714; --warn:#f3b65c; --warn-bg:#352409;
   --inlet:#a98bff; --outlet:#3fd1c3;
@@ -16,6 +16,14 @@
   --conc:#6b7178; --conc-dot:#5a6067; --conc-edge:#8b939c; --barrel-in:#223140; --pave:#22272d; --pave-line:#c9ab3e;
   --water-top:#3b8fd6; --water-bot:#1d5f9f; --water-line:#7cc0ff; --rock:#646a70; --rock-dot:#474c51;
 }}
+html[data-theme=dark]{
+  --bg:#0d141c; --panel:#141e29; --panel-2:#1a2633; --ink:#e3ebf3; --ink-2:#a9b8c7; --ink-3:#7f90a1; --line:#273546; --accent:#5aa2ff; --accent-2:#172a42;
+  --ok:#5fd39a; --ok-bg:#12301f; --bad:#ff8b80; --bad-bg:#3a1714; --warn:#f3b65c; --warn-bg:#352409;
+  --inlet:#a98bff; --outlet:#3fd1c3;
+  --sky-top:#101c2a; --sky-bot:#16263a; --soil:#5c4c35; --soil-dot:#6f5d42; --fill:#6a5a3f; --fill-line:#73634a; --fill-edge:#8a7757; --grass:#4f8a42;
+  --conc:#6b7178; --conc-dot:#5a6067; --conc-edge:#8b939c; --barrel-in:#223140; --pave:#22272d; --pave-line:#c9ab3e;
+  --water-top:#3b8fd6; --water-bot:#1d5f9f; --water-line:#7cc0ff; --rock:#646a70; --rock-dot:#474c51;
+}
 *{box-sizing:border-box} body{margin:0;background:var(--bg)}
 button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--accent);background:var(--accent);color:#fff;padding:7px 14px;min-height:36px}
 button.ghost{background:transparent;color:var(--accent)} button.sm{padding:2px 10px;min-height:26px;font-size:12px;margin-left:8px}
