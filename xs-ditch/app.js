@@ -680,6 +680,10 @@
   $('healthBtn').addEventListener('click', () => { setTab('issues'); document.querySelector('.tabs-card').scrollIntoView({ behavior: 'smooth' }); });
   $('undoBtn').addEventListener('click', undo); $('redoBtn').addEventListener('click', redo);
   ['vex', 'lex'].forEach(id => $(id).addEventListener('input', () => { $(id + 'Out').textContent = $(id).value; if (S.model) render3D(); }));
+  document.querySelector('.viewbtns').addEventListener('click', function (e) {
+    const b = e.target.closest('button[data-view]'); if (!b || !window.XS3D) return;
+    this.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); window.XS3D.view(b.dataset.view);
+  });
   ['showSurf', 'follow'].forEach(id => $(id).addEventListener('change', () => { if (S.model) render3D(); }));
   window.addEventListener('xs3d-ready', () => { if (S.model) { S.refit = true; render3D(); } });
   window.addEventListener('xs3d-failed', () => { $('view3d').innerHTML = '<p class="placeholder">The 3D view needs WebGL and the page served over http(s). Everything else works without it.</p>'; });

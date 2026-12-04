@@ -144,7 +144,9 @@ button:disabled{opacity:.4;cursor:default}
 
 /* 3D */
 .card3d{display:flex;flex-direction:column}
-.view3d{position:relative;flex:1;min-height:340px;border-radius:8px;overflow:hidden;background:linear-gradient(var(--tint),var(--surface-2))}
+.viewbtns{margin:0 0 8px;align-self:flex-start}
+.view3d{position:relative;flex:1;min-height:340px;border-radius:8px;overflow:hidden;background:linear-gradient(180deg,#9cc6e6 0%,#cfe2ef 48%,#e6eef2 100%)}
+html[data-ht-scheme=dark] .view3d{background:linear-gradient(180deg,#0b1d2b 0%,#14283a 55%,#1b3042 100%)}
 .view3d canvas{display:block;width:100%;height:100%;touch-action:none}
 .placeholder{margin:0;padding:20px;color:var(--muted)}
 .legend3d,.legendp{margin:6px 0 0}
