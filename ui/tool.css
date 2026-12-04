@@ -34,7 +34,7 @@
 
 /* Pages marked data-ht-sheets draw dark lines on a transparent SVG: in dark, give them
    a light sheet to sit on so lines and labels stay readable. */
-html[data-ht-scheme="dark"][data-ht-sheets] :is(main, .card, fieldset) svg:not(.ht-glyph):not([data-ht-dark-ok]):not(:is(button, a, label, summary, .ht-btn) svg) {
+html[data-ht-scheme="dark"][data-ht-sheets] body svg:not(.ht-glyph):not(header svg):not([data-ht-dark-ok]):not(:is(button, a, label, summary, .ht-btn) svg) {
   background: #f4f7f9;
   border-radius: 6px;
 }
@@ -75,7 +75,9 @@ header.ht-bar .homebtn {
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  width: auto;
+  width: max-content !important;
+  align-self: flex-start;
+  flex: none;
   min-height: 40px;
   margin: 0;
   padding: 0 12px 0 6px;

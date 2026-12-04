@@ -137,7 +137,7 @@ body {
   border-bottom: 2px solid color-mix(in srgb, var(--water) 55%, transparent);
 }
 .callout-link:hover, .callout-link:focus-visible { color: var(--brand); border-bottom-color: var(--brand); }
-.callout[data-el="ditch"], .callout[data-el="culvert"] { flex-direction: row; flex-wrap: wrap; column-gap: 14px; }
+.callout[data-el="ditch"], .callout[data-el="culvert"] { flex-direction: row; flex-wrap: wrap; align-content: flex-start; column-gap: 14px; }
 .callout[data-el="ditch"] .what, .callout[data-el="culvert"] .what { flex-basis: 100%; }
 .callout[data-el="ditch"] .what, .callout[data-el="culvert"] .what,
 .callout[data-el="ditch"] .callout-link, .callout[data-el="culvert"] .callout-link { color: var(--ink); }
