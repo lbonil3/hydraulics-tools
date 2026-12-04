@@ -6,6 +6,7 @@
   const P = root.XSParse || (typeof require !== 'undefined' ? require('./parse.js') : null);
   const S = XL.S;
   const P_ = P;
+  const MD = root.XSModel || (typeof require !== 'undefined' ? require('./model.js') : null);
   const r3 = v => v == null || !Number.isFinite(v) ? null : Math.round(v * 1000) / 1000;
   const r4 = v => v == null || !Number.isFinite(v) ? null : Math.round(v * 1e6) / 1e6;
 
@@ -19,7 +20,7 @@
     rows[4] = ['Exported', meta.date || ''];
     rows[INPUT_ROWS.n - 1] = ['Default Manning n', { v: meta.n, s: S.input }, 'Every reach row starts from this n; overwrite a row’s n to change just that reach.'];
     rows[INPUT_ROWS.Q - 1] = ['Design storm label', { v: meta.storm || '', s: S.input }];
-    rows[INPUT_ROWS.fb - 1] = ['Required freeboard (ft)', { v: 0.5, s: S.input }, 'FHWA HEC-15 §2.3.4 (0.5 ft, permanent lining). TxDOT HDM Ch. 7 does not publish a value.'];
+    rows[INPUT_ROWS.fb - 1] = ['Required freeboard (ft)', { v: meta.fb != null ? meta.fb : 0.5, s: S.input }, 'FHWA HEC-15 §2.3.4 (0.5 ft, permanent lining). TxDOT HDM Ch. 7 does not publish a value.'];
     rows[INPUT_ROWS.gam - 1] = ['Unit weight of water γ (lb/ft³)', { v: 62.4, s: S.input }];
     rows[INPUT_ROWS.i - 1] = ['Rainfall intensity i (in/hr)', { v: meta.rat && meta.rat.i != null ? meta.rat.i : null, s: S.input }, 'Rational method Q = C\u00b7i\u00b7A (TxDOT HDM Ch. 4, Q = CIA/Z, Z = 1). Use i for the ditch\u2019s time of concentration (Tc Studio).'];
     rows[INPUT_ROWS.C - 1] = ['Default runoff coefficient C', { v: meta.rat && meta.rat.C != null ? meta.rat.C : null, s: S.input }, 'Reach rows start from this C; type over a row\u2019s C to change only that reach.'];
@@ -182,7 +183,7 @@
         { f: 'IF(O' + n + '="","",S' + n + '^2/(2*32.2))', s: S.n3 },
         dRow ? { f: 'IF(' + D + 'O' + dRow + '="","",' + D + 'O' + dRow + ')', s: S.input } : { v: r.Q, s: S.input },
         { f: 'IF(K' + n + '="","",1.49/N' + n + '*' + A + '*(' + A + '/' + P + ')^(2/3)*SQRT(K' + n + '))', s: S.out },
-        { f: 'IF(N' + n + '<0.02,"CONC","GRASS")', s: S.text, v: '' },
+        r.lining && MD && MD.LININGS[r.lining] && !/^grass|^concrete$/.test(r.lining) ? MD.LININGS[r.lining].short : { f: 'IF(N' + n + '<0.02,"CONC","GRASS")', s: S.text, v: '' },
         { f: 'IF(OR(U' + n + '="",V' + n + '=""),"",IF(V' + n + '>=U' + n + ',"OK","OVER"))', s: S.text, v: '' },
         { f: 'IF(O' + n + '="","",L' + n + '-O' + n + ')', s: S.n2 },
         'Ditch ' + (r.run || '') + (r.runDir ? (r.runDir > 0 ? ' → up-station' : ' → down-station') : '') + (r.note ? '; ' + r.note : '')
@@ -226,7 +227,30 @@
     return { name: 'Section points', rows, cols: [12, 11, 11, 13, 24], freeze: { row: 3 } };
   }
 
-  /** model: {sections, results, reachesL, reachesR, meta:{file, project, n, storm, date}} -> Uint8Array (.xlsx) */
+  /* Review sheet: the issues found, worst first, with suggested fixes, then every value changed by hand. */
+  function reviewSheet(issues, doc) {
+    const SEVN = { bad: 'Problem', warn: 'Check', info: 'Note' }, SIDE = { L: 'Left', M: 'Median', R: 'Right' };
+    const rows = [[{ v: 'Review: what needs an engineer\u2019s eye (worst first)', s: S.title }], [{ v: 'From the app\u2019s checks at export time: capacity, freeboard, shear against the lining, supercritical flow, flat grades, low points, and detection consistency between stations.', s: S.text }],
+      ['Severity', 'Line', 'Ditch', 'From', 'To', 'Issue', 'Detail', 'Suggested fix'].map(h => ({ v: h, s: S.head }))];
+    for (const it of issues || []) rows.push([{ v: SEVN[it.sev], s: it.sev === 'bad' ? S.flag : S.text }, SIDE[it.side] || '', it.ditch != null ? 'Ditch ' + it.ditch : '', P.formatStation(it.station), it.staTo != null ? P.formatStation(it.staTo) : '', it.title, { v: it.detail, s: S.wrap }, { v: (it.fixes || []).filter(x => x.kind !== 'pick').map(x => x.text).join('; '), s: S.wrap }]);
+    if (!(issues || []).length) rows.push(['', '', '', '', '', 'Nothing flagged.']);
+    rows.push([]);
+    rows.push([{ v: 'Changed by hand in the app', s: S.title }]);
+    rows.push(['Where', 'Line', 'Change'].map(h => ({ v: h, s: S.head })));
+    const d = doc || {}, n0 = rows.length;
+    const NM = { fl: 'flowline elev', B: 'bottom width', Zfore: 'Z1', Zback: 'Z2', Dd: 'ditch depth' };
+    Object.keys(d.edits || {}).forEach(k => {
+      const e = d.edits[k];
+      const what = e.exclude ? 'station left out' : [e.pick ? 'ditch edges picked at offsets ' + e.pick.map(v => (+v).toFixed(2)).join(' / ') : ''].concat(Object.keys(NM).filter(x => Number.isFinite(e[x])).map(x => NM[x] + ' = ' + e[x])).filter(Boolean).join('; ');
+      rows.push([P.formatStation(parseFloat(k.slice(2))), SIDE[k[0]], what]);
+    });
+    Object.keys(d.ditchProps || {}).forEach(k => { const e = d.ditchProps[k], pt = k.split(':'); rows.push([P.formatStation(+pt[1]) + ' to ' + P.formatStation(+pt[2]), SIDE[pt[0]] + ' ditch', [e.lining && MD ? 'lining ' + MD.LININGS[e.lining].name : '', e.n != null ? 'n = ' + e.n : ''].filter(Boolean).join('; ')]); });
+    Object.keys(d.reachIn || {}).forEach(k => { const e = d.reachIn[k], pt = k.split(':'); rows.push([P.formatStation(+pt[1]), SIDE[pt[0]] + ' reach', [e.C != null ? 'C = ' + e.C : '', e.A != null ? 'area = ' + e.A + ' ac' : ''].filter(Boolean).join('; ')]); });
+    if (rows.length === n0) rows.push(['Nothing: all geometry is as read from the report.']);
+    return { name: 'Review', rows, cols: [10, 8, 9, 11, 11, 44, 70, 54], freeze: { row: 3 } };
+  }
+
+  /** model: {sections, results, reachesL, reachesR, reachesM, issues, edits, meta:{file, project, n, storm, date, fb}} -> Uint8Array (.xlsx) */
   function build(model) {
     const m = Object.assign({ n: 0.035 }, model.meta || {});
     const tag = m.flow === 'run' ? 'Q per ditch' : 'rational';
@@ -234,9 +258,10 @@
       .filter(x => x[0] !== 'M' || x[2].length); // median sheets only when there is a median ditch
     const det = lines.map(x => reachSheet(x[1] + ' ditches (' + tag + ')', x[2], Object.assign({}, m, { designSheet: x[1] + ' ditch design', side: x[0] })));
     const design = lines.map(x => designSheet(x[1] + ' ditch design', x[2], x[1] + ' ditches (' + tag + ')', m, x[0]));
-    return XL.workbook([inputsSheet(m)].concat(design, det, [stationsSheet(model.results || []), pointsSheet(model.sections || [])]));
+    const extra = model.issues || model.edits ? [reviewSheet(model.issues, model.edits)] : [];
+    return XL.workbook([inputsSheet(m)].concat(design, det, [stationsSheet(model.results || []), pointsSheet(model.sections || [])], extra));
   }
 
-  const API = { build, REACH_HEAD, INPUT_ROWS, ND_ITER };
+  const API = { build, reviewSheet, REACH_HEAD, INPUT_ROWS, ND_ITER };
   if (typeof module !== 'undefined') module.exports = API; else root.XSReport = API;
 })(typeof window !== 'undefined' ? window : globalThis);

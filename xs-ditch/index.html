@@ -4,109 +4,202 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="theme-color" content="#1f4e79">
+  <meta name="theme-color" content="#0f2a3d">
   <title>XS Ditch – ORD cross sections to ditch hydraulics</title>
-  <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="../home-btn.css">
   <script type="importmap">
   { "imports": { "three": "./vendor/three/three.module.min.js" } }
   </script>
-<link rel="stylesheet" href="../ui/tokens.css"><link rel="stylesheet" href="../ui/tool.css"><script src="../ui/shell.js"></script><script src="../ui/sense.js" defer></script>
+  <link rel="stylesheet" href="../ui/tokens.css"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="../ui/tool.css"><script src="../ui/shell.js"></script><script src="../ui/sense.js" defer></script>
 </head>
 <body>
 <header>
   <a class="homebtn" href="../" aria-label="Back to Hydraulics Tools home">← Home</a>
   <h1>XS Ditch</h1>
-  <span>Load an OpenRoads Designer cross-section report. The tool builds the corridor in 3D, finds the ditch on each side of every station, and exports the geometry to Excel for hydraulic analysis.</span>
+  <span>OpenRoads cross-section report in, checked ditch design out: every ditch found, sized and flagged, with Excel and a printable report.</span>
 </header>
 
-<section class="load" id="dropZone">
-  <div class="load-main">
-    <label class="filebtn">Open report<input type="file" id="fileInput" accept=".csv,.txt,.xml,.html,.htm,.prn,.rpt,.landxml"></label>
-    <button type="button" id="loadExample" class="ghost">Load example</button>
-    <span class="hint">or drop a file here (OpenRoads report XML, LandXML, CSV, TXT, or HTML saved from the report browser). The file is read on this device only.</span>
+<!-- ============ start: nothing loaded ============ -->
+<section id="start" class="start">
+  <div class="drop" id="dropZone">
+    <svg class="drop-art" data-ht-dark-ok viewBox="0 0 240 90" aria-hidden="true"><path d="M4 30 L60 34 L92 70 L104 70 L136 40 L178 44 L190 70 L200 70 L236 26" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M95 58 L101 58 L101 58 L130 58 L104 70 L92 70Z M186 60 L203 60 L200 70 L190 70Z" fill="var(--water)" opacity=".55"/></svg>
+    <h2>Drop your OpenRoads cross-section report</h2>
+    <p>The XML from <b>Cross Section Report</b> (ORD 2022+ or InRoads schema), LandXML, or a CSV / TXT / HTML table with station, offset and elevation. It is read on this device only.</p>
+    <div class="drop-btns">
+      <label class="btn primary">Open report<input type="file" id="fileInput" accept=".xml,.landxml,.csv,.txt,.html,.htm,.prn,.rpt,.xsditch,.json"></label>
+      <button type="button" id="loadExample" class="btn">Try the example (divided highway)</button>
+    </div>
+    <div id="loadStatus" class="loadstatus" hidden></div>
   </div>
-  <div id="status" class="status" hidden></div>
+  <div class="start-side">
+    <div class="panel" id="recentPanel" hidden>
+      <h3>Recent projects <small>saved on this device</small></h3>
+      <ul id="recentList" class="recent"></ul>
+    </div>
+    <div class="panel">
+      <h3>From ORD in three steps</h3>
+      <ol class="steps">
+        <li>Open the cross-section model with the corridor(s) that hold the ditches.</li>
+        <li><b>Drawing Production › Cross Section Report</b> (or Reports › Cross Section), include every ditch corridor and existing ground.</li>
+        <li>Save the report XML and drop it here. Point names such as HINGE, DITCH_BOT and BACKSLOPE are used when present; shape is used otherwise.</li>
+      </ol>
+      <p class="small">A saved project file (.xsditch) opens the same way, with all your edits.</p>
+    </div>
+  </div>
 </section>
 
-<details class="settings" id="settings">
-  <summary>Detection and hydraulics settings</summary>
-  <div class="settings-grid">
-    <label>Centerline offset (ft)<input type="number" id="optCl" value="0" step="0.1"></label>
-    <label>Minimum ditch depth (ft)<input type="number" id="optMinDepth" value="0.5" step="0.1" min="0"></label>
-    <label>Flat bottom slope (V:H)<input type="number" id="optFlat" value="0.05" step="0.01" min="0"></label>
-    <label>Slope break (V:H)<input type="number" id="optBreak" value="0.10" step="0.01" min="0"></label>
-    <label>Default Manning n<input type="number" id="optN" value="0.035" step="0.001" min="0.005"></label>
-    <label>Design flow<select id="optFlow"><option value="none">None (capacity only)</option><option value="manual">One Q per side, every reach</option><option value="run">One Q per ditch, split by section</option><option value="rational" selected>Rational method, Q = CiA</option></select></label>
-    <label data-flow="manual">Design Q, left side (cfs)<input type="number" id="optQL" placeholder="optional" step="0.1" min="0"></label>
-    <label data-flow="manual">Design Q, right side (cfs)<input type="number" id="optQR" placeholder="optional" step="0.1" min="0"></label>
-    <label data-flow="manual">Design Q, median (cfs)<input type="number" id="optQM" placeholder="optional" step="0.1" min="0"></label>
-    <label data-flow="rational">Rainfall intensity i (in/hr)<input type="number" id="optI" placeholder="from Tc Studio" step="0.01" min="0"></label>
-    <label data-flow="rational">Runoff coefficient C (default)<input type="number" id="optC" value="0.6" step="0.01" min="0" max="1"></label>
-    <label data-flow="rational">Drainage area per 100 ft of ditch (ac)<input type="number" id="optA" placeholder="e.g. 0.25" step="0.01" min="0"></label>
-    <label>Design storm label<input type="text" id="optStorm" value="25-YR" maxlength="24"></label>
+<!-- ============ workspace ============ -->
+<main id="app" class="app" hidden>
+  <div class="topbar">
+    <input id="projName" class="projname" type="text" placeholder="Project name" aria-label="Project name" maxlength="80">
+    <span id="fileChip" class="chip file"></span>
+    <button type="button" id="healthBtn" class="health" aria-label="Open the issues list"><span class="cnt bad" id="cntBad">0</span><span class="cnt warn" id="cntWarn">0</span><span class="cnt ok" id="cntOk" hidden>All checks pass</span></button>
+    <span class="grow"></span>
+    <div class="tb-group" role="group" aria-label="History">
+      <button type="button" id="undoBtn" class="icon" title="Undo (Ctrl+Z)" aria-label="Undo" disabled><svg viewBox="0 0 20 20"><path d="M7 5 3 9l4 4M3.5 9H12a5 5 0 0 1 0 10h-2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button type="button" id="redoBtn" class="icon" title="Redo (Ctrl+Shift+Z)" aria-label="Redo" disabled><svg viewBox="0 0 20 20"><path d="m13 5 4 4-4 4M16.5 9H8a5 5 0 0 0 0 10h2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </div>
+    <span id="saveState" class="savestate" aria-live="polite"></span>
+    <button type="button" id="settingsBtn" class="btn">Settings</button>
+    <div class="menu">
+      <button type="button" id="exportBtn" class="btn primary" aria-haspopup="true" aria-expanded="false">Export ▾</button>
+      <div class="menu-pop" id="exportMenu" hidden>
+        <button type="button" data-act="xlsx"><b>Excel workbook</b><span>Template design sheets with live Manning formulas, review list</span></button>
+        <button type="button" data-act="pdf"><b>Design report (PDF)</b><span>Summary, issues, profiles and ditch tables, ready to print or save as PDF</span></button>
+        <button type="button" data-act="project"><b>Project file (.xsditch)</b><span>Everything incl. your edits, to reopen or share</span></button>
+        <button type="button" data-act="ditchtable"><b>Send to Ditch Table</b><span>Reaches of the ditch line on show</span></button>
+        <button type="button" data-act="close"><b>Close project</b><span>Back to the start page (it stays in recent projects)</span></button>
+      </div>
+    </div>
   </div>
-  <p class="small" data-flow="run">Each side is split into ditches at its high and low points: a ditch runs from a high point (or the start) down to its low point or outfall. Type each ditch's flow in the boxes above the Ditch reaches table. Every reach between two cross sections adds its share, Q·L/L<sub>ditch</sub>, and passes it downstream, so the reach at the low point carries the full Q. Closer cross sections give more, shorter sub-segments.</p>
-  <p class="small" data-flow="rational">Rational method: each reach adds its own C·A, and the sum is carried down each ditch to its outfall, so Q at a reach = i·ΣC·A (TxDOT HDM Ch. 4, Q = CIA/Z, Z = 1). Fill C and area per reach in the table to override the defaults. Get i for the ditch's time of concentration from <a href="../rational/index.html">Tc Studio</a>.</p>
-  <p class="small">Point names win when the report has them (flowline / FL, hinge / EOS / shoulder, catch / daylight). Otherwise the outermost low point on each side with ground rising on both sides is the roadside flowline, and a low point between the two roadside ditches (a divided highway's median, or points named MEDIAN / MED) is the median ditch; the bottom is the flat run around it; each slope ends where it flattens below the slope break.</p>
-</details>
 
-<main id="workspace" hidden>
-  <div class="viewgrid">
-    <div class="card card3d">
+  <div id="banner" class="banner" hidden></div>
+
+  <div class="work">
+    <aside class="rail card" aria-label="Stations">
+      <div class="rail-head">
+        <h2>Stations</h2>
+        <div class="seg small" role="group" aria-label="Show">
+          <button type="button" data-filter="all" class="on">All</button>
+          <button type="button" data-filter="issues">Flagged</button>
+        </div>
+      </div>
+      <div class="rail-legend"><span>Station</span><span>L</span><span id="railMed">M</span><span>R</span></div>
+      <div id="rail" class="rail-list" tabindex="0" role="listbox" aria-label="Stations"></div>
+      <p class="rail-foot small"><kbd>←</kbd><kbd>→</kbd> station · <kbd>N</kbd> next flag · <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> side · <kbd>P</kbd> pick edges</p>
+    </aside>
+
+    <section class="card sec-card">
+      <div class="cardhead">
+        <div class="sta-nav">
+          <button type="button" id="prevSta" class="icon" aria-label="Previous station">◀</button>
+          <h2 id="secTitle">Section</h2>
+          <button type="button" id="nextSta" class="icon" aria-label="Next station">▶</button>
+        </div>
+        <div class="ctrls">
+          <div class="seg sidetabs" role="tablist" aria-label="Ditch line">
+            <button type="button" class="on" data-side="L">Left</button>
+            <button type="button" data-side="M" hidden>Median</button>
+            <button type="button" data-side="R">Right</button>
+          </div>
+          <button type="button" id="pickBtn" class="btn small" title="Click the two slope tops of the ditch on the section (P)">Pick edges</button>
+        </div>
+      </div>
+      <div id="pickHint" class="pickhint" hidden></div>
+      <div id="sectionSvg" class="secsvg"></div>
+      <div id="inspector" class="inspector"></div>
+    </section>
+
+    <section class="card card3d">
       <div class="cardhead">
         <h2>Corridor 3D</h2>
         <div class="ctrls">
-          <label>Vertical ×<input type="range" id="vex" min="1" max="20" step="1" value="5"><output id="vexOut">5</output></label>
-          <label>Length ×<input type="range" id="lex" min="0.05" max="1" step="0.05" value="0.25"><output id="lexOut">0.25</output></label>
+          <label title="Vertical exaggeration">V×<input type="range" id="vex" min="1" max="20" step="1" value="5"><output id="vexOut">5</output></label>
+          <label title="Station compression">L×<input type="range" id="lex" min="0.05" max="1" step="0.05" value="0.25"><output id="lexOut">0.25</output></label>
           <label class="chk"><input type="checkbox" id="showSurf" checked> Surface</label>
+          <label class="chk"><input type="checkbox" id="follow" checked> Follow</label>
         </div>
       </div>
+      <div class="viewbtns seg small" role="group" aria-label="Camera"><button type="button" data-view="overview" class="on">Overview</button><button type="button" data-view="along">Chase</button><button type="button" data-view="section">Look up-station</button><button type="button" data-view="plan">Plan</button></div>
       <div id="view3d" class="view3d"><p class="placeholder">3D view loads here.</p></div>
-      <p class="small legend3d"><span class="sw sw-fl"></span>Flowline <span class="sw sw-top"></span>Foreslope / backslope tops <span class="sw sw-sel"></span>Selected station <span class="sw sw-wok"></span>Water OK <span class="sw sw-wfb"></span>Freeboard &lt; 0.5 ft <span class="sw sw-wov"></span>Over capacity. Water is drawn at normal depth and moves toward each ditch's low point or outfall. Drag to orbit, scroll to zoom, click a section to open it.</p>
-    </div>
-    <div class="card">
-      <div class="cardhead">
-        <h2 id="secTitle">Section</h2>
-        <div class="ctrls">
-          <button type="button" id="prevSta" class="mini" aria-label="Previous station">◀</button>
-          <input type="range" id="staSlider" min="0" max="0" value="0" aria-label="Station">
-          <button type="button" id="nextSta" class="mini" aria-label="Next station">▶</button>
-        </div>
-      </div>
-      <div id="sectionSvg" class="secsvg"></div>
-      <div id="sectionInfo" class="secinfo"></div>
-    </div>
+      <p class="small legend3d"><span class="sw sw-fl"></span>Flowline <span class="sw sw-top"></span>Slope tops <span class="sw sw-sel"></span>Station <span class="sw sw-wok"></span>OK <span class="sw sw-wfb"></span>Low freeboard <span class="sw sw-wer"></span>Erodes <span class="sw sw-wov"></span>Overflows</p>
+    </section>
   </div>
 
-  <div class="card">
+  <section class="card prof-card">
     <div class="cardhead">
-      <h2>Ditch reaches</h2>
-      <div class="ctrls">
-        <div class="seg" role="tablist">
-          <button type="button" class="on" data-side="L">Left</button>
-          <button type="button" data-side="M" hidden>Median</button>
-          <button type="button" data-side="R">Right</button>
-        </div>
-        <label class="ditchq" data-flow="manual"><span id="ditchQLabel">Design Q, left side</span><input type="number" id="ditchQ" step="any" min="0" placeholder="cfs"> cfs</label>
-        <button type="button" id="exportXlsx">Download Excel</button>
-        <button type="button" id="toDitchTable" class="ghost">Send to Ditch Table</button>
-      </div>
+      <h2 id="profTitle">Profile</h2>
+      <p class="small legendp"><span class="sw sw-fl"></span>Flowline <span class="sw sw-topd"></span>Top of ditch <span class="sw sw-wok"></span>Water at normal depth <span class="sw sw-eg"></span>Existing ground <span class="tri"></span>Outfall / <span class="tri sag"></span>sag · click to go to a station</p>
     </div>
-    <div id="ditchQs" class="ditchqs" data-flow="run"></div>
-    <div class="tablewrap"><table id="reachTable"></table></div>
-    <p class="small">Each side is split into ditches at its high and low points; a ditch drains one way to its outfall (a low point shared with the next ditch, or the end of the cut). Geometry per reach: B and slopes averaged over the two end stations, depth Dd = the shallower end. Qfull (trap) uses that trapezoid; Qfull (actual) uses the real cut section at the shallower end. Grade positive = flows up-station. The Excel file keeps Manning's equation as live formulas.</p>
-  </div>
+    <div id="profileSvg" class="profsvg"></div>
+  </section>
+
+  <section class="card tabs-card">
+    <div class="tabbar" role="tablist">
+      <button type="button" role="tab" data-tab="issues" class="on">Issues <span class="badge" id="tabIssues"></span></button>
+      <button type="button" role="tab" data-tab="ditches">Ditches <span class="badge" id="tabDitches"></span></button>
+      <button type="button" role="tab" data-tab="reaches">Reaches</button>
+      <button type="button" role="tab" data-tab="edits">Your edits <span class="badge" id="tabEdits"></span></button>
+      <button type="button" role="tab" data-tab="check">Import check</button>
+    </div>
+    <div class="tabpane" data-pane="issues"><div class="issue-filter seg small" role="group"><button type="button" data-sev="all" class="on">All</button><button type="button" data-sev="bad">Problems</button><button type="button" data-sev="warn">Checks</button><button type="button" data-sev="info">Notes</button></div><div id="issueList" class="issues"></div></div>
+    <div class="tabpane" data-pane="ditches" hidden><div id="ditchList"></div></div>
+    <div class="tabpane" data-pane="reaches" hidden>
+      <div class="reach-head small"><span id="reachSideLabel"></span> Template column order (FROM / TO / ditch section / design computation). Yellow cells are inputs. Click a row to open its station.</div>
+      <div class="tablewrap"><table id="reachTable"></table></div>
+    </div>
+    <div class="tabpane" data-pane="edits" hidden><div id="editList"></div></div>
+    <div class="tabpane" data-pane="check" hidden><ul id="checkList" class="checklist"></ul></div>
+  </section>
+
+  <p class="cite">Hydraulics: Manning's equation (Q = 1.49/n·A·R<sup>2/3</sup>·S<sup>1/2</sup>) on the trapezoid averaged over each reach, normal depth solved by bisection; maximum shear τ<sub>d</sub> = γ·y·S (FHWA HEC-15, 3rd ed., Eq. 3.1) against TxDOT HDM Ch. 7 Sec. 3 permissible shear; freeboard per HEC-15 §2.3.4 (TxDOT HDM gives no value). Rational method Q = CiA (TxDOT HDM Ch. 4). Detected geometry is an aid: check it against the plans and use your own judgment.</p>
 </main>
 
-<p class="cite">Hydraulics: Manning's equation (Q = 1.49/n·A·R<sup>2/3</sup>·S<sup>1/2</sup>), maximum shear τ<sub>d</sub> = γ·y·S (FHWA HEC-15, 3rd ed.), freeboard 0.5 ft per HEC-15 §2.3.4 (TxDOT HDM Ch. 7 Sec. 3 gives no value). Detected ditch geometry is an aid: check it against the plans and use your own judgment.</p>
+<!-- ============ settings drawer ============ -->
+<div id="settings" class="drawer" hidden>
+  <div class="drawer-scrim" data-close></div>
+  <div class="drawer-box" role="dialog" aria-modal="true" aria-labelledby="setH" tabindex="-1">
+    <div class="drawer-head"><h2 id="setH">Settings</h2><button type="button" class="icon" data-close aria-label="Close">✕</button></div>
+    <p class="small">Changes apply right away and can be undone.</p>
+    <fieldset><legend>Design flow</legend>
+      <label>Method<select data-set="flow"><option value="rational">Rational, Q = CiA, carried down each ditch</option><option value="run">One Q per ditch, split by length</option><option value="manual">One Q per side, every reach</option><option value="none">None (capacity only)</option></select></label>
+      <label data-flow="rational">Rainfall intensity i (in/hr)<input type="number" data-set="rat.i" step="0.01" min="0" placeholder="from Tc Studio"></label>
+      <label data-flow="rational">Runoff coefficient C<input type="number" data-set="rat.C" step="0.01" min="0" max="1"></label>
+      <label data-flow="rational">Drainage area per 100 ft of ditch (ac)<input type="number" data-set="rat.aPer100" step="0.01" min="0" placeholder="e.g. 0.25"></label>
+      <label data-flow="manual">Design Q, left side (cfs)<input type="number" data-set="Q.L" step="0.1" min="0"></label>
+      <label data-flow="manual">Design Q, median (cfs)<input type="number" data-set="Q.M" step="0.1" min="0"></label>
+      <label data-flow="manual">Design Q, right side (cfs)<input type="number" data-set="Q.R" step="0.1" min="0"></label>
+      <p class="small" data-flow="run">Type each ditch's Q in the Ditches tab. Every reach adds Q·L/L<sub>ditch</sub> and passes it downstream, so the reach at the low point carries the full Q.</p>
+      <p class="small" data-flow="rational">Each reach adds its own C·A and the sum is carried down each ditch to its outfall. Override C and area per reach in the Reaches tab. Get i from <a href="../rational/index.html">Tc Studio</a>.</p>
+      <label>Design storm label<input type="text" data-set="storm" maxlength="24"></label>
+    </fieldset>
+    <fieldset><legend>Lining and checks</legend>
+      <label>Default lining<select data-set="lining" id="liningSel"></select></label>
+      <label>Default Manning n<input type="number" data-set="n" step="0.001" min="0.005"></label>
+      <label>Required freeboard (ft)<input type="number" data-set="fb" step="0.1" min="0"></label>
+      <p class="small">Each ditch can have its own lining and n in the Ditches tab. Concrete uses n 0.013 (HEC-15 Table 2.1).</p>
+    </fieldset>
+    <fieldset><legend>Ditch detection</legend>
+      <label>Centerline offset (ft)<input type="number" data-set="cl" step="0.1"></label>
+      <label>Minimum ditch depth (ft)<input type="number" data-set="minDepth" step="0.1" min="0"></label>
+      <label>Flat bottom slope (V:H)<input type="number" data-set="flatSlope" step="0.01" min="0"></label>
+      <label>Slope break (V:H)<input type="number" data-set="breakSlope" step="0.01" min="0"></label>
+      <p class="small">Point names win when the report has them (flowline / FL / DITCH_BOT, hinge / EOS / shoulder, catch / backslope / daylight). Otherwise the outermost low point on each side with ground rising on both sides is the roadside flowline, and a valley between the two roadside ditches is the median ditch. A station you fixed by hand keeps your edit.</p>
+    </fieldset>
+  </div>
+</div>
 
 <script src="../ditch/calc.js"></script>
 <script src="../ditch-table/model.js"></script>
 <script src="parse.js"></script>
 <script src="extract.js"></script>
+<script src="model.js"></script>
+<script src="review.js"></script>
+<script src="project.js"></script>
+<script src="views.js"></script>
 <script src="xlsx.js"></script>
 <script src="report.js"></script>
+<script src="printout.js"></script>
 <script src="example.js"></script>
 <script src="app.js"></script>
 <script src="view3d.js"></script>

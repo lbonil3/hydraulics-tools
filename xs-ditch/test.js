@@ -239,5 +239,128 @@ ok(files['xl/worksheets/sheet4.xml'].includes("'Left ditch design'!O5"), 'detail
   near(yv, 0.61, 0.01, 'template row 2: V ditch 6:1/5:1, n 0.012, 0.80%, 10 cfs -> 0.61 ft');
 })();
 
+
+// ======================================================================
+// v2: analysis model, edits, linings, review, projects, drawings, report
+// ======================================================================
+{
+  const M = require('./model.js'), Rv = require('./review.js'), PJ = require('./project.js'), V = require('./views.js'), PR = require('./printout.js');
+  const DT = require('../ditch/calc.js');
+  const secs = P.parseReport(E.inroadsXml({ median: true }), 'ex.xml').sections;
+  const rat = { i: 6, C: 0.6, aPer100: 0.5 };
+  const m = M.analyse({ sections: secs, settings: { flow: 'rational', rat } });
+  // same numbers as the old page pipeline: extract -> reaches -> rational -> DT normal depth
+  {
+    const res0 = X.extractAll(secs, { n: 0.035 }), l0 = X.reaches(res0, 'L', { n: 0.035 }); X.rational(l0, rat);
+    l0.forEach((r, k) => {
+      const q = m.reaches.L[k];
+      near(q.Q, r.Qr, 1e-9, 'Q same as before'); near(q.Qfull, r.trap.Q, 1e-9, 'capacity same as before');
+      const nd = DT.normalDepth({ shape: r.B > 0.01 ? 'trap' : 'v', B: r.B, Z1: r.Z1, Z2: r.Z2, S: Math.abs(r.grade), Dd: r.Dd }, { type: 'fixed', n: 0.035 }, r.Qr).d;
+      near(q.y, nd, 1e-9, 'normal depth same as before');
+    });
+    const q = m.reaches.L[3];
+    near(q.h.A, M.trapA(q.B, q.Z1, q.Z2, q.y), 1e-12); near(q.h.tau, 62.4 * q.y * Math.abs(q.grade), 1e-12, 'tau = gamma y S');
+    near(M.trapQ(q.B, q.Z1, q.Z2, q.y, q.n, Math.abs(q.grade)), q.Q, 1e-6, 'Manning at y gives Q back');
+  }
+  // linings: concrete sets n 0.013 on that ditch only, capacity scales with 1/n; erosion flagged against tau_p
+  {
+    const run = m.reaches.L.runs[0], key = M.rkey('L', run);
+    const mc = M.analyse({ sections: secs, settings: { flow: 'rational', rat }, ditchProps: { [key]: { lining: 'concrete' } } });
+    const a = m.reaches.L[0], b = mc.reaches.L[0];
+    ok(b.n === 0.013 && b.nOverride === 0.013 && b.lining === 'concrete' && mc.reaches.L[mc.reaches.L.length - 1].n === 0.035, 'concrete n on ditch 1 only');
+    near(b.Qfull, a.Qfull * 0.035 / 0.013, 1e-6, 'capacity scales with 1/n'); ok(b.tp === null && !b.erodes, 'rigid lining never erodes');
+    const me = M.analyse({ sections: secs, settings: { flow: 'rational', rat: { i: 12, C: 0.9, aPer100: 1.5 }, lining: 'grassE' } });
+    const er = me.reaches.L.filter(r => r.erodes);
+    ok(er.length > 0 && er.every(r => r.h.tau > 0.35), 'erosion found on grass E');
+    const ie = Rv.issues(me).find(i => i.kind === 'erosion');
+    ok(ie && ie.sev === 'bad' && ie.fixes.some(f => f.kind === 'lining' && M.LININGS[f.lining].tp >= er.find(r => r.run === ie.ditch && r.staFrom === ie.focus).h.tau), 'erosion fix: a lining that holds the shear');
+  }
+  // fixes: the suggested bottom width carries Q with the freeboard; the suggested depth gives the freeboard
+  {
+    const r = Object.assign({}, m.reaches.R[0], { Q: 300 });
+    r.y = M.normalDepth(r.B, r.Z1, r.Z2, r.n, Math.abs(r.grade), r.Q, r.Dd); r.cap = r.Qfull >= 300 ? 'OK' : 'OVER'; r.fb = r.Dd - r.y; r.fbOk = r.fb >= 0.5;
+    ok(r.fbOk === false, 'test reach short of freeboard at 300 cfs');
+    const fx = M.fixes(r, { fb: 0.5 }), w = fx.find(f => f.kind === 'widen'), d = fx.find(f => f.kind === 'deepen');
+    ok(w && d, 'widen and deepen offered');
+    const yW = M.normalDepth(w.B, r.Z1, r.Z2, r.n, Math.abs(r.grade), 300, r.Dd);
+    ok(r.Dd - yW >= 0.5 - 1e-9, 'widened bottom keeps 0.5 ft freeboard'); ok(d.Dd - r.y >= 0.5 - 1e-9, 'deepened ditch keeps 0.5 ft freeboard');
+  }
+  // edits: exclude, numeric override, picked edges reproduce detection on a clean station
+  {
+    const st = secs[4].station, sk = M.skey(st, 'L'), d0 = m.results[4].L;
+    const me = M.analyse({ sections: secs, settings: { flow: 'rational', rat }, edits: { [sk]: { exclude: true } } });
+    ok(me.results[4].L.none && me.results[4].L.excluded, 'left out');
+    ok(me.reaches.L.runs.length === m.reaches.L.runs.length + 1, 'leaving a station out splits the ditch');
+    const mb = M.analyse({ sections: secs, settings: { flow: 'rational', rat }, edits: { [sk]: { B: 6 } } });
+    ok(mb.results[4].L.B === 6 && mb.results[4].L.edited && mb.results[4].L.detected.B === d0.B, 'B override kept with detected value');
+    near(mb.reaches.L[4].B, (6 + m.results[5].L.B) / 2, 1e-9, 'reach averages your B');
+    near(mb.results[4].L.topWidth, 6 + (d0.Zfore + d0.Zback) * d0.Dd, 1e-9, 'top width follows your B');
+    const pk = M.ditchFromEdges(secs[4], 'L', d0.foreTop.off, d0.backTop.off);
+    near(pk.fl, d0.fl, 1e-9, 'pick FL'); near(pk.B, d0.B, 1e-9, 'pick B'); near(pk.Zfore, d0.Zfore, 1e-9, 'pick Z1'); near(pk.Zback, d0.Zback, 1e-9, 'pick Z2'); near(pk.Dd, d0.Dd, 1e-9, 'pick Dd');
+    const pk2 = M.ditchFromEdges(secs[4], 'L', d0.backTop.off, d0.foreTop.off);
+    near(pk2.Zfore, d0.Zfore, 1e-9, 'pick order does not matter');
+    const dm = m.results[4].M, pm = M.ditchFromEdges(secs[4], 'M', dm.foreTop.off, dm.backTop.off);
+    near(pm.Zfore, dm.Zfore, 1e-9, 'median pick: left slope'); near(pm.B, dm.B, 1e-9);
+    ok(M.ditchFromEdges(secs[4], 'L', d0.flOff, d0.backTop.off).none, 'edge at the low point: no ditch');
+    // a missing right ditch picked by hand joins the ditch back up
+    const gapSta = m.results.find(r => r.R.none && r.station > 1500);
+    const gi = secs.findIndex(s => s.station === gapSta.station);
+    const right = secs[gi].points.filter(p => p.off > 30);
+    const mp = M.analyse({ sections: secs, settings: { flow: 'rational', rat }, edits: { [M.skey(gapSta.station, 'R')]: { pick: [right[0].off, right[right.length - 1].off] } } });
+    ok(!mp.results[gi].R.none && mp.results[gi].R.how === 'picked by you', 'picked edges make a ditch where none was found');
+  }
+  // review: worst first, grouped per ditch stretch, gaps and jumps found
+  {
+    const iss = Rv.issues(m);
+    ok(iss[0].sev === 'bad' && iss[0].kind === 'capacity' && iss[0].count === 4 && iss[0].side === 'R', 'overflow grouped over 4 reaches: ' + iss[0].title);
+    ok(iss.filter(i => i.kind === 'gap').map(i => i.station).join() === '1550,1600,1650', 'gaps where the right ditch is missing');
+    ok(iss.some(i => i.kind === 'sag' && i.side === 'L' && i.station === 1000), 'sag noted');
+    ok(iss.filter(i => i.kind === 'shape').length === 1, 'shallow stations grouped into one note');
+    for (let k = 1; k < iss.length; k++) ok({ bad: 0, warn: 1, info: 2 }[iss[k - 1].sev] <= { bad: 0, warn: 1, info: 2 }[iss[k].sev], 'sorted by severity');
+    const map = Rv.byStation(iss, secs.map(s => s.station));
+    ok(map.get(M.skey(1750, 'R')) === 'bad' && !map.get(M.skey(500, 'L')), 'station map covers the span');
+    const fixIt = iss[0].fixes.find(f => f.kind === 'deepen');
+    const edits = {}; m.results.forEach(r => { if (r.station >= iss[0].station && r.station <= iss[0].staTo && !r.R.none) edits[M.skey(r.station, 'R')] = { Dd: fixIt.Dd }; });
+    const mf = M.analyse({ sections: secs, settings: { flow: 'rational', rat }, edits });
+    ok(!Rv.issues(mf).some(i => i.kind === 'capacity'), 'applying the deepen fix clears the overflow');
+    const dg = Rv.diagnose(P.parseReport(E.inroadsXml({ median: true }), 'ex.xml'), m, { ms: 12 });
+    ok(dg.lines[0].level === 'ok' && /41 stations/.test(dg.lines[0].text) && dg.lines.some(l => l.level === 'warn' && /Right ditch found at 38 of 41/.test(l.text)), 'import check lines');
+    ok(Rv.diagnose({ format: 'XML', sections: [], warnings: ['x'] }, null).lines[0].level === 'bad', 'empty import is a clear failure');
+    const uneven = secs.filter((s, i) => i < 10 || i > 20);
+    ok(Rv.diagnose({ format: 'x', sections: uneven, warnings: [] }, null).lines.some(l => l.level === 'warn' && /Long gap after 4\+50/.test(l.text)), 'long station gap flagged');
+  }
+  // projects: undo/redo, file round trip
+  {
+    const h = new PJ.History(); const d = { a: 1 }; h.reset(d);
+    ok(!h.canUndo()); h.push({ a: 2 }, 'two'); h.push({ a: 3 }, 'three'); ok(!h.push({ a: 3 }), 'no-op change not recorded');
+    ok(h.undo().doc.a === 2 && h.undo().doc.a === 1 && !h.canUndo() && h.redo().doc.a === 2, 'undo / redo');
+    h.push({ a: 9 }); ok(!h.canRedo(), 'new change drops the redo branch');
+    const doc = { settings: M.settingsWith({ n: 0.04 }), edits: { 'L@100.000': { B: 3 } }, reachIn: {}, runQ: { 'L:0.000:1000.000': 12 }, ditchProps: {} };
+    const fx = require('fs').readFileSync(path.join(__dirname, 'fixtures', 'ord-2022-cross-section-report.xml'), 'utf8');
+    const ord = P.parseReport(fx, 'ord.xml').sections;
+    const txt = PJ.toFile({ name: 'Job', file: 'ord.xml', format: 'f', sections: ord.concat(secs.slice(0, 3)), doc });
+    ok(PJ.isProjectText(txt) && !PJ.isProjectText('<xml/>'), 'project file detected');
+    const back = PJ.fromFile(txt);
+    ok(back.name === 'Job' && back.doc.runQ['L:0.000:1000.000'] === 12 && back.doc.settings.n === 0.04, 'doc round trip');
+    ok(back.sections[0].points.length === ord[0].points.length && back.sections[0].points.some(p => p.corridor && p.style) && back.sections[0].eg.length === ord[0].eg.length, 'corridor, style, existing ground kept');
+    near(X.ditchOnSide(back.sections[0], 'R').Dd, X.ditchOnSide(ord[0], 'R').Dd, 1e-4, 'same ditch after a round trip');
+    let threw = false; try { PJ.fromFile('{"xsDitchProject":99}'); } catch (e) { threw = /newer/.test(e.message); } ok(threw, 'newer project file refused clearly');
+  }
+  // drawings, printed report, Excel review sheet
+  {
+    const iss = Rv.issues(m);
+    const sv = V.section(secs[34], m.results[34], { reaches: m.reaches, side: 'R', pick: { side: 'R', a: null } });
+    ok(/^<svg/.test(sv) && (sv.match(/class="pt pickable"/g) || []).length === secs[34].points.length, 'section: every point pickable in pick mode');
+    ok(sv.includes('#c62828'), 'section: overflowing water drawn red');
+    const pf = V.profile(m, 'L', { W: 1000, issues: Rv.byStation(iss, secs.map(s => s.station)), sections: secs });
+    ok(/Ditch 1 →/.test(pf.svg) && /Ditch 2 ←/.test(pf.svg) && pf.x0 === 0 && pf.x1 === 2000, 'profile: ditches and flow directions');
+    const html = PR.build({ proj: { name: 'Job <1>', file: 'ex.xml' }, sections: secs, model: m, issues: iss, doc: { edits: { 'R@1750.000': { Dd: 1.2 } } }, format: 'XML', date: new Date(0) });
+    ok(html.includes('Job &lt;1&gt;') && html.includes('Median ditch line') && html.includes('Overflows') && html.includes('ditch depth 1.2') && html.includes('Sections at flagged stations'), 'printed report sections');
+    const wb = Buffer.from(R.build({ sections: secs, results: m.results, reachesL: m.reaches.L, reachesR: m.reaches.R, reachesM: m.reaches.M, issues: iss, edits: { edits: { 'R@1750.000': { exclude: true } } }, meta: { n: 0.035, flow: 'rational', rat, fb: 0.6 } })).toString('latin1');
+    ok(wb.includes('<sheet name="Review"') && wb.includes('Right ditch 3 overflows over 4 reaches') && wb.includes('station left out'), 'Excel review sheet with issues and hand edits');
+    ok(/Required freeboard \(ft\)[\s\S]{0,200}<v>0\.6<\/v>/.test(wb), 'freeboard setting goes to the Inputs sheet');
+  }
+}
+
 void zlib; void path;
 console.log('xs-ditch: ' + n + ' checks passed');
