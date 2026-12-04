@@ -50,6 +50,12 @@ function init() {
     requestAnimationFrame(loop);
     const dt = Math.min(0.1, ((now || performance.now()) - last) / 1000); last = now || performance.now();
     if (flowAnim) flowAnim(dt);
+    if (follow) {
+      // glide the orbit target (and camera with it) along the corridor to the selected station
+      const dx = (follow.x - controls.target.x) * Math.min(1, dt * 6);
+      controls.target.x += dx; camera.position.x += dx;
+      if (Math.abs(follow.x - controls.target.x) < 0.05) follow = null;
+    }
     controls.update(); renderer.render(scene, camera);
   })();
 }
@@ -114,8 +120,15 @@ function render(state, opts) {
   pickMesh = new THREE.Mesh(sg, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, transparent: !opts.surf, opacity: opts.surf ? 1 : 0, depthWrite: opts.surf, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }));
   group.add(pickMesh);
 
-  // section lines
-  for (const s of secs) group.add(line(s.points.map(p => new THREE.Vector3(X(s.station), Y(p.z) + 0.02, Z(p.off))), 0x3a4652));
+  // section lines, one draw call for all stations
+  const segPos = [];
+  for (const s of secs) for (let k = 0; k + 1 < s.points.length; k++) {
+    const a = s.points[k], b = s.points[k + 1];
+    if ((a.corridor || '') !== (b.corridor || '')) continue;
+    segPos.push(X(s.station), Y(a.z) + 0.02, Z(a.off), X(s.station), Y(b.z) + 0.02, Z(b.off));
+  }
+  const segGeo = new THREE.BufferGeometry(); segGeo.setAttribute('position', new THREE.Float32BufferAttribute(segPos, 3));
+  group.add(new THREE.LineSegments(segGeo, new THREE.LineBasicMaterial({ color: 0x3a4652, transparent: true, opacity: secs.length > 400 ? 0.35 : 0.8 })));
   // ditch flowlines and slope tops
   for (const side of ['L', 'M', 'R']) {
     const runs = { fl: [], ft: [], bt: [] };
@@ -131,12 +144,15 @@ function render(state, opts) {
       runs.bt.push(new THREE.Vector3(X(r.station), Y(d.backTop.z) + 0.3, Z(d.backTop.off)));
     });
     flush();
-    // flowline markers so single-station ditches still show
-    state.results.forEach(r => {
-      const d = r[side]; if (!d || d.none) return;
-      const m = new THREE.Mesh(new THREE.SphereGeometry(Math.max(0.4, (offMax - offMin) / 260), 8, 6), new THREE.MeshBasicMaterial({ color: 0x1565c0 }));
-      m.position.set(X(r.station), Y(d.fl) + 0.3, Z(d.flOff)); group.add(m);
-    });
+    // flowline markers (instanced) so single-station ditches still show
+    const found = state.results.filter(r => r[side] && !r[side].none);
+    if (found.length) {
+      const im = new THREE.InstancedMesh(new THREE.SphereGeometry(Math.max(0.4, (offMax - offMin) / 260), 8, 6), new THREE.MeshBasicMaterial({ color: 0x1565c0 }), found.length);
+      const mt = new THREE.Matrix4();
+      found.forEach((r, k) => { const d = r[side]; mt.makeTranslation(X(r.station), Y(d.fl) + 0.3, Z(d.flOff)); im.setMatrixAt(k, mt); });
+      if (found.some(r => r[side].edited)) found.forEach((r, k) => im.setColorAt(k, new THREE.Color(r[side].edited ? 0x7b1fa2 : 0x1565c0)));
+      group.add(im);
+    }
   }
   addWater(state, opts, X, Y, Z, offMax - offMin);
   scene.add(group);
@@ -165,18 +181,18 @@ function waterEdges(pts, wl) {
   return [l, r];
 }
 function addWater(state, opts, X, Y, Z, width) {
-  const particles = [];
+  const parts = [];
   const byStation = new Map(state.results.map(r => [r.station.toFixed(3), r]));
   const pGeo = new THREE.SphereGeometry(Math.max(0.35, width / 320), 6, 4);
-  const mats = { ok: 0x1e88e5, fb: 0xf59e0b, over: 0xe53935 };
+  const mats = { ok: 0x1e88e5, fb: 0xf59e0b, over: 0xe53935, er: 0x8e24aa };
   for (const side of ['L', 'M', 'R']) {
     for (const r of state.reaches[side] || []) {
       if (r.y == null || !(r.Q > 0)) continue;
       const a = byStation.get(r.staFrom.toFixed(3)), b = byStation.get(r.staTo.toFixed(3));
       const da = a && a[side], db = b && b[side];
       if (!da || !db || da.none || db.none) continue;
-      const over = r.trap && r.Q > r.trap.Q, fbLow = r.Dd - r.y < 0.5;
-      const color = over ? mats.over : fbLow ? mats.fb : mats.ok;
+      const over = r.cap ? r.cap === 'OVER' : r.trap && r.Q > r.trap.Q, fbLow = r.fbOk != null ? !r.fbOk : r.Dd - r.y < 0.5;
+      const color = over ? mats.over : r.erodes ? mats.er : fbLow ? mats.fb : mats.ok;
       const y = Math.min(r.y, r.Dd);
       const wa = da.fl + y, wb = db.fl + y;
       const [la, ra] = waterEdges(da.pts, wa), [lb, rb] = waterEdges(db.pts, wb);
@@ -190,30 +206,33 @@ function addWater(state, opts, X, Y, Z, width) {
       const count = Math.max(2, Math.round(r.length / 25));
       const start = r.grade >= 0 ? { s: r.staFrom, z: wa, o: da.flOff } : { s: r.staTo, z: wb, o: db.flOff };
       const end = r.grade >= 0 ? { s: r.staTo, z: wb, o: db.flOff } : { s: r.staFrom, z: wa, o: da.flOff };
-      const pm = new THREE.MeshBasicMaterial({ color: 0xffffff });
-      for (let k = 0; k < count; k++) {
-        const m = new THREE.Mesh(pGeo, pm);
-        m.userData = { t: k / count, rate: V / r.length, start, end };
-        group.add(m); particles.push(m);
-      }
+      for (let k = 0; k < count; k++) parts.push({ t: k / count, rate: V / r.length, start, end });
     }
   }
-  const place = m => {
-    const { t, start, end } = m.userData;
-    m.position.set(X(start.s + (end.s - start.s) * t), Y(start.z + (end.z - start.z) * t) + 0.12, Z(start.o + (end.o - start.o) * t));
+  if (!parts.length) { flowAnim = null; return; }
+  const im = new THREE.InstancedMesh(pGeo, new THREE.MeshBasicMaterial({ color: 0xffffff }), parts.length);
+  const mt = new THREE.Matrix4();
+  const place = (p, k) => {
+    const { t, start, end } = p;
+    mt.makeTranslation(X(start.s + (end.s - start.s) * t), Y(start.z + (end.z - start.z) * t) + 0.12, Z(start.o + (end.o - start.o) * t));
+    im.setMatrixAt(k, mt);
   };
-  particles.forEach(place);
+  parts.forEach(place); im.instanceMatrix.needsUpdate = true;
+  group.add(im);
   // 1 s on screen = 4 s of flow, so a 3 ft/s ditch crosses a 50 ft reach in about 4 s
-  flowAnim = particles.length ? dt => { for (const m of particles) { m.userData.t = (m.userData.t + dt * 4 * m.userData.rate) % 1; place(m); } } : null;
+  flowAnim = dt => { parts.forEach((p, k) => { p.t = (p.t + dt * 4 * p.rate) % 1; place(p, k); }); im.instanceMatrix.needsUpdate = true; };
 }
 
-function select(i) {
+let follow = null;
+function select(i, opts) {
   if (!data || !group) return;
+  if (opts) lastOpts = Object.assign({}, lastOpts, opts, { onPick: lastOpts.onPick });
   if (selLine) { group.remove(selLine); selLine.geometry.dispose(); }
   const s = data.sections[i]; if (!s) return;
   const X = sta => (sta - data.sta0) * lastOpts.lex, Y = z => (z - data.zmin) * lastOpts.vex;
   selLine = line(s.points.map(p => new THREE.Vector3(X(s.station), Y(p.z) + 0.15, p.off)), 0xd32f2f);
   group.add(selLine);
+  if (lastOpts.follow && opts) follow = { x: X(s.station), t: 0 };
 }
 
 window.XS3D = { render, select };
