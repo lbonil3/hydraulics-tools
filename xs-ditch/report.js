@@ -68,8 +68,8 @@
     for (const L of layout) {
       if (L.head) {
         const run = L.head;
-        const runTxt = { v: ({ L: 'Left', M: 'Median', R: 'Right' }[meta.side] || 'Left') + ' ditch ' + run.id + ': ' + P.formatStation(run.from) + ' to ' + P.formatStation(run.to) + ', flows ' + (run.dir > 0 ? 'up-station' : 'down-station') +
-          ' to ' + run.outfallType + ' at ' + P.formatStation(run.outfall) + (run.joins ? ' (meets ditch ' + run.joins + ')' : ''), s: S.title };
+        const runTxt = { v: (run.name || ({ L: 'Left', M: 'Median', R: 'Right' }[meta.side] || 'Left') + ' ditch ' + run.id) + ': ' + P.formatStation(run.from) + ' to ' + P.formatStation(run.to) + ', flows ' + (run.dir > 0 ? 'up-station' : 'down-station') +
+          ' to ' + run.outfallType + ' at ' + P.formatStation(run.outfall) + (run.joins ? ' (meets ' + (((runs.find(o => o.id === run.joins) || {}).name) || 'ditch ' + run.joins) + ')' : ''), s: S.title };
         rows[L.row - 1] = [runTxt];
         if (meta.flow === 'run') {
           // the ditch's Q is typed in column O of its header row; reaches take their share in flow order
@@ -84,7 +84,7 @@
       r._xlRow = n;
       const up = run.ordered[r.runPos - 1]; // reach just upstream in this run
       const rationalCells = [
-        'Ditch ' + run.id, P.formatStation(run.outfall),
+        run.name || 'Ditch ' + run.id, P.formatStation(run.outfall),
         r.Cin != null ? { v: r.Cin, s: S.input } : { f: 'IF(' + I + INPUT_ROWS.C + '="","",' + I + INPUT_ROWS.C + ')', s: S.input },
         r.Ain != null ? { v: r.Ain, s: S.input } : { f: 'IF(' + I + INPUT_ROWS.a100 + '="","",' + I + INPUT_ROWS.a100 + '*E' + n + '/100)', s: S.input },
         { f: 'IF(OR(AI' + n + '="",AJ' + n + '=""),0,AI' + n + '*AJ' + n + ')', s: S.n3 },
@@ -244,7 +244,7 @@
       const what = e.exclude ? 'station left out' : [e.pick ? 'ditch edges picked at offsets ' + e.pick.map(v => (+v).toFixed(2)).join(' / ') : ''].concat(Object.keys(NM).filter(x => Number.isFinite(e[x])).map(x => NM[x] + ' = ' + e[x])).filter(Boolean).join('; ');
       rows.push([P.formatStation(parseFloat(k.slice(2))), SIDE[k[0]], what]);
     });
-    Object.keys(d.ditchProps || {}).forEach(k => { const e = d.ditchProps[k], pt = k.split(':'); rows.push([P.formatStation(+pt[1]) + ' to ' + P.formatStation(+pt[2]), SIDE[pt[0]] + ' ditch', [e.lining && MD ? 'lining ' + MD.LININGS[e.lining].name : '', e.n != null ? 'n = ' + e.n : ''].filter(Boolean).join('; ')]); });
+    Object.keys(d.ditchProps || {}).forEach(k => { const e = d.ditchProps[k], pt = k.split(':'); rows.push([P.formatStation(+pt[1]) + ' to ' + P.formatStation(+pt[2]), SIDE[pt[0]] + ' ditch', [e.name ? 'named "' + e.name + '"' : '', e.lining && MD ? 'lining ' + MD.LININGS[e.lining].name : '', e.n != null ? 'n = ' + e.n : ''].filter(Boolean).join('; ')]); });
     Object.keys(d.reachIn || {}).forEach(k => { const e = d.reachIn[k], pt = k.split(':'); rows.push([P.formatStation(+pt[1]), SIDE[pt[0]] + ' reach', [e.C != null ? 'C = ' + e.C : '', e.A != null ? 'area = ' + e.A + ' ac' : ''].filter(Boolean).join('; ')]); });
     if (rows.length === n0) rows.push(['Nothing: all geometry is as read from the report.']);
     return { name: 'Review', rows, cols: [10, 8, 9, 11, 11, 44, 70, 54], freeze: { row: 3 } };

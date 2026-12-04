@@ -150,7 +150,7 @@
       const mid = (run.from + run.to) / 2, rr = run.reaches[Math.floor(run.reaches.length / 2)];
       if (!rr) continue;
       const yl = Math.min(sy(rr.flFrom + rr.Dd), sy(rr.flFrom)) - 16;
-      out.push('<text x="' + sx(mid) + '" y="' + Math.max(pad.t + 10, yl) + '" font-size="11" font-weight="600" text-anchor="middle" fill="' + C.fl + '" paint-order="stroke" stroke="#fff" stroke-width="3">' + esc('Ditch ' + run.id + ' ' + (run.dir > 0 ? '→' : '←')) + '</text>');
+      out.push('<text x="' + sx(mid) + '" y="' + Math.max(pad.t + 10, yl) + '" font-size="11" font-weight="600" text-anchor="middle" fill="' + C.fl + '" paint-order="stroke" stroke="#fff" stroke-width="3">' + esc((run.customName || 'Ditch ' + run.id) + ' ' + (run.dir > 0 ? '→' : '←')) + '</text>');
       const ox = sx(run.outfall), oz = run.dir > 0 ? run.reaches[run.reaches.length - 1].flTo : run.reaches[0].flFrom;
       out.push('<path d="M' + (ox - 6) + ',' + (sy(oz) + 8) + ' L' + (ox + 6) + ',' + (sy(oz) + 8) + ' L' + ox + ',' + (sy(oz) + 1) + 'Z" fill="' + (run.joins ? C.over : C.fl) + '"><title>' + esc((run.joins ? 'Low point (sag)' : 'Outfall') + ' at ' + P.formatStation(run.outfall)) + '</title></path>');
     }

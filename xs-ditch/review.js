@@ -19,7 +19,7 @@
     for (const side of M.SIDES) {
       const list = model.reaches[side] || [];
       const sn = M.SIDE_NAME[side].toLowerCase();
-      const name = r => M.SIDE_NAME[side] + ' ditch ' + r.run;
+      const name = r => r.runName || M.SIDE_NAME[side] + ' ditch ' + r.run;
       // reach checks, grouped into one issue per stretch of a ditch with the same problem (worst reach carries the fix)
       const groups = [], open = {};
       let idx = -1;
@@ -50,7 +50,7 @@
           const q = (run.Qout || run.Qtotal || 0) + (other ? other.Qout || other.Qtotal || 0 : 0);
           const qq = (other && other.reaches) || [];
           const qMax = Math.max.apply(null, [0].concat(run.reaches.concat(qq).filter(r => r.Q > 0).map(r => r.Q)));
-          push({ sev: 'info', kind: 'sag', side, station: run.outfall, ditch: run.id, title: M.SIDE_NAME[side] + ' low point at ' + sta(run.outfall), detail: 'Ditches ' + run.id + ' and ' + run.joins + ' meet here' + (q > 0 ? ', bringing ' + fs(q, 1) + ' cfs' : qMax > 0 ? ', bringing up to ' + fs(qMax, 1) + ' cfs per side' : '') + '. It needs an outfall, an inlet or a culvert.', fixes: [] });
+          push({ sev: 'info', kind: 'sag', side, station: run.outfall, ditch: run.id, title: M.SIDE_NAME[side] + ' low point at ' + sta(run.outfall), detail: (run.name || 'Ditch ' + run.id) + ' and ' + ((other && other.name) || 'ditch ' + run.joins) + ' meet here' + (q > 0 ? ', bringing ' + fs(q, 1) + ' cfs' : qMax > 0 ? ', bringing up to ' + fs(qMax, 1) + ' cfs per side' : '') + '. It needs an outfall, an inlet or a culvert.', fixes: [] });
         }
       }
       // detection: gaps and jumps between neighbouring stations

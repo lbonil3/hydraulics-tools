@@ -7,15 +7,16 @@
   const f = (v, d) => v == null || !Number.isFinite(v) ? '' : Number(v).toFixed(d);
   const fd = (v, d) => v == null || !Number.isFinite(v) ? '–' : Number(v).toFixed(d);
   const sta = (v, d) => P.formatStation(v, d == null ? 2 : d);
-  const SETTINGS_KEY = 'xs-ditch-settings-v2';
+  const SETTINGS_KEY = 'xs-ditch-settings-v2', MODE_KEY = 'xs-ditch-mode';
   const toast = msg => flash(msg);
 
   const S = {
     proj: null, sections: [], warnings: [], format: '',
     doc: null, model: null, issues: [], issueMap: new Map(),
     sel: 0, side: 'L', pick: null, railFilter: 'all', sevFilter: 'all', tab: 'issues',
-    hist: new PJ.History(300), parseMs: null
+    hist: new PJ.History(300), parseMs: null, mode: 'simple', stale: false
   };
+  try { if (localStorage.getItem(MODE_KEY) === 'detail') S.mode = 'detail'; } catch (_) { /* private mode */ }
   const blankDoc = settings => ({ settings: M.settingsWith(settings), edits: {}, reachIn: {}, runQ: {}, ditchProps: {} });
   function lastSettings() { try { return JSON.parse(localStorage.getItem(SETTINGS_KEY) || 'null'); } catch (_) { return null; } }
 
@@ -88,6 +89,7 @@
     $('start').hidden = true; $('app').hidden = false;
     $('projName').value = S.proj.name; $('fileChip').textContent = S.proj.file; $('fileChip').title = S.proj.file + ' · ' + S.proj.format;
     syncSettingsForm();
+    setMode(S.mode, true);
     // long corridors: squeeze stations so the 3D view stays a readable shape
     const span = S.sections[S.sections.length - 1].station - S.sections[0].station;
     const lex = span * 0.25 > 2500 ? Math.max(0.05, Math.round(2500 / span * 20) / 20) : 0.25;
@@ -156,7 +158,8 @@
     if (mb.hidden && S.side === 'M') S.side = 'L';
     document.querySelectorAll('.sidetabs button').forEach(b => b.classList.toggle('on', b.dataset.side === S.side));
     $('railMed').style.visibility = hasSide('M') ? '' : 'hidden';
-    renderTop(); renderRail(); renderSection(); renderProfile(); renderTabs(); render3D();
+    renderTop(); renderSimple();
+    if (S.mode === 'simple') { S.stale = true; } else { S.stale = false; renderRail(); renderSection(); renderProfile(); renderTabs(); render3D(); }
     $('undoBtn').disabled = !S.hist.canUndo(); $('redoBtn').disabled = !S.hist.canRedo();
   }
   function renderTop() {
@@ -242,7 +245,7 @@
       return '<div class="insp' + (side === S.side ? ' on' : '') + '" data-side="' + side + '">' + head +
         '<div class="grid">' + fld('fl', 'Flowline elev', 2) + fld('B', 'Bottom width B', 2) + fld('Zfore', z1, 2) + fld('Zback', z2, 2) + fld('Dd', 'Ditch depth Dd', 2) +
         '<label>Offsets</label><span class="small" style="margin:0;text-align:right">FL ' + fd(d.flOff, 1) + ' · tops ' + fd(d.foreTop.off, 1) + ' / ' + fd(d.backTop.off, 1) + '</span></div>' +
-        (r ? '<p class="small" style="margin-top:6px">Reach ' + sta(r.staFrom, 0) + ' to ' + sta(r.staTo, 0) + ', ditch ' + r.run + ', grade ' + fd(Math.abs(r.grade) * 100, 2) + '% ' + (st ? '<span class="st ' + st + '">' + ({ ok: 'OK', freeboard: 'Low freeboard', over: 'Overflows', erodes: 'Erodes' }[st]) + '</span>' : '') + '</p>' : '') +
+        (r ? '<p class="small" style="margin-top:6px">Reach ' + sta(r.staFrom, 0) + ' to ' + sta(r.staTo, 0) + ', ' + esc(r.runName || 'ditch ' + r.run) + ', grade ' + fd(Math.abs(r.grade) * 100, 2) + '% ' + (st ? '<span class="st ' + st + '">' + ({ ok: 'OK', freeboard: 'Low freeboard', over: 'Overflows', erodes: 'Erodes' }[st]) + '</span>' : '') + '</p>' : '') +
         hyd + '<div class="acts">' + acts.join('') + '</div></div>';
     }).join('');
   }
@@ -353,6 +356,77 @@
   }
 
   // ======================================================================
+  // simple view: 1 your ditches, 2 fix what's flagged, 3 export
+  // ======================================================================
+  const STATUS_TXT = { ok: 'OK', freeboard: 'Low freeboard', over: 'Overflows', erodes: 'Erodes', noq: 'No flow yet' };
+  function flowSummary(st) {
+    if (st.flow === 'rational') return st.rat.i > 0 && st.rat.aPer100 > 0 ? 'Rational method, i ' + st.rat.i + ' in/hr, C ' + st.rat.C + ', ' + st.rat.aPer100 + ' ac per 100 ft of ditch' : 'Rational method, but the rainfall intensity or drainage area is still blank';
+    if (st.flow === 'run') return 'One Q per ditch, typed on each ditch below';
+    if (st.flow === 'manual') return 'One Q per side';
+    return 'No design flow (capacity only)';
+  }
+  function renderSimple() {
+    const st = S.doc.settings, run = st.flow === 'run';
+    const all = [];
+    for (const side of M.SIDES) if (hasSide(side)) all.push([side, M.ditchSummary(S.model.reaches[side], side)]);
+    const n = all.reduce((a, x) => a + x[1].length, 0);
+    const first = S.sections[0].station, last = S.sections[S.sections.length - 1].station;
+    $('svIntro').innerHTML = esc(n + (n === 1 ? ' ditch' : ' ditches') + ' found from ' + sta(first, 0) + ' to ' + sta(last, 0) + ', split at the high and low points. Click a name to rename it.') +
+      '<br>Design flow: ' + esc(flowSummary(st)) + ', freeboard ' + st.fb + ' ft. <button type="button" class="linkish" data-settings>Change</button>';
+    const worstFor = (side, id) => S.issues.find(i => i.side === side && i.ditch === id && (i.sev === 'bad' || i.sev === 'warn') && i.kind !== 'sag');
+    let html = '';
+    for (const [side, sum] of all) {
+      html += '<h3 class="sv-side-h">' + M.SIDE_NAME[side] + (side === 'M' ? '' : ' side') + '</h3>';
+      if (!sum.length) { html += '<p class="small">No ditch long enough to analyse on this side.</p>'; continue; }
+      for (const d of sum) {
+        const dp = S.doc.ditchProps[d.key] || {}, why = worstFor(side, d.id);
+        const num = (label, v) => '<div><span>' + label + '</span><b>' + v + '</b></div>';
+        html += '<article class="dcard ' + d.status + '">' +
+          '<div class="dc-head">' + nameInput(d) + '<span class="st ' + d.status + '">' + STATUS_TXT[d.status] + '</span></div>' +
+          '<div class="dc-sub">' + sta(d.from, 0) + ' to ' + sta(d.to, 0) + ' · ' + fd(d.length, 0) + ' ft · drains ' + (d.dir > 0 ? 'up-station →' : '← down-station') + ' to ' + (d.joins ? 'a low point' : 'its outfall') + ' at ' + sta(d.outfall, 0) + '</div>' +
+          (why ? '<div class="dc-why ' + why.sev + '">' + esc(why.title) + '</div>' : '') +
+          '<div class="dc-nums">' + num('Flow at outfall', d.Qout != null ? fd(d.Qout, 1) + ' cfs' : '–') + num('Deepest water', d.ymax != null ? fd(d.ymax, 2) + ' ft' : '–') + num('Least freeboard', d.fbMin != null ? fd(d.fbMin, 2) + ' ft' : '–') + num('Fastest', d.Vmax != null ? fd(d.Vmax, 1) + ' ft/s' : '–') + '</div>' +
+          '<div class="dc-foot">' +
+          (run ? '<label>Q <input type="number" step="any" min="0" data-q="' + esc(d.key) + '" value="' + (S.doc.runQ[d.key] != null ? S.doc.runQ[d.key] : '') + '" placeholder="cfs" aria-label="Q for ' + esc(d.name) + '"></label>' : '') +
+          '<label>Lining <select data-lin="' + esc(d.key) + '" aria-label="Lining for ' + esc(d.name) + '">' + liningOptions(dp.lining || '', true) + '</select></label>' +
+          '<button type="button" class="linkish" data-open="' + esc(side) + '" data-sta="' + (why ? (why.focus != null ? why.focus : why.station) : d.outfall) + '">Show in detail ›</button></div></article>';
+      }
+    }
+    $('svDitches').innerHTML = html;
+    // step 2
+    const todo = S.issues.filter(i => i.sev === 'bad' || i.sev === 'warn'), notes = S.issues.length - todo.length;
+    $('svFixCount').textContent = todo.length || ''; $('svFixCount').classList.toggle('bad', todo.some(i => i.sev === 'bad'));
+    $('svFix').innerHTML = (todo.length ? todo.map(function (it) {
+      const ix = S.issues.indexOf(it);
+      const where = it.staTo != null ? sta(it.station, 0) + ' to ' + sta(it.staTo, 0) : sta(it.station, 0);
+      const fx = (it.fixes || []).map((x, k) => x.kind === 'pick' ? '' : '<button type="button" class="btn small" data-ix="' + ix + '" data-fx="' + k + '" title="Applies as your edit; Undo takes it back">' + esc(x.text) + '</button>').join('');
+      return '<div class="fixit ' + it.sev + '"><div class="fi-t"><span class="ico">' + (it.sev === 'bad' ? '!' : '?') + '</span><b>' + esc(it.title) + '</b></div><p>' + esc(it.detail) + '</p><div class="fi-a">' + fx + '<button type="button" class="linkish" data-go="' + ix + '">Look at ' + esc(where) + ' ›</button></div></div>';
+    }).join('') : '<div class="empty"><b>Nothing to fix.</b>Every ditch carries its flow with freeboard and without eroding its lining.</div>') +
+      (notes ? '<p class="small">' + notes + ' note' + (notes === 1 ? '' : 's') + ' (low points, shape details) are in Detailed › Issues.</p>' : '');
+  }
+  $('simple').addEventListener('change', e => ditchInput(e.target));
+  $('simple').addEventListener('click', function (e) {
+    const t = e.target;
+    const a = t.closest('[data-act]'), o = t.closest('[data-open]'), g = t.closest('[data-go]'), x = t.closest('[data-fx]'), m = t.closest('[data-mode]');
+    if (t.closest('[data-settings]')) return openSettings();
+    if (a) return ({ xlsx: exportXlsx, pdf: exportPdf, project: exportProject })[a.dataset.act]();
+    if (x) return applyFix(S.issues[+x.dataset.ix], S.issues[+x.dataset.ix].fixes[+x.dataset.fx]);
+    if (m) return setMode('detail');
+    if (o) { setMode('detail'); setSide(o.dataset.open); selectNearest(+o.dataset.sta); document.querySelector('.sec-card').scrollIntoView({ block: 'nearest' }); return; }
+    if (g) { setMode('detail'); goIssue(S.issues[+g.dataset.go]); }
+  });
+  function setMode(mode, quiet) {
+    S.mode = mode === 'detail' ? 'detail' : 'simple';
+    $('app').classList.toggle('simple', S.mode === 'simple');
+    document.querySelectorAll('.modeseg button').forEach(b => b.classList.toggle('on', b.dataset.mode === S.mode));
+    try { localStorage.setItem(MODE_KEY, S.mode); } catch (_) { /* private mode */ }
+    if (quiet || !S.model) return;
+    if (S.mode === 'detail' && S.stale) { S.refit = true; renderAll(); }
+    else if (S.mode === 'simple') renderSimple();
+  }
+  document.querySelector('.modeseg').addEventListener('click', e => { const b = e.target.closest('[data-mode]'); if (b) setMode(b.dataset.mode); });
+
+  // ======================================================================
   // tabs
   // ======================================================================
   function setTab(t) {
@@ -405,8 +479,8 @@
       const key = M.rkey(side, run), dp = Object.assign({}, S.doc.ditchProps);
       dp[key] = Object.assign({}, dp[key], { lining: fx.lining });
       S.doc = Object.assign({}, S.doc, { ditchProps: dp });
-      commit(M.SIDE_NAME[side] + ' ditch ' + it.ditch + ' lined: ' + M.LININGS[fx.lining].name);
-      toast(M.SIDE_NAME[side] + ' ditch ' + it.ditch + ' now ' + M.LININGS[fx.lining].name.toLowerCase() + '. Ctrl+Z to undo.');
+      commit(run.name + ' lined: ' + M.LININGS[fx.lining].name);
+      toast(run.name + ' now ' + M.LININGS[fx.lining].name.toLowerCase() + '. Ctrl+Z to undo.');
       return;
     }
     const field = fx.kind === 'widen' ? 'B' : 'Dd', val = fx.kind === 'widen' ? fx.B : fx.Dd;
@@ -423,6 +497,18 @@
   }
 
   // ---------- ditches ----------
+  function nameInput(d) {
+    return '<input type="text" class="dname" data-name="' + esc(d.key) + '" value="' + esc(d.customName) + '" placeholder="' + esc(M.ditchName(d.side, d.run)) + '" maxlength="60" aria-label="Name of ' + esc(d.name) + '" title="Type a name; leave blank for ' + esc(M.ditchName(d.side, d.run)) + '">';
+  }
+  function renameDitch(key, value) {
+    const v = M.cleanName(value), dp = Object.assign({}, S.doc.ditchProps), cur = Object.assign({}, dp[key]);
+    if ((cur.name || '') === v) return;
+    if (v) cur.name = v; else delete cur.name;
+    if (Object.keys(cur).length) dp[key] = cur; else delete dp[key];
+    S.doc = Object.assign({}, S.doc, { ditchProps: dp });
+    commit(v ? 'renamed ditch: ' + v : 'ditch name reset');
+    toast(v ? 'Renamed to ' + v + '. It shows in the Excel, the report and the 3D view.' : 'Name reset');
+  }
   function liningOptions(sel, withDefault) {
     return (withDefault ? '<option value="">Default (' + esc(M.LININGS[S.doc.settings.lining].name) + ')</option>' : '') + Object.keys(M.LININGS).map(k => '<option value="' + k + '"' + (k === sel ? ' selected' : '') + '>' + esc(M.LININGS[k].name + (M.LININGS[k].tp != null ? ' · τp ' + M.LININGS[k].tp.toFixed(2) : ' · rigid')) + '</option>').join('');
   }
@@ -438,7 +524,7 @@
       for (const d of sum) {
         const dp = S.doc.ditchProps[d.key] || {};
         const q = run ? '<input type="number" step="any" min="0" data-q="' + esc(d.key) + '" value="' + (S.doc.runQ[d.key] != null ? S.doc.runQ[d.key] : '') + '" placeholder="cfs" aria-label="Q for ' + esc(d.name) + '">' : fd(d.Qout, 1);
-        html += '<tr data-key="' + esc(d.key) + '" data-side="' + side + '" data-out="' + d.outfall + '"><td><b>' + esc(d.name) + '</b></td><td>' + sta(d.from, 0) + ' – ' + sta(d.to, 0) + '</td><td class="n">' + fd(d.length, 0) + ' ft</td><td>' + esc((d.joins ? 'sag at ' : 'outfall ') + sta(d.outfall, 0)) + ' ' + (d.dir > 0 ? '→' : '←') + '</td><td class="n">' + q + '</td>' +
+        html += '<tr data-key="' + esc(d.key) + '" data-side="' + side + '" data-out="' + d.outfall + '"><td>' + nameInput(d) + '</td><td>' + sta(d.from, 0) + ' – ' + sta(d.to, 0) + '</td><td class="n">' + fd(d.length, 0) + ' ft</td><td>' + esc((d.joins ? 'sag at ' : 'outfall ') + sta(d.outfall, 0)) + ' ' + (d.dir > 0 ? '→' : '←') + '</td><td class="n">' + q + '</td>' +
           '<td><select data-lin="' + esc(d.key) + '" aria-label="Lining for ' + esc(d.name) + '">' + liningOptions(dp.lining || '', true) + '</select></td>' +
           '<td class="n"><input type="number" step="0.001" min="0.005" data-n="' + esc(d.key) + '" value="' + (dp.n != null ? dp.n : '') + '" placeholder="' + fd(d.n, 3) + '" aria-label="Manning n for ' + esc(d.name) + '"></td>' +
           '<td class="n">' + fd(d.ymax, 2) + '</td><td class="n">' + fd(d.fbMin, 2) + '</td><td class="n">' + fd(d.Vmax, 1) + '</td><td class="n">' + fd(d.tauMax, 2) + '</td><td class="n">' + fd(d.gradeMin * 100, 2) + '–' + fd(d.gradeMax * 100, 2) + '%</td><td><span class="st ' + d.status + '">' + STATUS[d.status] + '</span></td></tr>';
@@ -446,8 +532,10 @@
     }
     $('ditchList').innerHTML = html + '</tbody></table></div><p class="small">Ditches are split at each side\'s high and low points and drain one way. ' + (run ? 'Type each ditch\'s Q: every reach carries Q × (length drained)/(ditch length). ' : '') + 'Lining sets the permissible shear τp (TxDOT HDM Ch. 7 Sec. 3); concrete also sets n 0.013. Leave n blank to use the default. Click a row to open its outfall.</p>';
   }
-  $('ditchList').addEventListener('change', function (e) {
-    const t = e.target, key = t.dataset.q || t.dataset.lin || t.dataset.n; if (!key) return;
+  $('ditchList').addEventListener('change', e => ditchInput(e.target));
+  function ditchInput(t) {
+    if (t.dataset.name) return renameDitch(t.dataset.name, t.value);
+    const key = t.dataset.q || t.dataset.lin || t.dataset.n; if (!key) return;
     const v = parseFloat(t.value);
     if (t.dataset.q) { const rq = Object.assign({}, S.doc.runQ); if (Number.isFinite(v) && v >= 0) rq[key] = v; else delete rq[key]; S.doc = Object.assign({}, S.doc, { runQ: rq }); commit('Q for ' + key); return; }
     const dp = Object.assign({}, S.doc.ditchProps), cur = Object.assign({}, dp[key]);
@@ -456,7 +544,7 @@
     if (Object.keys(cur).length) dp[key] = cur; else delete dp[key];
     S.doc = Object.assign({}, S.doc, { ditchProps: dp });
     commit(t.dataset.lin ? 'lining' : 'n');
-  });
+  }
   $('ditchList').addEventListener('click', function (e) {
     if (e.target.closest('input,select')) return;
     const tr = e.target.closest('tr[data-key]'); if (!tr) return;
@@ -541,7 +629,7 @@
     });
     Object.keys(S.doc.ditchProps).forEach(function (k) {
       const e = S.doc.ditchProps[k], side = k[0], parts = k.split(':');
-      rows.push('<tr><td>' + sta(+parts[1], 0) + '–' + sta(+parts[2], 0) + '</td><td>' + M.SIDE_NAME[side] + ' ditch</td><td>' + esc([e.lining ? M.LININGS[e.lining].name : '', e.n != null ? 'n ' + e.n : ''].filter(Boolean).join(', ')) + '</td><td><button type="button" data-rev="d" data-k="' + esc(k) + '">Revert</button></td></tr>');
+      rows.push('<tr><td>' + sta(+parts[1], 0) + '–' + sta(+parts[2], 0) + '</td><td>' + M.SIDE_NAME[side] + ' ditch</td><td>' + esc([e.name ? 'named “' + e.name + '”' : '', e.lining ? M.LININGS[e.lining].name : '', e.n != null ? 'n ' + e.n : ''].filter(Boolean).join(', ')) + '</td><td><button type="button" data-rev="d" data-k="' + esc(k) + '">Revert</button></td></tr>');
     });
     Object.keys(S.doc.runQ).forEach(function (k) {
       const parts = k.split(':');
@@ -634,7 +722,7 @@
         staFrom: P.formatStation(r.staFrom, 0), staTo: P.formatStation(r.staTo, 0), offFrom: '', offTo: '',
         flFrom: +r.flFrom.toFixed(3), flTo: +r.flTo.toFixed(3), length: +r.length.toFixed(2),
         Z1: +r.Z1.toFixed(2), B: +r.B.toFixed(2), Z2: +r.Z2.toFixed(2), Dd: +r.Dd.toFixed(2), n: r.n,
-        Q: r.Q > 0 ? r.Q : null, comment: name + ' ditch ' + r.run + ' from ORD XS' + (r.note ? ' — ' + r.note : '')
+        Q: r.Q > 0 ? r.Q : null, comment: (r.runName || name + ' ditch ' + r.run) + ' from ORD XS' + (r.note ? ' — ' + r.note : '')
       });
       if (r.grade < 0) { row.grade = Math.abs(r.grade); row.gradeOverride = true; }
       let out = DTM.computeRow(row);
@@ -677,7 +765,7 @@
   $('prevSta').addEventListener('click', () => select(S.sel - 1));
   $('nextSta').addEventListener('click', () => select(S.sel + 1));
   document.querySelector('.sidetabs').addEventListener('click', e => { const b = e.target.closest('button[data-side]'); if (b) setSide(b.dataset.side); });
-  $('healthBtn').addEventListener('click', () => { setTab('issues'); document.querySelector('.tabs-card').scrollIntoView({ behavior: 'smooth' }); });
+  $('healthBtn').addEventListener('click', () => { if (S.mode === 'simple') return $('svFix').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); setTab('issues'); document.querySelector('.tabs-card').scrollIntoView({ behavior: 'smooth' }); });
   $('undoBtn').addEventListener('click', undo); $('redoBtn').addEventListener('click', redo);
   ['vex', 'lex'].forEach(id => $(id).addEventListener('input', () => { $(id + 'Out').textContent = $(id).value; if (S.model) render3D(); }));
   document.querySelector('.viewbtns').addEventListener('click', function (e) {
@@ -685,10 +773,10 @@
     this.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); window.XS3D.view(b.dataset.view);
   });
   ['showSurf', 'follow'].forEach(id => $(id).addEventListener('change', () => { if (S.model) render3D(); }));
-  window.addEventListener('xs3d-ready', () => { if (S.model) { S.refit = true; render3D(); } });
+  window.addEventListener('xs3d-ready', () => { if (!S.model) return; S.refit = true; if (S.mode === 'simple') S.stale = true; else render3D(); });
   window.addEventListener('xs3d-failed', () => { $('view3d').innerHTML = '<p class="placeholder">The 3D view needs WebGL and the page served over http(s). Everything else works without it.</p>'; });
   let rsT = 0;
-  window.addEventListener('resize', () => { clearTimeout(rsT); rsT = setTimeout(() => { if (S.model) renderProfile(); }, 150); });
+  window.addEventListener('resize', () => { clearTimeout(rsT); rsT = setTimeout(() => { if (S.model && S.mode !== 'simple') renderProfile(); }, 150); });
 
   document.addEventListener('keydown', function (e) {
     if (!S.model || $('app').hidden) return;
@@ -698,7 +786,7 @@
     if (mod && !e.altKey && (e.key === 'y' || e.key === 'Y') && !typing) { e.preventDefault(); redo(); return; }
     if (mod && (e.key === 's' || e.key === 'S')) { e.preventDefault(); exportProject(); return; }
     if (e.key === 'Escape') { if (!$('settings').hidden) closeSettings(); else if (S.pick) { S.pick = null; renderSection(); } menu.hidden = true; return; }
-    if (typing || mod || e.altKey || !$('settings').hidden) return;
+    if (typing || mod || e.altKey || !$('settings').hidden || S.mode === 'simple') return;
     const k = e.key;
     if (k === 'ArrowLeft' || k === 'k' || k === 'K') { select(S.sel - 1); e.preventDefault(); }
     else if (k === 'ArrowRight' || k === 'j' || k === 'J') { select(S.sel + 1); e.preventDefault(); }
@@ -713,5 +801,5 @@
 
   showRecent();
   syncSettingsForm();
-  window.XSApp = { S, select, setSide, applyFix, undo, redo, commit, startProject };
+  window.XSApp = { S, select, setSide, applyFix, undo, redo, commit, startProject, setMode, renameDitch };
 })();
