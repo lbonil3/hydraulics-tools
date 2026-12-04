@@ -1,0 +1,119 @@
+/* Hydraulics Tools design system: tokens.
+   One palette for every tool. Light is the default; dark follows the
+   system unless the person picks a theme (html[data-theme]).
+   Colors come from the roadside: concrete, channel water, deep water at
+   night, grass lining, caution amber, overtopping red. */
+
+@font-face { font-family: "Barlow"; src: url("fonts/barlow-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Barlow"; src: url("fonts/barlow-latin-500-normal.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "Barlow"; src: url("fonts/barlow-latin-600-normal.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Barlow"; src: url("fonts/barlow-latin-700-normal.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Barlow Semi Condensed"; src: url("fonts/barlow-semi-condensed-latin-600-normal.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Barlow Semi Condensed"; src: url("fonts/barlow-semi-condensed-latin-700-normal.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+
+:root {
+  /* type */
+  --ht-font: "Barlow", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --ht-font-display: "Barlow Semi Condensed", "Barlow", system-ui, sans-serif;
+  --ht-step--1: 13px;
+  --ht-step-0: 15px;
+  --ht-step-1: 18px;
+  --ht-step-2: 22px;
+  --ht-step-3: 30px;
+  --ht-step-4: clamp(40px, 7vw, 64px);
+
+  /* space and shape: small radius on controls, larger on panels */
+  --ht-r-ctl: 6px;
+  --ht-r-panel: 10px;
+  --ht-gap: 14px;
+
+  /* light palette */
+  --canvas: #e9eef1;      /* concrete */
+  --surface: #ffffff;
+  --surface-2: #f4f7f9;
+  --tint: #e6f1f8;        /* shallow water */
+  --ink: #0f1f2c;
+  --muted: #4c5c69;
+  --line: #cfd8df;
+  --line-soft: #e2e8ec;
+  --brand: #155e8c;       /* channel blue */
+  --brand-strong: #0d4469;
+  --on-brand: #ffffff;
+  --chrome: #0f2a3d;      /* deep water, the tool bar */
+  --on-chrome: #e8f2f8;
+  --water: #2f95cc;
+  --grass: #4c7a33;
+  --caution: #b97800;
+  --caution-bg: #fff3dc;
+  --caution-line: #eab04f;
+  --danger: #b5382a;
+  --danger-bg: #fdecea;
+  --ok: #2c7a4b;
+  --ok-bg: #e6f5ec;
+  --ok-line: #79bf93;
+  --focus: #e0a100;
+  --shadow-1: 0 1px 2px rgba(15, 31, 44, .06), 0 4px 14px rgba(15, 31, 44, .05);
+  color-scheme: light;
+}
+
+@media screen and (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --canvas: #0a141c;
+    --surface: #111f2a;
+    --surface-2: #152633;
+    --tint: #10293a;
+    --ink: #e4edf3;
+    --muted: #9aaebc;
+    --line: #26394a;
+    --line-soft: #1c2e3c;
+    --brand: #62b6e8;
+    --brand-strong: #8fcdf2;
+    --on-brand: #06131c;
+    --chrome: #060f16;
+    --on-chrome: #d6e6f1;
+    --water: #4fb1e6;
+    --grass: #7fb15c;
+    --caution: #f0b54a;
+    --caution-bg: #2e2410;
+    --caution-line: #7a5a1c;
+    --danger: #f2846f;
+    --danger-bg: #36170f;
+    --ok: #74cf98;
+    --ok-bg: #11291c;
+    --ok-line: #2f6b47;
+    --focus: #f0b54a;
+    --shadow-1: 0 1px 2px rgba(0, 0, 0, .4), 0 6px 18px rgba(0, 0, 0, .3);
+    color-scheme: dark;
+  }
+}
+
+@media screen {
+:root[data-theme="dark"] {
+  --canvas: #0a141c;
+  --surface: #111f2a;
+  --surface-2: #152633;
+  --tint: #10293a;
+  --ink: #e4edf3;
+  --muted: #9aaebc;
+  --line: #26394a;
+  --line-soft: #1c2e3c;
+  --brand: #62b6e8;
+  --brand-strong: #8fcdf2;
+  --on-brand: #06131c;
+  --chrome: #060f16;
+  --on-chrome: #d6e6f1;
+  --water: #4fb1e6;
+  --grass: #7fb15c;
+  --caution: #f0b54a;
+  --caution-bg: #2e2410;
+  --caution-line: #7a5a1c;
+  --danger: #f2846f;
+  --danger-bg: #36170f;
+  --ok: #74cf98;
+  --ok-bg: #11291c;
+  --ok-line: #2f6b47;
+  --focus: #f0b54a;
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, .4), 0 6px 18px rgba(0, 0, 0, .3);
+  color-scheme: dark;
+}
+}

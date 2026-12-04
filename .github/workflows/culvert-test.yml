@@ -17,3 +17,7 @@ jobs:
         run: node culvert-claude/test.js
       - name: XS Ditch checks
         run: node xs-ditch/test.js
+      - name: Design system checks
+        run: node ui/test.js
+      - name: Home page checks
+        run: node scripts/check-home.js
