@@ -55,6 +55,10 @@
     <span id="fileChip" class="chip file"></span>
     <button type="button" id="healthBtn" class="health" aria-label="Open the issues list"><span class="cnt bad" id="cntBad">0</span><span class="cnt warn" id="cntWarn">0</span><span class="cnt ok" id="cntOk" hidden>All checks pass</span></button>
     <span class="grow"></span>
+    <div class="seg modeseg" role="group" aria-label="View">
+      <button type="button" data-mode="simple" class="on" title="Your ditches, what to fix, and export">Simple</button>
+      <button type="button" data-mode="detail" title="Stations, sections, profile, 3D and every table">Detailed</button>
+    </div>
     <div class="tb-group" role="group" aria-label="History">
       <button type="button" id="undoBtn" class="icon" title="Undo (Ctrl+Z)" aria-label="Undo" disabled><svg viewBox="0 0 20 20"><path d="M7 5 3 9l4 4M3.5 9H12a5 5 0 0 1 0 10h-2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       <button type="button" id="redoBtn" class="icon" title="Redo (Ctrl+Shift+Z)" aria-label="Redo" disabled><svg viewBox="0 0 20 20"><path d="m13 5 4 4-4 4M16.5 9H8a5 5 0 0 0 0 10h2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
@@ -74,6 +78,32 @@
   </div>
 
   <div id="banner" class="banner" hidden></div>
+
+  <!-- ============ simple view: three steps ============ -->
+  <section id="simple" class="sv" aria-label="Simple view">
+    <div class="sv-main">
+      <div class="sv-step">
+        <h2><span class="num">1</span>Your ditches</h2>
+        <p class="small" id="svIntro"></p>
+        <div id="svDitches" class="sv-ditches"></div>
+      </div>
+    </div>
+    <div class="sv-side">
+      <div class="sv-step">
+        <h2><span class="num">2</span>Fix what's flagged <span class="badge" id="svFixCount"></span></h2>
+        <div id="svFix" class="sv-fix"></div>
+      </div>
+      <div class="sv-step">
+        <h2><span class="num">3</span>Export</h2>
+        <div class="sv-export">
+          <button type="button" class="btn primary" data-act="xlsx">Excel workbook</button>
+          <button type="button" class="btn" data-act="pdf">PDF report</button>
+          <button type="button" class="btn" data-act="project">Save project file</button>
+        </div>
+        <p class="small">Ditch names, fixes and linings you set here go into the Excel and the report. Need sections, the profile, 3D or reach tables? Switch to <button type="button" class="linkish" data-mode="detail">Detailed</button>.</p>
+      </div>
+    </div>
+  </section>
 
   <div class="work">
     <aside class="rail card" aria-label="Stations">
@@ -113,12 +143,12 @@
     <section class="card card3d">
       <div class="cardhead">
         <h2>Corridor 3D</h2>
-        <div class="ctrls">
+        <details class="ctrls opts3d"><summary>View options</summary><div class="opts-pop">
           <label title="Vertical exaggeration">V×<input type="range" id="vex" min="1" max="20" step="1" value="5"><output id="vexOut">5</output></label>
           <label title="Station compression">L×<input type="range" id="lex" min="0.05" max="1" step="0.05" value="0.25"><output id="lexOut">0.25</output></label>
           <label class="chk"><input type="checkbox" id="showSurf" checked> Surface</label>
           <label class="chk"><input type="checkbox" id="follow" checked> Follow</label>
-        </div>
+        </div></details>
       </div>
       <div class="viewbtns seg small" role="group" aria-label="Camera"><button type="button" data-view="overview" class="on">Overview</button><button type="button" data-view="along">Chase</button><button type="button" data-view="section">Look up-station</button><button type="button" data-view="plan">Plan</button></div>
       <div id="view3d" class="view3d"><p class="placeholder">3D view loads here.</p></div>

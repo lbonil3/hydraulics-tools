@@ -346,6 +346,30 @@ ok(files['xl/worksheets/sheet4.xml'].includes("'Left ditch design'!O5"), 'detail
     near(X.ditchOnSide(back.sections[0], 'R').Dd, X.ditchOnSide(ord[0], 'R').Dd, 1e-4, 'same ditch after a round trip');
     let threw = false; try { PJ.fromFile('{"xsDitchProject":99}'); } catch (e) { threw = /newer/.test(e.message); } ok(threw, 'newer project file refused clearly');
   }
+  // ditch names: typed names reach the model, review, profile, 3D labels, Excel and the printed report; blank means the default
+  {
+    const r3 = m.reaches.R.runs.find(r => r.id === 3), key = M.rkey('R', r3);
+    ok(M.cleanName('  Ditch   A\n  east ') === 'Ditch A east' && M.cleanName(null) === '' && M.cleanName('x'.repeat(90)).length === 60, 'cleanName trims, collapses, caps');
+    const mn = M.analyse({ sections: secs, settings: { flow: 'rational', rat }, ditchProps: { [key]: { name: 'East outfall ditch' } } });
+    const run = mn.reaches.R.runs.find(r => r.id === 3);
+    ok(run.name === 'East outfall ditch' && run.customName === 'East outfall ditch' && run.reaches.every(r => r.runName === 'East outfall ditch'), 'name on the ditch and its reaches');
+    ok(mn.reaches.R.runs.find(r => r.id === 1).name === 'Right ditch 1' && mn.reaches.L.runs[0].name === 'Left ditch 1', 'other ditches keep default names');
+    const ds = M.ditchSummary(mn.reaches.R, 'R').find(d => d.id === 3);
+    ok(ds.name === 'East outfall ditch' && ds.customName === 'East outfall ditch', 'ditch summary carries the name');
+    near(mn.reaches.R[mn.reaches.R.length - 1].Qfull, m.reaches.R[m.reaches.R.length - 1].Qfull, 1e-12, 'a name changes no hydraulics');
+    const mb = M.analyse({ sections: secs, settings: { flow: 'rational', rat }, ditchProps: { [key]: { name: '   ' } } });
+    ok(mb.reaches.R.runs.find(r => r.id === 3).name === 'Right ditch 3', 'blank name falls back to the default');
+    const iss = Rv.issues(mn);
+    ok(iss.some(i => i.side === 'R' && /^East outfall ditch overflows/.test(i.title)), 'review titles use the name');
+    const pf = V.profile(mn, 'R', { W: 1000, sections: secs });
+    ok(pf.svg.includes('East outfall ditch') && /Ditch 1 /.test(pf.svg), 'profile labels use the name');
+    const html = PR.build({ proj: { name: 'J' }, sections: secs, model: mn, issues: iss, doc: { ditchProps: { [key]: { name: 'East outfall ditch' } } }, format: 'XML', date: new Date(0) });
+    ok((html.match(/East outfall ditch/g) || []).length >= 3 && html.includes('named “East outfall ditch”'), 'printed report: summary, reaches and edits list');
+    const wb = Buffer.from(R.build({ sections: secs, results: mn.results, reachesL: mn.reaches.L, reachesR: mn.reaches.R, reachesM: mn.reaches.M, issues: iss, edits: { ditchProps: { [key]: { name: 'East outfall ditch' } } }, meta: { n: 0.035, flow: 'rational', rat } })).toString('latin1');
+    ok(wb.includes('East outfall ditch: ') && /named (&quot;|")East outfall ditch(&quot;|")/.test(wb), 'Excel: ditch header rows and edits list');
+    const back = PJ.fromFile(PJ.toFile({ name: 'J', sections: secs.slice(0, 2), doc: { settings: M.settingsWith({}), edits: {}, reachIn: {}, runQ: {}, ditchProps: { [key]: { name: 'East outfall ditch' } } } }));
+    ok(back.doc.ditchProps[key].name === 'East outfall ditch', 'name saved in the project file');
+  }
   // drawings, printed report, Excel review sheet
   {
     const iss = Rv.issues(m);

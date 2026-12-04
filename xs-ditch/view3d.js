@@ -251,7 +251,7 @@ function addLabels(state, X, Y, Z, offMin, offMax, zmax) {
   for (const side of ['L', 'M', 'R']) for (const run of (state.reaches[side] && state.reaches[side].runs) || []) {
     const mid = run.reaches[Math.floor(run.reaches.length / 2)]; if (!mid) continue;
     const bad = run.reaches.some(r => r.cap === 'OVER' || r.erodes), warn = run.reaches.some(r => r.fbOk === false);
-    const sp = label(SN[side] + ' ditch ' + run.id + '  ' + (run.dir > 0 ? '→' : '←'), { px: 0.022, bg: bad ? 'rgba(181,56,42,.9)' : warn ? 'rgba(185,120,0,.92)' : 'rgba(21,94,140,.9)' });
+    const sp = label((run.name || SN[side] + ' ditch ' + run.id) + '  ' + (run.dir > 0 ? '→' : '←'), { px: 0.022, bg: bad ? 'rgba(181,56,42,.9)' : warn ? 'rgba(185,120,0,.92)' : 'rgba(21,94,140,.9)' });
     sp.position.set(X((mid.staFrom + mid.staTo) / 2), Y(Math.max(mid.flFrom + mid.Dd, mid.flFrom)) + size * 1.6, Z(mid.offFrom)); group.add(sp);
     if (run.joins && run.id < run.joins) {
       const r0 = run.dir > 0 ? run.reaches[run.reaches.length - 1] : run.reaches[0];

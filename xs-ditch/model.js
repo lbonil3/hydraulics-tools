@@ -44,6 +44,8 @@
   const rkey = (side, run) => side + ':' + run.from.toFixed(3) + ':' + run.to.toFixed(3);
   const okey = r => r.side + ':' + r.staFrom.toFixed(3);
   const ditchName = (side, run) => SIDE_NAME[side] + ' ditch ' + run.id;
+  /** A name the user typed for a ditch: trimmed, single line, at most 60 characters (blank means the default). */
+  const cleanName = v => (v == null ? '' : String(v)).replace(/\s+/g, ' ').trim().slice(0, 60);
 
   /* ---------- trapezoid hydraulics ---------- */
   const trapA = (B, Z1, Z2, y) => B * y + 0.5 * (Z1 + Z2) * y * y;
@@ -152,9 +154,10 @@
         const linKey = LININGS[dp.lining] ? dp.lining : LININGS[st.lining] ? st.lining : 'grassC';
         const lin = LININGS[linKey];
         const n = Number.isFinite(dp.n) && dp.n > 0 ? dp.n : lin.n || st.n;
-        run.lining = linKey; run.n = n; run.name = ditchName(side, run);
+        run.lining = linKey; run.n = n;
+        run.customName = cleanName(dp.name); run.name = run.customName || ditchName(side, run);
         for (const r of run.reaches) {
-          r.lining = linKey;
+          r.lining = linKey; r.runName = run.name;
           if (Math.abs(n - r.n) > 1e-12) {
             const S = Math.abs(r.grade);
             r.trap = X.trapCapacity(r.B, r.Z1, r.Z2, r.Dd, n, S);
@@ -223,7 +226,7 @@
       const Qout = max(rs.filter(r => r.Q > 0), r => r.Q);
       const status = rs.some(r => r.cap === 'OVER') ? 'over' : rs.some(r => r.erodes) ? 'erodes' : rs.some(r => r.fbOk === false) ? 'freeboard' : withQ.length ? 'ok' : 'noq';
       return {
-        side, id: run.id, name: ditchName(side, run), key: rkey(side, run), run, from: run.from, to: run.to, dir: run.dir, outfall: run.outfall, outfallType: run.outfallType, joins: run.joins,
+        side, id: run.id, name: run.name || ditchName(side, run), customName: run.customName || '', key: rkey(side, run), run, from: run.from, to: run.to, dir: run.dir, outfall: run.outfall, outfallType: run.outfallType, joins: run.joins,
         length: rs.reduce((a, r) => a + r.length, 0), reaches: rs.length, lining: run.lining, n: run.n,
         Qout, ymax: max(withQ, r => r.y), fbMin: min(withQ, r => r.fb), Vmax: max(withQ, r => r.h.V), tauMax: max(withQ, r => r.h.tau),
         capMin: min(rs.filter(r => r.Qfull != null), r => r.Qfull), gradeMin: min(rs, r => Math.abs(r.grade)), gradeMax: max(rs, r => Math.abs(r.grade)), status
@@ -231,7 +234,7 @@
     });
   }
 
-  const API = { SIDES, SIDE_NAME, LININGS, LINING_LADDER, DEFAULT_SETTINGS, settingsWith, skey, rkey, okey, ditchName, EDIT_FIELDS,
+  const API = { SIDES, SIDE_NAME, LININGS, LINING_LADDER, DEFAULT_SETTINGS, settingsWith, skey, rkey, okey, ditchName, cleanName, EDIT_FIELDS,
     trapA, trapP, trapQ, normalDepth, hydraulics, ditchFromEdges, applyEdits, analyse, widthFor, fixes, ditchSummary };
   if (typeof module !== 'undefined') module.exports = API; else root.XSModel = API;
 })(typeof window !== 'undefined' ? window : globalThis);
