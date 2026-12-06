@@ -28,11 +28,15 @@ function cases(){
       pub:{EL:105.8, HW:5.8, control:'Inlet'},
       cite:'HDS-5 DG 1.3 steps 2–5, printed pages DG1.2–DG1.3',
       source:SRC+' — Design Guideline 1, DG 1.3 steps 2–5 (printed pages DG1.2–DG1.3). Nomograph Elhi 105.8 ft, Elho 105.5 ft, inlet control. DG 1.3.2 says the hand solution is duplicated in HY-8. Manning n 0.024 is the HDS-5 value for 2⅔×½ in corrugations named in the example.'},
-    {id:'cmp60', name:'60 in CMP, headwall, outlet control', shape:'circular', inlet:'m_hw',
+    {id:'cmp60', name:'60 in CMP, 45° bevel in headwall, outlet control', shape:'circular', inlet:'c_bv45',
       D:5, n:0.024, Q:200, L:200, invIn:100, invOut:98, tw:3.5,
       pub:{EL:108.9, HW:8.9, control:'Outlet'},
-      cite:'HDS-5 DG 1.3 step 6, printed page DG1.3',
-      source:SRC+' — Design Guideline 1, DG 1.3 step 6 (printed page DG1.3): Elho = 108.9 ft for a 60 in CMP, which is above the allowable headwater, so outlet control governs. Chart 2 headwall (Ke 0.5) reproduces that elevation; the 45° bevel (Ke 0.2) is 0.48 ft lower, which is the entrance-loss difference.'},
+      // The printed Elho is a nomograph reading. The form's own Eq. (7) gives H 5.94 ft where it
+      // prints 6.3 ft, and ho computes to 4.52 ft where it prints 4.6 ft: 0.44 ft in all.
+      hwTolFt:0.50,
+      tolNote:'Headwater tolerance is 0.50 ft for this row because the printed value is a nomograph reading: the Culvert Design Form\'s own Eq. (7) with ke 0.2 and n 0.024 gives H = 5.94 ft where the form prints 6.3 ft, and ho computes to 4.52 ft where it prints 4.6 ft, so the computed headwater sits about 0.44 ft below the printed one. test.js checks H against Eq. (7) to 0.02 ft.',
+      cite:'HDS-5 DG 1.3 step 6 and Culvert Design Form, printed pages DG1.3–DG1.4',
+      source:SRC+' — Design Guideline 1, DG 1.3 step 6 and the Culvert Design Form (printed pages DG1.3–DG1.4): 60 in CMP, 45° bevel in headwall, ke 0.2, Elho = 108.9 ft, above the allowable headwater, so outlet control governs. This is the hand (nomograph) solution; HDS-5 prints no HY-8 run for this pipe.'},
     {id:'box5', name:'5×5 ft concrete box, square-edge headwall', shape:'box', inlet:'b_90',
       B:5, D:5, n:0.012, Q:300, L:250, invIn:100, invOut:95, tw:4.0,
       pub:{EL:109.65, HW:9.65, Vout:19.61, control:'Inlet'},
@@ -71,7 +75,8 @@ function compareAll(C){
     const metrics=[];
     function add(label, got, pub, unit){
       if(pub==null||!isFinite(pub)) return;
-      const d=got-pub, ok=close(got, pub, 0.10, 0.05);
+      const absTol=label==='Headwater depth'&&c.hwTolFt!=null?c.hwTolFt:0.10;
+      const d=got-pub, ok=close(got, pub, absTol, 0.05);
       metrics.push({label, got, pub, diff:d, pct:d/Math.max(Math.abs(pub),1e-6)*100, unit, ok});
     }
     add('Headwater depth', g.HW, p.HW, 'ft');
@@ -81,7 +86,7 @@ function compareAll(C){
     add('Overtopping onset', g.Qover, p.Qover, 'cfs');
     const controlOk=!p.control||g.control===p.control;
     const pass=metrics.every(m=>m.ok)&&controlOk;
-    const note=p.control&&g.control!==p.control?('Computed control is '+g.control+'; the published control is '+p.control+'.'):'';
+    const note=[p.control&&g.control!==p.control?('Computed control is '+g.control+'; the published control is '+p.control+'.'):'', c.tolNote||''].filter(Boolean).join(' ');
     return {id:c.id, name:c.name, cite:c.cite, source:c.source, pub:p, got:{EL:g.EL, HW:g.HW, Vout:g.Vout, control:g.control, Qc:g.Qc, Qr:g.Qr, Qover:g.Qover}, metrics, controlOk, note, pass};
   });
 }
