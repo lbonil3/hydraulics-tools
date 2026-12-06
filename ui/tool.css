@@ -90,6 +90,7 @@ header.ht-bar .homebtn {
 }
 header.ht-bar .homebtn svg { width: 18px; height: 18px; }
 header.ht-bar .homebtn:hover { background: color-mix(in srgb, var(--on-chrome) 16%, transparent); }
+header.ht-bar .tabs { display: flex; flex-wrap: wrap; gap: 4px; flex: none; max-width: 100%; opacity: 1; }
 header.ht-bar .tabs button { border-color: color-mix(in srgb, var(--on-chrome) 40%, transparent); color: var(--on-chrome); border-radius: var(--ht-r-ctl); }
 header.ht-bar .tabs button.on { background: var(--on-chrome); color: var(--chrome); }
 

@@ -5,8 +5,8 @@
   function parseStation(str) {
     if (str == null || str === '') return null;
     const s = String(str).trim();
-    const m = s.match(/^(\d+)\+(\d{1,2})$/);
-    if (m) return parseInt(m[1], 10) * 100 + parseInt(m[2], 10);
+    const m = s.match(/^(\d+)\+(\d{1,2}(?:\.\d+)?)$/);
+    if (m) return parseInt(m[1], 10) * 100 + parseFloat(m[2]);
     const n = Number(s);
     return Number.isFinite(n) ? n : null;
   }

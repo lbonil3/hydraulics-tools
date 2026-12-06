@@ -11,7 +11,7 @@ header span{opacity:.85;flex:1;min-width:200px;font-size:13px;line-height:1.35}
 .toolbar button#loadExample{background:var(--surface,#fff);color:var(--brand,#1f4e79);border:1px solid var(--brand,#1f4e79)}
 .toolbar button#loadExample:hover{background:var(--tint,#eaf1f8)}
 .toolbar .storm{display:inline-flex;align-items:center;gap:6px;margin-left:auto;font-size:13px;color:var(--muted,#556)}
-.toolbar .storm input{width:72px;padding:4px 8px;border:1px solid var(--line,#c9d2dd);border-radius:6px;font-size:14px}
+.toolbar .storm input{width:130px;padding:4px 8px;border:1px solid var(--line,#c9d2dd);border-radius:6px;font-size:14px}
 .wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;padding:0 0 12px;background:var(--surface,#fff);margin:0 0 8px}
 #grid{border-collapse:collapse;width:max-content;min-width:100%;font-size:12.5px}
 #grid thead th{position:sticky;top:0;z-index:2;background:var(--brand,#1f4e79);color:var(--on-brand,#fff);font-weight:600;padding:8px 6px;border:1px solid var(--brand-strong,#163a5c);white-space:nowrap;text-align:center}
@@ -21,7 +21,7 @@ header span{opacity:.85;flex:1;min-width:200px;font-size:13px;line-height:1.35}
 #grid input,#grid select{width:100%;min-width:56px;border:0;background:transparent;padding:4px 5px;font:inherit;color:inherit}
 #grid input:focus{outline:2px solid var(--brand,#1f4e79);outline-offset:-2px;background:var(--surface,#fff)}
 #grid td.num input{text-align:right}
-#grid td.act{text-align:center;padding:2px 4px;white-space:normal;min-width:110px;vertical-align:top}
+#grid td.act{text-align:center;padding:2px 4px;white-space:normal;min-width:72px;vertical-align:middle}
 #grid button.del{border:0;background:none;color:var(--danger,#c0392b);cursor:pointer;font-size:13px;padding:4px 8px;border-radius:4px;min-height:32px}
 #grid button.del:hover{background:var(--danger-bg,#fdecea)}
 #grid button.gs{border:1px solid var(--brand,#1f4e79);background:var(--surface,#fff);color:var(--brand,#1f4e79);border-radius:4px;padding:3px 8px;font-size:11px;cursor:pointer;min-height:28px}

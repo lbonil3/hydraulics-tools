@@ -7,7 +7,7 @@ html{-webkit-text-size-adjust:100%}
   .toolbar{padding:8px 10px;gap:8px}
   .toolbar button,.toolbar a.toolbtn{min-height:44px;font-size:16px;padding:8px 14px}
   .toolbar .storm{margin-left:0;width:100%;font-size:14px}
-  .toolbar .storm input{min-height:44px;font-size:16px;width:96px;padding:6px 10px}
+  .toolbar .storm input{min-height:44px;font-size:16px;width:160px;padding:6px 10px}
   #grid{font-size:13px}
   #grid thead th{padding:10px 6px}
   #grid input,#grid select{min-height:44px;font-size:16px;padding:6px 8px;min-width:72px}

@@ -65,8 +65,13 @@
     } catch (_) { /* quota / private mode */ }
   }
 
+  /** Flow depth is solved for the design Q on every change (no Goal Seek step). */
+  function solve(r) {
+    return r.Q > 0 ? M.goalSeekRow(r) : M.computeRow(r);
+  }
+
   function recomputeAll() {
-    rows = rows.map(function (r) { return M.computeRow(r); });
+    rows = rows.map(solve);
   }
 
   function selectedIndex() {
@@ -100,7 +105,7 @@
 
   function onCopySection() {
     const i = selectedIndex();
-    rows = M.copySectionDown(rows, i).map(function (r) { return M.computeRow(r); });
+    rows = M.copySectionDown(rows, i).map(solve);
     save(); render();
   }
 
@@ -114,7 +119,7 @@
          Math.abs(Number(r.flTo) - Number(n.flTo)) > 1e-9);
     });
     if (wouldOverwrite && !confirm('Update existing flow-line elevations from grade?')) return;
-    rows = probe.rows.map(function (r) { return M.computeRow(r); });
+    rows = probe.rows.map(solve);
     save(); render();
   }
 
@@ -129,9 +134,9 @@
     if (data && Array.isArray(data.rows) && data.rows.length) {
       if (data.stormLabel) stormEl.value = data.stormLabel;
       if (typeof data.chainQn === 'boolean') chainQn = data.chainQn;
-      rows = data.rows.map(function (r) { return M.computeRow(r); });
+      rows = data.rows.map(solve);
     } else {
-      rows = [M.computeRow(M.emptyRow())];
+      rows = [solve(M.emptyRow())];
     }
     render();
     save();
@@ -208,7 +213,6 @@
         ? '<div class="err" title="' + escapeAttr(row.err) + '">' + escapeHtml(row.err) + '</div>'
         : '';
       const acts = '<td class="act">' + errBlock +
-        '<button type="button" class="gs" data-gs="' + row.id + '" title="Goal Seek: solve flow depth for this row\'s design Q" aria-label="Goal Seek row">GS</button> ' +
         '<button type="button" class="del" data-del="' + row.id + '" aria-label="Delete row">Delete</button></td>';
       const classes = [];
       if (row.err) classes.push('has-err');
@@ -268,12 +272,12 @@
     if (chainQn && (key === 'Q' || key === 'n')) {
       rows[i] = row;
       rows = M.applyChainQn(rows, i, key, numVal);
-      rows = rows.map(function (r) { return M.computeRow(r); });
+      rows = rows.map(solve);
       save(); render();
       return;
     }
 
-    rows[i] = M.computeRow(row);
+    rows[i] = solve(row);
     save();
     render();
   }
@@ -302,7 +306,7 @@
       if (!confirm('Replace your table with the 5-station example?')) return;
     }
     stormEl.value = '5-YR (example)';
-    rows = M.exampleRows().map(function (r) { return M.computeRow(r); });
+    rows = M.exampleRows().map(solve);
     selectedRowId = rows[0] ? rows[0].id : null;
     save();
     render();
@@ -310,22 +314,8 @@
 
   function clearAll() {
     if (!confirm('Clear the entire table? This cannot be undone.')) return;
-    rows = [M.computeRow(M.emptyRow())];
+    rows = [solve(M.emptyRow())];
     selectedRowId = rows[0] ? rows[0].id : null;
-    save();
-    render();
-  }
-
-  function goalSeekOne(id) {
-    const i = findRow(id);
-    if (i < 0) return;
-    rows[i] = M.goalSeekRow(rows[i]);
-    save();
-    render();
-  }
-
-  function goalSeekAll() {
-    rows = rows.map(function (r) { return M.goalSeekRow(r); });
     save();
     render();
   }
@@ -333,7 +323,6 @@
   document.getElementById('addRow').addEventListener('click', addRow);
   document.getElementById('loadExample').addEventListener('click', loadExample);
   document.getElementById('clearAll').addEventListener('click', clearAll);
-  document.getElementById('goalSeekAll').addEventListener('click', goalSeekAll);
   document.getElementById('copySection').addEventListener('click', onCopySection);
   document.getElementById('fillFl').addEventListener('click', onFillFl);
   document.getElementById('chainQn').addEventListener('click', onToggleChain);
@@ -354,11 +343,6 @@
     }
   });
   grid.addEventListener('click', function (e) {
-    const gs = e.target.closest('[data-gs]');
-    if (gs) {
-      goalSeekOne(gs.getAttribute('data-gs'));
-      return;
-    }
     const btn = e.target.closest('[data-del]');
     if (btn) {
       deleteRow(btn.getAttribute('data-del'));

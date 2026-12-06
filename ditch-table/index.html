@@ -15,12 +15,11 @@
 <header>
   <a class="homebtn" href="../" aria-label="Back to Hydraulics Tools home">← Home</a>
   <h1>Ditch Table</h1>
-  <span>Evaluate ditch sections along the alignment (default 100 ft). Goal Seek finds flow depth for design Q (Manning). Freeboard check uses HEC-15 0.5 ft (TxDOT HDM Ch. 7 gives no number).</span>
+  <span>Evaluate ditch sections along the alignment (default 100 ft). Flow depth is solved for the design Q as you type (Manning). Freeboard check uses HEC-15 0.5 ft (TxDOT HDM Ch. 7 gives no number).</span>
 </header>
 <div class="toolbar">
   <button type="button" id="addRow">Add Row</button>
   <button type="button" id="loadExample">Load example</button>
-  <button type="button" id="goalSeekAll">Goal Seek</button>
   <button type="button" id="copySection">Copy section</button>
   <button type="button" id="fillFl">Fill FL from grade</button>
   <button type="button" id="chainQn" class="toggle" aria-pressed="false" title="When on, Q or n edits copy down the table">Chain Q/n: Off</button>
@@ -28,7 +27,6 @@
   <button type="button" id="clearAll" class="danger">Clear table</button>
   <label class="storm">Design storm label <input id="stormLabel" value="5-YR" maxlength="24"></label>
 </div>
-<p class="legend" style="margin:0.25rem 0;font-size:0.85em;color:#555">GS = Goal Seek this row</p>
 <div class="layout">
 <div class="wrap"><table id="grid"></table></div>
 <div id="viz" class="viz">
