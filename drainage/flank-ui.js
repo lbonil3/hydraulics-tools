@@ -66,6 +66,7 @@ function card(space){const s=S.sag,o=opts(s,space);let el=document.getElementByI
  const show=space?S.space.endsag==='yes':s.fl==='on';if(!show){if(el)el.remove();return;}
  if(!el){el=document.createElement('div');el.className='card';el.id='flcard';el.dataset.pane='results';const sm=document.getElementById('summary');sm.parentNode.insertBefore(el,sm.nextSibling);}
  if(o.fl.it!=='curb'&&!(o.fl.Vo>0)){el.innerHTML=`<h3>Sag + flanking inlets</h3><div class="warn">⚠ The flanking inlet has a grate: enter its splash-over velocity Vo (HEC-22 Figure 7.8 for the mapped grate type) in the Sag + flanking inlets inputs${space?' on the Inlet in sag tab':''}. No result is shown until you do — a stale Vo would give a wrong answer.</div>`;return;}
+ if(!(isFinite(o.QL)&&isFinite(o.QR)&&o.Tal>0)){el.innerHTML='<h3>Sag + flanking inlets</h3><div class="warn">⚠ Finish the inlet inputs above first: the flow reaching the sag is not known yet.</div>';return;}
  let r;try{r=FL.compute(o);}catch(e){el.innerHTML=`<h3>Sag + flanking inlets</h3><div class="warn">${e.message}</div>`;return;}curK=r.K;
  if(!(r.K>0)){el.innerHTML='<h3>Sag + flanking inlets</h3><div class="warn">⚠ K must be positive (G2 must be greater than G1 for a sag).</div>';return;}
  const ok=r.with.T<=o.Tal+1e-9;

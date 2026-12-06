@@ -107,7 +107,7 @@ function drawXS(s,r,dd){const W=360,Hh=230,dTop=Math.max(s.Dd||0,r.d*1.25,0.5),p
  for(let i=0;i<pr.length-1;i++){const [a,b]=pr[i],[c,e]=pr[i+1],len=Math.hypot(c-a,e-b);if(!(len>1e-9))continue;const nseg=Math.max(1,Math.round(len*sc/14));for(let j=0;j<nseg;j++){const t=(j+0.5)/nseg,x=a+t*(c-a),y=b+t*(e-b);if(y>=wl)continue;const loc=wl-y,nx=-(e-b)/len,ny=(c-a)/len,l=L*loc/Math.max(dd,1e-6);
   sh+=`<line x1="${X(x)}" y1="${Y(y)}" x2="${X(x)+nx*l*0.6}" y2="${Y(y)-ny*l*0.6}" stroke="#c0392b" stroke-width="1.4" marker-end="url(#ar)"/>`;}}
  const bank=s.Dd!=null?`<line x1="10" x2="${W-10}" y1="${Y(s.Dd)}" y2="${Y(s.Dd)}" stroke="#2e7d32" stroke-dasharray="6 3"/><text x="12" y="${Y(s.Dd)-3}" font-size="10" fill="#2e7d32">top of ditch (${f(s.Dd,2)} ft)</text>`:'';
- const fbt=r.fb?`<line x1="${W-30}" x2="${W-30}" y1="${Y(dd)}" y2="${Y(s.Dd)}" stroke="#9a6b00" stroke-width="2"/><text x="${W-34}" y="${(Y(dd)+Y(s.Dd))/2+3}" font-size="10" text-anchor="end" fill="#9a6b00">freeboard ${f(s.Dd-dd,2)} ft</text>`:'';
+ const xf=X((x0+x1)/2),fbt=r.fb?`<line x1="${xf}" x2="${xf}" y1="${Y(dd)}" y2="${Y(s.Dd)}" stroke="#9a6b00" stroke-width="2"/><text x="${xf+5}" y="${(Y(dd)+Y(s.Dd))/2+3}" font-size="10" fill="#9a6b00">freeboard ${f(s.Dd-dd,2)} ft</text>`:'';
  return `<defs><marker id="ar" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0L6,3L0,6z" fill="#c0392b"/></marker></defs>
  ${wpts.length?`<polygon class="wat" points="${wpts.map(([x,y])=>`${X(x)},${Y(y)}`).join(' ')}" fill="#9cc9f0" stroke="#1f77b4"/>`:''}
  <polyline points="${pr.map(([x,y])=>`${X(x)},${Y(y)}`).join(' ')}" fill="none" stroke="#333" stroke-width="3"/>${sh}${bank}${fbt}
@@ -125,7 +125,7 @@ function drawRC(s,L,r){const W=360,Hh=230,dmax=Math.max(s.Dd||0,r.d*1.3,0.3),pts
  <text x="${W/2}" y="${Hh-2}" font-size="10" text-anchor="middle">Q (cfs)</text><text x="10" y="14" font-size="10">depth (ft)${L.type==='fixed'||L.type==='txdot'?'':' · n varies with depth'}</text>`;}
 function drawPF(s,r){const W=360,ang=Math.atan(Math.min(s.S*8,0.35)),y0=20,y1=y0+Math.tan(ang)*(W-40);const dpx=Math.min(24,8+r.d*10);
  return `<line x1="20" y1="${y0+30}" x2="${W-20}" y2="${y1+30}" stroke="#333" stroke-width="3"/><polygon points="20,${y0+30} ${W-20},${y1+30} ${W-20},${y1+30-dpx} 20,${y0+30-dpx}" fill="#9cc9f0" opacity=".85"/>
- <text x="24" y="${y0+44}" font-size="10">S = ${f(s.S*100,2)} % (exaggerated)</text><text x="${W-24}" y="${y1+18-dpx}" font-size="10" text-anchor="end" fill="#1f77b4">normal depth ${f(r.d,2)} ft · V ${f(r.V,2)} ft/s · ${r.regime}</text>`;}
+ <text x="20" y="104" font-size="10">S = ${f(s.S*100,2)} % (exaggerated)</text><text x="${W-20}" y="14" font-size="10" text-anchor="end" fill="#1f77b4">normal depth ${f(r.d,2)} ft · V ${f(r.V,2)} ft/s · ${r.regime}</text>`;}
 function render(){let r,s,L;try{s=shapeObj();L=liningObj();r=DT.analyze(s,L,{mode:S.mode,Q:S.Q,d:S.d,SF:S.SF,life:S.life});if(!isFinite(r.d)||!isFinite(r.Q))throw new Error('No solution for these inputs.');}
  catch(e){$('#summary').innerHTML=`<div class="kpi gov">Error<b>—</b><span>${e.message}</span></div>`;['#checks','#table','#explain'].forEach(i=>$(i).innerHTML='');$('#xs').innerHTML='';$('#rc').innerHTML='';$('#pf').innerHTML='';return;}
  const stab=r.rigid?null:r.tp==null?null:r.bottomOk&&(r.sideOk!==false)&&(!r.bend||r.bend.ok!==false);

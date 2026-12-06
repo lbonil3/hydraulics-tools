@@ -50,8 +50,8 @@
     const M = typeof window !== 'undefined' ? window.DitchTableModel : null;
     if (M && M.parseStation) return M.parseStation(s);
     if (s == null || s === '') return null;
-    const m = String(s).trim().match(/^(\d+)\+(\d{1,2})$/);
-    if (m) return parseInt(m[1], 10) * 100 + parseInt(m[2], 10);
+    const m = String(s).trim().match(/^(\d+)\+(\d{1,2}(?:\.\d+)?)$/);
+    if (m) return parseInt(m[1], 10) * 100 + parseFloat(m[2]);
     const n = Number(s);
     return Number.isFinite(n) ? n : null;
   }

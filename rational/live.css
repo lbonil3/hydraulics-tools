@@ -11,4 +11,4 @@
 @media (max-width:700px){.seg2 button{min-height:44px;padding:6px 18px}.lvs input[type=range]{height:44px}#lvsvg{max-height:none}}
 @media (prefers-reduced-motion:reduce){.lvrain,.lvgrow,.lvpop{animation:none!important}.lvbar span{transition:none}}
 @media (min-width:701px){#lvflow,#lvidf,#lvsens{max-width:760px}}
-.f.lvs input[type=range]{width:100%;max-width:none;border:0;padding:0;min-height:0;background:none;box-shadow:none}
+.f.lvs input[type=range]{width:100%;max-width:none;border:0;padding:0;min-height:0;background:none;box-shadow:none;-webkit-appearance:auto;appearance:auto}

@@ -326,3 +326,6 @@ html[data-theme=dark]{color-scheme:dark}html[data-theme=dark] body{background:#1
 }
 @media (min-width:1024px){html[data-theme=dark] #tabs{background:transparent;border:0}html[data-theme=dark] #tabs button,html[data-theme=dark] #tabs button.on{color:#fff}html[data-theme=dark] #tabs button.on{background:rgba(255,255,255,.16)}
 }
+/* dark: unselected choice buttons were left white */
+@media (prefers-color-scheme: dark){html:not([data-theme=light]) .seg button:not(.on),html:not([data-theme=light]) .chips button:not(.on){background:#1b2621;color:#b7ebc8;border-color:#8fd4b2}}
+html[data-theme=dark] .seg button:not(.on),html[data-theme=dark] .chips button:not(.on){background:#1b2621;color:#b7ebc8;border-color:#8fd4b2}

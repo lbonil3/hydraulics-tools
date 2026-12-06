@@ -22,7 +22,7 @@ fieldset>legend::after{content:"";width:9px;height:9px;border-right:2px solid va
 fieldset.shut>legend::after{transform:rotate(-45deg)}
 fieldset>legend+*{clear:both}fieldset>*:not(legend){margin-left:12px;margin-right:12px}fieldset>*:last-child{margin-bottom:10px}
 fieldset.shut>*:not(legend){display:none!important}
-.f{padding:6px 0;margin:0;border-top:1px solid var(--line-soft,#eef1f5)}
+.f{padding:6px 12px;margin:0;border-top:1px solid var(--line-soft,#eef1f5)}
 .f label{display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px}.f label>span:first-child{font-size:15px}
 .f input,.f select,.f textarea{width:min(46vw,190px);font-size:16px;min-height:44px;border:1px solid var(--line,#c9d2dd);border-radius:8px;padding:6px 10px;background:var(--surface,#fff);-webkit-appearance:none;appearance:none}
 .f select{background:var(--surface,#fff) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%231f4e79'/%3E%3C/svg%3E") no-repeat right 10px center;padding-right:26px}

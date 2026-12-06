@@ -167,3 +167,8 @@ assert.ok(Math.abs(filled.rows[1].flFrom - 99.5) < 1e-9);
 assert.ok(Math.abs(filled.rows[1].flTo - 99) < 1e-9);
 
 console.log('ok');
+
+// Stations with decimals (as exported from cross sections) parse; whole stations still do
+assert.strictEqual(M.parseStation('12+34.56'), 1234.56);
+assert.strictEqual(M.parseStation('1+50'), 150);
+assert.strictEqual(M.parseStation('0+05'), 5);
