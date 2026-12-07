@@ -270,7 +270,6 @@ console.log('ok');
   assert.strictEqual(one.lines[0].county, null);
   assert.strictEqual(one.lines[0].bid_qty, null);
   assert.strictEqual(one.lines[0].let_scope, 'dataset');
-  assert.ok(/project/i.test(one.gap) && /county/i.test(one.gap) && /build-prices\.js/.test(one.gap));
 
   const two = L.sampleFacts({ side: 'Statewide', n: 2, total_qty: 5, min: 8, median: 9, max: 11, unit: 'EA' });
   assert.strictEqual(two.lines.length, 2);
@@ -299,11 +298,13 @@ console.log('ok');
   assert.ok(html.indexOf('LF') !== -1);
   assert.ok(html.indexOf('Item 400') !== -1);
   assert.ok(html.indexOf('$70.00') !== -1);
-  assert.ok(html.indexOf('not in this repo') !== -1);
+  assert.ok(/Included in this price/.test(html) && /Paid separately/.test(html));
+  assert.ok(/Individual projects are not shown/.test(html));
+  assert.ok(!/not in this repo|build-prices/.test(html), 'no developer notes in the panel');
   assert.ok(!/<a\b/i.test(html));
   assert.ok(!/https?:/i.test(html));
   const bare = L.examplePanelHtml(pipe, 'LF', L.sampleFacts(null));
-  assert.ok(/no project name/i.test(bare));
+  assert.ok(/No low, typical, or high price is stored/.test(bare));
   assert.ok(!/<a\b/i.test(bare));
 
   const shipped = require('./code-examples.json');
@@ -434,6 +435,47 @@ console.log('ok');
   assert.ok(/\.example-close\{[^}]*min-height:\s*44px/.test(css));
   assert.ok(/\.example-sheet\[hidden\]\{[^}]*display:\s*none/.test(css));
   console.log('ok code examples');
+}
+
+// Example graphics: every code draws its own picture from its own description.
+{
+  const A = require('./example-art.js');
+  const catalog = require('./code-examples.json');
+  const prices = require('./prices.json');
+  let drawn = 0;
+  prices.rows.forEach(function (r) {
+    const e = L.resolveExample(catalog, r.bid_code, r.description);
+    if (!e) return;
+    const svg = L.exampleSvg(e.diagram, r.unit, r.description);
+    assert.ok(svg.indexOf('<svg') === 0 && !/No diagram|NaN|undefined/.test(svg), r.bid_code + ' ' + r.description);
+    assert.ok(svg.indexOf('Unit: ' + r.unit) !== -1, r.bid_code);
+    assert.ok(/HOW IT IS MEASURED/.test(svg) && /Paid by this price/.test(svg), r.bid_code);
+    drawn++;
+  });
+  assert.ok(drawn > 1500, 'drainage and SW3P codes have graphics: ' + drawn);
+  // the size, class and type in the description show up in the picture
+  const p12 = A.exampleSvg('rcp', 'LF', 'RC PIPE (CL III)(12 IN)');
+  const p60 = A.exampleSvg('rcp', 'LF', 'RC PIPE (CL V)(60 IN)');
+  assert.ok(/12 in/.test(p12) && /Class III/.test(p12) && /60 in/.test(p60) && /Class V/.test(p60));
+  assert.notStrictEqual(p12.replace(/12 in|Class III/g, ''), p60.replace(/60 in|Class V/g, ''), 'bigger pipe is drawn bigger');
+  assert.ok(/3 ft x 2 ft/.test(A.exampleSvg('box', 'LF', 'CONC BOX CULV (3 FT X 2 FT)')));
+  assert.ok(/arch/.test(A.exampleSvg('rcp', 'LF', 'RC PIPE (ARCH)(CL III)(DES 1)')));
+  assert.ok(/slope 6:1/.test(A.exampleSvg('set', 'EA', 'SET (TY II) (18 IN) (CMP) (6: 1) (P)')));
+  assert.ok(/flared wings/.test(A.exampleSvg('headwall', 'EA', 'HEADWALL (CH - FW - 30) (DIA= 36 IN)')));
+  assert.ok(/30 degree skew/.test(A.exampleSvg('headwall', 'EA', 'HEADWALL (CH - FW - 30) (DIA= 36 IN)')));
+  assert.ok(/wall height 11 ft/.test(A.exampleSvg('wingwall', 'EA', 'WINGWALL (FW - 0) (HW=11 FT)')));
+  assert.ok(/box under the roadway/.test(A.exampleSvg('inlet', 'EA', 'INLET (COMPL)(PCU)(4FT)(BOTH)')));
+  assert.ok(/grate/.test(A.exampleSvg('inlet', 'EA', 'INLET (COMPL)(PSL)(FG)(3FTX3FT-3FTX3FT)')));
+  // the trench is drawn below the ground line, not above it
+  assert.ok(/M48 92 L70 214 H194 L216 92 Z/.test(p12), 'trench runs from the ground (y 92) down to y 214');
+  // removal codes and install codes of the same item differ
+  assert.notStrictEqual(A.exampleSvg('silt-fence', 'LF', 'TEMP SEDMT CONT FENCE (INSTALL)'), A.exampleSvg('silt-fence', 'LF', 'TEMP SEDMT CONT FENCE (REMOVE)'));
+  assert.notStrictEqual(A.exampleSvg('remove', 'EA', 'REMOV STR (INLET)'), A.exampleSvg('remove', 'EA', 'REMOV STR (HEADWALL)'));
+  ['164-6001', '162-6002', '169-6001', '160-6003', '506-6001'].forEach(function (code) {
+    const r = prices.rows.find(function (x) { return x.bid_code === code; });
+    if (r) assert.ok(L.resolveExample(catalog, r.bid_code, r.description), 'SW3P code has an example: ' + code);
+  });
+  console.log('ok example graphics (' + drawn + ' codes)');
 }
 
 {

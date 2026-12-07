@@ -73,7 +73,7 @@
     const ex = L.resolveExample(exampleCatalog, code, desc);
     if (!ex || !examplePanel) return false;
     const stat = exampleSamples && exampleSamples.by_code ? exampleSamples.by_code[code] : null;
-    examplePanel.innerHTML = L.examplePanelHtml(ex, unit, L.sampleFacts(stat));
+    examplePanel.innerHTML = L.examplePanelHtml(ex, unit, L.sampleFacts(stat), desc);
     if (exampleTitle) exampleTitle.textContent = 'Example · ' + code;
     return true;
   }
