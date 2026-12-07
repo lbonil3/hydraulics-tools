@@ -3,7 +3,26 @@
     "spec_source": "TxDOT 2024 Standard Specifications, items read 2026-10-26 from the standard-spec PDF for each item (sNNN.pdf).",
     "samples": "code-example-samples.json is rebuilt by build-example-samples.js from data/bid-unit-prices-houston.csv and data/bid-unit-prices-statewide.csv. It stores min, median, max, n, and total quantity. It does not store projects.",
     "drainage_set": {
-      "every_code": ["402", "403", "432", "459", "460", "462", "464", "465", "466", "467", "468", "471", "472", "474", "476", "480", "481", "506"],
+      "every_code": [
+        "402",
+        "403",
+        "432",
+        "459",
+        "460",
+        "462",
+        "464",
+        "465",
+        "466",
+        "467",
+        "468",
+        "471",
+        "472",
+        "474",
+        "476",
+        "480",
+        "481",
+        "506"
+      ],
       "partial": {
         "400": "Structural excavation, cement-stabilized backfill, cut-and-restore pavement, and sand or rock backfill. Shaft, launch, adit, tunnel, and tee excavation are omitted.",
         "479": "Manholes and inlets only. Water, sanitary, electric, utility, meter, and valve adjustments are omitted.",
@@ -11,7 +30,20 @@
       },
       "not_included": "Item 401 flowable backfill is cited as a separate pay item from the pipe and excavation notes. It does not get its own diagram in this pass."
     },
-    "extend": "Add a category by appending rules to this file. A rule matches the first three digits of the bid code (item). Optional when means the description must contain every listed phrase. when_any means it must contain at least one. unless skips the rule when any phrase matches. Phrases are matched in uppercase. Put specific rules before the item default. Each rule needs diagram (a key drawn in bid-cost/examples.js), unit_how, included, separate, and spec. Write included and separate only from that item's Measurement and Payment articles. Add a DRAW function if the picture is new; otherwise reuse one. Run node bid-cost/build-example-samples.js so the new codes pick up min, median, and max from the CSVs. Unmatched codes show nothing. A missing code-examples.json leaves prices, Spec, and Detail unchanged. Do not add photo links or plan-sheet links. To show real bid lines instead of min/median/max, change the build scripts as described in docs/superpowers/specs/2026-10-26-bid-cost-code-examples-design.md."
+    "extend": "Add a category by appending rules to this file. A rule matches the first three digits of the bid code (item). Optional when means the description must contain every listed phrase. when_any means it must contain at least one. unless skips the rule when any phrase matches. Phrases are matched in uppercase. Put specific rules before the item default. Each rule needs diagram (a key drawn in bid-cost/example-art.js), unit_how, included, separate, and spec. Write included and separate only from that item's Measurement and Payment articles. Add a DRAW function if the picture is new; otherwise reuse one. Run node bid-cost/build-example-samples.js so the new codes pick up min, median, and max from the CSVs. Unmatched codes show nothing. A missing code-examples.json leaves prices, Spec, and Detail unchanged. Do not add photo links or plan-sheet links. To show real bid lines instead of min/median/max, change the build scripts as described in docs/superpowers/specs/2026-10-26-bid-cost-code-examples-design.md.",
+    "sw3p_set": {
+      "every_code": [
+        "160",
+        "161",
+        "162",
+        "164",
+        "166",
+        "168",
+        "169",
+        "180"
+      ],
+      "note": "Vegetation and soil-cover items used with SW3P. Rules marked unverified were written without reading the spec PDFs; check each against its Measurement and Payment articles, then remove the unverified flag."
+    }
   },
   "rules": [
     {
@@ -32,7 +64,10 @@
     {
       "id": "400-cement",
       "item": "400",
-      "when_any": ["CEM STABIL", "CEMENT STAB"],
+      "when_any": [
+        "CEM STABIL",
+        "CEMENT STAB"
+      ],
       "diagram": "cement-bkfl",
       "unit_how": "Cubic yard of cement-stabilized backfill as shown on the plans (Item 400.4.2).",
       "included": [
@@ -129,7 +164,13 @@
     {
       "id": "400-generic",
       "item": "400",
-      "unless": ["SHAFT", "LAUNCH", "ADIT", "TUNNEL", "(TEE)"],
+      "unless": [
+        "SHAFT",
+        "LAUNCH",
+        "ADIT",
+        "TUNNEL",
+        "(TEE)"
+      ],
       "diagram": "struct-ex",
       "unit_how": "Cubic yard by average end areas, or as shown on the plans. Excavation diagrams on the plans take precedence (Item 400.4.1).",
       "included": [
@@ -373,7 +414,10 @@
     {
       "id": "465-junction",
       "item": "465",
-      "when_any": ["JCT", "JUNCT"],
+      "when_any": [
+        "JCT",
+        "JUNCT"
+      ],
       "diagram": "junction",
       "unit_how": "Each junction box, complete or built to the stage the plans require (Item 465, Measurement).",
       "included": [
@@ -572,7 +616,14 @@
     {
       "id": "479",
       "item": "479",
-      "unless": ["WATER", "SANITARY", "ELECTRIC", "UTILITY", "METER", "VALVE"],
+      "unless": [
+        "WATER",
+        "SANITARY",
+        "ELECTRIC",
+        "UTILITY",
+        "METER",
+        "VALVE"
+      ],
       "diagram": "adjust",
       "unit_how": "Each manhole or inlet adjusted or capped (Item 479, Measurement).",
       "included": [
@@ -685,7 +736,10 @@
     {
       "id": "496-drive",
       "item": "496",
-      "when_any": ["DRIVEWAY CULVERT", "DRWY CULVERT"],
+      "when_any": [
+        "DRIVEWAY CULVERT",
+        "DRWY CULVERT"
+      ],
       "diagram": "remove",
       "unit_how": "Each driveway culvert removed (Item 496, Measurement, by each or by the foot as bid).",
       "included": [
@@ -902,7 +956,11 @@
     {
       "id": "506-earth",
       "item": "506",
-      "when_any": ["EXCAV", "EMBANK", "EARTHWORK"],
+      "when_any": [
+        "EXCAV",
+        "EMBANK",
+        "EARTHWORK"
+      ],
       "diagram": "ec-earth",
       "unit_how": "Cubic yard in original position, in final position, or in vehicles, matching the bid description (Item 506.5.5).",
       "included": [
@@ -918,7 +976,13 @@
     {
       "id": "506-hours",
       "item": "506",
-      "when_any": ["BACKHOE", "LOADER", "BLADING", "BULLDOZER", "TRACKHOE"],
+      "when_any": [
+        "BACKHOE",
+        "LOADER",
+        "BLADING",
+        "BULLDOZER",
+        "TRACKHOE"
+      ],
       "diagram": "ec-hours",
       "unit_how": "Hour the equipment is operated and the labor is engaged in erosion and sediment control work (Item 506.5.5.1).",
       "included": [
@@ -928,6 +992,145 @@
         "Rock filter dams, fence, logs, and other devices are their own Item 506 bids when they are listed. This hour price does not replace them."
       ],
       "spec": "TxDOT 2024 Standard Specifications, Item 506.5.5.1 and 506.6.5."
+    },
+    {
+      "id": "160",
+      "item": "160",
+      "diagram": "topsoil",
+      "unit_how": "By the unit on this row: square yard of area covered at the depth in the description, cubic yard, or station.",
+      "included": [
+        "Topsoil furnished, hauled, and spread to the depth in the bid description."
+      ],
+      "separate": [
+        "Seeding is Item 164 and sodding is Item 162.",
+        "Compost is Item 161."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 160. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "161",
+      "item": "161",
+      "diagram": "compost",
+      "unit_how": "By the unit on this row: square yard of area covered at the depth in the description, or cubic yard measured in the vehicle.",
+      "included": [
+        "Compost of the kind named in the bid description, furnished and placed."
+      ],
+      "separate": [
+        "Topsoil alone is Item 160.",
+        "Seeding is Item 164 and sodding is Item 162."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 161. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "162-straw",
+      "item": "162",
+      "when_any": [
+        "STRAW",
+        "HAY"
+      ],
+      "diagram": "straw-mulch",
+      "unit_how": "Square yard of area mulched.",
+      "included": [
+        "Straw or hay mulch, spread over the area."
+      ],
+      "separate": [
+        "Seed is Item 164.",
+        "Sod is a different Item 162 bid."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 162. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "162",
+      "item": "162",
+      "diagram": "sod",
+      "unit_how": "Square yard of area sodded.",
+      "included": [
+        "Sod of the kind named in the bid description (block, roll, spot, or mulch sodding), placed."
+      ],
+      "separate": [
+        "Seeding is Item 164.",
+        "Vegetative watering is Item 168 when the plans bid it.",
+        "Topsoil is Item 160."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 162. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "164",
+      "item": "164",
+      "diagram": "seed",
+      "unit_how": "Square yard or acre of area seeded, matching the unit on this row.",
+      "included": [
+        "Seed of the mix named in the bid description, placed by the method named (broadcast, drill, hydro mulch, or straw mulch)."
+      ],
+      "separate": [
+        "Sod is Item 162.",
+        "Soil retention blankets are Item 169.",
+        "Fertilizer is Item 166 and vegetative watering is Item 168 when the plans bid them."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 164. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "166",
+      "item": "166",
+      "diagram": "fertilizer",
+      "unit_how": "Acre of area fertilized or ton of fertilizer, matching the unit on this row.",
+      "included": [
+        "Fertilizer furnished and applied."
+      ],
+      "separate": [
+        "Seeding is Item 164 and sodding is Item 162."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 166. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "168",
+      "item": "168",
+      "diagram": "watering",
+      "unit_how": "Per 1,000 gallons of water applied (unit MG or TGL).",
+      "included": [
+        "Water furnished, hauled, and applied to the vegetation."
+      ],
+      "separate": [
+        "Seeding is Item 164 and sodding is Item 162.",
+        "An irrigation system is Item 170."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 168. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "169",
+      "item": "169",
+      "diagram": "blanket",
+      "unit_how": "Square yard of surface covered.",
+      "included": [
+        "Soil retention blanket of the class and type named in the bid description, placed and fastened down."
+      ],
+      "separate": [
+        "Seeding under the blanket is Item 164.",
+        "Riprap is Item 432."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 169. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "180",
+      "item": "180",
+      "diagram": "seed",
+      "unit_how": "Acre of area seeded.",
+      "included": [
+        "Wildflower seed of the mix named in the bid description, placed."
+      ],
+      "separate": [
+        "Grass seeding for erosion control is Item 164."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 180. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
     }
   ]
 }

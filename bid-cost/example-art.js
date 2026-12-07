@@ -1,0 +1,1062 @@
+/**
+ * Example graphics for drainage bid codes (inline SVG, no external assets).
+ *
+ * Every graphic uses the same picture language:
+ *   blue, solid    = what this bid price pays for
+ *   amber, dashed  = work that is paid under another item
+ *   grey           = existing or shown only for reference
+ * The left side is the picture. The right side shows how the bid unit is measured.
+ * Sizes (12 IN, 4 FT X 3 FT, 4:1 ...) are read from the bid description when present.
+ */
+(function (root) {
+  const FONT = 'font-family="system-ui,-apple-system,Segoe UI,sans-serif"';
+  const C = {
+    bg: '#f6f8fb', ink: '#1d2733', muted: '#5b6877',
+    thisFill: '#c5d8ee', thisLine: '#1f4e79',
+    otherFill: '#fff4dc', otherLine: '#c47b12', otherInk: '#8a5a00',
+    refFill: '#e1e5ea', refLine: '#7b8794',
+    soil: '#efe6d3', soilLine: '#8b7a5c', pave: '#9aa3ad', water: '#a9d3f2', white: '#ffffff'
+  };
+  const UNIT_WORD = { LF: 'linear foot', EA: 'each', CY: 'cubic yard', SY: 'square yard', SF: 'square foot', HR: 'hour', TON: 'ton', LS: 'lump sum', AC: 'acre', MG: '1,000 gallons', TGL: '1,000 gallons', STA: 'station (100 ft)', GAL: 'gallon', MO: 'month', DAY: 'day' };
+  let used = null;
+
+  function xml(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+    });
+  }
+
+  /* ---------- drawing helpers ---------- */
+  function st(mode, extra) {
+    if (used) used[mode] = true;
+    if (mode === 'this') return 'fill="' + C.thisFill + '" stroke="' + C.thisLine + '" stroke-width="2" ' + (extra || '');
+    if (mode === 'other') return 'fill="' + C.otherFill + '" stroke="' + C.otherLine + '" stroke-width="2" stroke-dasharray="6 4" ' + (extra || '');
+    if (mode === 'gone') { if (used) { used.this = true; delete used.gone; } return 'fill="' + C.thisFill + '" fill-opacity="0.55" stroke="' + C.thisLine + '" stroke-width="2" stroke-dasharray="3 3" ' + (extra || ''); }
+    return 'fill="' + C.refFill + '" stroke="' + C.refLine + '" stroke-width="1.5" ' + (extra || '');
+  }
+  function ink(mode) { return mode === 'other' ? C.otherInk : mode === 'ref' ? C.muted : C.thisLine; }
+  function t(x, y, s, mode, opt) {
+    opt = opt || {};
+    return '<text x="' + x + '" y="' + y + '" ' + FONT + ' font-size="' + (opt.size || 10.5) + '"' +
+      (opt.bold ? ' font-weight="700"' : '') + (opt.anchor ? ' text-anchor="' + opt.anchor + '"' : '') +
+      ' fill="' + (opt.fill || ink(mode || 'this')) + '">' + xml(s) + '</text>';
+  }
+  /** Several lines of text; first line bold. */
+  function wrap(lines, max) {
+    const out = [];
+    lines.forEach(function (s) {
+      let cur = '';
+      String(s).split(' ').forEach(function (w) {
+        if (cur && (cur + ' ' + w).length > max) { out.push(cur); cur = w; } else cur = cur ? cur + ' ' + w : w;
+      });
+      if (cur) out.push(cur);
+    });
+    return out;
+  }
+  function note(x, y, lines, mode, anchor) {
+    const room = anchor === 'middle' ? 2 * Math.min(x - 12, 370 - x) : anchor === 'end' ? x - 12 : 372 - x;
+    lines = [lines[0]].concat(wrap(lines.slice(1), Math.max(10, Math.floor(room / 5.3))));
+    return lines.map(function (s, i) { return t(x, y + i * 12.5, s, mode, { bold: i === 0, anchor: anchor }); }).join('');
+  }
+  function lead(x1, y1, x2, y2, mode) {
+    return '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="' + ink(mode) + '" stroke-width="1"/>' +
+      '<circle cx="' + x2 + '" cy="' + y2 + '" r="2" fill="' + ink(mode) + '"/>';
+  }
+  function rect(x, y, w, h, mode, extra) { return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" ' + st(mode, extra) + '/>'; }
+  function path(d, mode, extra) { return '<path d="' + d + '" ' + st(mode, extra) + '/>'; }
+  function circle(cx, cy, r, mode, extra) { return '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" ' + st(mode, extra) + '/>'; }
+  function line(d, color, w, dash) { return '<path d="' + d + '" fill="none" stroke="' + (color || C.thisLine) + '" stroke-width="' + (w || 1.5) + '"' + (dash ? ' stroke-dasharray="' + dash + '"' : '') + '/>'; }
+  function arrow(x1, y1, x2, y2, color) {
+    const a = Math.atan2(y2 - y1, x2 - x1), s = 6;
+    const p = function (da) { return (x2 - s * Math.cos(a + da)).toFixed(1) + ',' + (y2 - s * Math.sin(a + da)).toFixed(1); };
+    return '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="' + (color || C.thisLine) + '" stroke-width="1.8"/>' +
+      '<polygon points="' + x2 + ',' + y2 + ' ' + p(0.45) + ' ' + p(-0.45) + '" fill="' + (color || C.thisLine) + '"/>';
+  }
+  /** Horizontal dimension line with end ticks and a centered label above. */
+  function hdim(x1, x2, y, label, color) {
+    color = color || C.ink;
+    return line('M' + x1 + ' ' + y + ' H' + x2 + ' M' + x1 + ' ' + (y - 4) + ' v8 M' + x2 + ' ' + (y - 4) + ' v8', color, 1.2) +
+      (label ? t((x1 + x2) / 2, y - 4, label, null, { anchor: 'middle', fill: color, bold: true, size: 10 }) : '');
+  }
+  function vdim(x, y1, y2, label, color, side) {
+    color = color || C.ink;
+    return line('M' + x + ' ' + y1 + ' V' + y2 + ' M' + (x - 4) + ' ' + y1 + ' h8 M' + (x - 4) + ' ' + y2 + ' h8', color, 1.2) +
+      (label ? t(side === 'left' ? x - 6 : x + 6, (y1 + y2) / 2 + 3.5, label, null, { anchor: side === 'left' ? 'end' : 'start', fill: color, bold: true, size: 10 }) : '');
+  }
+  /** Soil block with a ground surface line. Main picture spans x 12..370. */
+  function soil(gy, x1, x2, by) {
+    x1 = x1 == null ? 12 : x1; x2 = x2 == null ? 370 : x2; by = by == null ? 230 : by;
+    return '<rect x="' + x1 + '" y="' + gy + '" width="' + (x2 - x1) + '" height="' + (by - gy) + '" fill="' + C.soil + '"/>' +
+      line('M' + x1 + ' ' + gy + ' H' + x2, C.soilLine, 2);
+  }
+  function soilPoly(d) { return '<path d="' + d + '" fill="' + C.soil + '" stroke="' + C.soilLine + '" stroke-width="2" stroke-linejoin="round"/>'; }
+  function pavement(x1, x2, y, th) { return '<rect x="' + x1 + '" y="' + y + '" width="' + (x2 - x1) + '" height="' + (th || 9) + '" fill="' + C.pave + '"/>'; }
+  function stones(list, mode) { return list.map(function (p) { return '<ellipse cx="' + p[0] + '" cy="' + p[1] + '" rx="' + (p[2] || 7) + '" ry="' + (p[3] || 5.5) + '" ' + st(mode, 'stroke-width="1.3"') + '/>'; }).join(''); }
+  function cross(x, y, w, h) { return line('M' + x + ' ' + y + ' L' + (x + w) + ' ' + (y + h) + ' M' + (x + w) + ' ' + y + ' L' + x + ' ' + (y + h), '#b3261e', 2.5); }
+
+  /* ---------- sizes from the bid description ---------- */
+  function sizeOf(desc) {
+    const d = String(desc || '').toUpperCase();
+    const out = { box: null, dia: null, diaIn: null, thick: null, thickIn: null, slope: null, ratio: null, hw: null, span: null, open: null, cls: null, des: null, text: d };
+    let m = d.match(/(\d+(?:\.\d+)?)\s*(?:FT|')\s*X\s*(\d+(?:\.\d+)?)\s*(?:FT|')/);
+    if (m) out.box = { w: Number(m[1]), h: Number(m[2]), label: m[1] + ' ft x ' + m[2] + ' ft' };
+    m = d.match(/HW\s*=\s*(\d+)\s*FT/);
+    if (m) out.hw = m[1] + ' ft';
+    m = d.match(/\bS\s*=\s*(\d+)\s*FT/);
+    if (m) out.span = m[1] + ' ft';
+    m = d.match(/(\d+)\s*:\s*1/);
+    if (m) { out.slope = m[1] + ':1'; out.ratio = Number(m[1]); }
+    m = d.match(/DIA\s*=?\s*(\d+)\s*(?:IN|")/) || d.match(/(\d+)\s*(?:IN\b|")/);
+    if (m) { out.dia = m[1] + ' in'; out.diaIn = Number(m[1]); out.thick = m[1] + ' in'; out.thickIn = Number(m[1]); }
+    m = d.match(/\((\d+)\s*FT\)/);
+    if (m) out.open = Number(m[1]);
+    m = d.match(/\bCL\s*(III|IV|V|II|I|[A-E])\b/);
+    if (m) out.cls = 'Class ' + m[1];
+    m = d.match(/\bDES\s*=?\s*(\d+)/);
+    if (m) out.des = 'design ' + m[1];
+    return out;
+  }
+  function has(sz, word) { return sz.text.indexOf(word) !== -1; }
+
+  /* ---------- reusable structures ---------- */
+  function pipeEnd(cx, cy, r, mode, kind) {
+    let s = circle(cx, cy, r, mode);
+    const inner = Math.max(r - (kind === 'thermo' ? 3 : 6), 3);
+    if (kind === 'cmp') {
+      s += '<circle cx="' + cx + '" cy="' + cy + '" r="' + (r - 3) + '" fill="none" stroke="' + ink(mode) + '" stroke-width="3" stroke-dasharray="3 3"/>';
+    } else {
+      s += '<circle cx="' + cx + '" cy="' + cy + '" r="' + inner + '" fill="' + (mode === 'other' ? C.otherFill : C.white) + '" stroke="' + ink(mode) + '" stroke-width="1"' + (mode === 'other' ? ' stroke-dasharray="3 3"' : '') + '/>';
+    }
+    return s;
+  }
+  function boxEnd(cx, by, w, h, mode) {
+    const x = cx - w / 2, y = by - h, wall = 5;
+    return rect(x, y, w, h, mode) +
+      '<rect x="' + (x + wall) + '" y="' + (y + wall) + '" width="' + (w - 2 * wall) + '" height="' + (h - 2 * wall) + '" fill="' + (mode === 'other' ? C.otherFill : C.white) + '" stroke="' + ink(mode) + '" stroke-width="1"' + (mode === 'other' ? ' stroke-dasharray="3 3"' : '') + '/>';
+  }
+  function boxDims(sz, maxW, maxH) {
+    if (!sz.box) return { w: maxW, h: Math.round(maxH * 0.8) };
+    const k = Math.min(maxW / sz.box.w, maxH / sz.box.h);
+    return { w: Math.max(Math.round(sz.box.w * k), 34), h: Math.max(Math.round(sz.box.h * k), 26) };
+  }
+  /** Open-cut trench with sloped sides, from ground gy down to by. */
+  function trenchShape(cx, gy, by, topW, botW, mode) {
+    return path('M' + (cx - topW / 2) + ' ' + gy + ' L' + (cx - botW / 2) + ' ' + by + ' H' + (cx + botW / 2) + ' L' + (cx + topW / 2) + ' ' + gy + ' Z', mode);
+  }
+  function manholeShape(cx, gy, by, mode) {
+    // base, eccentric cone, ring and cover at the surface
+    return path('M' + (cx - 30) + ' ' + by + ' V' + (gy + 52) + ' L' + (cx - 13) + ' ' + (gy + 16) + ' V' + (gy + 4) + ' H' + (cx + 13) + ' V' + (gy + 16) + ' L' + (cx + 30) + ' ' + (gy + 52) + ' V' + by + ' Z', mode) +
+      '<rect x="' + (cx - 17) + '" y="' + (gy - 3) + '" width="34" height="7" rx="2" fill="' + ink(mode) + '"' + (mode === 'gone' ? ' fill-opacity="0.5"' : '') + '/>';
+  }
+  function inletShape(x, gy, by, mode) {
+    // curb inlet in section: box under the curb with a throat opening at the gutter
+    return path('M' + x + ' ' + (gy + 12) + ' H' + (x + 78) + ' V' + by + ' H' + x + ' Z', mode) +
+      '<rect x="' + (x + 8) + '" y="' + (gy + 20) + '" width="62" height="' + (by - gy - 28) + '" fill="' + C.white + '" stroke="' + ink(mode) + '" stroke-width="1"/>' +
+      path('M' + (x + 14) + ' ' + (gy - 9) + ' H' + (x + 82) + ' V' + (gy + 12) + ' H' + (x + 14) + ' V' + (gy + 3) + ' Z', mode) +
+      '<rect x="' + (x + 40) + '" y="' + (gy - 11) + '" width="26" height="5" rx="1.5" fill="' + ink(mode) + '"/>';
+  }
+  function headwallFront(cx, by, mode, r) {
+    r = r || 24;
+    return path('M' + (cx - 78) + ' ' + by + ' V' + (by - 84) + ' H' + (cx + 78) + ' V' + by + ' Z', mode) +
+      rect(cx - 90, by, 180, 10, mode);
+  }
+  function truck(x, y) {
+    return '<g>' + '<rect x="' + x + '" y="' + (y - 20) + '" width="44" height="18" ' + st('ref') + '/>' +
+      '<path d="M' + (x + 44) + ' ' + (y - 14) + ' h14 l8 8 v4 h-22 Z" ' + st('ref') + '/>' +
+      '<circle cx="' + (x + 12) + '" cy="' + y + '" r="5.5" fill="' + C.refLine + '"/><circle cx="' + (x + 54) + '" cy="' + y + '" r="5.5" fill="' + C.refLine + '"/></g>';
+  }
+
+  /* ---------- "how it is measured" panel (x 384..528) ---------- */
+  const MX = 384, MW = 144, MCX = MX + MW / 2;
+  function measure(unit, lines, art) {
+    const u = String(unit || '').toUpperCase();
+    let pic = art;
+    if (!pic) {
+      if (u === 'LF') pic = rect(MX + 16, 96, MW - 32, 16, 'this') + hdim(MX + 16, MX + MW - 16, 132, '') + t(MCX, 149, 'length in feet', null, { anchor: 'middle', bold: true, fill: C.ink });
+      else if (u === 'EA') pic = '<circle cx="' + MCX + '" cy="110" r="24" ' + st('this') + '/>' + t(MCX, 119, '1', 'this', { anchor: 'middle', bold: true, size: 26 }) + t(MCX, 151, 'count each one', null, { anchor: 'middle', bold: true, fill: C.ink });
+      else if (u === 'CY') pic = path('M' + (MX + 26) + ' 126 l22 -22 h66 v18 l-22 22 h-66 Z', 'this') + line('M' + (MX + 26) + ' 126 h66 l22 -22 M' + (MX + 92) + ' 126 v18') + t(MCX, 160, 'length x width x depth', null, { anchor: 'middle', bold: true, fill: C.ink, size: 10 });
+      else if (u === 'SY' || u === 'SF' || u === 'AC') pic = path('M' + (MX + 22) + ' 140 l26 -40 h76 l-26 40 Z', 'this') + t(MCX - 2, 124, 'area', 'this', { anchor: 'middle', bold: true }) + t(MCX, 157, 'length x width', null, { anchor: 'middle', bold: true, fill: C.ink });
+      else if (u === 'HR') pic = '<circle cx="' + MCX + '" cy="112" r="26" ' + st('this') + '/>' + line('M' + MCX + ' 112 V94 M' + MCX + ' 112 l13 8', C.thisLine, 2.5) + t(MCX, 156, 'hours worked', null, { anchor: 'middle', bold: true, fill: C.ink });
+      else pic = t(MCX, 118, u || '—', 'this', { anchor: 'middle', bold: true, size: 22 });
+    }
+    const word = UNIT_WORD[u] ? u + ' = ' + UNIT_WORD[u] : (u || '—');
+    return '<rect x="' + MX + '" y="40" width="' + MW + '" height="190" rx="8" fill="' + C.white + '" stroke="#d5dce5"/>' +
+      t(MX + 10, 57, 'HOW IT IS MEASURED', null, { bold: true, size: 9.5, fill: C.muted }) +
+      t(MX + 10, 74, word, 'this', { bold: true, size: 12.5 }) +
+      pic +
+      wrap(lines || [], 27).map(function (s, i) { return t(MX + 10, 180 + i * 12.5, s, null, { fill: C.ink, size: 9.8 }); }).join('');
+  }
+
+  function frame(unit, title, heading, body, m) {
+    const flags = used || {};
+    let lx = 14, legend = '';
+    function key(mode, label) {
+      legend += '<rect x="' + lx + '" y="244" width="16" height="11" rx="2" ' + st(mode) + '/>' + t(lx + 21, 253.5, label, null, { fill: C.ink, size: 10 });
+      lx += 21 + label.length * 5.3 + 14;
+    }
+    const saved = used; used = null;
+    key('this', 'Paid by this price');
+    if (flags.other) key('other', 'Paid under another item');
+    if (flags.ref) key('ref', 'Existing / for reference');
+    used = saved;
+    return '<svg viewBox="0 0 540 266" role="img">' +
+      '<title>' + xml(title) + '</title>' +
+      '<rect width="540" height="266" fill="' + C.bg + '"/>' +
+      t(14, 24, heading, null, { bold: true, size: 13, fill: C.thisLine }) +
+      '<rect x="' + (526 - 62) + '" y="9" width="62" height="21" rx="10.5" fill="' + C.thisLine + '"/>' +
+      t(495, 24, 'Unit: ' + (unit || '—'), null, { anchor: 'middle', bold: true, size: 11, fill: C.white }) +
+      body + m +
+      line('M12 238 H528', '#d5dce5', 1) + legend +
+      '</svg>';
+  }
+
+  /* ---------- the graphics ---------- */
+  const G = 92; // ground line for buried work
+
+  function openCutPipe(kind, name, title) {
+    return function (unit, sz) {
+      const cx = 132, by = 204;
+      const arch = has(sz, 'ARCH') || /\bCMP\s*AR\b/.test(sz.text);
+      const ellip = has(sz, 'ELLIP');
+      const extend = has(sz, 'EXTEND');
+      let shape, label, labelY, edge;
+      if (kind === 'box') {
+        const b = boxDims(sz, 96, 66);
+        shape = boxEnd(cx, by, b.w, b.h, 'this'); label = sz.box ? sz.box.label : 'box'; labelY = by - b.h / 2 + 4; edge = b.w / 2;
+      } else if (arch) {
+        const w = 40, h = 46;
+        shape = path('M' + (cx - w) + ' ' + (by - 12) + ' Q' + (cx - w) + ' ' + by + ' ' + (cx - w + 14) + ' ' + by + ' H' + (cx + w - 14) + ' Q' + (cx + w) + ' ' + by + ' ' + (cx + w) + ' ' + (by - 12) +
+          ' A' + w + ' ' + (h - 12) + ' 0 0 0 ' + (cx - w) + ' ' + (by - 12) + ' Z', 'this', 'stroke-width="5"' + (kind === 'cmp' ? ' stroke-dasharray="4 2"' : '') + ' fill="' + C.white + '"');
+        label = 'arch'; labelY = by - 18; edge = w;
+      } else if (ellip) {
+        shape = '<ellipse cx="' + cx + '" cy="' + (by - 28) + '" rx="42" ry="28" ' + st('this', 'stroke-width="5" fill="' + C.white + '"') + '/>';
+        label = 'elliptical'; labelY = by - 24; edge = 42;
+      } else {
+        const r = pipeRadius(sz, 17, 38);
+        shape = pipeEnd(cx, by - r, r, 'this', kind); label = sz.dia || 'pipe'; labelY = r < 24 ? by - 2 * r - 7 : by - r + 4; edge = r;
+      }
+      const material = kind === 'cmp' ? (has(sz, 'ALUM') ? 'aluminum corrugated pipe' : 'galvanized steel pipe')
+        : kind === 'thermo' ? (has(sz, 'HDPE') ? 'HDPE plastic pipe' : has(sz, '(PP)') ? 'polypropylene pipe' : 'plastic pipe')
+        : kind === 'box' ? 'concrete box culvert' : 'reinforced concrete pipe';
+      const lines = words(['THIS PRICE', material, arch ? 'arch shape' + (sz.des ? ', ' + sz.des : '') : ellip ? 'elliptical' + (sz.des ? ', ' + sz.des : '') : '',
+        sz.cls ? sz.cls + ' strength' : '', extend ? 'added to an existing box' : 'placed and joined']);
+      const side = extend
+        ? soil(96, MX + 8, MX + MW - 8, 150) + rect(MX + 14, 112, 50, 18, 'ref') + rect(MX + 64, 112, MW - 78, 18, 'this') + hdim(MX + 64, MX + MW - 14, 142, '') + t(MX + 39, 108, 'existing', 'ref', { anchor: 'middle', size: 9 }) + t(MX + 64 + (MW - 78) / 2, 108, 'extension', 'this', { anchor: 'middle', size: 9 }) + t(MCX, 163, 'new length only', null, { anchor: 'middle', bold: true, fill: C.ink })
+        : soil(96, MX + 8, MX + MW - 8, 150) + rect(MX + 20, 112, MW - 40, 18, 'this') + hdim(MX + 20, MX + MW - 20, 142, '') + t(MCX, 163, 'length in feet', null, { anchor: 'middle', bold: true, fill: C.ink });
+      return frame(unit, title, 'Section across the trench',
+        soil(G) + t(16, G - 6, 'ground', 'ref', { size: 9.5 }) +
+        trenchShape(cx, G, 214, 168, 124, 'other') +
+        t(cx, 108, 'Trench, bedding, backfill', 'other', { anchor: 'middle' }) + t(cx, 121, 'Item 400', 'other', { anchor: 'middle', bold: true }) +
+        shape + t(cx, labelY, label, 'this', { anchor: 'middle', bold: true, size: 11 }) +
+        lead(238, 150, cx + edge - 3, by - Math.min(edge, 30), 'this') +
+        note(242, 146, lines, 'this'),
+        measure(unit, ['Along the flow line, from', 'end to end of the ' + (kind === 'box' ? 'box.' : 'pipe.'), 'End treatments not counted.'], side));
+    };
+  }
+
+  function structEx(kind) {
+    return function (unit, sz) {
+      const cx = 140;
+      let inner, lim, heading = 'Section across the excavation';
+      if (kind === 'pipe') { inner = pipeEnd(cx, 178, 28, 'other', 'rcp') + t(cx, 182, 'pipe', 'other', { anchor: 'middle', bold: true }); lim = 44; }
+      else if (kind === 'box') { inner = boxEnd(cx, 208, 76, 54, 'other') + t(cx, 185, 'box', 'other', { anchor: 'middle', bold: true }); lim = 54; }
+      else if (kind === 'bridge') { inner = rect(cx - 40, 186, 80, 22, 'other') + rect(cx - 12, 60, 24, 126, 'other') + t(cx, 201, 'footing', 'other', { anchor: 'middle', bold: true }); lim = 56; }
+      else { inner = rect(cx - 34, 160, 68, 48, 'other') + t(cx, 188, 'structure', 'other', { anchor: 'middle', bold: true }); lim = 52; }
+      const paid = kind === 'pipe' || kind === 'box';
+      return frame(unit, 'Structural excavation. The dig and its ordinary backfill are this price. The structure is another item.', heading,
+        soil(G) + t(16, G - 6, 'ground', 'ref', { size: 9.5 }) +
+        rect(cx - lim, G, lim * 2, 210 - G + 2, 'this') + inner +
+        (paid ? hdim(cx + (kind === 'pipe' ? 28 : 38), cx + lim, 150, '1 ft') : '') +
+        lead(222, 118, cx + lim - 8, 122, 'this') +
+        note(226, 114, ['THIS PRICE', 'digging the hole', 'and filling it back'], 'this') +
+        (paid ? note(226, 176, ['Pay limit', '1 ft outside the', kind === 'pipe' ? 'pipe (2 ft if large)' : 'walls'], 'ref') : ''),
+        measure(unit, ['Volume of soil dug out,', 'inside the pay limits', 'shown on the plans.']));
+    };
+  }
+
+  function specialBackfill(what) {
+    return function (unit, sz) {
+      const cx = 132;
+      const around = has(sz, 'INLET') || has(sz, 'MH') ? 'inlet or manhole' : 'pipe';
+      const label = what === 'cement' ? 'cement-stabilized backfill' : has(sz, 'SAND') ? 'sand backfill' : has(sz, 'ROCK') ? 'rock backfill' : 'special backfill';
+      const inner = around === 'pipe'
+        ? pipeEnd(cx, 184, 22, 'other', 'rcp') + t(cx, 188, 'pipe', 'other', { anchor: 'middle', bold: true, size: 10 })
+        : rect(cx - 24, G + 6, 48, 116, 'other') + t(cx, 190, 'inlet', 'other', { anchor: 'middle', bold: true, size: 10 });
+      return frame(unit, 'Special backfill placed around the ' + around + '. The digging and the structure are other items.', 'Section across the excavation',
+        soil(G) + t(16, G - 6, 'ground', 'ref', { size: 9.5 }) +
+        rect(cx - 70, G, 140, 58, 'other') +
+        (around === 'pipe' ? t(cx, 116, 'digging and ordinary', 'other', { anchor: 'middle' }) + t(cx, 129, 'backfill: other bids', 'other', { anchor: 'middle' }) : '') +
+        rect(cx - 70, 150, 140, 64, 'this') + inner +
+        lead(238, 170, cx + 60, 176, 'this') +
+        note(242, 166, ['THIS PRICE', label, 'material in place'], 'this') +
+        (around === 'pipe' ? '' : note(242, 110, ['Other bids', 'digging, the structure'], 'other')),
+        measure(unit, ['Volume of the special', 'backfill, as shown on', 'the plans.']));
+    };
+  }
+
+  function riprap(kind) {
+    return function (unit, sz) {
+      const inches = sz.thickIn || (kind === 'bed' ? 6 : 12);
+      const th = Math.max(8, Math.min(26, 5 + inches * 0.9));
+      const nx = 0.570, ny = -0.821; // unit normal to the slope, pointing up and out
+      const p1 = [96, 96], p2 = [240, 196];
+      const off = function (p, k) { return (p[0] + nx * k).toFixed(1) + ' ' + (p[1] + ny * k).toFixed(1); };
+      const band = function (a, b) { return 'M' + off(p1, a) + ' L' + off(p2, a) + ' L' + off(p2, b) + ' L' + off(p1, b) + ' Z'; };
+      const bank = soilPoly('M12 230 V96 H96 L240 196 H370 V230 Z');
+      const water = '<path d="M196 166 H370 V196 H240 Z" fill="' + C.water + '" opacity="0.7"/>' + t(362, 186, 'water', 'ref', { anchor: 'end', size: 9.5 });
+      const thick = sz.thick ? sz.thick + ' thick' : 'thickness on the plans';
+      let layer, text, title;
+      if (kind === 'stone') {
+        const grout = has(sz, 'GROUT');
+        const big = has(sz, 'PROTECTION');
+        const pts = [], step = big ? 22 : 15;
+        for (let d = step / 2; d < 172; d += step) pts.push([p1[0] + 0.821 * d + nx * th / 2, p1[1] + 0.570 * d + ny * th / 2, big ? 10 : 7, Math.min(th / 2, big ? 9 : 6)]);
+        layer = (grout ? path(band(0, th), 'this') : '') + stones(pts, 'this');
+        text = words(['THIS PRICE', has(sz, 'PROTECTION') ? 'large protection stone' : has(sz, 'TY R') ? 'Type R stone' : has(sz, 'TY F') ? 'Type F stone' : has(sz, 'COMMON') ? 'common stone' : 'stone riprap',
+          grout ? 'grouted in place' : has(sz, 'DRY') ? 'dry (no grout)' : '', thick]);
+        title = 'Stone riprap protecting a slope.';
+      } else if (kind === 'bed') {
+        layer = path(band(0, th), 'this') + path(band(th, th + 16), 'other') + t(214, 112, 'riprap on top:', 'other') + t(214, 125, 'its own bid', 'other');
+        text = ['THIS PRICE', 'bedding layer', sz.thick ? sz.thick + ' thick' : 'under the stone'];
+        title = 'Bedding layer under stone riprap. The stone on top is its own bid.';
+      } else {
+        layer = path(band(0, th), 'this') + rect(238, 190, 12, 24, 'this') + t(244, 226, 'toe wall', 'this', { size: 9.5, anchor: 'middle' });
+        text = words(['THIS PRICE', kind === 'cem' || has(sz, 'CEM STAB') ? 'cement-stabilized riprap' : 'concrete riprap', sz.cls ? sz.cls + ' concrete' : '', thick]);
+        title = 'Concrete riprap on a slope, with a toe wall at the bottom.';
+      }
+      return frame(unit, title, 'Section through the slope',
+        bank + water + layer +
+        lead(250, 84, 150 + nx * th / 2, 133 + ny * th / 2, 'this') + note(254, 60, text, 'this') +
+        t(40, 150, 'bank', 'ref', { anchor: 'middle' }),
+        measure(unit, ['Area covered on the', 'slope x the thickness', 'shown on the plans.']));
+    };
+  }
+
+  const REMOVE = {
+    pipe: function () { return rect(52, 150, 170, 30, 'gone', 'rx="4"') + cross(52, 150, 170, 30); },
+    box: function () { return rect(52, 140, 170, 44, 'gone') + cross(52, 140, 170, 44); },
+    drive: function () { return pavement(70, 204, G - 8, 8) + t(137, G - 13, 'driveway', 'ref', { anchor: 'middle', size: 9.5 }) + rect(52, 124, 170, 28, 'gone', 'rx="4"') + cross(52, 124, 170, 28); },
+    inlet: function () { return rect(100, G - 12, 74, 112, 'gone') + cross(100, G - 12, 74, 112); },
+    manhole: function () { return manholeShape(137, G, 204, 'gone') + cross(104, G, 66, 110); },
+    junction: function () { return rect(92, 128, 90, 70, 'gone') + cross(92, 128, 90, 70); },
+    headwall: function () { return headwallFront(137, 196, 'gone') + circle(137, 164, 22, 'ref') + cross(59, 112, 156, 84); },
+    wingwall: function () { return path('M110 120 L60 196 H78 L124 128 Z', 'gone') + path('M164 120 L214 196 H196 L150 128 Z', 'gone') + rect(110, 62, 54, 60, 'ref') + cross(58, 120, 158, 76); },
+    set: function () { return path('M60 196 L200 116 L214 124 L88 196 Z', 'gone') + cross(60, 116, 154, 80); },
+    riprap: function () { return stones([[70, 188], [88, 180], [106, 186], [124, 178], [142, 186], [160, 180], [178, 187], [196, 180], [214, 188]], 'gone') + cross(60, 170, 164, 26); },
+    gabion: function () { return rect(70, 160, 60, 36, 'gone') + rect(130, 160, 60, 36, 'gone') + rect(100, 124, 60, 36, 'gone') + cross(70, 124, 120, 72); },
+    flume: function () { return path('M56 130 L96 190 H178 L218 130 H204 L170 178 H104 L70 130 Z', 'gone') + cross(56, 130, 162, 60); }
+  };
+
+  /** Pipe radius on screen, scaled from the diameter in the bid description. */
+  function pipeRadius(sz, min, max) {
+    const d = sz.diaIn || 36;
+    return Math.round(min + (max - min) * Math.min(Math.max((d - 12) / (96 - 12), 0), 1));
+  }
+  /** True when this bid code is the "remove" version of a temporary item. */
+  function removing(sz) { return has(sz, 'REMOVE'); }
+  function removedMark(x, y, w, h) { return cross(x, y, w, h); }
+  function words(list) { return list.filter(function (s) { return !!s; }); }
+
+  /** Curb inlet seen from the street: opening in the curb, box below, optional side extensions. */
+  function curbInlet(unit, sz) {
+    const cx = 150;
+    const type = has(sz, 'PCU') ? 'PCU' : has(sz, 'PCO') ? 'PCO' : '';
+    const ft = sz.open || 0;
+    const w = ft ? Math.max(40, Math.min(110, 34 + ft * 8)) : 64;
+    const left = has(sz, '(LEFT)') || has(sz, '(BOTH)');
+    const right = has(sz, '(RIGHT)') || has(sz, '(BOTH)');
+    const ext = left && right ? 'extensions on both sides' : left ? 'extension on the left' : right ? 'extension on the right' : has(sz, '(NONE)') ? 'no extensions' : '';
+    const slot = function (x, ww) { return '<rect x="' + x + '" y="' + (G - 12) + '" width="' + ww + '" height="8" fill="' + C.ink + '"/>'; };
+    const extBox = function (x) { return rect(x, G - 14, 46, 44, 'this') + slot(x + 5, 36) + t(x + 23, G + 22, 'ext.', 'this', { anchor: 'middle', size: 9 }); };
+    return frame(unit, 'Curb inlet, complete: the opening in the curb, the box below it, and the lid. The outlet pipe is another item.', 'Curb inlet seen from the street',
+      soil(G) + rect(12, G - 14, 358, 14, 'ref') + t(18, G - 20, 'curb', 'ref', { size: 9.5 }) +
+      rect(184, 160, 186, 26, 'other') + t(300, 177, 'outlet pipe: other item', 'other', { anchor: 'middle' }) +
+      (left ? extBox(cx - w / 2 - 46) : '') + (right ? extBox(cx + w / 2) : '') +
+      rect(cx - w / 2, G - 14, w, 124, 'this') + '<rect x="' + (cx - w / 2 + 7) + '" y="' + (G + 4) + '" width="' + (w - 14) + '" height="98" fill="' + C.white + '" stroke="' + C.thisLine + '"/>' +
+      slot(cx - w / 2 + 5, w - 10) +
+      '<rect x="' + (cx - 12) + '" y="' + (G - 19) + '" width="24" height="5" rx="2" fill="' + C.thisLine + '"/>' +
+      arrow(cx - 8, G - 44, cx - 8, G - 14, '#3b82c4') + t(cx + 2, G - 34, 'water in', 'ref', { size: 9.5 }) +
+      (ft ? hdim(cx - w / 2 + 5, cx + w / 2 - 5, 216, ft + ' ft opening', C.ink) : '') +
+      note(246, 112, words(['THIS PRICE', 'whole inlet' + (type ? ', type ' + type : ''), type === 'PCU' ? 'box under the roadway' : type === 'PCO' ? 'box outside the roadway' : '', ext]), 'this'),
+      measure(unit, ['Each complete inlet,', 'with lid, digging and', 'backfill.']));
+  }
+  /** Drop (area) inlet in section: box in the ground with a grate or a solid lid on top. */
+  function dropInlet(unit, sz) {
+    const cx = 140;
+    const grate = /\((S?FG)\)/.test(sz.text) || has(sz, 'GRATE');
+    const m = sz.text.match(/\((P[A-Z]{2,4}(?:-[A-Z]+)?|TY\s*[A-Z0-9]+|CO)\)/);
+    const type = m ? m[1].replace(/^TY\s*/, '') : '';
+    const top = grate
+      ? rect(cx - 40, G - 5, 80, 11, 'this') + line('M' + (cx - 26) + ' ' + (G - 5) + ' v11 M' + (cx - 13) + ' ' + (G - 5) + ' v11 M' + cx + ' ' + (G - 5) + ' v11 M' + (cx + 13) + ' ' + (G - 5) + ' v11 M' + (cx + 26) + ' ' + (G - 5) + ' v11', C.thisLine, 2.5) +
+        arrow(cx - 18, G - 38, cx - 18, G - 8, '#3b82c4') + arrow(cx + 18, G - 38, cx + 18, G - 8, '#3b82c4') + t(cx, G - 42, 'water in through the grate', 'ref', { anchor: 'middle', size: 9.5 })
+      : rect(cx - 40, G - 6, 80, 12, 'this') + '<rect x="' + (cx - 14) + '" y="' + (G - 10) + '" width="28" height="5" rx="2" fill="' + C.thisLine + '"/>' + t(cx, G - 16, 'lid', 'this', { anchor: 'middle', size: 9.5 });
+    return frame(unit, 'Inlet, complete: the underground box and its ' + (grate ? 'grate' : 'lid') + '. The outlet pipe is another item.', 'Section through the inlet',
+      soil(G) +
+      rect(176, 162, 194, 26, 'other') + t(300, 179, 'outlet pipe: other item', 'other', { anchor: 'middle' }) +
+      rect(cx - 40, G + 6, 80, 108, 'this') + '<rect x="' + (cx - 32) + '" y="' + (G + 6) + '" width="64" height="100" fill="' + C.white + '" stroke="' + C.thisLine + '"/>' + top +
+      (sz.box ? t(cx, 150, sz.box.label, 'this', { anchor: 'middle', bold: true, size: 10 }) : '') +
+      lead(242, 118, cx + 38, 128, 'this') +
+      note(246, 114, words(['THIS PRICE', 'whole inlet' + (type ? ', type ' + type : ''), grate ? 'with frame and grate' : 'with its lid']), 'this'),
+      measure(unit, ['Each complete inlet,', 'with digging and', 'backfill.']));
+  }
+  /** Top view of a culvert end: headwall or wingwalls, drawn from the wing type and skew in the code. */
+  function culvertEnd(kind) {
+    return function (unit, sz) {
+      const cx = 150, wy = 128;
+      const wings = /\bFW\b/.test(sz.text) ? 'FW' : /\bPW\b/.test(sz.text) ? 'PW' : /\bSW\b/.test(sz.text) ? 'SW' : '';
+      const m = sz.text.match(/\b(?:FW|PW|SW)\s*-\s*(?:A\s*-\s*)?(\d+|S)\b/);
+      const skewed = !!m && m[1] === 'S';
+      const deg = m && kind === 'head' && /^\d+$/.test(m[1]) && Number(m[1]) <= 60 ? Number(m[1]) : skewed ? 30 : 0;
+      const bw = kind === 'wing' ? 76 : Math.round(pipeRadius(sz, 12, 26) * 2);
+      const half = Math.max(bw / 2 + 18, kind === 'wing' ? 54 : 44);
+      const barrel = '<g transform="rotate(' + (-deg) + ' ' + cx + ' ' + wy + ')">' + rect(cx - bw / 2, wy - 84, bw, 84, 'other', kind === 'wing' ? '' : 'rx="3"') + '</g>';
+      let wingArt = '';
+      if (wings === 'FW') wingArt = path('M' + (cx - half) + ' ' + wy + ' l-44 74 l9 5 l44 -74 Z', 'this') + path('M' + (cx + half) + ' ' + wy + ' l44 74 l-9 5 l-44 -74 Z', 'this');
+      else if (wings === 'PW') wingArt = rect(cx - half, wy, 10, 78, 'this') + rect(cx + half - 10, wy, 10, 78, 'this');
+      else if (wings === 'SW') wingArt = rect(cx - half - 54, wy - 5, 54, 10, 'this') + rect(cx + half, wy - 5, 54, 10, 'this');
+      const wingWord = wings === 'FW' ? 'flared wings' : wings === 'PW' ? 'parallel wings' : wings === 'SW' ? 'straight wings' : '';
+      const skewWord = skewed ? 'for a skewed culvert' : (m && kind === 'head' && /^\d+$/.test(m[1])) ? (deg ? deg + ' degree skew' : 'no skew (square)') : '';
+      const title = kind === 'head' ? 'Headwall: the concrete wall at the end of a pipe. One headwall is one pipe end.' : 'Wingwalls: the walls at the end of a culvert that hold back the embankment.';
+      const front = kind === 'wing'
+        ? path('M' + (MX + 22) + ' 150 V104 H' + (MX + MW - 22) + ' V150 Z', 'this') + vdim(MX + MW - 12, 104, 150, '', C.ink) + t(MCX, 131, sz.hw ? 'height ' + sz.hw : 'wall height', 'this', { anchor: 'middle', bold: true, size: 10 }) + t(MCX, 164, 'price depends on height', null, { anchor: 'middle', fill: C.ink, size: 9.5 })
+        : null;
+      return frame(unit, title, 'Top view at the ' + (kind === 'head' ? 'pipe' : 'culvert') + ' end',
+        '<rect x="12" y="40" width="358" height="190" fill="' + C.soil + '"/>' +
+        '<path d="M' + (cx - half + 6) + ' ' + wy + ' L' + (cx - half - (wings === 'PW' ? -6 : 34)) + ' 230 H' + (cx + half + (wings === 'PW' ? -6 : 34)) + ' L' + (cx + half - 6) + ' ' + wy + ' Z" fill="' + C.water + '" opacity="0.55"/>' +
+        t(20, 56, 'road embankment', 'ref', { size: 9.5 }) + t(cx, 222, 'channel', 'ref', { anchor: 'middle', size: 9.5 }) + arrow(cx, 182, cx, 208, C.refLine) +
+        barrel + (kind === 'wing' ? t(cx, 84, 'culvert', 'other', { anchor: 'middle', bold: true }) : t(cx - bw / 2 - 8, 92, (sz.dia ? sz.dia + ' ' : '') + 'pipe', 'other', { anchor: 'end', bold: true })) +
+        rect(cx - half, wy - 6, half * 2, 12, 'this') + wingArt +
+        (kind === 'wing' ? t(cx, 168, 'apron: Item 432', 'other', { anchor: 'middle', size: 9.5 }) : '') +
+        lead(256, 100, cx + half - 4, wy - 2, 'this') +
+        note(260, 76, words(['THIS PRICE', kind === 'head' ? 'concrete headwall' : 'the wingwalls', wingWord, skewWord, kind === 'wing' && sz.hw ? 'wall height ' + sz.hw : '', 'with digging, backfill']), 'this'),
+        measure(unit, kind === 'head' ? ['Each end of the pipe', 'that gets a headwall.', 'Two ends = 2 EA.'] : ['Each end of the culvert', '(both wings together).'], front));
+    };
+  }
+  /** Simple side views of the machines paid by the hour. */
+  function machine(sz) {
+    const wheel = function (x, r) { return '<circle cx="' + x + '" cy="' + (190 - r) + '" r="' + r + '" fill="' + C.thisLine + '"/><circle cx="' + x + '" cy="' + (190 - r) + '" r="' + (r / 2.4).toFixed(1) + '" fill="' + C.white + '"/>'; };
+    const cab = function (x, y) { return rect(x, y, 40, 34, 'this') + '<rect x="' + (x + 7) + '" y="' + (y + 6) + '" width="26" height="15" fill="' + C.white + '" stroke="' + C.thisLine + '"/>'; };
+    if (has(sz, 'BACKHOE')) {
+      return { name: 'backhoe', art: rect(96, 148, 96, 24, 'this') + cab(120, 116) + wheel(112, 13) + wheel(178, 17) +
+        line('M192 152 L228 104 L262 138', C.thisLine, 6) + path('M256 136 l14 6 l-6 20 l-14 -8 Z', 'this') + path('M96 160 h-22 v24 h8 v-14 h14 Z', 'this') };
+    }
+    if (has(sz, 'LOADER')) {
+      return { name: 'front end loader', art: rect(104, 146, 104, 26, 'this') + cab(150, 114) + wheel(124, 17) + wheel(192, 17) +
+        line('M112 150 L78 168', C.thisLine, 6) + path('M50 150 h30 v30 h-22 Z', 'this') };
+    }
+    if (has(sz, 'BLAD') || has(sz, 'GRADER')) {
+      return { name: 'motor grader', art: line('M70 150 H250', C.thisLine, 8) + cab(196, 112) + rect(196, 146, 60, 24, 'this') + wheel(78, 12) + wheel(212, 13) + wheel(244, 13) +
+        path('M124 156 h46 l-6 26 h-34 Z', 'this') + t(147, 204, 'blade', 'this', { anchor: 'middle', size: 9.5 }) };
+    }
+    return { name: has(sz, 'DOZER') ? 'bulldozer' : 'equipment', art: rect(96, 148, 104, 26, 'this') + cab(136, 116) + rect(90, 172, 116, 18, 'this', 'rx="9"') + wheel(104, 6) + wheel(148, 6) + wheel(192, 6) +
+      path('M66 138 Q56 164 68 190 H76 Q66 164 74 138 Z', 'this') + line('M74 164 H96', C.thisLine, 5) };
+  }
+
+  /* ---------- SW3P: vegetation and soil cover ---------- */
+  const GREEN = '#4f8a3d';
+  function grass(x1, x2, y, h) {
+    let d = '';
+    for (let x = x1; x < x2; x += 7) d += 'M' + x + ' ' + y + ' l-2 ' + (-(h || 9)) + ' M' + x + ' ' + y + ' l2.5 ' + (-(h || 9) + 2) + ' ';
+    return line(d, GREEN, 1.4);
+  }
+  function seedWords(sz) {
+    const perm = has(sz, 'PERM'), temp = has(sz, 'TEMP');
+    return words([
+      perm ? 'permanent grass mix' : temp ? 'temporary cover crop' : '',
+      has(sz, 'RURAL') ? 'rural mix' : has(sz, 'URBAN') ? 'urban mix' : '',
+      has(sz, 'SAND') ? 'for sandy soil' : has(sz, 'CLAY') ? 'for clay soil' : '',
+      has(sz, 'WARM') && has(sz, 'COOL') ? 'warm or cool season' : has(sz, 'WARM') ? 'warm season' : has(sz, 'COOL') ? 'cool season' : ''
+    ]);
+  }
+  function layerSection(unit, sz, opt) {
+    const inches = sz.thickIn || 4;
+    const th = Math.max(8, Math.min(34, 4 + inches * 2.4));
+    const veh = has(sz, 'VEH');
+    const u = String(unit).toUpperCase();
+    return frame(unit, opt.title, 'Section through the ground',
+      soil(170) + rect(12, 170 - th, 358, th, 'this') + grass(20, 232, 170 - th, 8) +
+      t(120, 170 - th / 2 + 4, opt.layer, 'this', { anchor: 'middle', bold: true }) + t(120, 200, 'existing ground', 'ref', { anchor: 'middle' }) +
+      (sz.thick && !veh ? vdim(214, 170 - th, 170, sz.thick, C.ink) : '') +
+      '<rect x="240" y="58" width="130" height="64" rx="4" fill="' + C.bg + '"/>' + lead(252, 124, 244, 170 - th / 2, 'this') + note(246, 72, words(['THIS PRICE', opt.what, sz.thick && !veh ? sz.thick + ' deep' : veh ? 'measured in the truck' : '']), 'this'),
+      measure(unit, u === 'CY' ? (veh ? ['Volume measured in the', 'delivery truck.'] : ['Volume placed.']) : u === 'STA' ? ['Length along the road', 'in 100 ft stations.'] : ['Surface area covered,', 'at the depth in the', 'bid description.']));
+  }
+
+  const DRAW = {
+    rcp: openCutPipe('rcp', 'concrete pipe', 'Reinforced concrete pipe in a trench. The pipe is this price. The trench, bedding and backfill are Item 400.'),
+    cmp: openCutPipe('cmp', 'corrugated metal pipe', 'Corrugated metal pipe in a trench. The pipe is this price. The trench, bedding and backfill are Item 400.'),
+    thermo: openCutPipe('thermo', 'plastic pipe', 'Thermoplastic pipe in a trench. The pipe is this price. The trench, bedding and backfill are Item 400.'),
+    box: openCutPipe('box', 'box culvert', 'Concrete box culvert in a trench. The box is this price. The trench, bedding and backfill are Item 400.'),
+
+    'drain-pipe': function (unit, sz) {
+      const cx = 132;
+      const mat = has(sz, 'PVC') ? 'PVC pipe' : has(sz, 'GALV') ? 'galvanized pipe' : 'pipe';
+      const m = sz.text.match(/\((SCH\s*\d+|SDR\s*-?\s*\d+)\)/);
+      return frame(unit, 'Small drain pipe. Unlike storm pipe, its trench and backfill are included in this price.', 'Section across the trench',
+        soil(G) + t(16, G - 6, 'ground', 'ref', { size: 9.5 }) +
+        trenchShape(cx, G, 196, 84, 60, 'this') + circle(cx, 174, sz.diaIn ? Math.max(8, Math.min(18, 6 + sz.diaIn)) : 14, 'this', 'fill="' + C.white + '" stroke-width="4"') +
+        t(cx, 144, (sz.dia ? sz.dia + ' ' : '') + 'pipe', 'this', { anchor: 'middle', bold: true }) +
+        lead(242, 128, cx + 34, 132, 'this') +
+        note(246, 124, words(['THIS PRICE', mat + (m ? ' (' + m[1].replace(/\s+/g, ' ') + ')' : '') + ' and fittings', 'plus its trench and backfill']), 'this'),
+        measure(unit, ['Along the centerline of', 'the installed pipe.']));
+    },
+
+    'struct-ex-pipe': structEx('pipe'),
+    'struct-ex-box': structEx('box'),
+    'struct-ex-bridge': structEx('bridge'),
+    'struct-ex': structEx('generic'),
+    'cement-bkfl': specialBackfill('cement'),
+    'backfill-other': specialBackfill('other'),
+
+    'cut-pav': function (unit, sz) {
+      const kind = has(sz, 'CONC') ? 'concrete' : has(sz, 'ASPH') ? 'asphalt' : has(sz, 'FLEX') ? 'flexible base' : 'pavement';
+      return frame(unit, 'Cutting and restoring pavement over a trench. The pavement patch is this price. The digging below is another item.', 'Section across the road',
+        soil(G + 16) + pavement(12, 370, G, 16) + t(16, G - 6, 'existing road', 'ref', { size: 9.5 }) +
+        rect(86, G - 1, 128, 18, 'this') + line('M86 ' + (G - 10) + ' V' + (G + 22) + ' M214 ' + (G - 10) + ' V' + (G + 22), C.thisLine, 1.5, '2 2') +
+        t(150, G - 14, 'saw cut each side', 'this', { anchor: 'middle', size: 9.5 }) +
+        rect(92, G + 18, 116, 108, 'other') + pipeEnd(150, 194, 20, 'other', 'rcp') +
+        t(150, 130, 'digging and pipe:', 'other', { anchor: 'middle' }) + t(150, 143, 'other items', 'other', { anchor: 'middle', bold: true }) +
+        lead(246, 132, 206, G + 9, 'this') + note(250, 136, ['THIS PRICE', 'cut the ' + kind + ',', 'then patch it back'], 'this'),
+        measure(unit, ['Surface area of the', 'pavement cut and', 'restored.']));
+    },
+
+    'trench-protect': function (unit) {
+      const cx = 140;
+      return frame(unit, 'Trench excavation protection: a shield or shoring that keeps a deep trench from caving in. Paid by the foot of trench.', 'Section across a deep trench',
+        soil(70) + t(16, 64, 'ground', 'ref', { size: 9.5 }) +
+        rect(cx - 44, 70, 88, 144, 'other', 'fill="' + C.white + '"') +
+        rect(cx - 44, 64, 9, 138, 'this') + rect(cx + 35, 64, 9, 138, 'this') +
+        line('M' + (cx - 35) + ' 92 H' + (cx + 35) + ' M' + (cx - 35) + ' 140 H' + (cx + 35), C.thisLine, 4) +
+        pipeEnd(cx, 190, 18, 'other', 'rcp') + t(cx, 120, 'braces', 'this', { anchor: 'middle', size: 9.5 }) +
+        vdim(72, 70, 214, 'over 5 ft', C.ink, 'left') +
+        lead(242, 100, cx + 42, 104, 'this') + note(246, 96, ['THIS PRICE', 'the trench shield or', 'shoring only'], 'this') +
+        lead(242, 180, cx + 18, 190, 'other') + note(246, 176, ['Other items', 'the pipe, the digging'], 'other'),
+        measure(unit, ['Along the trench,', 'only where it is deeper', 'than 5 ft.'],
+          soil(96, MX + 8, MX + MW - 8, 150) + rect(MX + 20, 100, MW - 40, 40, 'this') + hdim(MX + 20, MX + MW - 20, 160, '') + t(MCX, 124, 'trench (side view)', 'this', { anchor: 'middle', size: 9.5 })));
+    },
+
+    shoring: function (unit, sz) {
+      const coffer = has(sz, 'COFFERDAM');
+      const tie = has(sz, 'TIE BACK') || has(sz, 'ANCHORED');
+      const nail = has(sz, 'SOIL NAIL');
+      const rail = has(sz, 'RAILR');
+      let extra = '';
+      if (tie) extra = line('M150 100 L70 132 M150 144 L70 176', C.thisLine, 2.5) + rect(60, 126, 12, 12, 'this') + rect(60, 170, 12, 12, 'this') + t(64, 118, 'anchors', 'this', { anchor: 'middle', size: 9.5 });
+      if (nail) extra = line('M150 96 L84 112 M150 124 L84 140 M150 152 L84 168 M150 180 L84 196', C.thisLine, 2.5) + t(64, 106, 'soil nails', 'this', { anchor: 'middle', size: 9.5 });
+      const kindWord = coffer ? 'cofferdam (keeps water out)' : nail ? 'soil nail wall' : tie ? 'wall with tie-back anchors' : 'the shoring wall';
+      return frame(unit, 'Temporary special shoring: a wall that holds the ground or water back next to an excavation. Paid by the square foot of wall face.', 'Section through the shoring wall',
+        (coffer
+          ? soilPoly('M12 230 V180 H150 V230 Z') + '<rect x="12" y="92" width="138" height="88" fill="' + C.water + '" opacity="0.75"/>' + t(80, 140, 'water held back', 'ref', { anchor: 'middle' })
+          : soilPoly('M12 230 V74 H150 V230 Z') + t(80, 220, 'ground being held back', 'ref', { anchor: 'middle', size: 9.5 })) +
+        (rail && !coffer ? rect(40, 66, 70, 8, 'ref') + t(75, 60, 'railroad track', 'ref', { anchor: 'middle', size: 9.5 }) : '') +
+        soilPoly('M150 230 V196 H370 V230 Z') +
+        rect(148, 62, 11, 160, 'this') + extra +
+        t(230, 188, 'excavation', 'ref', { anchor: 'middle' }) +
+        vdim(176, coffer ? 92 : 74, 196, 'height', C.ink) +
+        lead(252, 96, 160, 100, 'this') + note(256, 92, ['THIS PRICE', kindWord, 'put in and taken out'], 'this'),
+        measure(unit, ['Face of the wall:', 'its length x the height', 'it holds back.'],
+          rect(MX + 30, 92, MW - 60, 50, 'this') + hdim(MX + 30, MX + MW - 30, 156, 'length') + t(MX + 24, 120, 'H', 'this', { anchor: 'end', bold: true })));
+    },
+
+    'riprap-stone': riprap('stone'),
+    'riprap-conc': riprap('conc'),
+    'riprap-bed': riprap('bed'),
+
+    'riprap-mow': function (unit, sz) {
+      return frame(unit, 'Concrete mow strip: a thin concrete strip under a guardrail or fence so grass does not need trimming there.', 'Section across the mow strip',
+        soil(150) +
+        line('M40 150 q4 -12 8 0 q4 -10 8 0 q4 -12 8 0 M236 150 q4 -12 8 0 q4 -10 8 0 q4 -12 8 0', '#5f8f4e', 1.5) +
+        rect(86, 148, 130, 13, 'this') +
+        rect(146, 84, 9, 76, 'ref') + rect(132, 92, 9, 26, 'ref', 'rx="3"') + t(118, 82, 'guardrail post', 'ref', { anchor: 'end', size: 9.5 }) +
+        hdim(86, 216, 180, 'strip width', C.ink) + t(34, 142, 'grass', 'ref', { size: 9.5 }) +
+        lead(238, 112, 204, 152, 'this') + note(226, 96, ['THIS PRICE', 'concrete strip', sz.thick ? sz.thick + ' thick' : ''], 'this'),
+        measure(unit, ['Area of the strip x', 'the thickness shown', 'on the plans.']));
+    },
+
+    'riprap-flume': function (unit) {
+      return frame(unit, 'Concrete riprap flume: a concrete chute that carries water down a slope.', 'Section across the flume',
+        soil(120) +
+        path('M56 120 H86 L112 176 H190 L216 120 H246 V132 H224 L198 190 H104 L78 132 H56 Z', 'this') +
+        '<path d="M96 142 H206 L190 176 H112 Z" fill="' + C.water + '" opacity="0.8"/>' + t(151, 163, 'water', 'ref', { anchor: 'middle', size: 9.5 }) +
+        lead(240, 164, 204, 178, 'this') + note(228, 160, ['THIS PRICE', 'concrete and', 'steel'], 'this'),
+        measure(unit, ['Area of concrete x', 'the thickness shown', 'on the plans.']));
+    },
+
+    gabion: function (unit, sz) {
+      const grid = function (x, y) { return rect(x, y, 62, 36, 'this') + line('M' + (x + 20) + ' ' + y + ' v36 M' + (x + 41) + ' ' + y + ' v36 M' + x + ' ' + (y + 18) + ' h62', C.thisLine, 0.8) + stones([[x + 10, y + 9, 5, 4], [x + 31, y + 10, 5, 4], [x + 52, y + 9, 5, 4], [x + 11, y + 27, 5, 4], [x + 31, y + 27, 5, 4], [x + 51, y + 27, 5, 4]], 'this'); };
+      return frame(unit, 'Gabions: wire baskets filled with stone, stacked to hold a bank.', 'Section through a gabion wall',
+        soilPoly('M12 230 V88 H96 V124 H128 V160 H160 V196 H370 V230 Z') +
+        grid(160, 160) + grid(128, 124) + grid(96, 88) + grid(98, 160) +
+        t(48, 110, 'bank', 'ref', { anchor: 'middle' }) +
+        lead(252, 110, 188, 132, 'this') + note(256, 90, words(['THIS PRICE', (has(sz, 'PVC') ? 'PVC-coated' : has(sz, 'GALV') ? 'galvanized' : '') + ' wire baskets', sz.box ? 'each ' + sz.box.label : '', 'filled with stone']), 'this'),
+        measure(unit, ['Volume of the filled', 'baskets in place.']));
+    },
+
+    'gabion-mat': function (unit, sz) {
+      return frame(unit, 'Gabion mattress: a thin, wide wire basket of stone laid on a slope or channel bottom.', 'Section through the slope',
+        soilPoly('M12 230 V96 H96 L240 196 H370 V230 Z') +
+        path('M96 96 L240 196 H262 L262 180 L108 80 Z', 'this') +
+        line('M132 97 l-10 14 M158 114 l-10 14 M184 131 l-10 14 M210 148 l-10 14 M236 165 l-10 14', C.thisLine, 0.9) +
+        stones([[118, 97, 5, 4], [144, 114, 5, 4], [170, 131, 5, 4], [196, 148, 5, 4], [222, 165, 5, 4], [248, 184, 5, 4]], 'this') +
+        '<rect x="14" y="140" width="96" height="46" rx="4" fill="' + C.soil + '"/>' + note(18, 153, ['THIS PRICE', 'wire mattress', sz.thick ? 'with stone, ' + sz.thick : 'filled with stone'], 'this') +
+        lead(100, 150, 150, 124, 'this'),
+        measure(unit, String(unit).toUpperCase() === 'CY' ? ['Volume of the filled', 'mattress in place.'] : ['Surface area covered', 'by the mattress.']));
+    },
+
+    inlet: function (unit, sz) {
+      const curb = has(sz, 'PCO') || has(sz, 'PCU') || has(sz, 'CURB') || /\(CO\)/.test(sz.text);
+      return curb ? curbInlet(unit, sz) : dropInlet(unit, sz);
+    },
+
+    manhole: function (unit, sz) {
+      const riser = has(sz, 'RISER ONLY');
+      const round = has(sz, 'PRM');
+      const m = sz.text.match(/\((TY\s*[A-Z]+|PRM)\)/);
+      const type = m ? m[1].replace(/^TY\s*/, '') : '';
+      const size = round && sz.dia ? sz.dia + ' round' : sz.box ? sz.box.label + ' base' : '';
+      return frame(unit, 'Manhole, complete: base, walls, cone, ring and cover. The pipes are other items.', 'Section through a manhole',
+        soil(G) + pavement(12, 370, G - 2, 8) +
+        rect(12, 170, 100, 24, 'other') + rect(168, 170, 202, 24, 'other') + t(60, 186, 'pipe in', 'other', { anchor: 'middle' }) + t(310, 186, 'pipe out: other item', 'other', { anchor: 'middle' }) +
+        (riser
+          ? rect(110, 144, 60, 62, 'ref') + path('M127 ' + (G + 4) + ' H153 V144 H127 Z', 'this') + '<rect x="123" y="' + (G - 3) + '" width="34" height="7" rx="2" fill="' + C.thisLine + '"/>' + t(140, 180, 'base', 'ref', { anchor: 'middle' })
+          : manholeShape(140, G, 206, 'this')) +
+        t(140, G - 10, 'ring and cover', 'this', { anchor: 'middle', size: 9.5 }) +
+        (size && !riser ? t(140, 164, round ? sz.dia : sz.box.label, 'this', { anchor: 'middle', bold: true, size: 10 }) : '') +
+        lead(242, 122, riser ? 153 : 160, riser ? 124 : 138, 'this') +
+        note(246, 110, words(['THIS PRICE', riser ? 'the riser section only' : 'whole manhole' + (type ? ', type ' + type : ''), riser ? '' : size, 'with digging, backfill']), 'this'),
+        measure(unit, ['Each complete manhole.', 'Depth does not change', 'the count.']));
+    },
+
+    junction: function (unit, sz) {
+      const b = boxDims(sz, 100, 80);
+      const cx = 140, by = 206, x = cx - b.w / 2, y = by - b.h;
+      const cip = has(sz, 'CIP');
+      return frame(unit, 'Junction box, complete: a buried concrete box where pipes meet. The pipes are other items.', 'Section through a junction box',
+        soil(G) +
+        rect(12, by - 44, x - 12 + 6, 26, 'other') + rect(x + b.w - 6, by - 50, 370 - (x + b.w - 6), 34, 'other') + t(50, by - 27, 'pipe', 'other', { anchor: 'middle' }) + t(310, by - 29, 'pipes: other items', 'other', { anchor: 'middle' }) +
+        rect(x, y, b.w, b.h, 'this') + '<rect x="' + (x + 7) + '" y="' + (y + 7) + '" width="' + (b.w - 14) + '" height="' + (b.h - 14) + '" fill="' + C.white + '" stroke="' + C.thisLine + '"/>' +
+        t(cx, y + b.h / 2 + 4, sz.box ? sz.box.label : 'box', 'this', { anchor: 'middle', bold: true, size: 10 }) +
+        lead(242, 112, x + b.w - 6, y + 4, 'this') +
+        note(246, 100, words(['THIS PRICE', 'whole junction box', has(sz, 'PJB') ? 'precast (type PJB)' : cip ? 'cast in place' : '', 'with digging, backfill']), 'this'),
+        measure(unit, ['Each complete junction', 'box.']));
+    },
+
+    headwall: culvertEnd('head'),
+
+    wingwall: culvertEnd('wing'),
+
+    set: function (unit, sz) {
+      const ratio = sz.ratio || 4;
+      const run = 96 + ratio * 24, x0 = 64, yTop = 104, yBot = 200;
+      const xAt = function (y) { return x0 + (y - yTop) * run / (yBot - yTop); };
+      const ty2 = /TY\s*II\b/.test(sz.text);
+      const isBox = !!sz.span;
+      const h = isBox ? Math.max(24, Math.min(54, 16 + parseInt(sz.hw || '4', 10) * 4)) : Math.round(pipeRadius(sz, 9, 22) * 2);
+      const yT = yBot - 4 - h, yB = yBot - 4, xT = xAt(yT), xB = xAt(yB);
+      const parallel = /\(P\)/.test(sz.text), crossD = /\(C\)/.test(sz.text);
+      const mat = has(sz, 'RCP') ? 'concrete pipe' : has(sz, 'CMP') ? 'metal pipe' : has(sz, '(TP)') ? 'plastic pipe' : isBox ? 'box culvert' : 'pipe';
+      const barrel = rect(12, yT, xT - 30 - 12, h, 'other') + t((xT - 18) / 2, yT + h / 2 + 4, isBox ? 'box: other item' : 'pipe: other item', 'other', { anchor: 'middle', size: 9.5 });
+      let end, lines;
+      if (ty2) {
+        // mitered pipe end with a concrete collar on the slope
+        end = path('M' + (xT - 46).toFixed(1) + ' ' + (yAtX(xT - 46) - 6).toFixed(1) + ' L' + (xB + 20).toFixed(1) + ' ' + (yAtX(xB + 20) - 6).toFixed(1) + ' L' + (xB + 20).toFixed(1) + ' ' + yAtX(xB + 20).toFixed(1) + ' L' + (xT - 46).toFixed(1) + ' ' + yAtX(xT - 46).toFixed(1) + ' Z', 'this') +
+          path('M' + (xT - 30).toFixed(1) + ' ' + yT + ' H' + xT.toFixed(1) + ' L' + xB.toFixed(1) + ' ' + yB + ' H' + (xT - 30).toFixed(1) + ' Z', 'this');
+        lines = words(['THIS PRICE', 'Type II: pipe end cut to the slope, with a concrete collar', sz.dia ? 'for ' + sz.dia + ' ' + mat : sz.des ? 'for ' + mat + ', ' + sz.des : '']);
+      } else {
+        // concrete end section with side walls sloped to match
+        end = path('M' + (xT - 30).toFixed(1) + ' ' + (yT - 8) + ' H' + (xT - 6).toFixed(1) + ' L' + (xB + 16).toFixed(1) + ' ' + (yB - 2) + ' V' + (yB + 8) + ' H' + (xT - 30).toFixed(1) + ' Z', 'this') +
+          line('M' + (xT + 14).toFixed(1) + ' ' + (yAtX(xT + 14) + 6).toFixed(1) + ' L' + (xB - 4).toFixed(1) + ' ' + (yAtX(xB - 4) + 6).toFixed(1), C.thisLine, 3.5, '16 6');
+        lines = words(['THIS PRICE', 'Type I: concrete end section sloped to match the bank',
+          isBox ? 'for a box ' + sz.span + ' wide, ' + (sz.hw || '') + ' high' : sz.dia ? 'for ' + sz.dia + ' pipe' : '']);
+      }
+      function yAtX(x) { return yTop + (x - x0) * (yBot - yTop) / run; }
+      return frame(unit, 'Safety end treatment: the sloped end on a culvert so a car that leaves the road can drive over it safely.', 'Side view at the culvert end',
+        soilPoly('M12 230 V' + yTop + ' H' + x0 + ' L' + (x0 + run) + ' ' + yBot + ' H370 V230 Z') + pavement(12, x0 - 8, yTop - 8, 8) +
+        t(16, yTop - 14, parallel ? 'driveway or side road' : 'road', 'ref', { size: 9.5 }) +
+        barrel + end +
+        t(x0 + run * 0.34, yAtX(x0 + run * 0.34) - 16, 'slope ' + (sz.slope || 'to match'), 'ref', { size: 9.5, bold: true }) +
+        '<rect x="232" y="44" width="138" height="72" rx="4" fill="' + C.bg + '"/>' + note(238, 58, lines, 'this') +
+        t(366, 226, parallel ? 'parallel drainage (P)' : crossD ? 'cross drainage (C)' : '', 'ref', { anchor: 'end', size: 9.5 }),
+        measure(unit, ['Each barrel at each end.', 'A 2-barrel culvert with', 'both ends treated = 4.']));
+    },
+
+    runners: function (unit) {
+      const cx = 132, cy = 150;
+      return frame(unit, 'Pipe runners: steel bars across the opening of a safety end treatment so a wheel cannot drop in.', 'Front view of the pipe opening',
+        soilPoly('M12 230 V96 H370 V230 Z') +
+        rect(cx - 62, cy - 50, 124, 100, 'other') + t(cx, cy - 36, 'safety end (SET)', 'other', { anchor: 'middle', size: 9.5 }) +
+        '<circle cx="' + cx + '" cy="' + (cy + 6) + '" r="32" fill="' + C.white + '" stroke="' + C.otherLine + '" stroke-width="2" stroke-dasharray="6 4"/>' +
+        line('M' + (cx - 44) + ' ' + (cy - 8) + ' H' + (cx + 44) + ' M' + (cx - 46) + ' ' + (cy + 6) + ' H' + (cx + 46) + ' M' + (cx - 44) + ' ' + (cy + 20) + ' H' + (cx + 44), C.thisLine, 5) +
+        lead(232, 138, cx + 44, cy + 6, 'this') + note(226, 122, ['THIS PRICE', 'the steel bars', 'and hardware'], 'this'),
+        measure(unit, ['Each runner or each', 'assembly, as the bid', 'description says.']));
+    },
+
+    grate: function (unit, sz) {
+      const cover = has(sz, 'RING') || has(sz, 'COVER');
+      const hatch = has(sz, 'HATCH');
+      const bridge = has(sz, 'BRIDGE');
+      const name = cover ? 'ring and cover' : hatch ? 'access hatch' : has(sz, 'FRAME') ? 'grate and frame' : 'grate';
+      const bars = cover || hatch ? '' : line('M108 ' + (G - 4) + ' v16 M124 ' + (G - 4) + ' v16 M140 ' + (G - 4) + ' v16 M156 ' + (G - 4) + ' v16 M172 ' + (G - 4) + ' v16', C.thisLine, 2.5);
+      return frame(unit, name.charAt(0).toUpperCase() + name.slice(1) + ' bought on its own. On a complete inlet or manhole it is already included in that item.', 'Section at the top of the structure',
+        soil(G) + pavement(12, 370, G - 2, 9) + (bridge ? t(18, G - 8, 'bridge deck', 'ref', { size: 9.5 }) : '') +
+        rect(92, G + 12, 96, 104, 'other') + '<rect x="100" y="' + (G + 12) + '" width="80" height="96" fill="' + C.white + '" stroke="none"/>' +
+        t(140, 160, bridge ? 'bridge drain' : 'inlet or manhole', 'other', { anchor: 'middle' }) + t(140, 173, bridge ? 'below' : 'Item 465', 'other', { anchor: 'middle', bold: !bridge }) +
+        rect(92, G - 4, 96, 16, 'this') + bars +
+        lead(242, 66, 184, G - 2, 'this') + note(246, 62, words(['THIS PRICE', 'the ' + name + ' only', sz.dia ? sz.dia + ' diameter' : sz.box ? sz.box.label : '', 'installed']), 'this'),
+        measure(unit, ['Each one bought on its', 'own, not as part of a', 'complete inlet.']));
+    },
+
+    relay: function (unit, sz) {
+      return frame(unit, 'Remove and re-lay pipe: dig up an existing pipe and install it again in a new place.', 'Section: old and new location',
+        soil(G) +
+        circle(64, 172, 22, 'ref', 'stroke-dasharray="3 3" fill="' + C.white + '"') + t(64, 136, 'old location', 'ref', { anchor: 'middle', size: 9.5 }) + t(64, 176, 'empty', 'ref', { anchor: 'middle', size: 9.5 }) +
+        arrow(92, 172, 128, 172) + t(110, 164, 'move', 'this', { anchor: 'middle', size: 9.5 }) +
+        trenchShape(184, G, 206, 104, 76, 'other') + t(184, 110, 'new trench: Item 400', 'other', { anchor: 'middle', size: 9.5 }) +
+        pipeEnd(184, 174, 24, 'this', 'rcp') + (sz.dia ? t(184, 178, sz.dia, 'this', { anchor: 'middle', bold: true, size: 10 }) : '') +
+        '<rect x="232" y="128" width="76" height="56" rx="4" fill="' + C.soil + '"/>' + note(236, 142, ['THIS PRICE', 'take out, haul,', 're-lay the', 'same pipe'], 'this'),
+        measure(unit, ['Along the flow line of', 'the pipe as re-laid.']));
+    },
+
+    'trench-drain': function (unit) {
+      return frame(unit, 'Trench drain: a long grated channel set into the pavement. Its excavation is included.', 'Section across the drain',
+        soil(G + 12) + pavement(12, 370, G, 12) + t(16, G - 6, 'pavement', 'ref', { size: 9.5 }) +
+        path('M100 ' + G + ' H180 V178 H100 Z', 'this') +
+        '<rect x="118" y="' + (G + 7) + '" width="44" height="58" fill="' + C.white + '" stroke="' + C.thisLine + '"/>' +
+        '<rect x="114" y="' + (G - 1) + '" width="52" height="7" fill="' + C.thisLine + '"/>' + line('M122 ' + (G - 1) + ' v7 M131 ' + (G - 1) + ' v7 M140 ' + (G - 1) + ' v7 M149 ' + (G - 1) + ' v7 M158 ' + (G - 1) + ' v7', C.white, 2) +
+        '<rect x="119" y="146" width="42" height="18" fill="' + C.water + '"/>' +
+        t(140, G - 8, 'grate', 'this', { anchor: 'middle', size: 9.5 }) +
+        lead(222, 140, 176, 150, 'this') + note(216, 124, ['THIS PRICE', 'channel, grate,', 'concrete, digging'], 'this'),
+        measure(unit, ['Along the pavement', 'surface, end to end of', 'the drain.']));
+    },
+
+    'slot-drain': function (unit, sz) {
+      return frame(unit, 'Slotted drain: a pipe with a narrow slot at the pavement surface that lets water in along its length.', 'Section across the drain',
+        soil(G + 12) + pavement(12, 370, G, 12) + t(16, G - 6, 'pavement', 'ref', { size: 9.5 }) +
+        path('M134 ' + G + ' H146 V136 H134 Z', 'this') + '<rect x="137.5" y="' + G + '" width="5" height="40" fill="' + C.white + '"/>' +
+        pipeEnd(140, 160, 26, 'this', 'cmp') + (sz.dia ? t(140, 164, sz.dia, 'this', { anchor: 'middle', bold: true, size: 10 }) : '') +
+        t(140, G - 8, 'slot', 'this', { anchor: 'middle', size: 9.5 }) +
+        lead(222, 140, 166, 152, 'this') + note(216, 124, ['THIS PRICE', 'slotted pipe and', 'its digging'], 'this'),
+        measure(unit, ['Along the pavement', 'surface, end to end of', 'the drain.']));
+    },
+
+    'jack-pipe': jacked('pipe'),
+    'jack-box': jacked('box'),
+
+    adjust: function (unit, sz) {
+      const cap = has(sz, 'CAP');
+      const what = has(sz, 'INLET') ? 'inlet' : 'manhole';
+      return frame(unit, 'Adjusting an existing manhole or inlet: raise or lower its top to match a new surface, or cap it.', 'Section through the existing ' + what,
+        soil(G) + pavement(12, 370, G - 14, 9) + t(304, G - 18, 'new surface', 'ref', { anchor: 'end', size: 9.5 }) +
+        line('M12 ' + (G + 6) + ' H370', C.refLine, 1.2, '5 4') + t(304, G + 18, 'old surface', 'ref', { anchor: 'end', size: 9.5 }) +
+        path('M110 206 V140 L127 ' + (G + 10) + ' H153 L170 140 V206 Z', 'ref') + t(140, 178, 'existing', 'ref', { anchor: 'middle' }) + t(140, 191, what, 'ref', { anchor: 'middle' }) +
+        rect(124, G - 12, 32, G + 10 - (G - 12), 'this') + (cap ? '' : '<rect x="120" y="' + (G - 17) + '" width="40" height="6" rx="2" fill="' + C.thisLine + '"/>') +
+        (cap ? '' : arrow(96, G + 8, 96, G - 14)) +
+        lead(214, 130, 156, G, 'this') + note(208, 126, ['THIS PRICE', cap ? 'cap the top' : 'new top section', 'to the new level'], 'this'),
+        measure(unit, ['Each manhole or inlet', 'adjusted or capped.']));
+    },
+
+    clean: function (unit) {
+      return frame(unit, 'Cleaning an existing culvert: removing the dirt and debris that has filled the barrel.', 'Side view through the culvert',
+        soilPoly('M12 230 V196 H50 L96 100 H224 L270 196 H370 V230 Z') + pavement(96, 224, 94, 8) + t(160, 88, 'road', 'ref', { anchor: 'middle', size: 9.5 }) +
+        rect(40, 160, 240, 36, 'ref', 'fill="' + C.white + '"') +
+        path('M44 194 Q90 168 140 182 T276 180 V194 Z', 'this') +
+        t(160, 174, 'existing culvert', 'ref', { anchor: 'middle', size: 9.5 }) +
+        arrow(262, 188, 300, 176) +
+        '<rect x="204" y="108" width="104" height="44" rx="4" fill="' + C.bg + '" opacity="0.92"/>' + lead(226, 150, 204, 186, 'this') + note(210, 122, ['THIS PRICE', 'remove the silt', 'and haul it off'], 'this'),
+        measure(unit, String(unit).toUpperCase() === 'CY' ? ['Volume of material', 'cleaned out, measured', 'where it sits.'] : ['Each culvert cleaned,', 'no matter how many', 'barrels it has.']));
+    },
+
+    remove: function (unit, sz) {
+      let k = 'pipe', what = 'pipe';
+      const map = [['DRIVEWAY', 'drive', 'driveway culvert'], ['DRWY', 'drive', 'driveway culvert'], ['BOX CULV', 'box', 'box culvert'], ['JUNCTION', 'junction', 'junction box'],
+        ['INLET', 'inlet', 'inlet'], ['MANHOLE', 'manhole', 'manhole'], ['HEADWALL', 'headwall', 'headwall'], ['WINGWALL', 'wingwall', 'wingwall'],
+        ['(SET)', 'set', 'safety end'], ['RIPRAP', 'riprap', 'rock riprap'], ['GABION', 'gabion', 'gabions'], ['FLUME', 'flume', 'drainage flume'], ['PIPE', 'pipe', 'pipe']];
+      for (let i = 0; i < map.length; i++) if (has(sz, map[i][0])) { k = map[i][1]; what = map[i][2]; break; }
+      const surface = k === 'riprap' || k === 'gabion' || k === 'set' || k === 'wingwall' || k === 'headwall' || k === 'flume';
+      const u = String(unit).toUpperCase();
+      return frame(unit, 'Removing an existing ' + what + ': take it out, haul it away, and fill the hole.', 'Existing ' + what + ' to be removed',
+        (surface ? soil(196) : soil(G)) + REMOVE[k]() +
+        truck(270, surface ? 190 : G - 6) + arrow(surface ? 226 : 200, surface ? 150 : 124, surface ? 266 : 262, surface ? 172 : G - 22, '#b3261e') +
+        note(surface ? 16 : 246, surface ? 60 : 150, ['THIS PRICE', 'take out the ' + what + ',', 'haul it away,', 'fill the hole'], 'this'),
+        measure(unit, u === 'LF' ? ['Length removed,', 'in feet.'] : u === 'CY' ? ['Volume removed.'] : ['Each ' + what + ' removed.', 'A new one is a', 'separate item.']));
+    },
+
+    'silt-fence': function (unit, sz) {
+      const inlet = has(sz, 'INLET');
+      const rem = removing(sz);
+      if (inlet) {
+        return frame(unit, 'Sediment control fence used as inlet protection: fabric fence around a storm inlet so mud does not wash in.', 'Silt fence around an inlet',
+          soil(180) +
+          rect(150, 180, 80, 44, 'ref') + rect(144, 174, 92, 8, 'ref') + t(190, 206, 'inlet', 'ref', { anchor: 'middle' }) +
+          path('M120 116 V180 H126 V116 Z', 'this') + path('M254 116 V180 H260 V116 Z', 'this') + rect(124, 120, 132, 54, 'this', 'fill-opacity="0.45"') +
+          '<path d="M60 180 Q98 152 120 164 V180 Z" fill="#c9b48a" stroke="' + C.soilLine + '"/>' +
+          arrow(30, 150, 76, 160, '#3b82c4') + t(30, 142, 'muddy runoff', 'ref', { size: 9.5 }) + t(190, 150, 'fabric fence', 'this', { anchor: 'middle', bold: true }) +
+          lead(280, 104, 258, 124, 'this') + note(272, 72, ['THIS PRICE', 'fence around', 'the inlet'], 'this'),
+          measure(unit, ['Length of fence around', 'the inlet, in feet.']));
+      }
+      return frame(unit, 'Temporary sediment control fence (silt fence): fabric on posts that lets water through and holds mud back.', 'Side view of the silt fence',
+        soil(180) +
+        path('M150 110 V180 L150 196 H134 V180 Z', 'this', 'fill-opacity="0.5"') +
+        line('M150 110 V180', C.thisLine, 3) + rect(152, 96, 7, 110, 'this') +
+        '<path d="M60 180 Q118 150 148 160 V180 Z" fill="#c9b48a" stroke="' + C.soilLine + '"/>' + t(100, 198, 'mud stays here', 'ref', { anchor: 'middle', size: 9.5 }) +
+        arrow(40, 150, 86, 158, '#3b82c4') + t(40, 142, 'muddy runoff', 'ref', { size: 9.5 }) +
+        arrow(170, 164, 206, 168, '#3b82c4') + t(176, 158, 'clear water', 'ref', { size: 9.5 }) +
+        t(128, 214, 'fabric buried', 'this', { anchor: 'end', size: 9.5 }) + t(166, 92, 'post', 'this', { size: 9.5 }) +
+        (rem ? removedMark(128, 92, 40, 112) : '') +
+        lead(252, 110, 160, 118, 'this') + note(256, 106, rem ? ['THIS PRICE', 'taking the fence out'] : ['THIS PRICE', 'fabric, posts, and', 'trenching it in'], 'this'),
+        measure(unit, ['Length of fence,', 'in feet.']));
+    },
+
+    'rock-dam': function (unit, sz) {
+      const rem = removing(sz);
+      const m = sz.text.match(/TY\s*(\d)/);
+      const ty = m ? Number(m[1]) : 0;
+      const tall = ty === 3, mesh = ty === 2 || ty === 3, sack = ty === 4;
+      const top = tall ? 112 : 136, cx = 156;
+      const pts = [];
+      for (let y = 183, row = 0; y > top + 4; y -= 12, row++) {
+        const halfW = 54 - (183 - y) * (54 - 18) / (183 - top);
+        for (let x = cx - halfW + 6 + (row % 2) * 6; x < cx + halfW - 2; x += 15) pts.push([x, y]);
+      }
+      const outline = 'M' + (cx - 60) + ' 190 L' + (cx - 22) + ' ' + top + ' H' + (cx + 22) + ' L' + (cx + 60) + ' 190 Z';
+      const typeWord = ty === 1 ? 'Type 1: loose rock, no wire' : ty === 2 ? 'Type 2: wrapped in wire mesh' : ty === 3 ? 'Type 3: taller, in wire mesh' : ty === 4 ? 'Type 4: rock in wire sacks' : '';
+      return frame(unit, 'Rock filter dam: a low pile of rock across a ditch that slows the water and traps sediment.', 'Side view along the ditch',
+        soil(190) +
+        '<path d="M12 190 V' + (top + 18) + ' H' + (cx - 30) + ' L' + (cx - 60) + ' 190 Z" fill="' + C.water + '" opacity="0.75"/>' + t(52, 178, 'water ponds', 'ref', { anchor: 'middle', size: 9.5 }) +
+        (sack ? '' : path(outline, 'this', 'fill-opacity="0.35"' + (mesh ? ' stroke-width="3"' : ' stroke="none"'))) +
+        (sack ? rect(cx - 56, 170, 54, 20, 'this', 'rx="9"') + rect(cx + 2, 170, 54, 20, 'this', 'rx="9"') + rect(cx - 27, 150, 54, 20, 'this', 'rx="9"') : stones(pts, 'this')) +
+        (mesh ? t(cx, top - 6, 'wire mesh wrap', 'this', { anchor: 'middle', size: 9.5 }) : '') +
+        arrow(20, top - 8, 70, top - 8, '#3b82c4') + t(20, top - 16, 'flow', 'ref', { size: 9.5 }) + arrow(cx + 70, 180, cx + 104, 180, '#3b82c4') +
+        (rem ? removedMark(cx - 60, top, 120, 190 - top) : '') +
+        lead(252, 92, cx + 26, top + 22, 'this') + note(256, 72, words(['THIS PRICE', rem ? 'taking the dam out' : 'building the rock dam', rem ? '' : typeWord]), 'this'),
+        measure(unit, String(unit).toUpperCase() === 'CY' ? ['Volume of rock', 'in the dam.'] : ['Along the top of the', 'dam, from bank to', 'bank.']));
+    },
+
+    'ec-log': function (unit, sz) {
+      const rem = removing(sz);
+      const r = sz.diaIn ? Math.max(11, Math.min(26, 6 + sz.diaIn)) : 18;
+      const cy = 146 - r;
+      return frame(unit, 'Erosion control log: a mesh tube of straw or wood fiber staked on a slope to slow runoff.', 'Section across the log',
+        soilPoly('M12 230 V112 L370 200 V230 Z') +
+        circle(150, cy, r, 'this') + line('M' + (150 - r * 0.6) + ' ' + (cy - r * 0.6) + ' l' + (r * 1.2) + ' ' + (r * 1.2) + ' M' + (150 - r * 0.85) + ' ' + cy + ' l' + (r * 0.85) + ' ' + (r * 0.85) + ' M150 ' + (cy - r * 0.85) + ' l' + (r * 0.85) + ' ' + (r * 0.85), C.thisLine, 0.8) +
+        rect(147, cy - r - 12, 6, r * 2 + 50, 'this') + t(150, cy - r - 16, 'stake', 'this', { anchor: 'middle', size: 9.5 }) +
+        '<path d="M92 132 Q116 120 ' + (150 - r) + ' ' + (cy + 4) + ' L' + (150 - r) + ' 146 Z" fill="#c9b48a" stroke="' + C.soilLine + '"/>' +
+        arrow(34, 100, 86, 116, '#3b82c4') + t(34, 92, 'runoff', 'ref', { size: 9.5 }) +
+        (sz.dia && !rem ? vdim(150 + r + 12, cy - r, cy + r, sz.dia, C.ink) : '') +
+        (rem ? removedMark(150 - r - 6, cy - r - 6, r * 2 + 12, r * 2 + 12) : '') +
+        lead(252, 96, 150 + r * 0.7, cy - r * 0.7, 'this') + note(256, 76, words(['THIS PRICE', rem ? 'taking the logs out' : (sz.dia ? sz.dia + ' ' : '') + 'log, staked down', rem ? '' : 'and kept in repair']), 'this'),
+        measure(unit, ['Along the top of the', 'log, in feet.']));
+    },
+
+    sandbag: function (unit, sz) {
+      const bag = function (x, y) { return rect(x, y, 44, 17, 'this', 'rx="7"'); };
+      return frame(unit, 'Sandbags for erosion control, stacked into a small berm.', 'Side view of a sandbag berm',
+        soil(190) +
+        bag(64, 172) + bag(110, 172) + bag(156, 172) + bag(87, 154) + bag(133, 154) + bag(110, 136) +
+        arrow(20, 160, 56, 166, '#3b82c4') + t(20, 152, 'runoff', 'ref', { size: 9.5 }) +
+        lead(232, 124, 160, 146, 'this') + note(226, 104, ['THIS PRICE', 'the sandbags,', 'placed'], 'this'),
+        measure(unit, String(unit).toUpperCase() === 'LF' ? ['Along the top of the', 'sandbag berm, in feet.'] : ['Each sandbag.']));
+    },
+
+    'paved-flume': function (unit, sz) {
+      const rem = removing(sz);
+      return frame(unit, 'Temporary paved flume: a paved chute that carries runoff down a slope without washing it out.', 'Side view down the slope',
+        soilPoly('M12 230 V96 H80 L230 190 H370 V230 Z') +
+        path('M62 96 H82 L230 189 H270 V199 H226 L78 106 H62 Z', 'this') +
+        stones([[248, 184, 6, 5], [262, 185, 6, 5], [276, 190, 6, 5]], 'this') + t(262, 214, 'outlet pad', 'this', { anchor: 'middle', size: 9.5 }) +
+        arrow(100, 100, 150, 131, '#3b82c4') + t(20, 88, 'top of slope', 'ref', { size: 9.5 }) +
+        (rem ? removedMark(62, 96, 210, 104) : '') +
+        lead(252, 112, 190, 158, 'this') + note(256, 84, rem ? ['THIS PRICE', 'taking the flume out'] : ['THIS PRICE', 'paved chute and', 'outlet pad'], 'this'),
+        measure(unit, ['Surface area of the', 'flume, including the', 'outlet pad.']));
+    },
+
+    'con-exit': function (unit, sz) {
+      const rem = removing(sz);
+      const m = sz.text.match(/TY\s*(\d)/);
+      const ty = m ? Number(m[1]) : 0;
+      const timber = ty === 2;
+      let pad = '';
+      if (timber) { for (let x = 60; x < 250; x += 19) pad += rect(x, 178, 17, 12, 'this'); }
+      else { const pts = []; for (let x = 68; x < 252; x += 14) pts.push([x, 185]); pad = rect(60, 179, 196, 13, 'this', 'fill-opacity="0.4" stroke="none"') + stones(pts, 'this'); }
+      const typeWord = ty === 1 ? 'Type 1: rock pad' : ty === 2 ? 'Type 2: timber mat' : ty === 3 ? 'Type 3: short-term pad' : ty === 4 ? 'Type 4: as shown on plans' : 'rock or timber pad';
+      return frame(unit, 'Construction exit: a pad where trucks leave the site, so mud is not tracked onto the road.', 'Side view at the site entrance',
+        soil(190) + pavement(256, 370, 182, 9) + t(314, 176, 'public road', 'ref', { anchor: 'middle', size: 9.5 }) + t(22, 184, 'site', 'ref', { size: 9.5 }) +
+        pad + truck(110, 172) + arrow(186, 160, 236, 160, C.refLine) + t(150, 138, 'mud knocked off the tires', 'ref', { anchor: 'middle', size: 9.5 }) +
+        (rem ? removedMark(60, 172, 196, 22) : '') +
+        lead(252, 92, 232, 180, 'this') + note(256, 72, words(['THIS PRICE', rem ? 'taking the exit pad out' : 'building the exit pad', rem ? '' : typeWord]), 'this'),
+        measure(unit, ['Surface area of the', 'exit pad.']));
+    },
+
+    'perim-fence': function (unit) {
+      let mesh = '';
+      for (let x = 44; x < 236; x += 14) mesh += 'M' + x + ' 104 l14 82 M' + (x + 14) + ' 104 l-14 82 ';
+      return frame(unit, 'Construction perimeter fence around the work area.', 'Front view of the fence',
+        soil(190) +
+        '<rect x="44" y="104" width="196" height="82" fill="' + C.thisFill + '" fill-opacity="0.35"/>' + line(mesh, C.thisLine, 0.7) +
+        rect(40, 96, 7, 108, 'this') + rect(138, 96, 7, 108, 'this') + rect(236, 96, 7, 108, 'this') +
+        hdim(44, 240, 218, 'fence length', C.ink) +
+        lead(252, 100, 242, 130, 'this') + note(256, 96, ['THIS PRICE', 'the fence, installed'], 'this'),
+        measure(unit, ['Length of fence,', 'in feet.']));
+    },
+
+    'ec-earth': function (unit, sz) {
+      const emb = has(sz, 'EMBANK');
+      return frame(unit, 'Earthwork for erosion and sediment control: digging a basin or building a small berm.', emb ? 'Section: building a berm' : 'Section: digging a basin',
+        soil(160) +
+        (emb
+          ? path('M70 160 L110 112 H170 L210 160 Z', 'this') + t(140, 142, 'berm (fill)', 'this', { anchor: 'middle', bold: true })
+          : path('M60 160 L92 204 H188 L220 160 Z', 'this') + t(140, 186, 'basin (dug out)', 'this', { anchor: 'middle', bold: true })) +
+        note(226, 96, ['THIS PRICE', emb ? 'placing the soil' : 'digging the soil'], 'this'),
+        measure(unit, has(sz, 'VEH') ? ['Volume measured in', 'the truck.'] : ['Volume measured in', 'place.']));
+    },
+
+    'ec-hours': function (unit, sz) {
+      const mc = machine(sz);
+      return frame(unit, 'Equipment time for erosion and sediment control work, paid by the hour.', mc.name.charAt(0).toUpperCase() + mc.name.slice(1) + ' working on erosion control',
+        soil(190) + mc.art +
+        note(280, 96, ['THIS PRICE', mc.name + ' and', 'its operator'], 'this'),
+        measure(unit, ['Hours the machine is', 'working on erosion', 'control.']));
+    },
+
+    topsoil: function (unit, sz) {
+      return layerSection(unit, sz, { title: 'Furnishing and placing topsoil: a layer of good soil spread so grass can grow.', layer: 'topsoil', what: 'topsoil, hauled in and spread' });
+    },
+    compost: function (unit, sz) {
+      const kind = has(sz, 'MANUF') ? 'compost mixed into topsoil' : has(sz, 'EROSION') ? 'erosion control compost (a coarse blanket of compost)' : 'general use compost';
+      return layerSection(unit, sz, { title: 'Compost placed on the ground to help grass grow and hold the soil.', layer: 'compost', what: kind });
+    },
+    sod: function (unit, sz) {
+      const spot = has(sz, 'SPOT'), roll = has(sz, 'ROLL'), mulch = has(sz, 'MULCH SOD');
+      let art = '';
+      if (spot) { for (let x = 30; x < 230; x += 48) art += rect(x, 160, 22, 10, 'this') + grass(x + 2, x + 22, 160, 9); }
+      else if (mulch) { art = rect(20, 163, 214, 7, 'this', 'fill-opacity="0.5"') + grass(24, 232, 163, 6) + line('M30 166 l8 -3 M52 167 l9 -2 M80 166 l8 -3 M110 167 l9 -2 M140 166 l8 -3 M170 167 l9 -2 M200 166 l8 -3', C.thisLine, 1); }
+      else {
+        for (let x = 20; x < (roll ? 170 : 232); x += 36) art += rect(x, 160, 34, 10, 'this') + grass(x + 2, x + 34, 160, 9);
+        if (roll) art += circle(196, 146, 18, 'this') + circle(196, 146, 10, 'this') + circle(196, 146, 3, 'this') + t(196, 120, 'roll', 'this', { anchor: 'middle', size: 9.5 });
+      }
+      const what = spot ? 'spot sodding: sod plugs spaced apart' : roll ? 'roll sodding: sod laid from big rolls' : mulch ? 'mulch sodding: shredded sod spread out' : 'block sodding: sod squares laid edge to edge';
+      return frame(unit, 'Sodding for erosion control: live grass placed on bare soil.', 'Section through the ground',
+        soil(170) + art + t(120, 200, 'prepared soil', 'ref', { anchor: 'middle' }) +
+        '<rect x="240" y="58" width="130" height="64" rx="4" fill="' + C.bg + '"/>' + lead(252, 126, 226, 162, 'this') + note(246, 72, ['THIS PRICE', what], 'this'),
+        measure(unit, ['Surface area sodded.']));
+    },
+    'straw-mulch': function (unit) {
+      return frame(unit, 'Straw or hay mulch spread over bare or seeded soil to protect it until grass grows.', 'Section through the ground',
+        soil(170) + rect(12, 162, 358, 8, 'this', 'fill-opacity="0.4" stroke="none"') +
+        line('M20 168 l14 -6 M40 164 l14 5 M62 168 l14 -6 M84 164 l14 5 M106 168 l14 -6 M128 164 l14 5 M150 168 l14 -6 M172 164 l14 5 M194 168 l14 -6 M216 164 l14 5 M238 168 l14 -6 M260 164 l14 5 M282 168 l14 -6 M304 164 l14 5 M326 168 l14 -6 M348 164 l14 5', C.thisLine, 1.6) +
+        t(120, 200, 'soil', 'ref', { anchor: 'middle' }) +
+        lead(252, 110, 230, 165, 'this') + note(246, 90, ['THIS PRICE', 'straw or hay mulch, spread and held in place'], 'this'),
+        measure(unit, ['Surface area mulched.']));
+    },
+    seed: function (unit, sz) {
+      const drill = has(sz, 'DRILL');
+      const hydro = has(sz, 'HYDRO') || has(sz, 'CELL FBR') || has(sz, 'BOND FBR') || has(sz, 'FBR');
+      const straw = has(sz, 'STRAW');
+      const wild = has(sz, 'WILDFLOWER');
+      let art = '', method;
+      const seeds = function (y, step) { let s = ''; for (let x = 24; x < 232; x += step) s += '<ellipse cx="' + x + '" cy="' + y + '" rx="2.6" ry="1.8" fill="' + C.thisLine + '"/>'; return s; };
+      if (drill) {
+        method = 'drill seeding: a machine plants the seed in rows';
+        art = line('M24 170 v10 M56 170 v10 M88 170 v10 M120 170 v10 M152 170 v10 M184 170 v10 M216 170 v10', C.thisLine, 1.5) +
+          seeds(182, 32) + rect(96, 120, 70, 26, 'this') + line('M108 146 v22 M131 146 v22 M154 146 v22', C.thisLine, 2.5) + t(131, 114, 'seed drill', 'this', { anchor: 'middle', size: 9.5 });
+      } else if (hydro) {
+        method = (has(sz, 'BOND') ? 'bonded fiber matrix' : has(sz, 'CELL') ? 'cellulose fiber mulch' : 'hydro mulch') + ' seeding: seed and mulch sprayed on together';
+        art = rect(12, 164, 222, 6, 'this') + seeds(167, 13) + path('M40 108 h34 v14 h-34 Z', 'this') + line('M74 115 Q130 104 176 160 M74 115 Q120 118 140 160 M74 115 Q150 96 214 160', C.thisLine, 1.2, '3 3') + t(57, 102, 'sprayer', 'this', { anchor: 'middle', size: 9.5 });
+      } else if (straw) {
+        method = 'seed covered with straw or hay mulch';
+        art = seeds(168, 14) + line('M20 166 l14 -6 M44 162 l14 5 M68 166 l14 -6 M92 162 l14 5 M116 166 l14 -6 M140 162 l14 5 M164 166 l14 -6 M188 162 l14 5 M212 166 l14 -6', C.thisLine, 1.6);
+      } else {
+        method = wild ? 'wildflower seed spread over the area' : 'broadcast seeding: seed scattered over the surface';
+        art = seeds(168, 14) + path('M100 110 h40 l-8 18 h-24 Z', 'this') + line('M120 128 Q90 140 60 162 M120 128 Q120 146 120 162 M120 128 Q150 140 182 162', C.thisLine, 1.2, '2 4') + t(120, 104, 'spreader', 'this', { anchor: 'middle', size: 9.5 });
+      }
+      return frame(unit, 'Seeding for erosion control: grass seed placed on bare soil so it grows cover.', 'Section through the ground',
+        soil(170) + art + t(120, 204, 'prepared soil', 'ref', { anchor: 'middle' }) +
+        '<rect x="240" y="50" width="130" height="100" rx="4" fill="' + C.bg + '"/>' + note(246, 64, ['THIS PRICE', method].concat(seedWords(sz)), 'this'),
+        measure(unit, String(unit).toUpperCase() === 'AC' ? ['Area seeded, in acres.', '1 acre = 4,840 SY.'] : ['Surface area seeded.']));
+    },
+    blanket: function (unit, sz) {
+      const chan = has(sz, 'CHAN') || /CL\s*2/.test(sz.text);
+      const spray = has(sz, 'SPRY');
+      const m = sz.text.match(/(\d+)\s*PSF/);
+      const legacy = sz.text.match(/\(CL\s*(\d)\)\s*\(TY\s*([A-Z])\)/);
+      const info = words([
+        legacy ? 'Class ' + legacy[1] + ', Type ' + legacy[2] : '',
+        has(sz, 'STEEP') ? 'for steep slopes' : has(sz, 'SL_MOD') ? 'for moderate slopes' : '',
+        has(sz, 'CLAY') ? 'clay soil' : has(sz, 'SAND') ? 'sandy soil' : '',
+        has(sz, 'LONG') ? 'long-term' : has(sz, 'SHORT') ? 'short-term' : has(sz, 'CHAN_TEMP') ? 'temporary' : has(sz, 'CHAN_PERM') ? 'permanent' : '',
+        has(sz, 'ROLL') ? 'rolled blanket' : spray ? 'spray-on type' : '', has(sz, 'WLDLFE') ? 'wildlife-friendly netting' : '',
+        m ? 'rated for ' + m[1] + ' psf of flow force' : ''
+      ]);
+      let art;
+      if (chan) {
+        art = soilPoly('M12 230 V110 H52 L104 180 H180 L232 110 H370 V230 Z') +
+          line('M44 108 H54 L104 176 H180 L230 108 H240', C.thisLine, 6) + line('M44 108 H54 L104 176 H180 L230 108 H240', C.thisFill, 3, '5 3') +
+          '<path d="M82 150 H202 L180 176 H104 Z" fill="' + C.water + '" opacity="0.7"/>' + t(142, 168, 'water', 'ref', { anchor: 'middle', size: 9.5 }) +
+          lead(252, 150, 222, 122, 'this');
+      } else {
+        art = soilPoly('M12 230 V100 H70 L262 204 H370 V230 Z') +
+          line('M58 97 H70 L262 201 H276', C.thisLine, 6) + line('M58 97 H70 L262 201 H276', C.thisFill, 3, spray ? '1 3' : '5 3') +
+          (spray ? '' : line('M100 110 v12 M140 132 v12 M180 153 v12 M220 175 v12', C.thisLine, 2) + t(150, 122, 'staples', 'this', { size: 9.5 })) +
+          lead(252, 150, 204, 168, 'this');
+      }
+      return frame(unit, 'Soil retention blanket: a mat laid over seeded soil to hold it in place until grass grows.', chan ? 'Section across the ditch' : 'Section through the slope',
+        art + '<rect x="240" y="44" width="130" height="' + (22 + (info.length + 2) * 12.5) + '" rx="4" fill="' + C.bg + '"/>' +
+        note(246, 58, ['THIS PRICE', chan ? 'blanket lining the ditch' : 'blanket covering the slope'].concat(info), 'this'),
+        measure(unit, ['Surface area covered.']));
+    },
+    fertilizer: function (unit) {
+      let dots = '';
+      for (let x = 26; x < 232; x += 11) dots += '<circle cx="' + x + '" cy="' + (166 + (x % 3)) + '" r="1.8" fill="' + C.thisLine + '"/>';
+      return frame(unit, 'Fertilizer spread over the area to help the grass grow.', 'Section through the ground',
+        soil(170) + grass(20, 232, 170, 8) + dots +
+        path('M96 112 h48 l-10 20 h-28 Z', 'this') + line('M120 132 Q84 146 50 164 M120 132 Q120 150 120 164 M120 132 Q156 146 192 164', C.thisLine, 1.2, '2 4') + t(120, 106, 'spreader', 'this', { anchor: 'middle', size: 9.5 }) +
+        note(246, 90, ['THIS PRICE', 'fertilizer, delivered and spread'], 'this'),
+        measure(unit, String(unit).toUpperCase() === 'TON' ? ['Weight of fertilizer', 'applied, in tons.'] : ['Area fertilized, in', 'acres.']));
+    },
+    watering: function (unit) {
+      return frame(unit, 'Vegetative watering: water hauled and sprayed on new grass, sod or plants to get them established.', 'Water truck on the new grass',
+        soil(190) + grass(20, 360, 190, 8) +
+        rect(70, 138, 96, 36, 'this', 'rx="16"') + path('M166 146 h22 l12 12 v16 h-34 Z', 'ref') + t(118, 160, 'water', 'this', { anchor: 'middle', bold: true }) +
+        '<circle cx="92" cy="180" r="9" fill="' + C.refLine + '"/><circle cx="144" cy="180" r="9" fill="' + C.refLine + '"/><circle cx="186" cy="180" r="9" fill="' + C.refLine + '"/>' +
+        line('M70 168 Q50 172 30 186 M70 168 Q54 164 26 176 M70 168 Q56 176 40 188', '#3b82c4', 1.5, '3 3') +
+        note(246, 90, ['THIS PRICE', 'water, hauled and applied'], 'this'),
+        measure(unit, ['Amount of water', 'applied, per 1,000', 'gallons.'],
+          path('M' + MCX + ' 90 C' + (MCX + 22) + ' 118 ' + (MCX + 20) + ' 140 ' + MCX + ' 142 C' + (MCX - 20) + ' 140 ' + (MCX - 22) + ' 118 ' + MCX + ' 90 Z', 'this') + t(MCX, 160, 'gallons of water', null, { anchor: 'middle', bold: true, fill: C.ink })));
+    },
+
+    unknown: function (unit) {
+      return frame(unit, 'No diagram', 'No diagram for this code', t(160, 140, 'No diagram for this code', 'ref', { anchor: 'middle', size: 13 }), measure(unit, []));
+    }
+  };
+
+  function jacked(kind) {
+    return function (unit, sz) {
+      const size = kind === 'box' ? (sz.box ? sz.box.label : '') : (sz.dia || '');
+      const casing = has(sz, 'CASING');
+      const what = kind === 'box' ? 'box culvert' : casing ? 'steel casing' : 'concrete pipe';
+      const h = kind === 'box' ? 40 : Math.round(pipeRadius(sz, 9, 20) * 2);
+      return frame(unit, 'Jacked, bored or tunneled ' + kind + ': pushed under the road without cutting an open trench. Its excavation is included.', 'Side view under the road',
+        soilPoly('M12 230 V124 H44 L78 84 H304 L338 124 H370 V230 Z') + pavement(78, 304, 78, 8) + t(191, 72, 'road stays open to traffic', 'ref', { anchor: 'middle', size: 9.5 }) +
+        path('M12 124 H48 V214 H12 Z', 'ref', 'fill="' + C.white + '"') + t(30, 146, 'pit', 'ref', { anchor: 'middle', size: 9.5 }) +
+        rect(48, 204 - h, 296, h, 'this', kind === 'box' ? '' : 'rx="4"') +
+        t(196, 204 - h / 2 + 4, words([size, what]).join(' '), 'this', { anchor: 'middle', bold: true }) +
+        arrow(16, 204 - h / 2, 44, 204 - h / 2) +
+        t(191, 120, 'no open trench', 'ref', { anchor: 'middle' }) +
+        note(191, 142, words(['THIS PRICE: the ' + what + (sz.cls ? ' (' + sz.cls + ')' : '') + ',', 'boring or tunneling, grout, hauling off soil']), 'this', 'middle'),
+        measure(unit, ['Along the flow line,', 'end to end of the', 'jacked ' + kind + '.']));
+    };
+  }
+
+  function exampleSvg(kind, unit, desc) {
+    const draw = DRAW[kind] || DRAW.unknown;
+    used = {};
+    try {
+      return draw(unit || '—', sizeOf(desc));
+    } finally {
+      used = null;
+    }
+  }
+
+  const api = { exampleSvg: exampleSvg, sizeOf: sizeOf, kinds: Object.keys(DRAW) };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  root.BidCostExampleArt = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
