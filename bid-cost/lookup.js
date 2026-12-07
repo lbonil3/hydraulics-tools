@@ -11,6 +11,79 @@
     return { price: null, n: null, source: null };
   }
 
+  function numOrNull(v) {
+    return v == null || v === '' || Number.isNaN(Number(v)) ? null : Number(v);
+  }
+
+  /** How much to trust a price, from the number of low bids behind it. */
+  function confidence(n) {
+    const k = Number(n) || 0;
+    if (k >= 10) return { level: 'strong', label: 'Strong', why: k + ' bids' };
+    if (k >= 3) return { level: 'fair', label: 'Fair', why: k + ' bids' };
+    if (k >= 1) return { level: 'thin', label: 'Thin', why: k === 1 ? '1 bid only' : k + ' bids only' };
+    return { level: 'none', label: '—', why: 'no bids' };
+  }
+
+  /**
+   * Price summary for the Bid Cost table: the typical (median) low-bid unit price,
+   * the low-to-high range, and a confidence level. Houston first, statewide when
+   * Houston has no bids. Falls back to the average when no median is stored.
+   */
+  function priceSummary(row) {
+    const hn = Number(row.houston_n) || 0;
+    const sn = Number(row.statewide_n) || 0;
+    function side(prefix, n, source) {
+      const avg = numOrNull(row[prefix + '_avg']);
+      const med = numOrNull(row[prefix + '_med']);
+      const typical = med != null ? med : avg;
+      if (!(n > 0) || typical == null) return null;
+      return { typical: typical, avg: avg, min: numOrNull(row[prefix + '_min']), max: numOrNull(row[prefix + '_max']), n: n, source: source, confidence: confidence(n) };
+    }
+    return side('houston', hn, 'Houston') || side('statewide', sn, 'Statewide') ||
+      { typical: null, avg: null, min: null, max: null, n: null, source: null, confidence: confidence(0) };
+  }
+
+  function formatRange(min, max) {
+    if (min == null || max == null) return '—';
+    if (min === max) return 'single price';
+    return formatMoney(min) + ' to ' + formatMoney(max);
+  }
+
+  /** Plain words comparing the Houston typical price with the statewide one. */
+  function compareSides(row) {
+    const hn = Number(row.houston_n) || 0;
+    const sn = Number(row.statewide_n) || 0;
+    const h = numOrNull(row.houston_med) != null ? numOrNull(row.houston_med) : numOrNull(row.houston_avg);
+    const s = numOrNull(row.statewide_med) != null ? numOrNull(row.statewide_med) : numOrNull(row.statewide_avg);
+    if (!(hn > 0) || h == null) return { text: 'Statewide only', pct: null };
+    if (!(sn > hn) || s == null || !(s > 0)) return { text: 'Houston only', pct: null };
+    if (hn < 3) return { text: 'Too few Houston bids to compare', pct: null };
+    const pct = Math.round((h / s - 1) * 100);
+    if (Math.abs(pct) < 3) return { text: 'About the same as statewide', pct: pct };
+    return { text: 'Houston ' + Math.abs(pct) + '% ' + (pct > 0 ? 'higher' : 'lower'), pct: pct };
+  }
+
+  /** Sort rows for the table. key: code | description | unit | price | confidence | compare. */
+  function sortRows(rows, key, dir) {
+    const sign = dir === 'desc' ? -1 : 1;
+    function val(r) {
+      if (key === 'price') return priceSummary(r).typical;
+      if (key === 'confidence') return priceSummary(r).n;
+      if (key === 'compare') return compareSides(r).pct;
+      if (key === 'description') return String(r.description || '');
+      if (key === 'unit') return String(r.unit || '');
+      return String(r.bid_code || '');
+    }
+    return rows.slice().sort(function (a, b) {
+      const x = val(a), y = val(b);
+      if (x == null && y == null) return 0;
+      if (x == null) return 1; // blanks always last
+      if (y == null) return -1;
+      if (typeof x === 'number') return (x - y) * sign;
+      return String(x).localeCompare(String(y)) * sign;
+    });
+  }
+
   /** itemInfo (optional): item-info.json; also matches Item title/summary. */
   function filterRows(rows, query, itemInfo) {
     const q = String(query || '').trim().toLowerCase();
@@ -116,6 +189,11 @@
     hasSpecPdf: hasSpecPdf,
 
     resolvePrice: resolvePrice,
+    priceSummary: priceSummary,
+    confidence: confidence,
+    formatRange: formatRange,
+    compareSides: compareSides,
+    sortRows: sortRows,
     filterRows: filterRows,
     formatMoney: formatMoney,
     itemFromBidCode: itemFromBidCode,

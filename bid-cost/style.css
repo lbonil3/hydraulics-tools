@@ -230,3 +230,28 @@ body.example-open { overflow: hidden; }
 .example-check { background: #fff6e2; border-left: 3px solid #c47b12; padding: 0.4rem 0.6rem; font-size: 0.85rem; color: #6b4500; border-radius: 4px; }
 @media (max-width: 560px) { .example-cols { grid-template-columns: 1fr; } }
 @media (min-width: 900px) { .example-dialog { max-width: 860px; width: 860px; } }
+
+/* Price table: typical price, range, confidence, Houston vs statewide */
+.item-body th { text-align: left; white-space: nowrap; background: var(--surface,#fff); }
+.item-body td.price-cell, .item-body td.range-cell { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.item-body td.price-cell strong { font-size: 1.05em; }
+.item-body td.range-cell { color: var(--muted,#556); }
+.conf-cell { white-space: nowrap; }
+.conf { display: inline-block; min-width: 3.6em; text-align: center; padding: 0.12rem 0.5rem; border-radius: 999px; font-size: 0.8rem; font-weight: 700; }
+.conf-strong { background: #dcf5e3; color: #14532d; }
+.conf-fair { background: #e7f0fa; color: #1f4e79; }
+.conf-thin { background: #fff0d9; color: #8a4b00; }
+.conf-why { margin-left: 0.45rem; color: var(--muted,#556); font-size: 0.82rem; }
+.compare-cell { white-space: nowrap; font-size: 0.88rem; }
+.compare-none { color: var(--muted,#556); }
+.sort-btn { font: inherit; font-weight: 700; color: inherit; background: none; border: 0; padding: 0.25rem 0.2rem; cursor: pointer; display: inline-flex; align-items: center; gap: 0.3rem; border-radius: 4px; }
+.sort-btn:hover { background: var(--tint,#e7f0fa); }
+.sort-btn:focus-visible { outline: 2px solid var(--brand,#1f4e79); outline-offset: 1px; }
+.sort-mark { font-size: 0.7em; opacity: 0.45; }
+.sort-on { color: var(--brand,#1f4e79); }
+.sort-on .sort-mark { opacity: 1; }
+/* On wide screens keep the column names in view while scrolling a long group */
+@media (min-width: 900px) {
+  .wrap, .item-section, .item-body { overflow: visible; }
+  .item-body thead th { position: sticky; top: var(--bc-sticky-top, 0px); z-index: 2; box-shadow: 0 1px 0 var(--line,#d5dce5); }
+}

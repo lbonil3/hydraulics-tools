@@ -12,6 +12,8 @@
   const openItems = Object.create(null); // item -> true when user toggled open
   const bodyCache = Object.create(null); // item -> { sig, html }
   let rowsByItem = Object.create(null); // item -> rows for current filter
+  let sortKey = 'code'; // column the tables are sorted by
+  let sortDir = 'asc';
   let openExample = null; // { code, unit, desc } while the shared sheet is open
   let exampleReturnFocus = null;
   const exampleSheet = document.getElementById('exampleSheet');
@@ -26,9 +28,10 @@
   }
 
   function rowHtml(r) {
-    const x = L.resolvePrice(r);
-    if (x.price == null) return '';
-    const bars = L.barPercents(r.houston_avg, r.statewide_avg);
+    const x = L.priceSummary(r);
+    if (x.typical == null) return '';
+    const cmp = L.compareSides(r);
+    const conf = x.confidence;
     const d = L.detailOrSpec(detailMap, r.bid_code);
     let detailCell = '';
     if (d && d.kind === 'spec') {
@@ -52,20 +55,18 @@
         '" title="Estimate a unit price for a quantity" aria-label="Estimate ' + escapeHtml(r.bid_code) + '">Estimate</a></td>' +
       '<td>' + escapeHtml(r.description) + '</td>' +
       '<td>' + escapeHtml(r.unit) + '</td>' +
-      '<td>' + L.formatMoney(x.price) + '</td>' +
-      '<td>' + (x.n == null ? '—' : String(x.n)) + '</td>' +
-      '<td>' + escapeHtml(x.source || '—') + '</td>' +
+      '<td class="price-cell"><strong>' + L.formatMoney(x.typical) + '</strong></td>' +
+      '<td class="range-cell">' + escapeHtml(L.formatRange(x.min, x.max)) + '</td>' +
+      '<td class="conf-cell"><span class="conf conf-' + conf.level + '" title="' + escapeHtml(conf.why + ' behind this price') + '">' + conf.label + '</span>' +
+        '<span class="conf-why">' + escapeHtml(conf.why) + ' · ' + escapeHtml(x.source || '') + '</span></td>' +
+      '<td class="compare-cell' + (cmp.pct == null ? ' compare-none' : '') + '">' + escapeHtml(cmp.text) + '</td>' +
       '<td class="detail-cell">' + detailCell + '</td>' +
-      '<td class="price-bars" title="Houston vs Statewide">' +
-        '<span class="bar houston" style="width:' + bars.houston + '%"></span>' +
-        '<span class="bar statewide" style="width:' + bars.statewide + '%"></span>' +
-      '</td>' +
       '</tr>';
   }
 
   function rowsSignature(rows) {
     // Include map-loaded bit so late detail-map.json refresh invalidates cache
-    return (detailMap ? '1' : '0') + (exampleCatalog ? 'e' : '_') + (exampleSamples ? 's' : '_') +
+    return sortKey + sortDir + (detailMap ? '1' : '0') + (exampleCatalog ? 'e' : '_') + (exampleSamples ? 's' : '_') +
       '\0' + rows.map(function (r) { return r.bid_code; }).join('\0');
   }
 
@@ -129,10 +130,31 @@
     setExampleExpanded(openExample.code);
   }
 
+  const COLUMNS = [
+    ['code', 'Bid code', ''],
+    ['description', 'Description', ''],
+    ['unit', 'Unit', ''],
+    ['price', 'Typical price', 'The middle (median) low-bid unit price. Half of the bids were below it and half above.'],
+    ['', 'Low to high', 'Lowest and highest low-bid unit price in the data.'],
+    ['confidence', 'Confidence', 'Strong: 10 or more bids. Fair: 3 to 9 bids. Thin: 1 or 2 bids.'],
+    ['compare', 'Houston vs statewide', 'Houston typical price compared with the statewide typical price.'],
+    ['', 'Detail', '']
+  ];
+
+  function headHtml() {
+    return COLUMNS.map(function (c) {
+      const title = c[2] ? ' title="' + escapeHtml(c[2]) + '"' : '';
+      if (!c[0]) return '<th' + title + '>' + c[1] + '</th>';
+      const on = sortKey === c[0];
+      return '<th' + title + ' aria-sort="' + (on ? (sortDir === 'desc' ? 'descending' : 'ascending') : 'none') + '">' +
+        '<button type="button" class="sort-btn' + (on ? ' sort-on' : '') + '" data-sort="' + c[0] + '">' + c[1] +
+        '<span class="sort-mark" aria-hidden="true">' + (on ? (sortDir === 'desc' ? '▼' : '▲') : '↕') + '</span></button></th>';
+    }).join('');
+  }
+
   function tableHtml(rows) {
-    return '<table><thead><tr>' +
-      '<th>Bid code</th><th>Description</th><th>Unit</th><th>Avg</th><th>n</th><th>Source</th><th>Detail</th><th>H / SW</th>' +
-      '</tr></thead><tbody>' + rows.map(function (r) {
+    return '<table><thead><tr>' + headHtml() +
+      '</tr></thead><tbody>' + L.sortRows(rows, sortKey, sortDir).map(function (r) {
         return rowHtml(r);
       }).join('') + '</tbody></table>';
   }
@@ -159,7 +181,7 @@
 
   function render(filtered) {
     const withPrice = filtered.filter(function (r) {
-      return L.resolvePrice(r).price != null;
+      return L.priceSummary(r).typical != null;
     });
     const groups = L.groupByItem(withPrice);
     const q = String(search.value || '').trim();
@@ -213,6 +235,14 @@
       openExampleFromButton(exBtn);
       return;
     }
+    const sortBtn = ev.target.closest('.sort-btn');
+    if (sortBtn) {
+      const key = sortBtn.getAttribute('data-sort');
+      if (sortKey === key) sortDir = sortDir === 'asc' ? 'desc' : 'asc';
+      else { sortKey = key; sortDir = key === 'price' || key === 'confidence' || key === 'compare' ? 'desc' : 'asc'; }
+      onSearch();
+      return;
+    }
     const btn = ev.target.closest('.item-header');
     if (!btn) return;
     const section = btn.closest('.item-section');
@@ -237,7 +267,7 @@
       metaLine.textContent =
         'Data accessed ' + (m.accessed || '—') +
         '. Lettings ' + (m.let_date_min || '—') + ' → ' + (m.let_date_max || '—') +
-        '. All codes by Spec Item; Houston price first, statewide fallback labeled.';
+        '. Typical price is the middle (median) low bid. Houston bids are used first, statewide when Houston has none.';
       maybeRender();
     })
     .catch(function (err) {
@@ -298,4 +328,17 @@
   });
 
   search.addEventListener('input', onSearch);
+
+  // Column names stay pinned under the sticky notice bar on wide screens.
+  function setStickyTop() {
+    // Column headers pin just below whatever bars are pinned to the top of the page.
+    let h = 0;
+    [document.querySelector('header'), document.getElementById('disclaimer')].forEach(function (el) {
+      if (el && getComputedStyle(el).position === 'sticky') h = Math.max(h, el.offsetHeight);
+    });
+    document.documentElement.style.setProperty('--bc-sticky-top', h + 'px');
+  }
+  setStickyTop();
+  window.addEventListener('resize', setStickyTop);
+  window.addEventListener('load', setStickyTop);
 })();
