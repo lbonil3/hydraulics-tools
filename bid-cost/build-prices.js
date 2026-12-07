@@ -10,7 +10,7 @@
  *
  * Usage: node bid-cost/build-prices.js
  *
- * This file keeps one average per bid code. It does not keep project_name,
+ * This file keeps the average, median, min and max per bid code and side. It does not keep project_name,
  * project_id, county, bid_item_quantity, or project_actual_let_date from
  * Bid Tabulations (data.texas.gov de7b-7dna). The Houston and statewide CSVs
  * in data/ also lack those columns; they only have n, total quantity, and
@@ -79,6 +79,10 @@ function parseCsv(text) {
   return rows;
 }
 
+function num(v) {
+  return v === '' || v == null || Number.isNaN(Number(v)) ? null : Number(v);
+}
+
 function loadSide(file) {
   const rows = parseCsv(fs.readFileSync(path.join(dataDir, file), 'utf8'));
   const map = Object.create(null);
@@ -89,7 +93,10 @@ function loadSide(file) {
       bid_code: code,
       description: r.description || '',
       unit: r.unit || '',
-      avg: r.avg_unit_price === '' || r.avg_unit_price == null ? null : Number(r.avg_unit_price),
+      avg: num(r.avg_unit_price),
+      med: num(r.median_unit_price),
+      min: num(r.min_unit_price),
+      max: num(r.max_unit_price),
       n: Number(r.n_observations) || 0
     };
   });
@@ -113,8 +120,14 @@ codes.forEach(function (code) {
     unit: (h && h.unit) || (s && s.unit) || '',
     houston_avg: h && houston_n > 0 ? h.avg : null,
     houston_n: houston_n,
+    houston_med: h && houston_n > 0 ? h.med : null,
+    houston_min: h && houston_n > 0 ? h.min : null,
+    houston_max: h && houston_n > 0 ? h.max : null,
     statewide_avg: s && statewide_n > 0 ? s.avg : null,
-    statewide_n: statewide_n
+    statewide_n: statewide_n,
+    statewide_med: s && statewide_n > 0 ? s.med : null,
+    statewide_min: s && statewide_n > 0 ? s.min : null,
+    statewide_max: s && statewide_n > 0 ? s.max : null
   });
 });
 
@@ -124,7 +137,7 @@ const out = {
     let_date_min: metaIn.min_date || '',
     let_date_max: metaIn.max_date || '',
     source_url: 'https://data.texas.gov/dataset/Bid-Tabulations/de7b-7dna',
-    note: 'Low bidder (rank=1) averages; planning-level only'
+    note: 'Low bidder (rank=1) average, median, min and max per code; planning-level only'
   },
   rows: outRows
 };

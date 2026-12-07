@@ -437,6 +437,45 @@ console.log('ok');
   console.log('ok code examples');
 }
 
+// Clearer prices: typical (median) price, range, confidence, and plain-word comparison.
+{
+  const row = { bid_code: '464-7005', description: 'RC PIPE', unit: 'LF',
+    houston_avg: 200, houston_med: 120, houston_min: 70, houston_max: 400, houston_n: 12,
+    statewide_avg: 110, statewide_med: 100, statewide_min: 50, statewide_max: 500, statewide_n: 300 };
+  const p = L.priceSummary(row);
+  assert.strictEqual(p.typical, 120, 'median, not the average, is the typical price');
+  assert.strictEqual(p.source, 'Houston');
+  assert.strictEqual(L.formatRange(p.min, p.max), '$70.00 to $400.00');
+  assert.strictEqual(p.confidence.label, 'Strong');
+  assert.strictEqual(L.confidence(5).label, 'Fair');
+  assert.strictEqual(L.confidence(2).label, 'Thin');
+  assert.strictEqual(L.confidence(1).why, '1 bid only');
+  assert.strictEqual(L.compareSides(row).text, 'Houston 20% higher');
+  assert.strictEqual(L.compareSides(Object.assign({}, row, { houston_n: 2 })).text, 'Too few Houston bids to compare');
+  assert.strictEqual(L.compareSides(Object.assign({}, row, { houston_n: 0 })).text, 'Statewide only');
+  assert.strictEqual(L.formatRange(5, 5), 'single price');
+  // old data without a median still works, and resolvePrice (used by other tools) is unchanged
+  assert.strictEqual(L.priceSummary(houstonRow).typical, 130.5);
+  assert.strictEqual(L.resolvePrice(row).price, 200);
+  const sw = L.priceSummary(Object.assign({}, row, { houston_n: 0 }));
+  assert.strictEqual(sw.source, 'Statewide');
+  assert.strictEqual(sw.typical, 100);
+  const cheap = Object.assign({}, row, { bid_code: '464-7001', houston_med: 10 });
+  const blank = { bid_code: '464-7009', description: 'X', unit: 'LF', houston_n: 0, statewide_n: 0 };
+  assert.deepStrictEqual(L.sortRows([row, blank, cheap], 'price', 'asc').map(function (r) { return r.bid_code; }), ['464-7001', '464-7005', '464-7009']);
+  assert.deepStrictEqual(L.sortRows([row, blank, cheap], 'price', 'desc').map(function (r) { return r.bid_code; }), ['464-7005', '464-7001', '464-7009']);
+  assert.deepStrictEqual(L.sortRows([row, cheap], 'code', 'asc').map(function (r) { return r.bid_code; }), ['464-7001', '464-7005']);
+  const shipped = require('./prices.json').rows;
+  const withMed = shipped.filter(function (r) { return r.houston_med != null || r.statewide_med != null; });
+  assert.strictEqual(withMed.length, shipped.length, 'every shipped row carries a median');
+  const prow = shipped.find(function (r) { return r.bid_code === '100-6001'; });
+  assert.strictEqual(L.priceSummary(prow).confidence.label, 'Thin');
+  const appSrc = require('fs').readFileSync(require('path').join(__dirname, 'app.js'), 'utf8');
+  assert.ok(/Typical price/.test(appSrc) && /Confidence/.test(appSrc) && /sort-btn/.test(appSrc));
+  assert.ok(!/price-bars|<th>n<\/th>|H \/ SW/.test(appSrc), 'old n column and bars are gone');
+  console.log('ok clearer prices');
+}
+
 // Example graphics: every code draws its own picture from its own description.
 {
   const A = require('./example-art.js');
