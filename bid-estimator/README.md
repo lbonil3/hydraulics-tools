@@ -8,7 +8,9 @@ Suggested unit price, low/mid/high range, total and plain-language reasons for a
 - `app.js`, `index.html`, `estimator.css` — page; line items are saved in localStorage.
 - Deep link: `/bid-estimator/?code=5002-7001&qty=12000[&scope=houston|statewide]`.
 
-Regenerate data (the raw pull is not committed):
+Prices refresh by themselves on the 3rd of every month (`.github/workflows/refresh-bid-prices.yml`): it runs the steps below, rebuilds Bid Cost's tables too (`bid-cost/build-csv.js`, `build-prices.js`, `build-example-samples.js`), checks the result against last month (`scripts/check-bid-refresh.js`) and the tests, then commits to main. If tests fail it keeps the new data on a `bid-price-refresh/<date>` branch and opens an issue instead. It can also be started by hand from the Actions tab.
+
+Regenerate data by hand (the raw pull is not committed):
 
 ```
 node bid-estimator/scripts/fetch-bids.js /tmp/estimator-raw/lowbid.ndjson   # optional SOCRATA_APP_TOKEN

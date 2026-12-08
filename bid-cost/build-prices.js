@@ -3,7 +3,8 @@
  * Build bid-cost/prices.json from Houston + statewide CSV extracts in ./data/.
  * Uses a quoted-field CSV parser (descriptions often contain commas).
  *
- * Inputs (copied from /workspace/txdot-bid-prices/):
+ * Inputs (written by build-csv.js from the monthly TxDOT pull; see
+ * .github/workflows/refresh-bid-prices.yml):
  *   data/bid-unit-prices-houston.csv
  *   data/bid-unit-prices-statewide.csv
  *   data/_meta.json

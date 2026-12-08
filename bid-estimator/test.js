@@ -28,16 +28,37 @@ t('log-log significance needs n>=8', () => {
 });
 
 // ---- real data ----
-const ix = JSON.parse(fs.readFileSync(path.join(dir, 'data/index.json'), 'utf8'));
+// The live files in data/ are replaced every month by the automatic refresh, and TxDOT's
+// Bid Tabulations keep only about two years, so bids drop out over time. The checks below that
+// name specific real bids run on a frozen copy of the Oct 2026 pull in test-data/ (index.json
+// plus only the codes used here). The live files get their own checks under 'live data'.
+const snap = path.join(dir, 'test-data');
+const ix = JSON.parse(fs.readFileSync(path.join(snap, 'index.json'), 'utf8'));
 const ctx = { districts: ix.districts, counties: ix.counties, pooled_slope: ix.pooled_slope, data_date_max: ix.meta.let_date_max };
 const entry = (code) => {
-  const sh = JSON.parse(fs.readFileSync(path.join(dir, 'data/items', code.split('-')[0] + '.json'), 'utf8'));
+  const sh = JSON.parse(fs.readFileSync(path.join(snap, 'items', code.split('-')[0] + '.json'), 'utf8'));
   return Object.assign({ code: code }, sh.codes[code]);
 };
 t('index meta', () => {
   assert.strictEqual(ix.meta.let_date_min, '2024-09-06');
   assert(ix.meta.codes > 10000 && ix.index.length === ix.meta.codes);
   assert(ix.pooled_slope.slope < 0 && ix.pooled_slope.n > 100);
+});
+t('live data', () => {
+  const live = JSON.parse(fs.readFileSync(path.join(dir, 'data/index.json'), 'utf8'));
+  const m = live.meta;
+  assert(/^\d{4}-\d{2}-\d{2}$/.test(m.let_date_min) && m.let_date_min <= m.let_date_max, m.let_date_min + ' ' + m.let_date_max);
+  assert(m.codes > 8000 && live.index.length === m.codes && m.projects > 1000);
+  assert(live.pooled_slope.slope < 0 && live.pooled_slope.n > 100);
+  // every code in the search index has its shard, and the shard's stats match its bids
+  const shards = new Map();
+  const shard = (item) => shards.get(item) || shards.set(item, JSON.parse(fs.readFileSync(path.join(dir, 'data/items', item + '.json'), 'utf8'))).get(item);
+  live.index.forEach((r) => assert(shard(r[0].split('-')[0]).codes[r[0]], 'shard for ' + r[0]));
+  const big = live.index.slice().sort((a, b) => b[3] - a[3])[0][0];
+  const e = Object.assign({ code: big }, shard(big.split('-')[0]).codes[big]);
+  assert.deepStrictEqual(E.summarize(e.obs), e.stats.statewide);
+  const r = E.estimate(e, e.stats.statewide.median_qty || 100, { districts: live.districts, counties: live.counties, pooled_slope: live.pooled_slope, data_date_max: m.let_date_max }, {});
+  assert(r.ok && r.mid > 0 && r.low <= r.mid && r.mid <= r.high, big);
 });
 t('shard stats match observations', () => {
   const e = entry('464-7005');
@@ -59,7 +80,8 @@ t('FTB install 12,000 LF', () => {
   assert(ftbI.comments.some((c) => /grouped price-vs-quantity slope .* this code .* Item 5002 \(LF\) family .* all TxDOT items/.test(c)));
   assert(ftbI.warnings.some((w) => /Extrapolated beyond data/.test(w)));
   assert(/580 LF, Smith County/.test(ftbI.sentence) && /extrapolated/.test(ftbI.sentence));
-  assert(/^Unit price based on 2024–2026 TxDOT bid tabulations/.test(ftbI.sentence));
+  // Year span comes from this code's own bids (2024–2026 in the Oct 2026 pull); any span passes so the monthly refresh does not break it.
+  assert(/^Unit price based on \d{4}(–\d{4})? TxDOT bid tabulations/.test(ftbI.sentence));
 });
 t('FTB remove 12,000 LF', () => {
   assert(ftbR.extrapolated && ftbR.confidence === 'Low');
@@ -143,7 +165,7 @@ t('often bid with: co-occurrence from data', () => {
   assert(ix.meta.projects > 1000);
 });
 t('project size context (info only)', () => {
-  const sh = JSON.parse(fs.readFileSync(path.join(dir, 'data/items/432.json'), 'utf8'));
+  const sh = JSON.parse(fs.readFileSync(path.join(snap, 'items/432.json'), 'utf8'));
   assert(sh.ptot_k.length === sh.pids.length && sh.ptot_k.every((x) => x >= 0));
   const e = Object.assign({ code: '432-7001', ptot_k: sh.ptot_k }, sh.codes['432-7001']);
   const base = E.estimate(e, 300, ctx, {});
@@ -191,7 +213,7 @@ t('flag rules: vs other bidders and placeholder', () => {
   assert.deepStrictEqual(F.describe(3), ['install/remove pair out of line', 'far from the other bidders on the job']);
 });
 t('stored data flags the real 580 LF FTB job and keeps it in the stats', () => {
-  const sh = JSON.parse(fs.readFileSync(path.join(dir, 'data/items/5002.json'), 'utf8'));
+  const sh = JSON.parse(fs.readFileSync(path.join(snap, 'items/5002.json'), 'utf8'));
   ['5002-7001', '5002-7002'].forEach((c) => {
     const o = sh.codes[c].obs.find((x) => sh.pids[x[6]] === 'A00027293' && x[0] === 580);
     assert(o && (o[9] & 1) && o[1] === 47 && o[10] === 47, c);

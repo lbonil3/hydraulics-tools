@@ -352,10 +352,15 @@ console.log('ok');
   function row(code) {
     return prices.rows.find(function (r) { return r.bid_code === code; });
   }
+  // Descriptions as of the Oct 2026 pull: the monthly refresh drops bids older than about two
+  // years, so a code below may leave prices.json. These checks are about the example picked for
+  // a code, so they use the stored description when the code is no longer in the price table.
+  const DESC = {"400-6003":"STRUCT EXCAV (PIPE)","400-6025":"ROCK EXCAV (TUNNEL)","432-6001":"RIPRAP (CONC)(4 IN)","432-6031":"RIPRAP (STONE PROTECTION)(12 IN)","460-6001":"CMP (GAL STL 12 IN)","462-6001":"CONC BOX CULV (3 FT X 2 FT)","464-6001":"RC PIPE (CL III)(12 IN)","467-6390":"SET (TY II) (24 IN) (RCP) (4: 1) (C)","467-7001":"SET (PIPE RUNNER ASSEMBLY)","479-6002":"ADJUSTING INLETS","479-6005":"ADJUSTING MANHOLES (WATER VALVE BOX)","496-6007":"REMOV STR (PIPE)","496-6009":"REMOV STR (BRIDGE 0 - 99 FT LENGTH)"};
   function ex(code) {
     const r = row(code);
-    assert.ok(r, code);
-    return L.resolveExample(shipped, code, r.description);
+    const desc = r ? r.description : DESC[code];
+    assert.ok(desc, code);
+    return L.resolveExample(shipped, code, desc);
   }
   assert.strictEqual(ex('464-6001').diagram, 'rcp');
   assert.ok(/Item 400/.test(ex('464-6001').separate.join(' ')));
@@ -426,9 +431,11 @@ console.log('ok');
       assert.strictEqual(line.county, null);
     });
   });
-  assert.ok(samples.by_code['730-6107'], 'maintenance codes have stored prices for their example');
-  assert.ok(samples.by_code['496-6009'], 'bridge removal codes now have stored prices for their example');
-  assert.ok(samples.by_code['100-6001'], 'earthwork codes now have stored prices for their example');
+  // by Item rather than one code each (730-6107, 496-6009, 100-6001 in Oct 2026), since the monthly refresh drops old bids
+  const sampled = function (item) { return Object.keys(samples.by_code).some(function (c) { return c.indexOf(item + '-') === 0; }); };
+  assert.ok(sampled('730'), 'maintenance codes have stored prices for their example');
+  assert.ok(sampled('496'), 'bridge removal codes now have stored prices for their example');
+  assert.ok(sampled('100'), 'earthwork codes now have stored prices for their example');
 
   const app = fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8');
   const page = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
@@ -497,7 +504,9 @@ console.log('ok');
   const withMed = shipped.filter(function (r) { return r.houston_med != null || r.statewide_med != null; });
   assert.strictEqual(withMed.length, shipped.length, 'every shipped row carries a median');
   const prow = shipped.find(function (r) { return r.bid_code === '100-6001'; });
-  assert.strictEqual(L.priceSummary(prow).confidence.label, 'Thin');
+  // the label follows the shipped bid count (Thin with Oct 2026's 2 Houston bids; it changes as bids come and go)
+  const psum = L.priceSummary(prow);
+  assert.strictEqual(psum.confidence.label, L.confidence(psum.n).label);
   const appSrc = require('fs').readFileSync(require('path').join(__dirname, 'app.js'), 'utf8');
   assert.ok(/Typical price/.test(appSrc) && /Confidence/.test(appSrc) && /sort-btn/.test(appSrc));
   assert.ok(!/price-bars|<th>n<\/th>|H \/ SW/.test(appSrc), 'old n column and bars are gone');
@@ -600,7 +609,9 @@ console.log('ok');
     assert.ok(L.resolveExample(catalog, r.bid_code, r.description), 'has an example: ' + r.bid_code + ' ' + r.description);
     n++;
   });
-  assert.ok(n > 1300, 'codes in items 100 to 361: ' + n);
+  // Floors here and below are about 75% of the Oct 2026 counts: they catch a broken or empty
+  // price table but allow for codes that come and go with the monthly refresh.
+  assert.ok(n > 1050, 'codes in items 100 to 361: ' + n);
   catalog.meta.road_set.items.forEach(function (item) {
     catalog.rules.filter(function (r) { return r.item === item; }).forEach(function (r) {
       assert.strictEqual(r.unverified, true, 'road rule is flagged until checked against the spec: ' + r.id);
@@ -633,7 +644,7 @@ console.log('ok');
     assert.ok(A.kinds.indexOf(e.diagram) !== -1, e.diagram);
     n++;
   });
-  assert.ok(n > 550, 'codes in the 500 items: ' + n);
+  assert.ok(n > 440, 'codes in the 500 items: ' + n);
   catalog.meta.roadside_set.items.forEach(function (item) {
     catalog.rules.filter(function (r) { return r.item === item; }).forEach(function (r) { assert.strictEqual(r.unverified, true, r.id); });
   });
@@ -662,7 +673,7 @@ console.log('ok');
     assert.ok(!/NaN|undefined/.test(svg), 'clean drawing: ' + r.bid_code);
     n++;
   });
-  assert.ok(n > 1200, 'sign and marking codes: ' + n);
+  assert.ok(n > 960, 'sign and marking codes: ' + n);
   catalog.meta.signs_set.items.forEach(function (item) {
     catalog.rules.filter(function (r) { return r.item === item; }).forEach(function (r) { assert.strictEqual(r.unverified, true, r.id); });
   });
@@ -691,7 +702,7 @@ console.log('ok');
     assert.ok(!/NaN|undefined/.test(A.exampleSvg(e.diagram, r.unit, r.description)), 'clean drawing: ' + r.bid_code);
     n++;
   });
-  assert.ok(n > 2000, 'codes in the 400 items: ' + n);
+  assert.ok(n > 1590, 'codes in the 400 items: ' + n);
   catalog.rules.filter(function (r) { return /not yet been checked/.test(r.spec); }).forEach(function (r) { assert.strictEqual(r.unverified, true, r.id); });
   assert.ok(catalog.meta.structures_set.items.length > 25);
   // drainage rules still win over the new general ones
@@ -725,7 +736,7 @@ console.log('ok');
     assert.ok(!/NaN|undefined/.test(A.exampleSvg(e.diagram, r.unit, r.description)), 'clean drawing: ' + r.bid_code);
     n++;
   });
-  assert.ok(n > 2300, 'codes in the 600 items: ' + n);
+  assert.ok(n > 1800, 'codes in the 600 items: ' + n);
   catalog.meta.electrical_set.items.forEach(function (item) {
     catalog.rules.filter(function (r) { return r.item === item; }).forEach(function (r) { assert.strictEqual(r.unverified, true, r.id); });
   });
@@ -756,7 +767,7 @@ console.log('ok');
     all++;
     if (/^[78]/.test(r.bid_code)) n++;
   });
-  assert.ok(n > 700 && all > 7000, 'maintenance ' + n + ', all standard items ' + all);
+  assert.ok(n > 550 && all > 5400, 'maintenance ' + n + ', all standard items ' + all);
   catalog.meta.maintenance_set.items.forEach(function (item) {
     catalog.rules.filter(function (r) { return r.item === item; }).forEach(function (r) { assert.strictEqual(r.unverified, true, r.id); });
   });
@@ -787,7 +798,7 @@ console.log('ok');
     n++;
     if (e.diagram === 'special-item') generic++;
   });
-  assert.ok(n > 5000, 'special-spec codes: ' + n);
+  assert.ok(n > 3950, 'special-spec codes: ' + n);
   assert.ok(generic < n * 0.2, 'most special specs get a real drawing, generic: ' + generic);
   // a three-digit item never picks up a special rule
   assert.ok(!/^ss-/.test(L.resolveExample(catalog, '464-6001', 'RC PIPE (CL III)(24 IN)').id));
@@ -799,4 +810,41 @@ console.log('ok');
   assert.ok(/solid line/.test(words('marking', 'LF', 'MULTIPOLYMER PAV MRK (W)(4")(SLD)')) && /multipolymer/.test(words('marking', 'LF', 'MULTIPOLYMER PAV MRK (W)(4")(SLD)')));
   assert.ok(/no standard drawing/.test(words('special-item', 'EA', 'CATENARY ASSEMBLY CA-06')));
   console.log('ok special-spec examples (' + n + ' codes, ' + generic + ' with the general card)');
+}
+
+// Monthly refresh: build-csv.js turns raw low-bid lines into the Bid Cost price tables.
+{
+  const B = require('./build-csv.js');
+  const fs = require('fs'), path = require('path'), os = require('os');
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'bidcsv-'));
+  const raw = path.join(tmp, 'lowbid.ndjson');
+  const line = (code, desc, qty, price, district) => JSON.stringify({ bid_code: code, bid_item_description: desc, measurement_unit: 'LF',
+    bid_item_quantity: String(qty), bid_item_unit_price_amount: String(price), project_actual_let_date: '2026-11-05T00:00:00.000', district_division: district });
+  fs.writeFileSync(raw, [
+    line('464-7001', 'RC PIPE (CL III)(18 IN)', 100, 80, 'Houston'),
+    line('464-7001', 'RC PIPE (CL III)(18 IN)', 300, 100, 'Austin'),
+    line('464-7001', 'RC PIPE (CL III)(18 IN)', 100, 120, 'Houston'),
+    line('464-7001', 'RC PIPE (CL III)(18 IN)', 50, 0, 'Houston'),    // $0 bid: left out
+    line('464-7001', 'RC PIPE (CL III)(18 IN)', 0, 90, 'Houston'),    // no quantity: left out
+    line('432-7001', 'RIPRAP (CONC)(5 IN), "TY A"', 10, 700, 'Dallas')
+  ].join('\n') + '\n');
+  const r = B.readRaw(raw);
+  assert.strictEqual(r.total, 6);
+  assert.strictEqual(r.rows.length, 4);
+  const sw = B.aggregate(r.rows);
+  const pipe = sw.find(function (a) { return a.bid_code === '464-7001'; });
+  assert.strictEqual(pipe.n_observations, 3);
+  assert.strictEqual(pipe.median_unit_price, 100);
+  assert.strictEqual(pipe.min_unit_price, 80);
+  assert.strictEqual(pipe.max_unit_price, 120);
+  assert.strictEqual(pipe.total_qty, 500);
+  assert.strictEqual(pipe.weighted_avg_unit_price, 100);
+  const hou = B.aggregate(r.rows.filter(function (x) { return x.district === 'Houston'; }));
+  assert.strictEqual(hou.length, 1);
+  assert.strictEqual(hou[0].median_unit_price, 100);
+  const csv = B.toCsv(sw);
+  assert.ok(csv.indexOf('"RIPRAP (CONC)(5 IN), ""TY A"""') > 0, 'quotes descriptions with commas');
+  assert.strictEqual(csv.split('\n')[0], B.HEADER.join(','));
+  fs.rmSync(tmp, { recursive: true, force: true });
+  console.log('ok monthly refresh price tables');
 }
