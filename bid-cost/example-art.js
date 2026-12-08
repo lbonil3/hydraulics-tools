@@ -1,5 +1,5 @@
 /**
- * Example graphics for drainage bid codes (inline SVG, no external assets).
+ * Example graphics for bid codes (inline SVG, no external assets).
  *
  * Every graphic uses the same picture language:
  *   blue, solid    = what this bid price pays for
@@ -17,7 +17,7 @@
     refFill: '#e1e5ea', refLine: '#7b8794',
     soil: '#efe6d3', soilLine: '#8b7a5c', pave: '#9aa3ad', water: '#a9d3f2', white: '#ffffff'
   };
-  const UNIT_WORD = { LF: 'linear foot', EA: 'each', CY: 'cubic yard', SY: 'square yard', SF: 'square foot', HR: 'hour', TON: 'ton', LS: 'lump sum', AC: 'acre', MG: '1,000 gallons', TGL: '1,000 gallons', STA: 'station (100 ft)', GAL: 'gallon', MO: 'month', DAY: 'day' };
+  const UNIT_WORD = { LF: 'linear foot', EA: 'each', CY: 'cubic yard', SY: 'square yard', SF: 'square foot', HR: 'hour', TON: 'ton', LS: 'lump sum', AC: 'acre', MG: '1,000 gallons', TGL: '1,000 gallons', STA: 'station (100 ft)', GAL: 'gallon', MO: 'month', DAY: 'day', CYC: 'cycle', MI: 'mile' };
   let used = null;
 
   function xml(s) {
@@ -177,6 +177,9 @@
       else if (u === 'CY') pic = path('M' + (MX + 26) + ' 126 l22 -22 h66 v18 l-22 22 h-66 Z', 'this') + line('M' + (MX + 26) + ' 126 h66 l22 -22 M' + (MX + 92) + ' 126 v18') + t(MCX, 160, 'length x width x depth', null, { anchor: 'middle', bold: true, fill: C.ink, size: 10 });
       else if (u === 'SY' || u === 'SF' || u === 'AC') pic = path('M' + (MX + 22) + ' 140 l26 -40 h76 l-26 40 Z', 'this') + t(MCX - 2, 124, 'area', 'this', { anchor: 'middle', bold: true }) + t(MCX, 157, 'length x width', null, { anchor: 'middle', bold: true, fill: C.ink });
       else if (u === 'HR') pic = '<circle cx="' + MCX + '" cy="112" r="26" ' + st('this') + '/>' + line('M' + MCX + ' 112 V94 M' + MCX + ' 112 l13 8', C.thisLine, 2.5) + t(MCX, 156, 'hours worked', null, { anchor: 'middle', bold: true, fill: C.ink });
+      else if (u === 'TON') pic = line('M' + (MX + 18) + ' 132 H' + (MX + MW - 18), C.ink, 3) + rect(MX + 34, 100, 50, 22, 'this') + path('M' + (MX + 84) + ' 108 h14 l8 8 v6 h-22 Z', 'this') + '<circle cx="' + (MX + 46) + '" cy="126" r="5" fill="' + C.thisLine + '"/><circle cx="' + (MX + 94) + '" cy="126" r="5" fill="' + C.thisLine + '"/>' + t(MCX, 150, 'weighed on truck scales', null, { anchor: 'middle', bold: true, fill: C.ink, size: 10 });
+      else if (u === 'GAL' || u === 'MG' || u === 'TGL') pic = path('M' + MCX + ' 88 q22 30 0 44 q-22 -14 0 -44 Z', 'this') + t(MCX, 151, 'volume of liquid', null, { anchor: 'middle', bold: true, fill: C.ink });
+      else if (u === 'STA') pic = line('M' + (MX + 16) + ' 112 H' + (MX + MW - 16) + ' M' + (MX + 16) + ' 104 v16 M' + MCX + ' 104 v16 M' + (MX + MW - 16) + ' 104 v16', C.thisLine, 2.5) + t(MX + 44, 98, '100 ft', 'this', { anchor: 'middle', size: 9.5 }) + t(MX + 100, 98, '100 ft', 'this', { anchor: 'middle', size: 9.5 }) + t(MCX, 146, 'length along the road', null, { anchor: 'middle', bold: true, fill: C.ink, size: 10 });
       else pic = t(MCX, 118, u || '—', 'this', { anchor: 'middle', bold: true, size: 22 });
     }
     const word = UNIT_WORD[u] ? u + ' = ' + UNIT_WORD[u] : (u || '—');
@@ -1045,6 +1048,374 @@
         measure(unit, ['Along the flow line,', 'end to end of the', 'jacked ' + kind + '.']));
     };
   }
+
+  /* ---------- earthwork, base and pavement (items 100 to 361) ---------- */
+  /** Depth or range in the description: (8"), (2"-6"), (0" TO 2"), (4 TO 6"), (10.5"). */
+  function depthOf(sz) {
+    const d = sz.text;
+    let m = d.match(/(\d+(?:\.\d+)?)\s*(?:"|IN)?\s*(?:-|TO)\s*(\d+(?:\.\d+)?)\s*(?:"|IN\b)/);
+    if (m) return { label: m[1] + ' to ' + m[2] + ' in', inches: Number(m[2]) };
+    m = d.match(/(\d+(?:\.\d+)?)\s*(?:"|IN\b)/);
+    if (m) return { label: m[1] + ' in', inches: Number(m[1]) };
+    return null;
+  }
+  function paren(sz, re) { const m = sz.text.match(re); return m ? m[1].replace(/\s+/g, ' ').trim() : ''; }
+  function gradeWords(sz) {
+    const ty = paren(sz, /\bTY[\s-]*([A-Z]{1,2}\d?)\b/), gr = paren(sz, /\bGR[\s-]*(\d(?:\s*-\s*\d)?[A-Z]?)\b/);
+    return words([ty ? 'Type ' + ty : '', gr ? 'Grade ' + gr : '']).join(', ');
+  }
+  function compWords(sz) {
+    return words([
+      has(sz, 'DENS CONT') || /\(DC\)/.test(sz.text) ? 'compacted to a tested density' : has(sz, 'ORD COMP') || /\(OC\)/.test(sz.text) ? 'ordinary compaction' : '',
+      has(sz, 'FINAL') || has(sz, 'FNAL POS') || has(sz, 'FN POS') || has(sz, 'CMP IN PL') ? 'measured in its final place' : has(sz, 'ORIG') || has(sz, 'ORG POS') ? 'measured where it was dug' : has(sz, 'VEH') || has(sz, 'RDWY DEL') ? 'measured in the truck' : ''
+    ]);
+  }
+  const RX1 = 30, RX2 = 352; // road section spans
+  function rebar(x1, x2, y) { let s = ''; for (let x = x1 + 14; x < x2 - 6; x += 26) s += '<circle cx="' + x + '" cy="' + y + '" r="2.6" fill="' + C.thisLine + '"/>'; return s; }
+  function sprayFan(x, y, w, h) { let d = ''; for (let i = 0; i <= 6; i++) d += 'M' + x + ' ' + y + ' L' + (x - w / 2 + (w * i) / 6).toFixed(1) + ' ' + (y + h) + ' '; return line(d, C.thisLine, 1.2, '3 2'); }
+
+  /**
+   * Road cross section with one layer paid by this price.
+   * o.layer: surface | base | subgrade | film (a thin coat on top) | grid (a sheet between layers)
+   */
+  function roadSection(unit, sz, o) {
+    const dep = o.noDepth ? null : depthOf(sz);
+    const inches = dep ? dep.inches : (o.layer === 'surface' ? 3 : 8);
+    const surfH = o.layer === 'surface' ? Math.max(12, Math.min(34, 6 + inches * 2.2)) : 14;
+    const baseH = o.layer === 'base' ? Math.max(18, Math.min(46, 8 + inches * 2.6)) : 30;
+    const subH = o.layer === 'subgrade' ? Math.max(18, Math.min(40, 8 + inches * 2.4)) : 0;
+    const top = 112, yb = top + surfH, ys = yb + baseH;
+    const m = function (l) { return o.layer === l ? 'this' : 'ref'; };
+    if (dep && o.label) o.label += ', ' + dep.label + ' thick';
+    let s = soil(ys, 12, 370) + t(191, 222, 'natural ground', 'ref', { anchor: 'middle', size: 9.5 });
+    if (subH) s += rect(RX1 - 10, ys, RX2 - RX1 + 20, subH, 'this') + t(191, ys + subH / 2 + 4, o.label, 'this', { anchor: 'middle', bold: true });
+    s += rect(RX1, yb, RX2 - RX1, baseH, m('base')) + t(191, yb + baseH / 2 + 4, o.layer === 'base' ? o.label : (o.baseLabel || 'base'), m('base'), { anchor: 'middle', bold: o.layer === 'base' });
+    if (!o.noSurface) {
+      s += rect(RX1 + 8, top, RX2 - RX1 - 16, surfH, m('surface')) + (surfH >= 12 ? t(191, top + surfH / 2 + 4, o.layer === 'surface' ? o.label : (o.surfLabel || 'surface'), m('surface'), { anchor: 'middle', bold: o.layer === 'surface' }) : '');
+      if (o.steel && o.layer === 'surface') s += rebar(RX1 + 8, RX2 - 8, top + surfH / 2 + (surfH > 20 ? 7 : 0));
+    }
+    const ly = o.noSurface ? yb : top;
+    let target = ly + 6;
+    if (o.layer === 'film') {
+      s += rect(RX1 + 8, ly - 5, RX2 - RX1 - 16, 5, 'this');
+      if (o.stones) for (let x = RX1 + 14; x < RX2 - 12; x += 9) s += '<circle cx="' + x + '" cy="' + (ly - 7) + '" r="3" ' + st('this', 'stroke-width="1"') + '/>';
+      target = ly - 3;
+    } else if (o.layer === 'grid') {
+      const gy = o.gridUnder === 'surface' ? top + surfH : ys;
+      s += line('M' + (RX1 + 2) + ' ' + gy + ' H' + (RX2 - 2), C.thisLine, 3.5, '7 3'); used.this = true;
+      target = gy;
+    } else target = o.layer === 'surface' ? top + surfH / 2 : o.layer === 'base' ? yb + baseH / 2 : ys + subH / 2;
+    if (dep && o.layer !== 'film' && o.layer !== 'grid') {
+      const y1 = o.layer === 'surface' ? top : o.layer === 'base' ? yb : ys, y2 = o.layer === 'surface' ? yb : o.layer === 'base' ? ys : ys + subH;
+      s += vdim(RX1 - 12 - (o.layer === 'subgrade' ? 10 : 0), y1, y2, '', C.ink);
+    }
+    s += lead(146, 70, o.layer === 'subgrade' ? 40 : 60, target, 'this') + note(150, 52, words(['THIS PRICE'].concat(o.what)), 'this');
+    return frame(unit, o.title, o.heading || 'Section across the road', s, measure(unit, o.measure));
+  }
+
+  /** A truck spraying or spreading a material that is paid by the gallon or ton. */
+  function spreadTruck(unit, sz, o) {
+    const dry = o.dry;
+    let s = soil(190) + rect(RX1, 176, RX2 - RX1, 14, 'ref') + t(300, 187, o.onto || 'road', 'ref', { anchor: 'middle', size: 9.5 }) +
+      '<g>' + rect(84, 128, 92, 34, 'ref', 'rx="' + (dry ? 3 : 15) + '"') + path('M176 138 h22 l12 12 v12 h-34 Z', 'ref') +
+      '<circle cx="104" cy="168" r="8" fill="' + C.refLine + '"/><circle cx="160" cy="168" r="8" fill="' + C.refLine + '"/><circle cx="198" cy="168" r="8" fill="' + C.refLine + '"/></g>' +
+      t(130, 149, dry ? 'spreader' : 'distributor', 'ref', { anchor: 'middle', size: 9.5 });
+    s += dry ? rect(RX1 + 6, 171, 62, 5, 'this') + line('M78 160 l-8 10 M82 160 l-2 10', C.thisLine, 1.2, '2 2')
+             : line('M70 160 h16', C.thisLine, 3) + sprayFan(72, 161, 30, 14) + rect(RX1 + 6, 173, 56, 3, 'this');
+    s += lead(120, 100, 60, 172, 'this') + note(124, 60, words(['THIS PRICE'].concat(o.what)), 'this');
+    return frame(unit, o.title, o.heading || 'Side view of the work', s, measure(unit, o.measure));
+  }
+
+  function removeConc(unit, sz) {
+    const G2 = 150; let shape, name, how = ['Area of concrete removed.'];
+    const gone = function (d) { return path(d, 'gone'); };
+    if (has(sz, 'CURB AND GUTTER') || has(sz, 'CURB & GUTTER') || has(sz, 'C&G') || has(sz, 'CURB OR CURB')) { name = 'curb and gutter'; shape = gone('M110 150 h70 v-8 h-34 q-6 -14 -12 -16 h-24 Z') + cross(112, 122, 68, 30); }
+    else if (has(sz, 'CURB')) { name = 'curb'; shape = gone('M126 150 v-24 h20 q6 4 8 24 Z') + cross(124, 122, 32, 30); }
+    else if (has(sz, 'CTB') || has(sz, 'BARRIER') || has(sz, 'RAIL')) { name = has(sz, 'RAIL') ? 'concrete rail' : 'concrete traffic barrier'; shape = gone('M118 150 l8 -14 l8 -40 h12 l8 40 l8 14 Z') + cross(116, 94, 54, 58); }
+    else if (has(sz, 'FOUND') || has(sz, 'FNDN') || has(sz, 'FOOTING')) { name = 'foundation'; shape = gone('M112 142 h56 v62 h-56 Z') + cross(112, 142, 56, 62); how = ['Volume or count of', 'foundations removed.']; }
+    else if (has(sz, 'RIPRAP')) { name = 'concrete riprap'; shape = ''; }
+    else if (has(sz, 'WALL') || has(sz, 'RET ') || has(sz, 'ABUT') || has(sz, 'MSE') || has(sz, 'PANEL')) { name = has(sz, 'ABUT') ? 'bridge abutment' : has(sz, 'MSE') ? 'wall panels' : 'concrete wall'; shape = gone('M130 150 v-70 h14 v70 h18 v10 h-50 v-10 Z') + cross(112, 80, 50, 80); }
+    else if (has(sz, 'STEP') || has(sz, 'STAIR')) { name = 'concrete steps'; shape = gone('M100 150 v-12 h22 v-12 h22 v-12 h22 v36 Z') + cross(100, 114, 66, 36); }
+    else {
+      name = has(sz, 'SIDEWALK') ? 'sidewalk' : has(sz, 'DRIVEWAY') || has(sz, 'DRWY') ? 'driveway' : has(sz, 'MEDIAN') ? 'median' : has(sz, 'ISLAND') ? 'island' : has(sz, 'SLAB') ? 'slab' : has(sz, 'FLUME') ? 'flume' : has(sz, 'MOW') ? 'mow strip' : has(sz, 'GUTTER') ? 'gutter' : has(sz, 'RAMP') ? 'ramp' : has(sz, 'APPR') ? 'approach slab' : has(sz, 'PAV') || has(sz, 'PVMT') ? 'pavement' : 'concrete';
+      const th = name === 'pavement' ? 18 : 10, w = name === 'sidewalk' ? 96 : 150;
+      shape = (name === 'median' || name === 'island' ? gone('M70 150 q6 -16 18 -16 h106 q12 0 18 16 Z') + cross(72, 134, 138, 16) : gone('M66 ' + (G2 - th + 8) + ' h' + w + ' v' + th + ' h-' + w + ' Z') + cross(66, G2 - th + 8, w, th));
+    }
+    let s;
+    if (name === 'concrete riprap') s = soilPoly('M12 230 V110 H70 L190 190 H370 V230 Z') + path('M66 104 L190 184 H230 V192 H186 L62 112 Z', 'gone') + cross(96, 122, 70, 50);
+    else s = soil(G2) + shape;
+    const dep = depthOf(sz);
+    s += truck(262, 148) + t(296, 122, 'hauled away', 'ref', { anchor: 'middle', size: 9.5 }) +
+      note(150, 52, words(['THIS PRICE', 'breaking out the ' + name + (dep ? ' (' + dep.label + ' thick)' : '') + ',', 'loading it and hauling it off']), 'this');
+    const u = String(unit).toUpperCase();
+    return frame(unit, 'Removing existing concrete: ' + name + '. The red X marks what is taken out.', 'Removing ' + (/^concrete/.test(name) ? name : 'concrete ' + name), s,
+      measure(unit, u === 'LF' ? ['Length of ' + name, 'removed.'] : u === 'CY' ? ['Volume of concrete', 'removed.'] : u === 'EA' ? ['Each one removed.'] : how));
+  }
+
+  function removeLayers(unit, sz, o) {
+    const dep = depthOf(sz), inches = dep ? dep.inches : 6, h = Math.max(14, Math.min(60, 6 + inches * 3));
+    const top = 112;
+    const s = soil(top + 64, 12, 370) + rect(RX1, top, RX2 - RX1, 64, 'ref') + t(300, top + 50, 'left in place', 'ref', { anchor: 'middle', size: 9.5 }) +
+      path('M' + (RX1 + 40) + ' ' + top + ' h180 v' + Math.min(h, 62) + ' h-180 Z', 'gone') + cross(RX1 + 40, top, 180, Math.min(h, 62)) +
+      (dep ? vdim(RX1 + 28, top, top + Math.min(h, 62), '', C.ink) + t(14, top - 8, dep.label + ' deep', null, { fill: C.ink, bold: true, size: 10 }) : '') +
+      note(150, 52, words(['THIS PRICE'].concat(o.what, dep ? ['to ' + dep.label + ' deep'] : [])), 'this');
+    return frame(unit, o.title, o.heading, s, measure(unit, o.measure));
+  }
+
+  function milling(unit, sz) {
+    const dep = depthOf(sz), inches = dep ? dep.inches : 2, h = Math.max(6, Math.min(30, inches * 3.2));
+    const conc = /CONC PAV|CONC PVMT/.test(sz.text) && !has(sz, 'ASPH'), tex = has(sz, 'TEXT');
+    const top = 158;
+    let teeth = ''; for (let a = 0; a < 12; a++) { const r = (a * Math.PI) / 6; teeth += 'M' + (176 + 21 * Math.cos(r)).toFixed(1) + ' ' + (top + h - 20 + 21 * Math.sin(r)).toFixed(1) + ' l' + (5 * Math.cos(r)).toFixed(1) + ' ' + (5 * Math.sin(r)).toFixed(1) + ' '; }
+    const s = soil(top + 48, 12, 370) + rect(RX1, top, RX2 - RX1, 48, 'ref') + t(292, top + 40, (conc ? 'concrete' : 'asphalt') + ' pavement stays', 'ref', { anchor: 'middle', size: 9.5 }) +
+      path('M176 ' + top + ' H' + (RX2 - 8) + ' v' + h + ' H176 Z', 'gone') + t(264, top + h / 2 + 4, h >= 11 ? 'to be milled off' : '', 'this', { anchor: 'middle', size: 9.5 }) +
+      (tex ? line('M' + RX1 + ' ' + (top + h + 1) + ' H170', C.thisLine, 2, '2 3') : '') + rect(RX1, top, 146, h, 'ref', 'fill="' + C.bg + '" stroke="none"') +
+      circle(176, top + h - 20, 20, 'this') + line(teeth, C.thisLine, 2) + rect(120, top - 54, 112, 26, 'ref', 'rx="4"') + t(176, top - 37, 'milling machine', 'ref', { anchor: 'middle', size: 9.5 }) +
+      arrow(244, top - 41, 276, top - 41, C.refLine) +
+      (dep ? vdim(RX2 + 6, top, top + h, '', C.ink) + t(RX2 + 16, top - 6, dep.label, null, { fill: C.ink, bold: true, size: 10, anchor: 'end' }) : '') +
+      note(16, 52, words(['THIS PRICE', 'grinding off the top' + (dep ? ' ' + dep.label : '') + ' of the ' + (conc ? 'concrete' : 'asphalt') + ',', tex ? 'leaving a textured surface,' : '', 'loading and hauling the millings']), 'this');
+    return frame(unit, 'Planing (milling): a machine grinds off the top of the pavement to the depth in the description.', 'Planing the pavement surface', s, measure(unit, ['Surface area planed,', 'at the depth in the', 'bid description.']));
+  }
+
+  function pavRepair(unit, sz, o) {
+    const dep = depthOf(sz), half = has(sz, 'HALF'), conc = o.conc;
+    const top = 118, slab = conc ? 40 : 22, base = conc ? 20 : 40;
+    const inches = dep ? dep.inches : 8;
+    const h = conc ? (half ? slab / 2 : slab) : Math.max(12, Math.min(slab + base + 18, 6 + inches * 3.2));
+    let s = soil(top + slab + base, 12, 370) + rect(RX1, top + slab, RX2 - RX1, base, 'ref') + rect(RX1, top, RX2 - RX1, slab, 'ref') +
+      t(300, top + slab / 2 + 4, conc ? 'existing concrete' : 'existing asphalt', 'ref', { anchor: 'middle', size: 9.5 }) + t(300, top + slab + base / 2 + 4, 'base', 'ref', { anchor: 'middle', size: 9.5 }) +
+      rect(84, top, 132, h, 'this') + t(150, top + Math.min(h, 60) / 2 + 4, 'new patch', 'this', { anchor: 'middle', bold: true }) +
+      line('M84 ' + (top - 10) + ' V' + (top + h + 4) + ' M216 ' + (top - 10) + ' V' + (top + h + 4), C.thisLine, 1.5, '2 2') + t(150, top - 12, 'saw cut around the bad spot', 'this', { anchor: 'middle', size: 9.5 });
+    if (conc && !half) s += rebar(84, 216, top + h - 10);
+    if (dep) s += vdim(70, top, top + h, '', C.ink) + t(14, top - 8, dep.label + (conc ? ' slab' : ' deep'), null, { fill: C.ink, bold: true, size: 10 });
+    s += note(236, 52, words(['THIS PRICE'].concat(o.what)), 'this');
+    return frame(unit, o.title, 'Section through the repair', s, measure(unit, String(unit).toUpperCase() === 'CY' ? ['Volume of the repair.'] : ['Surface area of the', 'repair.']));
+  }
+
+  function treeShape(x, gy, k, mode) {
+    return rect(x - 3 * k, gy - 36 * k, 6 * k, 36 * k, mode) + circle(x, gy - 50 * k, 22 * k, mode);
+  }
+
+  Object.assign(DRAW, {
+    'flex-base': function (unit, sz) {
+      return roadSection(unit, sz, { layer: 'base', noSurface: has(sz, 'RDWY DEL'), label: 'flexible base', surfLabel: 'surface (other item)',
+        title: 'Flexible base: crushed stone or gravel placed and compacted under the pavement surface.',
+        what: words(['crushed stone base' + (gradeWords(sz) ? ' (' + gradeWords(sz) + ')' : '') + ',', 'hauled, spread and compacted']).concat(compWords(sz).slice(1)),
+        measure: String(unit).toUpperCase() === 'TON' ? ['Weight of base', 'delivered.'] : String(unit).toUpperCase() === 'CY' ? ['Volume of base, measured', 'as the description says.'] : ['Surface area, at the', 'depth in the description.'] });
+    },
+    'rework-base': function (unit, sz) {
+      return roadSection(unit, sz, { layer: 'base', label: 'existing base, reworked', title: 'Reworking base: the existing base is loosened, reshaped and compacted again in place.',
+        what: words(['loosening the existing base,', 'reshaping and recompacting it', compWords(sz)[0] || '']), measure: ['Area, volume or stations', 'of base reworked.'] });
+    },
+    'treated-layer': function (unit, sz) {
+      const agent = has(sz, 'LIME') ? 'lime' : has(sz, 'FOAM') ? 'foamed asphalt' : has(sz, 'EMUL') ? 'asphalt emulsion' : 'cement';
+      const sub = has(sz, 'SUBGR'), newb = has(sz, 'NEW BASE'), mixExist = has(sz, 'EXIST') || has(sz, 'EXST');
+      return roadSection(unit, sz, { layer: sub ? 'subgrade' : 'base', label: (sub ? 'subgrade' : newb && mixExist ? 'old material and new base' : newb ? 'new base' : 'existing material') + ' mixed with ' + agent,
+        title: 'Road-mixed ' + agent + ' treatment: the ' + agent + ' is mixed into the ' + (sub ? 'subgrade soil' : 'base') + ' in place to make it stronger.',
+        what: ['mixing the ' + agent + ' into the ' + (sub ? 'soil' : 'material') + ',', 'shaping, compacting and curing'],
+        measure: ['Surface area treated, at', 'the depth in the', 'description. The ' + agent, 'itself is a separate line.'] });
+    },
+    'plant-mix-base': function (unit, sz) {
+      const asph = has(sz, 'ASPH');
+      return roadSection(unit, sz, { layer: 'base', label: asph ? 'asphalt treated base' : 'cement treated base', title: (asph ? 'Asphalt' : 'Cement') + ' treated base mixed at a plant, hauled in, spread and compacted.',
+        what: words([(asph ? 'asphalt' : 'cement') + ' treated base' + (gradeWords(sz) ? ' (' + gradeWords(sz) + ')' : '') + ',', paren(sz, /\b(PG\s*\d\d(?:-\d\d)?)\b/) ? 'binder ' + paren(sz, /\b(PG\s*\d\d(?:-\d\d)?)\b/) + ',' : '', 'mixed at a plant, placed and compacted']).concat(compWords(sz).slice(1)),
+        measure: String(unit).toUpperCase() === 'TON' ? ['Weight of the mix', 'placed.'] : ['Area or volume of', 'treated base placed.'] });
+    },
+    hma: function (unit, sz) {
+      const kind = has(sz, 'PFC') ? 'permeable friction course' : has(sz, 'SMA') || has(sz, 'STONE-MTRX') ? 'stone-matrix asphalt' : has(sz, 'TOM') ? 'thin overlay mix' : /^SP |SUPERPAVE|SP MIXES/.test(sz.text) ? 'Superpave mix' : has(sz, 'LRA') ? 'limestone rock asphalt' : has(sz, 'HMCL') ? 'cold-laid asphalt mix' : has(sz, 'TBPFC') || has(sz, 'TBFC') ? 'thin bonded friction course' : has(sz, 'MICRO') ? 'microsurfacing' : 'hot-mix asphalt';
+      const ty = paren(sz, /\b(?:TY|SP|SMA|PFC|TOM|TBPFC)[\s-]+([A-F])\b/), pg = paren(sz, /\b(H?PG\s*\d\d-\d\d|HPG)\b/), sac = paren(sz, /\bSAC[\s-]*([AB])\b/);
+      return roadSection(unit, sz, { layer: 'surface', noDepth: true, label: kind, title: kind.charAt(0).toUpperCase() + kind.slice(1) + ': asphalt pavement mixed at a plant, hauled hot, spread by a paver and rolled.',
+        what: words([kind + (ty ? ', Type ' + ty : '') + ',', pg ? 'binder ' + pg + ',' : '', sac ? 'surface aggregate class ' + sac + ',' : '', has(sz, 'LEVEL-UP') ? 'used to level up low spots,' : '', 'placed and compacted']),
+        measure: ['Weight of mix placed,', 'from truck scale', 'tickets.'] });
+    },
+    'conc-pav': function (unit, sz) {
+      const crcp = has(sz, 'CRCP') || has(sz, 'CONT REINF'), jr = has(sz, 'JOINTED') || has(sz, 'JRCP') || has(sz, 'CPCD');
+      return roadSection(unit, sz, { layer: 'surface', steel: true, label: 'concrete pavement', title: 'Concrete pavement slab' + (crcp ? ' with continuous steel reinforcing (CRCP)' : '') + ', placed on a prepared base.',
+        what: words([(crcp ? 'continuously reinforced' : jr ? 'jointed' : '') + ' concrete slab,', 'steel, joints, curing and finishing', has(sz, 'HES') || has(sz, 'HIGH EARLY') ? 'high early strength mix' : '']),
+        measure: ['Surface area of slab', 'placed, at the thickness', 'in the description.'] });
+    },
+    'mono-curb': function (unit, sz) {
+      const s = soil(170) + rect(RX1, 150, RX2 - RX1, 20, 'ref') + t(230, 164, 'concrete pavement (separate line)', 'ref', { anchor: 'middle', size: 9.5 }) +
+        path('M' + RX1 + ' 150 v-22 h16 q8 6 10 22 Z', 'this') + lead(120, 100, RX1 + 12, 138, 'this') +
+        note(124, 60, words(['THIS PRICE', 'curb cast on the edge of the', 'concrete pavement' + (paren(sz, /\((TYPE\s*[IVX]+)\)/) ? ' (' + paren(sz, /\((TYPE\s*[IVX]+)\)/).toLowerCase().replace('type', 'Type').toUpperCase().replace('TYPE', 'Type') + ')' : '')]), 'this');
+      return frame(unit, 'Curb built as part of concrete pavement, paid by the foot.', 'Section at the pavement edge', s, measure(unit, ['Length of curb along', 'its face.']));
+    },
+    'seal-aggr': function (unit, sz) {
+      return roadSection(unit, sz, { layer: 'film', stones: true, noDepth: true, title: 'Seal coat aggregate: small stone spread over freshly sprayed asphalt and rolled in.',
+        what: words(['the stone' + (gradeWords(sz) ? ' (' + gradeWords(sz) + ')' : '') + ',', 'spread over the sprayed asphalt', 'and rolled']), measure: ['Volume or weight of', 'aggregate, as the unit', 'on this row says.'] });
+    },
+    'asph-spray': function (unit, sz) {
+      const grade = paren(sz, /\(((?:MC|RC|AE|SS|CSS|CRS|MS|AC|PG|HFRS|EC|PCE)[^)]*)\)/);
+      const job = has(sz, 'PRIME') ? 'prime coat' : has(sz, 'FOG') ? 'fog seal' : has(sz, 'TACK') ? 'tack coat' : has(sz, 'EROSN') ? 'erosion control spray' : has(sz, 'MEMBRANE') ? 'bonding membrane' : has(sz, 'RECYCLING') ? 'recycling agent' : has(sz, 'BINDER') ? 'asphalt binder' : has(sz, 'EMULS') ? 'emulsified asphalt' : 'seal coat asphalt';
+      const why = { 'prime coat': 'soaks into the base so the next layer sticks', 'fog seal': 'light spray that seals an old surface', 'tack coat': 'glue between pavement layers', 'erosion control spray': 'holds soil in place', 'seal coat asphalt': 'holds the seal coat stone' }[job] || '';
+      return spreadTruck(unit, sz, { title: job.charAt(0).toUpperCase() + job.slice(1) + ': liquid asphalt sprayed from a distributor truck, paid by the gallon.', onto: has(sz, 'PRIME') ? 'base' : 'road',
+        what: words([job + (grade ? ' (' + grade + ')' : '') + ',', why, has(sz, 'BLOTTER') ? 'with blotter sand' : '']), measure: String(unit).toUpperCase() === 'TON' ? ['Weight of asphalt', 'material applied.'] : ['Gallons of asphalt', 'material applied.'] });
+    },
+    additive: function (unit, sz) {
+      const lime = has(sz, 'LIME'), slurry = has(sz, 'SLURRY') || has(sz, 'SLRY'), emul = has(sz, 'EMULSION');
+      const name = lime ? 'lime' : emul ? 'asphalt emulsion' : 'cement';
+      return spreadTruck(unit, sz, { dry: !(slurry || emul), title: 'The ' + name + ' itself, paid by weight or volume. Mixing it into the road is a separate line.', onto: 'soil or base to be treated',
+        what: words(['the ' + name + (slurry ? ' slurry' : '') + ' material,', 'delivered and spread', 'mixing is a separate line']), measure: emul ? ['Gallons or tons of', 'emulsion used.'] : ['Dry weight of ' + name, 'used.'] });
+    },
+    'remove-conc': removeConc,
+    'remove-base': function (unit, sz) {
+      return removeLayers(unit, sz, { title: 'Removing existing base and asphalt pavement to the depth in the description.', heading: 'Removing base and asphalt',
+        what: ['breaking out the asphalt and base,', 'loading and hauling it off'], measure: String(unit).toUpperCase() === 'CY' ? ['Volume removed.'] : ['Surface area removed,', 'at the depth in the', 'description.'] });
+    },
+    'salvage-rap': function (unit, sz) {
+      return removeLayers(unit, sz, { title: 'Salvaging asphalt pavement: the old asphalt is removed, hauled and stockpiled so it can be reused.', heading: 'Salvaging old asphalt pavement',
+        what: ['removing the old asphalt,', 'hauling it to a stockpile for reuse'], measure: ['Surface area salvaged,', 'at the depth in the', 'description.'] });
+    },
+    planing: milling,
+    'flex-repair': function (unit, sz) {
+      return pavRepair(unit, sz, { conc: false, title: 'Flexible pavement repair: a failed spot is cut out to the depth shown and rebuilt.', what: ['cutting out the failed asphalt and base,', 'new material placed and compacted'] });
+    },
+    'conc-repair': function (unit, sz) {
+      const half = has(sz, 'HALF');
+      return pavRepair(unit, sz, { conc: true, title: (half ? 'Half-depth' : 'Full-depth') + ' repair of concrete pavement: the damaged concrete is sawed out and replaced.',
+        what: words(['sawing and removing the bad concrete,', half ? 'new concrete to half the slab depth' : 'new steel and concrete the full slab depth']) });
+    },
+    geogrid: function (unit, sz) {
+      const fab = has(sz, 'FABRIC') || has(sz, 'UNDERSEAL');
+      return roadSection(unit, sz, { layer: 'grid', gridUnder: fab ? 'surface' : 'base', noDepth: true, title: fab ? 'Fabric underseal: a fabric sheet laid under a new asphalt layer to slow cracks coming through.' : 'Geogrid: a plastic grid laid under the base to strengthen it.',
+        what: fab ? words(['the fabric, laid on sprayed asphalt', 'under the new surface', depthOf(sz) ? depthOf(sz).label + ' wide strip over joints' : '']) : ['the geogrid sheet' + (paren(sz, /\((TYPE\s*\d)\)/) ? ' (' + paren(sz, /\((TYPE\s*\d)\)/).toLowerCase() + ')' : '') + ',', 'rolled out and overlapped'],
+        measure: String(unit).toUpperCase() === 'LF' ? ['Length of joint', 'covered.'] : ['Surface area covered.', 'Overlaps are not', 'counted twice.'] });
+    },
+    'surface-treat': function (unit, sz) {
+      const hir = has(sz, 'HIR'), uhp = has(sz, 'WATER CUT');
+      return roadSection(unit, sz, { layer: 'film', noDepth: true, title: hir ? 'Hot in-place recycling: the top of the old asphalt is heated, remixed and relaid on the spot.' : uhp ? 'Ultra-high-pressure water cutting: water jets remove excess asphalt to restore surface texture.' : 'Surface treatment of the existing pavement.',
+        what: hir ? words(['heating and remixing the top' + (depthOf(sz) ? ' ' + depthOf(sz).label : '') + ',', 'relaying and compacting it']) : uhp ? ['water blasting the surface', 'to restore its texture'] : ['treating the road surface'], measure: ['Surface area treated.'] });
+    },
+    excavation: function (unit, sz) {
+      const chan = has(sz, 'CHANNEL') && !has(sz, 'ROADWAY'), both = has(sz, 'CHANNEL') && has(sz, 'ROADWAY');
+      const s = chan
+        ? soilPoly('M12 230 V110 H100 L150 180 H232 L282 110 H370 V230 Z') + path('M100 110 L150 180 H232 L282 110 Z', 'gone') + line('M12 110 H370', C.refLine, 1.2, '5 4') + t(191, 150, 'soil dug out', 'this', { anchor: 'middle', bold: true }) + t(191, 200, 'new channel bottom', 'ref', { anchor: 'middle', size: 9.5 })
+        : soilPoly('M12 230 V96 Q120 70 200 110 T370 150 V230 Z') + path('M40 90 Q120 70 200 110 Q250 136 300 142 L300 160 H70 Z', 'gone') + line('M70 160 H300', C.thisLine, 2) + t(170, 134, 'soil dug out', 'this', { anchor: 'middle', bold: true }) + t(186, 176, 'finished grade for the road', 'ref', { anchor: 'middle', size: 9.5 }) + t(60, 76, 'original ground', 'ref', { size: 9.5 });
+      return frame(unit, 'Excavation: digging soil out to reach the planned grade for the ' + (chan ? 'channel' : both ? 'road and channel' : 'road') + '.', chan ? 'Section across the channel' : 'Section along the cut', s +
+        note(226, 52, words(['THIS PRICE', 'digging, loading and hauling', has(sz, 'SPECIAL') ? 'special excavation named in the plans' : chan ? 'channel soil' : both ? 'road and channel soil' : 'roadway soil']), 'this'),
+        measure(unit, ['Volume of soil in its', 'original position,', 'before digging.']));
+    },
+    embankment: function (unit, sz) {
+      const ty = paren(sz, /\(TY\s*([A-D]\d?)\)/);
+      let lifts = ''; for (let y = 196; y > 118; y -= 16) lifts += 'M' + (62 + (210 - y) * 0.9).toFixed(0) + ' ' + y + ' H' + (320 - (210 - y) * 0.9).toFixed(0) + ' ';
+      const s = soil(210) + path('M52 210 L140 112 H242 L330 210 Z', 'this') + line(lifts, C.thisLine, 1, '4 3') + t(191, 159, 'fill placed in layers', 'this', { anchor: 'middle', bold: true }) + t(191, 224, 'original ground', 'ref', { anchor: 'middle', size: 9.5 }) + t(191, 106, 'future road', 'ref', { anchor: 'middle', size: 9.5 }) +
+        note(16, 52, words(['THIS PRICE', 'soil fill' + (ty ? ' (Type ' + ty + ')' : '') + ', hauled, spread in layers'].concat(compWords(sz))), 'this');
+      return frame(unit, 'Embankment: soil fill placed in layers and compacted to build the road up.', 'Section across the fill', s,
+        measure(unit, has(sz, 'VEH') ? ['Volume measured in', 'the truck.'] : has(sz, 'ORIG') ? ['Volume measured where', 'the soil was dug.'] : ['Volume of fill in its', 'final position.']));
+    },
+    'prep-row': function (unit, sz) {
+      const tree = has(sz, 'TREE'), prune = has(sz, 'PRUNE') || has(sz, 'TRIM');
+      const dm = sz.text.match(/\(\s*(>?\s*\d+)\s*"?\s*(?:-\s*(\d+)\s*")?\s*DIA/);
+      const dia = dm ? (dm[2] ? dm[1] + ' to ' + dm[2] + ' in' : dm[1].replace('>', 'over ') + ' in') : '';
+      const k = dm ? Math.max(0.8, Math.min(1.7, 0.7 + Number((dm[2] || dm[1]).replace(/\D/g, '')) / 55)) : 1;
+      let s = soil(190);
+      if (has(sz, 'PROTECT')) {
+        const rem = has(sz, 'REMOVE');
+        s += treeShape(130, 190, 1.2, 'ref') + line('M76 190 V150 M184 190 V150 M76 158 H184 M76 172 H184', C.thisLine, 2.5, rem ? '4 3' : '') + t(130, 208, 'fence around the tree', 'this', { anchor: 'middle', size: 9.5 }) +
+          note(226, 52, ['THIS PRICE', rem ? 'taking down the protective fence' : 'a fence around a tree that stays,', rem ? 'when the work is done' : 'so equipment keeps off its roots'], 'this');
+        used.this = true;
+        return frame(unit, 'Tree protection: a temporary fence that keeps equipment away from a tree that is to be saved.', 'Protecting a tree that stays', s, measure(unit, String(unit).toUpperCase() === 'EA' ? ['Each tree protected.'] : ['Area protected.']));
+      }
+      if (tree) {
+        s += treeShape(120, 190, k, prune ? 'ref' : 'gone') + (prune ? path('M96 126 l-22 -10 M146 122 l22 -12', 'this') + t(120, 104, 'limbs cut back', 'this', { anchor: 'middle', size: 9.5 }) : cross(120 - 26 * k, 190 - 72 * k, 52 * k, 72 * k)) +
+          (dia ? hdim(120 - 14, 120 + 14, 206, '') + t(120, 222, 'trunk ' + dia + ' across', null, { anchor: 'middle', fill: C.ink, bold: true, size: 10 }) : '');
+      } else {
+        s += treeShape(70, 190, 0.8, 'gone') + treeShape(122, 190, 1.05, 'gone') + path('M168 190 q8 -18 20 0 Z', 'gone') + rect(206, 176, 26, 14, 'gone') + cross(46, 128, 190, 62) +
+          line('M24 196 H250', C.thisLine, 2) + t(137, 212, 'strip cleared for the new road', 'this', { anchor: 'middle', size: 9.5 });
+      }
+      s += note(226, 52, words(['THIS PRICE', tree ? (prune ? 'pruning and trimming the tree' : 'cutting the tree, removing the stump,') : has(sz, 'HAND') ? 'clearing by hand:' : 'clearing the right of way:', tree ? (prune ? '' : 'hauling it off') : 'trees, brush, stumps, fences, debris', tree ? '' : 'removed and hauled off']), 'this');
+      return frame(unit, tree ? 'Preparing right of way: ' + (prune ? 'pruning a tree.' : 'removing one tree of the trunk size in the description.') : 'Preparing right of way: clearing everything in the way before construction starts.', tree ? (prune ? 'Pruning a tree' : 'One tree') : 'Clearing the right of way', s,
+        measure(unit, String(unit).toUpperCase() === 'EA' ? ['Each tree of this', 'trunk size.'] : String(unit).toUpperCase() === 'STA' ? ['Length along the road', 'in 100 ft stations.'] : String(unit).toUpperCase() === 'AC' ? ['Area cleared, in acres.'] : ['As the unit on this', 'row says.']));
+    },
+    'edge-backfill': function (unit, sz) {
+      const ty = paren(sz, /\(TY\s*([A-C](?:\s*OR\s*[A-C])?)\)/);
+      const s = soilPoly('M12 230 V170 H150 L330 196 H370 V230 Z') + rect(12, 140, 150, 30, 'ref') + t(84, 159, 'new pavement', 'ref', { anchor: 'middle', size: 9.5 }) +
+        path('M162 140 L300 190 L162 172 Z', 'this') + t(206, 172, 'backfill', 'this', { anchor: 'middle', bold: true, size: 10 }) +
+        note(190, 60, words(['THIS PRICE', 'soil' + (ty ? ' (Type ' + ty + ')' : '') + ' placed against the', 'pavement edge and compacted', has(sz, 'VEH') ? 'measured in the truck' : '']), 'this') + lead(230, 104, 232, 164, 'this');
+      return frame(unit, 'Backfilling pavement edges: soil placed against the new pavement edge so there is no drop-off.', 'Section at the pavement edge', s,
+        measure(unit, String(unit).toUpperCase() === 'CY' ? ['Volume of backfill.'] : ['Length along each', 'pavement edge.']));
+    },
+    'equip-work': function (unit, sz) {
+      const roll = has(sz, 'PROOF') || has(sz, 'ROLL'), water = has(sz, 'SPRINKL');
+      let name, art;
+      if (roll) { name = 'heavy roller'; art = rect(110, 132, 90, 30, 'this') + '<circle cx="124" cy="172" r="18" ' + st('this') + '/><circle cx="186" cy="172" r="18" ' + st('this') + '/>' + t(155, 151, '25+ tons', 'this', { anchor: 'middle', size: 9.5 }); }
+      else if (water) { name = 'water truck'; art = rect(96, 132, 96, 34, 'this', 'rx="15"') + path('M192 142 h22 l12 12 v12 h-34 Z', 'this') + '<circle cx="116" cy="178" r="9" fill="' + C.thisLine + '"/><circle cx="174" cy="178" r="9" fill="' + C.thisLine + '"/><circle cx="212" cy="178" r="9" fill="' + C.thisLine + '"/>' + sprayFan(90, 164, 36, 24); }
+      else { const mc = machine(/EXCAVATOR/.test(sz.text) ? Object.assign({}, sz, { text: sz.text + ' BACKHOE' }) : sz); name = /EXCAVATOR/.test(sz.text) ? 'hydraulic excavator' : mc.name; art = mc.art; }
+      const job = roll ? 'rolling the subgrade to find soft spots' : water ? 'water sprayed for dust control or compaction' : has(sz, 'SUBGR') ? 'widening the subgrade' : 'earthwork the plans call for';
+      const u = String(unit).toUpperCase();
+      return frame(unit, name.charAt(0).toUpperCase() + name.slice(1) + ' work: ' + job + '.', name.charAt(0).toUpperCase() + name.slice(1) + ' at work', soil(190) + art +
+        note(238, 60, words(['THIS PRICE', 'the ' + name + ', its operator', 'and fuel', job]), 'this'),
+        measure(unit, u === 'HR' ? ['Hours the machine is', 'actually working.'] : u === 'STA' ? ['Length along the road', 'in 100 ft stations.'] : u === 'MG' || u === 'TGL' ? ['Thousands of gallons', 'of water applied.'] : ['As the unit on this', 'row says.']));
+    },
+    'subgrade-widen': function (unit, sz) {
+      const s = soilPoly('M12 230 V180 H250 L330 214 H370 V230 Z') + rect(12, 150, 170, 30, 'ref') + t(96, 169, 'existing road', 'ref', { anchor: 'middle', size: 9.5 }) +
+        path('M182 150 H250 L300 180 H182 Z', 'this') + t(232, 170, 'widened', 'this', { anchor: 'middle', bold: true, size: 10 }) + hdim(182, 250, 138, 'added width') +
+        note(16, 52, words(['THIS PRICE', 'soil placed and shaped to widen', 'the roadbed', compWords(sz)[0] || '']), 'this');
+      return frame(unit, 'Subgrade widening: building the roadbed out wider so more pavement can be added.', 'Section at the road edge', s, measure(unit, String(unit).toUpperCase() === 'STA' ? ['Length along the road', 'in 100 ft stations.'] : ['Surface area widened.']));
+    },
+    obliterate: function (unit) {
+      const s = soil(180) + path('M40 168 H290 v12 H40 Z', 'gone') + cross(40, 160, 250, 24) + grass(300, 366, 180, 8) + grass(14, 36, 180, 8) +
+        note(120, 60, ['THIS PRICE', 'breaking up the old road,', 'reshaping the ground to match', 'the land around it'], 'this');
+      return frame(unit, 'Obliterating an abandoned road: the old roadway is broken up and the ground reshaped.', 'Old roadway being removed', s, measure(unit, String(unit).toUpperCase() === 'STA' ? ['Length of old road', 'in 100 ft stations.'] : ['Surface area of old', 'road removed.']));
+    },
+    well: function (unit) {
+      const s = soil(110) + rect(170, 110, 26, 110, 'ref', 'fill="' + C.white + '"') + rect(170, 110, 26, 110, 'this', 'fill-opacity="0.75"') + rect(160, 100, 46, 12, 'this') +
+        t(183, 92, 'sealed at the top', 'this', { anchor: 'middle', size: 9.5 }) + lead(250, 150, 196, 160, 'this') + note(254, 136, ['THIS PRICE', 'plugging the old well', 'with cement or clay', 'and sealing it'], 'this');
+      return frame(unit, 'Disposal of wells: an abandoned water well is plugged and sealed so it cannot contaminate groundwater.', 'Section through the old well', s, measure(unit, ['Each well plugged.']));
+    },
+    planting: function (unit, sz) {
+      const gal = sz.text.match(/(\d+)\s*-?\s*GAL/), tree = has(sz, 'TREE') || (gal && Number(gal[1]) >= 15);
+      const u = String(unit).toUpperCase();
+      let s = soil(180), what, title, head = 'Landscape planting';
+      if (has(sz, 'EDG')) { s += rect(150, 166, 16, 22, 'this') + grass(20, 146, 180, 8) + rect(170, 172, 150, 8, 'ref') + t(245, 166, 'planting bed', 'ref', { anchor: 'middle', size: 9.5 }); what = ['the edging strip between lawn', 'and planting bed', sz.thick ? sz.thick + ' wide' : '']; title = 'Landscape edging: a border that separates a planting bed from the grass.'; }
+      else if (has(sz, 'BED PREP')) { s += rect(60, 180, 240, 26, 'this') + t(180, 197, 'loosened and improved soil', 'this', { anchor: 'middle', bold: true, size: 10 }); what = ['loosening the soil and mixing in', 'compost so plants can root']; title = 'Plant bed preparation: getting the soil ready before planting.'; }
+      else if (has(sz, 'SOIL MIX') || has(sz, 'SOIL AMEND')) { s += rect(60, 180, 240, 26, 'this') + t(180, 197, has(sz, 'AMEND') ? 'soil with amendment mixed in' : 'planting soil mix', 'this', { anchor: 'middle', bold: true, size: 10 }); what = [has(sz, 'AMEND') ? 'soil amendment mixed into the bed' : 'planting soil mix placed in the bed']; title = 'Soil for planting beds.'; }
+      else if (has(sz, 'GRND COVER') || has(sz, 'AGGR')) { s += rect(60, 170, 240, 10, 'this') + stones([[90, 166], [120, 165], [150, 166], [180, 165], [210, 166], [240, 165], [270, 166]], 'this') + t(180, 198, 'loose stone ground cover', 'this', { anchor: 'middle', bold: true, size: 10 }); what = ['loose stone spread as ground cover']; title = 'Loose aggregate ground cover in landscape areas.'; }
+      else if (has(sz, 'PALM')) { const ht = paren(sz, /MIN\s*(\d+)\s*'/); s += rect(146, 96, 8, 84, 'this') + line('M150 96 q-30 -22 -44 4 M150 96 q30 -22 44 4 M150 96 q-18 -30 -40 -22 M150 96 q18 -30 40 -22 M150 96 v-26', C.thisLine, 3) + (ht ? vdim(120, 96, 180, ht + ' ft trunk', C.ink, 'left') : ''); what = ['one palm' + (ht ? ' with at least ' + ht + ' ft of trunk,' : ','), 'planted, braced and watered in']; title = 'Plant material: one palm of the trunk height in the description, planted.'; head = 'One palm'; }
+      else if (has(sz, 'MULCH')) { s += rect(60, 170, 240, 10, 'this') + treeShape(180, 170, 0.7, 'ref') + t(180, 198, 'mulch layer', 'this', { anchor: 'middle', bold: true, size: 10 }); what = ['mulch spread over the planting bed']; title = 'Mulch spread over planting beds to hold moisture.'; }
+      else if (gal || has(sz, 'PLANT') || has(sz, 'TREE')) {
+        const k = gal ? Math.max(0.55, Math.min(1.7, 0.5 + Number(gal[1]) / 28)) : 1;
+        s += path('M' + (150 - 16 * k) + ' 180 h' + (32 * k) + ' l-' + (4 * k) + ' ' + (22 * k) + ' h-' + (24 * k) + ' Z', 'ref') +
+          (tree ? treeShape(150, 180, k, 'this') : circle(150, 180 - 16 * k, 17 * k, 'this') + line('M150 180 V' + (180 - 10 * k), C.thisLine, 2)) +
+          t(150, 222, gal ? gal[1] + ' gallon container size' : 'plant', null, { anchor: 'middle', fill: C.ink, bold: true, size: 10 });
+        what = ['one ' + (tree ? 'tree' : 'plant') + (gal ? ' grown in a ' + gal[1] + ' gallon pot,' : ','), 'planted, staked and watered in']; title = 'Plant material: one ' + (tree ? 'tree' : 'plant') + ' of the container size in the description, planted.'; head = tree ? 'One tree' : 'One plant';
+      } else { s += treeShape(110, 180, 0.9, 'this') + circle(190, 166, 14, 'this') + circle(232, 170, 10, 'this'); what = ['landscape work named in', 'the description']; title = 'Landscape planting work.'; }
+      return frame(unit, title, head, s + note(232, 60, words(['THIS PRICE'].concat(what)), 'this'), measure(unit, u === 'EA' ? ['Each plant.'] : u === 'LF' ? ['Length installed.'] : u === 'CY' ? ['Volume placed.'] : ['Surface area covered.']));
+    },
+    'landscape-care': function (unit, sz) {
+      const irr = has(sz, 'IRR');
+      const s = soil(180) + treeShape(96, 180, 0.9, 'ref') + circle(170, 166, 14, 'ref') + circle(210, 170, 10, 'ref') +
+        (irr ? line('M40 200 H300', C.thisLine, 3) + line('M140 200 V176 M250 200 V176', C.thisLine, 3) + sprayFan(140, 176, 40, -16) + sprayFan(250, 176, 40, -16) : path('M262 150 h30 v22 h-30 Z M292 156 l18 -8', 'this') + sprayFan(312, 148, 26, 26)) +
+        note(16, 52, words(['THIS PRICE', has(sz, 'REPLACE') ? 'replacing a plant that died' : irr ? 'running and repairing the' : 'watering, weeding, pruning and', has(sz, 'REPLACE') ? '' : irr ? 'irrigation system' : 'replacing plants that die', has(sz, 'REPLACE') ? '' : 'for one ' + ({ MO: 'month', CYC: 'maintenance cycle', EA: 'visit' }[String(unit).toUpperCase()] || 'period')]), 'this');
+      return frame(unit, irr ? 'Irrigation operation and maintenance during the establishment period.' : 'Landscape establishment: caring for new plants until they can live on their own.', 'Care after planting', s,
+        measure(unit, String(unit).toUpperCase() === 'MO' ? ['Each month of care.'] : String(unit).toUpperCase() === 'CYC' ? ['Each full maintenance', 'cycle.'] : ['As the unit on this', 'row says.']));
+    },
+    irrigation: function (unit, sz) {
+      const s = soil(170) + line('M30 204 H330', C.thisLine, 4) + line('M90 204 V168 M200 204 V168 M310 204 V168', C.thisLine, 4) + sprayFan(90, 168, 60, -22) + sprayFan(200, 168, 60, -22) + sprayFan(310, 168, 60, -22) +
+        rect(20, 186, 22, 30, 'this') + t(31, 228, 'valve', 'this', { anchor: 'middle', size: 9.5 }) + grass(50, 80, 170, 7) + grass(120, 180, 170, 7) + grass(226, 290, 170, 7) +
+        note(120, 56, words(['THIS PRICE', 'pipe, valves, sprinkler heads,', 'controller and wiring, installed', paren(sz, /\((TY\s*[IVX]+|LOC\s*[A-Z])\)/) || '']), 'this');
+      return frame(unit, 'Irrigation system: buried pipe, valves and sprinkler heads that water the landscape.', 'Section through the irrigation system', s, measure(unit, String(unit).toUpperCase() === 'LS' ? ['One price for the whole', 'system shown on the', 'plans.'] : ['Each system or part', 'named in the', 'description.']));
+    },
+    amenity: function (unit, sz) {
+      let art, name;
+      if (has(sz, 'BENCH')) { name = 'bench'; art = rect(110, 150, 90, 8, 'this') + rect(110, 124, 90, 8, 'this') + line('M120 158 V188 M190 158 V188 M116 132 V150 M194 132 V150', C.thisLine, 4); }
+      else if (has(sz, 'BIN') || has(sz, 'TRASH')) { name = 'trash or recycling bin'; art = path('M128 130 h56 l-6 58 h-44 Z', 'this') + rect(122, 120, 68, 10, 'this'); }
+      else if (has(sz, 'SIGN')) { name = has(sz, 'ADA') ? 'accessible parking sign' : 'sign'; art = line('M156 188 V110', C.thisLine, 4) + rect(126, 84, 60, 44, 'this'); }
+      else if (has(sz, 'WHEEL STOP')) { name = 'wheel stop'; art = path('M100 188 l8 -16 h96 l8 16 Z', 'this'); }
+      else if (has(sz, 'GATE')) { name = 'gate'; art = line('M100 188 V120 M220 188 V120', C.thisLine, 5) + rect(104, 130, 112, 44, 'this', 'fill-opacity="0.3"') + line('M104 130 L216 174', C.thisLine, 2); }
+      else if (has(sz, 'BOULDER')) { name = 'boulder'; art = path('M104 188 q-6 -40 30 -52 q50 -14 70 20 q14 22 2 32 Z', 'this'); }
+      else if (has(sz, 'TABLE')) { name = 'picnic table'; art = rect(104, 136, 104, 8, 'this') + rect(92, 160, 128, 6, 'this') + line('M120 144 L104 188 M192 144 L208 188', C.thisLine, 4); }
+      else if (has(sz, 'BIKE') || has(sz, 'RACK')) { name = 'bike rack'; art = line('M110 188 V140 q0 -22 22 -22 t22 22 V188 M176 188 V140 q0 -22 22 -22 t22 22 V188', C.thisLine, 4); used.this = true; }
+      else { name = 'roadside amenity'; art = rect(120, 130, 72, 58, 'this'); }
+      return frame(unit, 'Roadside amenity: ' + name + (has(sz, 'REMOV') ? ', removed and reset' : ', furnished and installed') + '.', name.charAt(0).toUpperCase() + name.slice(1), soil(188) + art +
+        note(236, 70, words(['THIS PRICE', 'one ' + name + ',', has(sz, 'REMOV') ? 'removed and reset' : 'furnished and installed']), 'this'), measure(unit, ['Each one installed.']));
+    },
+    'aggr-haul': function (unit, sz) {
+      const s = soil(190) + path('M40 190 l40 -46 q10 -8 20 0 l44 46 Z', 'this') + t(92, 180, 'stockpile', 'this', { anchor: 'middle', size: 9.5 }) + truck(210, 188) + arrow(160, 160, 200, 160, C.refLine) +
+        note(150, 56, words(['THIS PRICE', has(sz, 'MATL') ? 'the aggregate' + (gradeWords(sz) ? ' (' + gradeWords(sz) + ')' : '') + ' and hauling it' : 'loading, hauling and delivering', has(sz, 'MATL') ? '' : 'the aggregate']), 'this');
+      return frame(unit, 'Aggregate for surface treatments: the stone, or hauling it to the job.', 'Aggregate stockpile and haul', s, measure(unit, String(unit).toUpperCase() === 'CY' ? ['Volume of aggregate.'] : ['As the unit on this', 'row says.']));
+    }
+  });
 
   function exampleSvg(kind, unit, desc) {
     const draw = DRAW[kind] || DRAW.unknown;

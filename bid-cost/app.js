@@ -89,7 +89,7 @@
       // Side panel stays open while stepping through rows; say plainly when a code has no drawing.
       if (!dock.matches || !exampleSheet || exampleSheet.hidden) return false;
       examplePanel.innerHTML = '<p class="example-none"><strong>' + escapeHtml(code) + '</strong> ' + escapeHtml(desc) +
-        '</p><p class="example-none">There is no drawing for this code yet. Drawings cover drainage and erosion control items.</p>';
+        '</p><p class="example-none">There is no drawing for this code yet. Drawings so far cover drainage, erosion control, earthwork, base and pavement.</p>';
       if (exampleTitle) exampleTitle.textContent = 'Example for ' + code;
       return true;
     }

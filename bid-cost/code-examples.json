@@ -43,6 +43,61 @@
         "180"
       ],
       "note": "Vegetation and soil-cover items used with SW3P. Rules marked unverified were written without reading the spec PDFs; check each against its Measurement and Payment articles, then remove the unverified flag."
+    },
+    "road_set": {
+      "items": [
+        "100",
+        "103",
+        "104",
+        "105",
+        "106",
+        "110",
+        "112",
+        "132",
+        "134",
+        "150",
+        "152",
+        "156",
+        "158",
+        "216",
+        "204",
+        "170",
+        "192",
+        "193",
+        "194",
+        "247",
+        "250",
+        "251",
+        "260",
+        "275",
+        "276",
+        "290",
+        "291",
+        "292",
+        "295",
+        "302",
+        "305",
+        "310",
+        "314",
+        "315",
+        "316",
+        "330",
+        "334",
+        "341",
+        "342",
+        "344",
+        "346",
+        "347",
+        "348",
+        "350",
+        "351",
+        "354",
+        "356",
+        "358",
+        "360",
+        "361"
+      ],
+      "note": "Earthwork, landscape, base and pavement items. All rules are marked unverified until checked against each Measurement and Payment article."
     }
   },
   "rules": [
@@ -1130,6 +1185,1084 @@
         "Grass seeding for erosion control is Item 164."
       ],
       "spec": "TxDOT 2024 Standard Specifications, Item 180. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "100",
+      "item": "100",
+      "diagram": "prep-row",
+      "unit_how": "By the unit on this row. Acre or station of right of way cleared, or each tree of the trunk size in the description.",
+      "included": [
+        "Clearing and removing trees, stumps, brush, fences, debris and other obstructions inside the limits on the plans, and disposing of them."
+      ],
+      "separate": [
+        "Removing concrete is Item 104. Removing base and asphalt pavement is Item 105.",
+        "Removing bridges, culverts, inlets and similar structures is Item 496."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 100. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "103",
+      "item": "103",
+      "diagram": "well",
+      "unit_how": "Each well plugged.",
+      "included": [
+        "Plugging and sealing the abandoned well."
+      ],
+      "separate": [
+        "Clearing the rest of the site is Item 100."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 103. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "104",
+      "item": "104",
+      "diagram": "remove-conc",
+      "unit_how": "By the unit on this row. Square yard, foot, cubic yard or each, for the kind of concrete in the description.",
+      "included": [
+        "Breaking, removing, loading, hauling and disposing of the concrete named in the description."
+      ],
+      "separate": [
+        "Removing base and asphalt pavement is Item 105.",
+        "Removing drainage structures and bridges is Item 496.",
+        "Whatever is built in its place is paid under its own item."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 104. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "105",
+      "item": "105",
+      "diagram": "remove-base",
+      "unit_how": "By the unit on this row. Square yard of surface removed at the depth in the description, or cubic yard.",
+      "included": [
+        "Removing, loading, hauling and disposing of the asphalt pavement and base to the depth in the description."
+      ],
+      "separate": [
+        "Removing concrete pavement is Item 104.",
+        "Grinding off only the top of the pavement is planing, Item 354.",
+        "Saving the old asphalt for reuse is Item 305."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 105. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "106",
+      "item": "106",
+      "diagram": "obliterate",
+      "unit_how": "By the unit on this row. Station or square yard of old roadway.",
+      "included": [
+        "Breaking up the abandoned road and reshaping the ground."
+      ],
+      "separate": [
+        "Seeding the reshaped ground is Item 164."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 106. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "110",
+      "item": "110",
+      "diagram": "excavation",
+      "unit_how": "Cubic yard of soil, measured in its original position.",
+      "included": [
+        "Digging, loading and hauling the soil, and placing or disposing of it."
+      ],
+      "separate": [
+        "Digging for pipes, culverts and other structures is Item 400.",
+        "Fill is paid as embankment, Item 132, when the plans list it separately."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 110. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "112",
+      "item": "112",
+      "diagram": "subgrade-widen",
+      "unit_how": "By the unit on this row. Station or square yard of widening.",
+      "included": [
+        "Soil placed, shaped and compacted to widen the roadbed."
+      ],
+      "separate": [
+        "Base and pavement on the widened strip are their own items."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 112. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "132",
+      "item": "132",
+      "diagram": "embankment",
+      "unit_how": "Cubic yard of fill. The description says whether it is measured in its final position, where it was dug, or in the truck.",
+      "included": [
+        "Furnishing, hauling, placing and compacting the fill to the type and compaction in the description."
+      ],
+      "separate": [
+        "Excavation is Item 110.",
+        "Topsoil is Item 160 and seeding is Item 164."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 132. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "134",
+      "item": "134",
+      "diagram": "edge-backfill",
+      "unit_how": "By the unit on this row. Station or foot along the pavement edge, or cubic yard.",
+      "included": [
+        "Backfill material placed against the pavement edge, shaped and compacted."
+      ],
+      "separate": [
+        "Seeding or sod on the backfill is Item 164 or Item 162."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 134. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "150",
+      "item": "150",
+      "diagram": "equip-work",
+      "unit_how": "By the unit on this row. Usually the hours the machine is working. Some rows are by station, foot or cubic yard.",
+      "included": [
+        "Blading: the machine, its operator, fuel and upkeep while it works."
+      ],
+      "separate": [
+        "Material moved or placed is paid under its own item when the plans list one."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 150. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "152",
+      "item": "152",
+      "diagram": "equip-work",
+      "unit_how": "By the unit on this row. Usually the hours the machine is working. Some rows are by station, foot or cubic yard.",
+      "included": [
+        "Road grader work: the machine, its operator, fuel and upkeep while it works."
+      ],
+      "separate": [
+        "Material moved or placed is paid under its own item when the plans list one."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 152. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "156",
+      "item": "156",
+      "diagram": "equip-work",
+      "unit_how": "By the unit on this row. Usually the hours the machine is working. Some rows are by station, foot or cubic yard.",
+      "included": [
+        "Bulldozer work: the machine, its operator, fuel and upkeep while it works."
+      ],
+      "separate": [
+        "Material moved or placed is paid under its own item when the plans list one."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 156. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "158",
+      "item": "158",
+      "diagram": "equip-work",
+      "unit_how": "By the unit on this row. Usually the hours the machine is working. Some rows are by station, foot or cubic yard.",
+      "included": [
+        "Specialized excavation work: the machine, its operator, fuel and upkeep while it works."
+      ],
+      "separate": [
+        "Material moved or placed is paid under its own item when the plans list one."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 158. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "216",
+      "item": "216",
+      "diagram": "equip-work",
+      "unit_how": "By the unit on this row. Usually the hours the machine is working. Some rows are by station, foot or cubic yard.",
+      "included": [
+        "Proof rolling: the machine, its operator, fuel and upkeep while it works."
+      ],
+      "separate": [
+        "Material moved or placed is paid under its own item when the plans list one."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 216. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "204",
+      "item": "204",
+      "diagram": "equip-work",
+      "unit_how": "Thousand gallons of water applied.",
+      "included": [
+        "Furnishing, hauling and spraying the water."
+      ],
+      "separate": [
+        "Water used to compact embankment or base is usually part of that item and not paid here."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 204. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "170",
+      "item": "170",
+      "diagram": "irrigation",
+      "unit_how": "By the unit on this row. Lump sum for the system on the plans, or each.",
+      "included": [
+        "Pipe, valves, sprinkler heads, controller, wiring and testing for the irrigation system."
+      ],
+      "separate": [
+        "Running and maintaining the system after it is built is Item 193.",
+        "Plants are Item 192."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 170. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "192",
+      "item": "192",
+      "diagram": "planting",
+      "unit_how": "By the unit on this row. Each plant, or square yard, foot or cubic yard for beds, edging and mulch.",
+      "included": [
+        "Furnishing and installing what the description names: the plant in its container size, bed preparation, edging or mulch."
+      ],
+      "separate": [
+        "Caring for the plants after planting is Item 193.",
+        "Irrigation is Item 170."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 192. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "193",
+      "item": "193",
+      "diagram": "landscape-care",
+      "unit_how": "By the unit on this row. Month or maintenance cycle.",
+      "included": [
+        "Watering, weeding, pruning and replacing plants, or running the irrigation system, for the period paid."
+      ],
+      "separate": [
+        "The plants themselves are Item 192.",
+        "The irrigation system is Item 170."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 193. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "194",
+      "item": "194",
+      "diagram": "amenity",
+      "unit_how": "Each.",
+      "included": [
+        "Furnishing and installing the amenity named in the description."
+      ],
+      "separate": [
+        "Concrete pads, sidewalks and other site work are paid under their own items."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 194. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "247",
+      "item": "247",
+      "diagram": "flex-base",
+      "unit_how": "By the unit on this row. Square yard at the depth in the description, cubic yard, or ton.",
+      "included": [
+        "Furnishing, hauling, spreading, shaping and compacting the base material of the type and grade in the description."
+      ],
+      "separate": [
+        "Prime coat on the finished base is Item 310.",
+        "The pavement surface on top is its own item, such as Item 341 or Item 360.",
+        "Mixing lime or cement into the base is Item 260 or Item 275."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 247. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "250",
+      "item": "250",
+      "diagram": "geogrid",
+      "unit_how": "Square yard covered.",
+      "included": [
+        "Furnishing and placing the geogrid."
+      ],
+      "separate": [
+        "The base placed on top of it is Item 247."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 250. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "251",
+      "item": "251",
+      "diagram": "rework-base",
+      "unit_how": "By the unit on this row. Square yard at the depth in the description, cubic yard, or station.",
+      "included": [
+        "Loosening, reshaping and recompacting the existing base."
+      ],
+      "separate": [
+        "New base material added is Item 247.",
+        "Lime or cement mixed in is Item 260 or Item 275."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 251. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "260-mix",
+      "item": "260",
+      "when_any": [
+        "TRT",
+        "TREAT"
+      ],
+      "diagram": "treated-layer",
+      "unit_how": "Square yard of surface treated, at the depth in the description.",
+      "included": [
+        "Mixing the lime into the soil or base in place, then shaping, compacting and curing."
+      ],
+      "separate": [
+        "The lime itself is a separate line under this same item.",
+        "New base material is Item 247."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 260. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "260",
+      "item": "260",
+      "diagram": "additive",
+      "unit_how": "By the unit on this row. Ton of lime.",
+      "included": [
+        "The lime material delivered to the job."
+      ],
+      "separate": [
+        "Mixing it into the road is a separate line under this same item, paid by the square yard."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 260. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "275-mix",
+      "item": "275",
+      "when_any": [
+        "TRT",
+        "TREAT"
+      ],
+      "diagram": "treated-layer",
+      "unit_how": "Square yard of surface treated, at the depth in the description.",
+      "included": [
+        "Mixing the cement into the soil or base in place, then shaping, compacting and curing."
+      ],
+      "separate": [
+        "The cement itself is a separate line under this same item.",
+        "New base material is Item 247."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 275. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "275",
+      "item": "275",
+      "diagram": "additive",
+      "unit_how": "Ton of cement.",
+      "included": [
+        "The cement delivered to the job."
+      ],
+      "separate": [
+        "Mixing it into the road is a separate line under this same item, paid by the square yard."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 275. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "276",
+      "item": "276",
+      "diagram": "plant-mix-base",
+      "unit_how": "By the unit on this row. Square yard at the depth in the description, cubic yard, or ton.",
+      "included": [
+        "Cement treated base mixed at a plant, hauled, placed, compacted and cured."
+      ],
+      "separate": [
+        "Prime coat or curing membrane may be Item 310.",
+        "The pavement surface on top is its own item."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 276. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "290-mix",
+      "item": "290",
+      "when_any": [
+        "TRT",
+        "TREAT"
+      ],
+      "diagram": "treated-layer",
+      "unit_how": "Square yard of surface treated, at the depth in the description.",
+      "included": [
+        "Mixing the asphalt emulsion into the soil or base in place, then shaping, compacting and curing."
+      ],
+      "separate": [
+        "The asphalt emulsion itself is a separate line under this same item.",
+        "New base material is Item 247."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 290. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "290",
+      "item": "290",
+      "diagram": "additive",
+      "unit_how": "By the unit on this row. Ton or gallon of material.",
+      "included": [
+        "The cement or emulsion delivered to the job."
+      ],
+      "separate": [
+        "Mixing it into the road is a separate line under this same item."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 290. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "291-mix",
+      "item": "291",
+      "when_any": [
+        "TRT",
+        "TREAT"
+      ],
+      "diagram": "treated-layer",
+      "unit_how": "Square yard of surface treated, at the depth in the description.",
+      "included": [
+        "Mixing the foamed asphalt into the soil or base in place, then shaping, compacting and curing."
+      ],
+      "separate": [
+        "The foamed asphalt itself is a separate line under this same item.",
+        "New base material is Item 247."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 291. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "291-binder",
+      "item": "291",
+      "when_any": [
+        "BINDER"
+      ],
+      "diagram": "asph-spray",
+      "unit_how": "Gallon of asphalt binder.",
+      "included": [
+        "The asphalt binder used to make the foamed asphalt."
+      ],
+      "separate": [
+        "Mixing it into the road is a separate line under this same item."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 291. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "291",
+      "item": "291",
+      "diagram": "additive",
+      "unit_how": "Ton of cement.",
+      "included": [
+        "The cement delivered to the job."
+      ],
+      "separate": [
+        "Mixing it into the road is a separate line under this same item."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 291. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "292-tack",
+      "item": "292",
+      "when_any": [
+        "TACK"
+      ],
+      "diagram": "asph-spray",
+      "unit_how": "Gallon of tack coat.",
+      "included": [
+        "Tack coat material sprayed between pavement layers."
+      ],
+      "separate": [
+        "The asphalt treated base is a separate line."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 292. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "292",
+      "item": "292",
+      "diagram": "plant-mix-base",
+      "unit_how": "Ton of mix placed.",
+      "included": [
+        "Asphalt treated base mixed at a plant, hauled, spread and compacted."
+      ],
+      "separate": [
+        "Tack coat is a separate line.",
+        "The surface course on top is its own item."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 292. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "295",
+      "item": "295",
+      "diagram": "surface-treat",
+      "unit_how": "Square yard treated.",
+      "included": [
+        "Water cutting the pavement surface and removing the waste."
+      ],
+      "separate": [
+        "Other surface repairs are paid under their own items."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 295. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "302",
+      "item": "302",
+      "diagram": "aggr-haul",
+      "unit_how": "By the unit on this row. Cubic yard of aggregate, or mile of haul.",
+      "included": [
+        "The aggregate, or loading, hauling and delivering it, as the description says."
+      ],
+      "separate": [
+        "Spreading the stone as a seal coat is Item 316."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 302. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "305",
+      "item": "305",
+      "diagram": "salvage-rap",
+      "unit_how": "By the unit on this row. Square yard at the depth in the description.",
+      "included": [
+        "Removing the old asphalt pavement, hauling it and stockpiling it for reuse."
+      ],
+      "separate": [
+        "Planing that is not salvaged is Item 354."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 305. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "310",
+      "item": "310",
+      "diagram": "asph-spray",
+      "unit_how": "Gallon of asphalt material applied.",
+      "included": [
+        "Prime coat material, heated, hauled and sprayed."
+      ],
+      "separate": [
+        "The base or pavement it is sprayed on is its own item."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 310. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "314",
+      "item": "314",
+      "diagram": "asph-spray",
+      "unit_how": "Gallon of asphalt material applied.",
+      "included": [
+        "Emulsified asphalt material, heated, hauled and sprayed."
+      ],
+      "separate": [
+        "The base or pavement it is sprayed on is its own item."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 314. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "315",
+      "item": "315",
+      "diagram": "asph-spray",
+      "unit_how": "Gallon of asphalt material applied.",
+      "included": [
+        "Fog seal material, heated, hauled and sprayed."
+      ],
+      "separate": [
+        "The base or pavement it is sprayed on is its own item."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 315. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "316-aggr",
+      "item": "316",
+      "when_any": [
+        "AGGR"
+      ],
+      "diagram": "seal-aggr",
+      "unit_how": "By the unit on this row. Cubic yard or ton of aggregate.",
+      "included": [
+        "Seal coat aggregate of the type and grade in the description, spread and rolled."
+      ],
+      "separate": [
+        "The asphalt sprayed under the stone is a separate line under this same item, by the gallon."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 316. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "316",
+      "item": "316",
+      "diagram": "asph-spray",
+      "unit_how": "Gallon of asphalt applied.",
+      "included": [
+        "Seal coat asphalt, heated and sprayed."
+      ],
+      "separate": [
+        "The aggregate spread on top is a separate line under this same item."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 316. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "330-tack",
+      "item": "330",
+      "when_any": [
+        "TACK",
+        "MEMBRANE"
+      ],
+      "diagram": "asph-spray",
+      "unit_how": "Gallon applied.",
+      "included": [
+        "The tack coat or membrane sprayed before the mix is placed."
+      ],
+      "separate": [
+        "The asphalt mix is a separate line under this same item, by the ton."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 330. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "330",
+      "item": "330",
+      "diagram": "hma",
+      "unit_how": "Ton of mix placed.",
+      "included": [
+        "Limestone rock asphalt pavement: the mix of the type and binder grade in the description, hauled, placed and compacted."
+      ],
+      "separate": [
+        "Tack coat is a separate line when the plans list one.",
+        "Planing the old surface first is Item 354.",
+        "Base under the pavement is its own item."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 330. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "334-tack",
+      "item": "334",
+      "when_any": [
+        "TACK",
+        "MEMBRANE"
+      ],
+      "diagram": "asph-spray",
+      "unit_how": "Gallon applied.",
+      "included": [
+        "The tack coat or membrane sprayed before the mix is placed."
+      ],
+      "separate": [
+        "The asphalt mix is a separate line under this same item, by the ton."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 334. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "334",
+      "item": "334",
+      "diagram": "hma",
+      "unit_how": "Ton of mix placed.",
+      "included": [
+        "Hot-mix cold-laid asphalt: the mix of the type and binder grade in the description, hauled, placed and compacted."
+      ],
+      "separate": [
+        "Tack coat is a separate line when the plans list one.",
+        "Planing the old surface first is Item 354.",
+        "Base under the pavement is its own item."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 334. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "341-tack",
+      "item": "341",
+      "when_any": [
+        "TACK",
+        "MEMBRANE"
+      ],
+      "diagram": "asph-spray",
+      "unit_how": "Gallon applied.",
+      "included": [
+        "The tack coat or membrane sprayed before the mix is placed."
+      ],
+      "separate": [
+        "The asphalt mix is a separate line under this same item, by the ton."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 341. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "341",
+      "item": "341",
+      "diagram": "hma",
+      "unit_how": "Ton of mix placed.",
+      "included": [
+        "Dense-graded hot-mix asphalt: the mix of the type and binder grade in the description, hauled, placed and compacted."
+      ],
+      "separate": [
+        "Tack coat is a separate line when the plans list one.",
+        "Planing the old surface first is Item 354.",
+        "Base under the pavement is its own item."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 341. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "342-tack",
+      "item": "342",
+      "when_any": [
+        "TACK",
+        "MEMBRANE"
+      ],
+      "diagram": "asph-spray",
+      "unit_how": "Gallon applied.",
+      "included": [
+        "The tack coat or membrane sprayed before the mix is placed."
+      ],
+      "separate": [
+        "The asphalt mix is a separate line under this same item, by the ton."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 342. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "342",
+      "item": "342",
+      "diagram": "hma",
+      "unit_how": "Ton of mix placed.",
+      "included": [
+        "Permeable friction course: the mix of the type and binder grade in the description, hauled, placed and compacted."
+      ],
+      "separate": [
+        "Tack coat is a separate line when the plans list one.",
+        "Planing the old surface first is Item 354.",
+        "Base under the pavement is its own item."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 342. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "344-tack",
+      "item": "344",
+      "when_any": [
+        "TACK",
+        "MEMBRANE"
+      ],
+      "diagram": "asph-spray",
+      "unit_how": "Gallon applied.",
+      "included": [
+        "The tack coat or membrane sprayed before the mix is placed."
+      ],
+      "separate": [
+        "The asphalt mix is a separate line under this same item, by the ton."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 344. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "344",
+      "item": "344",
+      "diagram": "hma",
+      "unit_how": "Ton of mix placed.",
+      "included": [
+        "Superpave mix: the mix of the type and binder grade in the description, hauled, placed and compacted."
+      ],
+      "separate": [
+        "Tack coat is a separate line when the plans list one.",
+        "Planing the old surface first is Item 354.",
+        "Base under the pavement is its own item."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 344. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "346-tack",
+      "item": "346",
+      "when_any": [
+        "TACK",
+        "MEMBRANE"
+      ],
+      "diagram": "asph-spray",
+      "unit_how": "Gallon applied.",
+      "included": [
+        "The tack coat or membrane sprayed before the mix is placed."
+      ],
+      "separate": [
+        "The asphalt mix is a separate line under this same item, by the ton."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 346. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "346",
+      "item": "346",
+      "diagram": "hma",
+      "unit_how": "Ton of mix placed.",
+      "included": [
+        "Stone-matrix asphalt: the mix of the type and binder grade in the description, hauled, placed and compacted."
+      ],
+      "separate": [
+        "Tack coat is a separate line when the plans list one.",
+        "Planing the old surface first is Item 354.",
+        "Base under the pavement is its own item."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 346. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "347-tack",
+      "item": "347",
+      "when_any": [
+        "TACK",
+        "MEMBRANE"
+      ],
+      "diagram": "asph-spray",
+      "unit_how": "Gallon applied.",
+      "included": [
+        "The tack coat or membrane sprayed before the mix is placed."
+      ],
+      "separate": [
+        "The asphalt mix is a separate line under this same item, by the ton."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 347. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "347",
+      "item": "347",
+      "diagram": "hma",
+      "unit_how": "Ton of mix placed.",
+      "included": [
+        "Thin overlay mix: the mix of the type and binder grade in the description, hauled, placed and compacted."
+      ],
+      "separate": [
+        "Tack coat is a separate line when the plans list one.",
+        "Planing the old surface first is Item 354.",
+        "Base under the pavement is its own item."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 347. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "348-tack",
+      "item": "348",
+      "when_any": [
+        "TACK",
+        "MEMBRANE"
+      ],
+      "diagram": "asph-spray",
+      "unit_how": "Gallon applied.",
+      "included": [
+        "The tack coat or membrane sprayed before the mix is placed."
+      ],
+      "separate": [
+        "The asphalt mix is a separate line under this same item, by the ton."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 348. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "348",
+      "item": "348",
+      "diagram": "hma",
+      "unit_how": "Ton of mix placed.",
+      "included": [
+        "Thin bonded friction course: the mix of the type and binder grade in the description, hauled, placed and compacted."
+      ],
+      "separate": [
+        "Tack coat is a separate line when the plans list one.",
+        "Planing the old surface first is Item 354.",
+        "Base under the pavement is its own item."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 348. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "350-tack",
+      "item": "350",
+      "when_any": [
+        "TACK",
+        "MEMBRANE"
+      ],
+      "diagram": "asph-spray",
+      "unit_how": "Gallon applied.",
+      "included": [
+        "The tack coat or membrane sprayed before the mix is placed."
+      ],
+      "separate": [
+        "The asphalt mix is a separate line under this same item, by the ton."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 350. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "350",
+      "item": "350",
+      "diagram": "hma",
+      "unit_how": "Ton of mix placed.",
+      "included": [
+        "Microsurfacing: the mix of the type and binder grade in the description, hauled, placed and compacted."
+      ],
+      "separate": [
+        "Tack coat is a separate line when the plans list one.",
+        "Planing the old surface first is Item 354.",
+        "Base under the pavement is its own item."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 350. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "351",
+      "item": "351",
+      "diagram": "flex-repair",
+      "unit_how": "Square yard of repair, at the depth in the description.",
+      "included": [
+        "Removing the failed pavement and base to the depth shown, and replacing and compacting it."
+      ],
+      "separate": [
+        "A new surface over the whole road is its own item."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 351. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "354",
+      "item": "354",
+      "diagram": "planing",
+      "unit_how": "Square yard planed, at the depth in the description.",
+      "included": [
+        "Planing the pavement, texturing when the description says so, and loading and hauling the millings."
+      ],
+      "separate": [
+        "Removing the full depth of pavement and base is Item 105.",
+        "The new surface placed afterward is its own item."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 354. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "356-binder",
+      "item": "356",
+      "when_any": [
+        "BINDER"
+      ],
+      "diagram": "asph-spray",
+      "unit_how": "Gallon of asphalt binder.",
+      "included": [
+        "Asphalt binder sprayed to hold the fabric."
+      ],
+      "separate": [
+        "The fabric is a separate line."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 356. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "356",
+      "item": "356",
+      "diagram": "geogrid",
+      "unit_how": "By the unit on this row. Square yard of fabric, or foot of joint underseal.",
+      "included": [
+        "The fabric, placed on the sprayed asphalt."
+      ],
+      "separate": [
+        "The asphalt binder under it is a separate line.",
+        "The overlay on top is its own item."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 356. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "358-agent",
+      "item": "358",
+      "when_any": [
+        "AGENT"
+      ],
+      "diagram": "asph-spray",
+      "unit_how": "Gallon of recycling agent.",
+      "included": [
+        "The recycling agent added to the old asphalt."
+      ],
+      "separate": [
+        "The recycling work is a separate line, by the square yard."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 358. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "358",
+      "item": "358",
+      "diagram": "surface-treat",
+      "unit_how": "Square yard recycled.",
+      "included": [
+        "Heating, loosening, remixing, relaying and compacting the old asphalt surface."
+      ],
+      "separate": [
+        "Recycling agent is a separate line.",
+        "New mix added on top is its own item."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 358. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "360-curb",
+      "item": "360",
+      "when_any": [
+        "CURB"
+      ],
+      "diagram": "mono-curb",
+      "unit_how": "Foot of curb.",
+      "included": [
+        "Curb built with the concrete pavement."
+      ],
+      "separate": [
+        "The pavement slab is a separate line, by the square yard.",
+        "Separate curb and gutter is Item 529."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 360. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "360",
+      "item": "360",
+      "diagram": "conc-pav",
+      "unit_how": "Square yard of slab, at the thickness in the description.",
+      "included": [
+        "Concrete, reinforcing steel, joints, finishing and curing for the pavement slab."
+      ],
+      "separate": [
+        "The base under the slab is its own item.",
+        "Curb built with the pavement is a separate line."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 360. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "361",
+      "item": "361",
+      "diagram": "conc-repair",
+      "unit_how": "By the unit on this row. Square yard or cubic yard of repair.",
+      "included": [
+        "Sawing and removing the damaged concrete, then new steel and concrete for the repair."
+      ],
+      "separate": [
+        "Repairing the base under the slab may be paid under its own item."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 361. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
       "unverified": true
     }
   ]
