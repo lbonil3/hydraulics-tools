@@ -11,7 +11,6 @@
   var NUM_ATTRS = ['x', 'y', 'width', 'height', 'cx', 'cy', 'r', 'rx', 'ry', 'x1', 'y1', 'x2', 'y2'];
   var NUM = /-?\d*\.?\d+(?:e[-+]?\d+)?/gi;
   var DUR = 480;
-  var running = 0;       // id of the morph in flight; a newer swap cancels the older one
   var userQty = null;    // quantity the person typed, kept while stepping through codes
   var lastP = null;      // last dot position on the number line
   var lastTotal = null;
@@ -52,10 +51,10 @@
   function morph(oldSvg, newSvg) {
     var p = plan(oldSvg, newSvg);
     if (!p) return false;
-    var id = ++running, t0 = null;
+    var t0 = null;
     newSvg.classList.add('bc-morph');
     function frame(now) {
-      if (id !== running || !doc.contains(newSvg)) return;
+      if (!doc.contains(newSvg)) return;   // replaced by a newer drawing: stop
       if (t0 == null) t0 = now;
       var raw = Math.min(1, (now - t0) / DUR), e = ease(raw);
       p.steps.forEach(function (s) {
@@ -152,5 +151,5 @@
     total(el.closest('.example-panel') || doc, true);
   });
 
-  root.BidCostMotion = { swap: swap, plan: plan };
+  root.BidCostMotion = { swap: swap, plan: plan, morph: morph, ease: ease };
 })(typeof window !== 'undefined' ? window : this);

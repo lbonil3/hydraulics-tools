@@ -214,6 +214,40 @@
   }
   function fmtRatio(x) { return (x >= 10 ? Math.round(x) : x >= 1 ? x.toFixed(1) : x.toFixed(2)) + '×'; }
 
+  /* The answer first: where the suggested price sits between low and high, then the arithmetic that produced it. */
+  function term(cls, value, word, key, num) {
+    return '<span class="be-t ' + cls + '"><b' + (key ? ' data-tw="' + key + '" data-num="' + num + '"' : '') + '>' + value + '</b><i>' + word + '</i></span>';
+  }
+  function op(sym) { return '<span class="be-op" aria-hidden="true">' + sym + '</span>'; }
+  function heroHtml(res) {
+    const f = E.fmtMoney, u = esc(res.unit);
+    const span = res.high - res.low;
+    const p = span > 0 ? Math.max(0, Math.min(100, (res.mid - res.low) / span * 100)) : 50;
+    const line = '<div class="bc-nline be-nline" style="--p:' + p.toFixed(1) + '%">' +
+      '<p class="bc-nline-cap">Likely range per ' + u + ', from ' + res.stats.n + ' low bid' + (res.stats.n === 1 ? '' : 's') + ' (' + res.neighbors + ' of similar size)</p>' +
+      '<div class="bc-nline-top"><span class="bc-nline-typ">suggested <strong data-tw="mid" data-num="' + res.mid + '">' + f(res.mid) + '</strong></span></div>' +
+      '<div class="bc-nline-axis"><i class="bc-nline-dot"></i></div>' +
+      '<div class="bc-nline-ends"><span>low <strong data-tw="low" data-num="' + res.low + '">' + f(res.low) + '</strong><small>total ' + f(res.total.low) + '</small></span>' +
+      '<span>high <strong data-tw="high" data-num="' + res.high + '">' + f(res.high) + '</strong><small>total ' + f(res.total.high) + '</small></span></div></div>';
+    // Arithmetic, one line per step. Only steps that really happened are shown, with the numbers the estimator used.
+    const factor = res.escalation ? res.escalation.factor : 1;
+    const preEsc = res.adjusted / factor;
+    const rows = [];
+    if (res.slope != null && res.anchorQty > 0 && Math.abs(preEsc - res.base) > 1e-9) {
+      const raw = res.base * Math.pow(res.qty / res.anchorQty, res.slope);
+      const exact = Math.abs(raw - preEsc) <= Math.max(0.005, preEsc * 1e-6);
+      rows.push(term('be-c-base', f(res.base), 'base price') + op('\u00d7') +
+        '<span class="be-t be-c-qty"><b>(' + E.fmtQty(res.qty) + ' \u00f7 ' + E.fmtQty(res.anchorQty) + ')<sup>' + String(res.slope.toFixed(3)).replace('-', '\u2212') + '</sup></b><i>your quantity \u00f7 typical, to the slope</i></span>' +
+        op(exact ? '=' : '\u2192') + term('be-c-price', f(preEsc), exact ? 'adjusted for quantity' : 'adjusted, held at the limit'));
+    }
+    if (res.escalation && Math.abs(factor - 1) > 1e-9) {
+      rows.push(term('be-c-price', f(preEsc), 'before escalation') + op('\u00d7') + term('be-c-esc', factor.toFixed(3), 'escalation factor') + op('=') + term('be-c-price', f(res.adjusted), 'at your letting date'));
+    }
+    rows.push(term('be-c-qty', E.fmtQty(res.qty) + ' <small>' + u + '</small>', 'quantity') + op('\u00d7') + term('be-c-price', f(res.mid), 'suggested unit price') + op('=') +
+      term('be-c-total', f(res.total.mid), 'total', 'total', res.total.mid));
+    return '<div class="be-hero">' + line + '<div class="be-work">' + rows.map(function (r) { return '<div class="be-eq">' + r + '</div>'; }).join('') + '</div></div>';
+  }
+
   function cardHtml(it) {
     const res = results[it.id];
     if (!res) return '';
@@ -225,18 +259,13 @@
       '<div><span class="conf conf-' + res.confidence + '">' + res.confidence + ' confidence</span>' + (res.extrapolated ? '<span class="extrap">Extrapolated beyond data</span>' : '') +
       (res.flagStats.n ? '<span class="flagb">' + res.flagStats.n + ' possibly unbalanced</span>' : '') + '</div></div>' +
       '<label class="notes-field">Notes <input class="notes-in" type="text" maxlength="300" placeholder="e.g. assumes boat access; check channel width" value="' + esc(it.notes || '') + '"></label>' +
-      '<div class="nums">' +
-        '<div><span class="k">Low</span><span class="v">' + E.fmtMoney(res.low) + '</span><span class="t">' + E.fmtMoney(res.total.low) + '</span></div>' +
-        '<div class="mid"><span class="k">Suggested / ' + esc(res.unit) + '</span><span class="v">' + E.fmtMoney(res.mid) + '</span><span class="t">Total ' + E.fmtMoney(res.total.mid) + '</span></div>' +
-        '<div><span class="k">High</span><span class="v">' + E.fmtMoney(res.high) + '</span><span class="t">' + E.fmtMoney(res.total.high) + '</span></div>' +
-        '<div><span class="k">Bids used</span><span class="v">' + res.stats.n + '</span><span class="t">' + res.neighbors + ' similar-size</span></div>' +
-      '</div>' +
+      heroHtml(res) +
       (res.warnings.length ? '<ul class="warn">' + res.warnings.map(function (w) { return '<li>' + esc(w) + '</li>'; }).join('') + '</ul>' : '') +
       '<div class="backup"><span class="lbl">Suggested wording for your backup</span><p class="sentence">' + esc(res.sentence) + '</p>' +
       '<button type="button" class="btn small copy-sentence">Copy backup sentence</button></div>' +
       '<ul class="comments">' + res.comments.map(function (c) { const i = c.indexOf(': '); return '<li>' + (i > 0 && i < 30 ? '<b>' + esc(c.slice(0, i)) + ':</b> ' + esc(c.slice(i + 2)) : esc(c)) + '</li>'; }).join('') + '</ul>' +
       '<div class="charts"><div>' + C.scatter(res, houstonIdx, chartOpts()) +
-      '<p class="legend"><i style="background:#2563eb"></i>low bid <i style="background:#ea580c"></i>Houston <i style="background:#1f4e79;opacity:.3;border-radius:2px"></i>suggested range <i style="background:#b45309"></i>your qty / suggested' + (res.flagStats.n ? ' <i style="background:#fff;border:2px solid #dc2626;border-radius:1px;transform:rotate(45deg)"></i>possibly unbalanced (kept)' : '') + '</p></div>' +
+      '<p class="legend"><i class="lg-pt"></i>low bid <i class="lg-hou"></i>Houston <i class="lg-band"></i>suggested range <i class="lg-you"></i>your qty / suggested' + (res.flagStats.n ? ' <i class="lg-flag"></i>possibly unbalanced (kept)' : '') + '</p></div>' +
       '<div>' + C.boxplot(res, chartOpts()) + '<p class="legend">▲ suggested ' + E.fmtMoney(res.mid) + ' · shaded = your range ' + E.fmtMoney(res.low) + '–' + E.fmtMoney(res.high) + '. Box = middle half of low bids (' + E.fmtMoney(res.p25) + '–' + E.fmtMoney(res.p75) + '), line = median ' + E.fmtMoney(res.p50) + ', whiskers = 10th–90th percentile, dots = each low bid.</p>' +
       relatedHtml(it, res) +
       '<details class="more"><summary>Statistics</summary>' + statsTable(res) + '</details>' +
@@ -244,7 +273,12 @@
       '</article>';
   }
   function chartOpts() { return window.innerWidth < 700 ? { width: 360, height: 240 } : { width: 560, height: 260 }; }
-  function renderCards() { els.cards.innerHTML = items.slice().reverse().map(cardHtml).join(''); }
+  function renderCards() {
+    const html = items.slice().reverse().map(cardHtml).join('');
+    // motion.js (optional) glides charts and numbers from the old values to the new ones.
+    if (window.BidEstimatorMotion) window.BidEstimatorMotion.render(els.cards, html);
+    else els.cards.innerHTML = html;
+  }
   function renderAll() { renderTable(); renderCards(); }
 
   els.tab.addEventListener('change', function (ev) {
