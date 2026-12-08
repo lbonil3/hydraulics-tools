@@ -122,8 +122,13 @@
   const ART = root.BidCostExampleArt || (typeof require === 'function' ? require('./example-art.js') : null);
 
   /** Graphic for one bid code. desc (the bid description) lets it show that code's own size, type and material. */
-  function exampleSvg(kind, unit, desc) {
-    return ART.exampleSvg(kind, unit, desc);
+  function exampleSvg(kind, unit, desc, scheme) {
+    return ART.exampleSvg(kind, unit, desc, scheme);
+  }
+  /* Both versions go in the page; chalk.css shows the one that fits the theme, so the switch needs no redraw. */
+  function exampleSvgPair(kind, unit, desc) {
+    return exampleSvg(kind, unit, desc, 'light').replace('<svg ', '<svg class="bc-art-light" ') +
+      exampleSvg(kind, unit, desc, 'dark').replace('<svg ', '<svg class="bc-art-dark" ');
   }
 
   function examplePanelHtml(example, unit, facts, desc) {
@@ -144,7 +149,7 @@
         (first.let_date_min && first.let_date_max ? ', lettings ' + xml(first.let_date_min) + ' to ' + xml(first.let_date_max) : '') +
         '. These are summary prices. Individual projects are not shown.</p>'
       : '<p class="example-source">No low, typical, or high price is stored for this code.</p>';
-    return exampleSvg(example.diagram, unitText, desc) +
+    return exampleSvgPair(example.diagram, unitText, desc) +
       '<p class="example-unit"><strong>Bid unit: ' + xml(unitText) + '.</strong> ' + xml(example.unit_how) + '</p>' +
       '<div class="example-cols">' +
         '<div class="example-in"><h3>Included in this price</h3><ul>' + items(example.included) + '</ul></div>' +

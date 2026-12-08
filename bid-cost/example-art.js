@@ -2254,13 +2254,19 @@
     '#cfe1f2': '#1d3a47', '#6f7782': '#3d4148', '#6f7780': '#3d4148', '#4f8a3d': '#83c167', '#5f8f4e': '#83c167',
     '#b3261e': '#fc6255', '#c0392b': '#fc6255', '#f2c230': '#f4d345', '#fffffe': '#f4f1ea'
   };
-  function chalk(svg) { return svg.replace(/#[0-9a-fA-F]{6}\b/g, function (m) { return CHALK[m.toLowerCase()] || m; }); }
+  /* Day mode: same drawing on paper, with the page's blue. */
+  const PAPER = {
+    '#f6f8fb': '#fbfaf6', '#1f4e79': '#1c758a', '#3b82c4': '#2a8fa8', '#c5d8ee': '#cfe8ee', '#a9d3f2': '#b5dfe9',
+    '#cfe1f2': '#d9edf1', '#1d2733': '#24272c', '#5b6877': '#666257', '#fffffe': '#ffffff'
+  };
+  function recolor(svg, map) { return svg.replace(/#[0-9a-fA-F]{6}\b/g, function (m) { return map[m.toLowerCase()] || m; }); }
 
-  function exampleSvg(kind, unit, desc) {
+  /** scheme 'light' draws for the day page; anything else draws for the chalkboard. */
+  function exampleSvg(kind, unit, desc, scheme) {
     const draw = DRAW[kind] || DRAW.unknown;
     used = {};
     try {
-      return chalk(draw(unit || '—', sizeOf(desc)));
+      return recolor(draw(unit || '—', sizeOf(desc)), scheme === 'light' ? PAPER : CHALK);
     } finally {
       used = null;
     }
