@@ -348,7 +348,7 @@ console.log('ok');
   assert.strictEqual(ex('479-6005').diagram, 'adjust');
   assert.strictEqual(L.resolveExample(shipped, '100-6001', 'PREPARING ROW').diagram, 'prep-row');
   assert.strictEqual(L.resolveExample(shipped, '666-6017', 'REFL PAV MRKR TY I-C').diagram, 'marking');
-  assert.strictEqual(L.resolveExample(shipped, '730-6001', 'FULL - WIDTH MOWING'), null);
+  assert.strictEqual(L.resolveExample(shipped, '730-6001', 'FULL - WIDTH MOWING').diagram, 'roadside-maint');
   assert.strictEqual(ex('400-6025').diagram, 'deep-excav');
   // Four-digit special specs share the first three digits but are not that Item.
   assert.strictEqual(L.resolveExample(shipped, '4021-6001', 'TIP TESTING(DRILL SHAFT)'), null);
@@ -400,7 +400,7 @@ console.log('ok');
       assert.strictEqual(line.county, null);
     });
   });
-  assert.strictEqual(samples.by_code['730-6001'], undefined);
+  assert.ok(samples.by_code['730-6107'], 'maintenance codes have stored prices for their example');
   assert.ok(samples.by_code['496-6009'], 'bridge removal codes now have stored prices for their example');
   assert.ok(samples.by_code['100-6001'], 'earthwork codes now have stored prices for their example');
 
@@ -713,4 +713,33 @@ console.log('ok');
   assert.ok(/green arrow/.test(words('signal-head', 'EA', 'VEH SIG SEC (12")LED(GRN ARW)')));
   assert.ok(/replacing: luminaire fixture \(LED\)/.test(words('elec-work', 'EA', 'REPLACE LUMINAIRE FIXTURE (LED)')));
   console.log('ok signal and lighting examples (' + n + ' codes)');
+}
+
+// Maintenance examples (items 700 to 800), and every standard item now has an example.
+{
+  const A = require('./example-art.js');
+  const catalog = require('./code-examples.json');
+  const prices = require('./prices.json');
+  const words = function (kind, unit, desc) { return A.exampleSvg(kind, unit, desc).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '); };
+  let n = 0, all = 0;
+  prices.rows.forEach(function (r) {
+    if (!/^\d{3}-/.test(r.bid_code)) return;
+    const e = L.resolveExample(catalog, r.bid_code, r.description);
+    assert.ok(e, 'has an example: ' + r.bid_code + ' ' + r.description);
+    assert.ok(!/NaN|undefined/.test(A.exampleSvg(e.diagram, r.unit, r.description)), 'clean drawing: ' + r.bid_code);
+    all++;
+    if (/^[78]/.test(r.bid_code)) n++;
+  });
+  assert.ok(n > 700 && all > 7000, 'maintenance ' + n + ', all standard items ' + all);
+  catalog.meta.maintenance_set.items.forEach(function (item) {
+    catalog.rules.filter(function (r) { return r.item === item; }).forEach(function (r) { assert.strictEqual(r.unverified, true, r.id); });
+  });
+  assert.ok(/0 to 5 in deep/.test(words('pave-maint', 'SY', 'POTHOLE REPAIR(STANDARD)(0"-5" DEEP)')));
+  assert.ok(/work tract 3 on the plans/.test(words('roadside-maint', 'AC', 'FULL - WIDTH MOWING - TRACT (3)')));
+  assert.ok(/frontage roads/.test(words('roadside-maint', 'CYC', 'DEBRIS REMOVAL (FRONTAGE ROADS)')));
+  assert.ok(/trunk 18 to 24 in across/.test(words('tree-work', 'EA', 'TREE REMOVAL (18" - 24" DIA)')));
+  assert.ok(/19 to 24 in across/.test(words('drain-clean', 'LF', 'STORM SEWER CLEANING (PIPE)(19"-24"DIA)')));
+  assert.ok(/model QUAD-ELITE, narrow/.test(words('rail-repair', 'EA', 'REMOVE (QUAD - ELITE) NARROW')));
+  assert.ok(/layout type 3/.test(words('lane-closure', 'HR', 'LANE CLOSURE(HOURLY ONLY)(TYP 3)')));
+  console.log('ok maintenance examples (' + n + ' codes, ' + all + ' standard codes in all)');
 }

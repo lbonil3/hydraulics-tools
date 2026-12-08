@@ -17,7 +17,7 @@
     refFill: '#e1e5ea', refLine: '#7b8794',
     soil: '#efe6d3', soilLine: '#8b7a5c', pave: '#9aa3ad', water: '#a9d3f2', white: '#ffffff'
   };
-  const UNIT_WORD = { LF: 'linear foot', EA: 'each', CY: 'cubic yard', SY: 'square yard', SF: 'square foot', HR: 'hour', TON: 'ton', LS: 'lump sum', AC: 'acre', MG: '1,000 gallons', TGL: '1,000 gallons', STA: 'station (100 ft)', GAL: 'gallon', MO: 'month', DAY: 'day', CYC: 'cycle', MI: 'mile', DOL: 'dollars', LB: 'pound', MBF: 'thousand board feet', CF: 'cubic foot' };
+  const UNIT_WORD = { LF: 'linear foot', EA: 'each', CY: 'cubic yard', SY: 'square yard', SF: 'square foot', HR: 'hour', TON: 'ton', LS: 'lump sum', AC: 'acre', MG: '1,000 gallons', TGL: '1,000 gallons', STA: 'station (100 ft)', GAL: 'gallon', MO: 'month', DAY: 'day', CYC: 'cycle', MI: 'mile', DOL: 'dollars', LB: 'pound', MBF: 'thousand board feet', CF: 'cubic foot', LMI: 'lane mile', '$/D': 'dollars per day' };
   let used = null;
 
   function xml(s) {
@@ -1799,6 +1799,8 @@
       const ty = paren(sz, /\(TY\s*([A-Z0-9-]+)/), fam = /^C/.test(ty) ? 'combination rail (traffic and pedestrian)' : /^PR/.test(ty) ? 'pedestrian rail' : /SSTR/.test(ty) ? 'single-slope traffic rail' : 'traffic rail';
       return { part: 'rail', head: /RETROFIT/.test(d) ? 'Retrofit bridge rail' : /REPAIR/.test(d) ? 'Rail repair' : 'Bridge rail', lines: [(/RETROFIT/.test(d) ? 'new rail added to an existing bridge, ' : /REPAIR/.test(d) ? 'repairing damaged rail, ' : '') + (ty ? 'Type ' + ty + ', ' : '') + (/SAFETY MAINT/.test(d) ? 'safety rail on top of a retaining wall' : fam) + ',', /DRAIN SLOTS/.test(d) ? 'with drain slots' : '', 'the barrier along the edge of the deck'] };
     }
+    if (/^REP STL|STL STRUCTURE REPAIR|ANCHOR BOLT REPL/.test(d)) return { part: /ANCHOR|BRNG/.test(d) ? 'bearing' : 'beam', head: 'Steel repair', lines: ['repairing steel on a bridge' + (paren(sz, /\(([^)]+)\)/) ? ': ' + paren(sz, /\(([^)]+)\)/).toLowerCase() : '') + ',', 'cutting out, straightening, welding or bolting as needed'] };
+    if (/CONCRETE POST|CONC POST/.test(d)) return { part: 'rail', head: 'Rail repair', lines: [(/REPLACEMENT/.test(d) ? 'replacing' : 'repairing') + ' a concrete rail post'] };
     if (/STR STEEL|STL BRIDGE MEMBER|NON-BRIDGE/.test(d)) return { part: /RAILS\/POSTS/.test(d) ? 'rail' : 'beam', inset: /RAILS\/POSTS|MISC|PEDESTAL|SHEAR/.test(d) ? '' : 'steel', head: 'Structural steel', lines: ['structural steel' + (paren(sz, /\(([^)]+)\)/) ? ' for: ' + paren(sz, /\(([^)]+)\)/).toLowerCase() : '') + ',', 'made in a shop, delivered and erected'] };
     if (/PAINT EXIST|PNT EXT/.test(d)) return { part: /RAIL/.test(d) ? 'rail' : /PIL/.test(d) ? 'shaft' : 'beam', head: 'Cleaning and painting steel', lines: [(/SPOT/.test(d) ? 'spot ' : '') + 'cleaning and repainting existing ' + (/RAIL/.test(d) ? 'rail' : /PIL/.test(d) ? 'piling' : 'steel') + ',', /SYSTEM\s*([IV]+(?:-[AB])?)/.test(d) ? 'paint System ' + /SYSTEM\s*([IV]+(?:-[AB])?)/.exec(d)[1] : /SPL PROT/.test(d) ? 'special protection system' : '', 'blast clean, contain the old paint, repaint'] };
     if (/FINISH|PENETRATING/.test(d)) return { part: 'all', head: 'Concrete surface finish', lines: [d.split('(')[0].trim().toLowerCase() + ',', 'applied to the concrete surfaces shown on the plans'] };
@@ -2064,6 +2066,111 @@
       if (lum) s += line('M' + px + ' 120 V104 H' + (px - 36), C.thisLine, 2.5) + rect(px - 48, 102, 18, 5, mode);
       s += noteW(14, 54, ['THIS PRICE', (verb === 'installing' ? '' : verb + ' ') + (lumArm ? 'a light arm on a signal pole' + (arms ? ', ' + arms[1] + ' ft' : '') : 'a steel traffic signal pole' + (strain ? ' for signals hung on a span wire' + (paren(sz, /\(TY\s*([A-Z])\)/) ? ', Type ' + paren(sz, /\(TY\s*([A-Z])\)/) : '') : a2 ? ' with two mast arms, ' + a1 + ' and ' + a2 + ' ft' : a1 ? ' with one mast arm, ' + a1 + ' ft' : '')) + ',', words([lum && !lumArm ? 'with a street light on top' : '', ilsn ? 'with a lighted street name sign' : '']).join(' and '), 'signal heads and the foundation are separate items'], 64);
       return frame(unit, 'Traffic signal pole assembly: the pole and mast arms that hold the signal heads.', 'Traffic signal pole', s, measure(unit, ['Each pole assembly.']));
+    }
+  });
+
+  /* ---------- maintenance (items 700 to 800) ---------- */
+  function maintThing(d) {
+    let s = d;
+    [[/\bREPR\b|\bREP\b/g, 'repair'], [/\bREPLC\b|\bREPL\b/g, 'replace'], [/\bREM\b|\bREMV\b|\bRMV\b/g, 'remove'], [/\bSTL\b/g, 'steel'], [/\bMBR\b|\bMEMB\b/g, 'member'], [/\bCNC\b|\bCONC\b/g, 'concrete'], [/\bCRCK\b/g, 'crack'], [/\bBARR\b/g, 'barrier'], [/\bTERM\b\.?/g, 'terminal'], [/\bSEC\b/g, 'section'], [/\bFND\b/g, 'foundation'], [/\bGDRAIL\b/g, 'guardrail'], [/\bSYS\b/g, 'system'], [/\bANCH\b/g, 'anchor'], [/W\//g, 'with '], [/\bGET\b/g, 'guardrail end treatment'], [/\bSGT\b/g, 'single guardrail terminal'], [/\bTRF\b/g, 'traffic'], [/\bPERM\b/g, 'permanent'], [/\bBRNG\b/g, 'bearing'], [/\bPED\b/g, 'pedestrian']].forEach(function (p) { s = s.replace(p[0], p[1]); });
+    return s.toLowerCase().replace(/\s*\/\s*/g, ' / ').replace(/\(\s*/g, '(').replace(/\s+/g, ' ').replace(/\b(tl-\d|cfrp|sej|crcp|jcp)\b/g, function (m) { return m.toUpperCase(); }).trim();
+  }
+  function areaWords(d) {
+    const m = d.match(/(TRACT|AREA|SITE)\s*\(?\s*(\d+)\s*\)?/) || d.match(/\((TRACT|AREA|SITE)\s*(\d+)\)/);
+    const loc = /CENTER MEDIAN|CNTR MEDIAN/.test(d) ? 'center medians and main lanes' : /OUTSIDE MAIN/.test(d) ? 'outside of the main lanes' : /FRONTAGE/.test(d) ? 'frontage roads' : /RAMP|RMP/.test(d) ? 'entrance and exit ramps' : /DIRECT CONN/.test(d) ? 'direct connectors' : /SPOT/.test(d) ? 'spot pickups when called' : '';
+    return words([loc ? 'on the ' + loc.replace(/^spot.*/, '') : '', /SPOT/.test(d) ? 'spot pickups when called out' : '', m ? 'work ' + m[1].toLowerCase() + ' ' + m[2] + ' on the plans' : '']).map(function (s) { return s.replace(/^on the $/, ''); }).filter(Boolean);
+  }
+  function cycleLines(unit) {
+    const u = String(unit).toUpperCase();
+    return u === 'CYC' ? ['One cycle is one full', 'pass over the area.'] : u === 'AC' ? ['Acres covered.'] : u === 'MI' || u === 'LMI' ? ['Miles covered.'] : u === 'MO' ? ['Each month of', 'service.'] : unitLines(unit);
+  }
+  function roadside(hl) {
+    return soilPoly('M12 176 H200 L290 206 H370 V230 H12 Z') + rect(12, 168, 188, 8, 'ref') + line('M200 176 L290 206 H370', hl === 'grass' ? C.thisLine : GREEN, hl === 'grass' ? 5 : 4) + t(100, 196, 'road', 'ref', { anchor: 'middle', size: 9.5 });
+  }
+
+  Object.assign(DRAW, {
+    'pave-maint': function (unit, sz) {
+      const d = sz.text, dep = depthOf(sz), pot = /POTHOLE|EDGE REPAIR|EMERGENCY/.test(d), spall = /SPALL|POLYMER PATCH|BULKING/.test(d), conc = /CRCP|JCP|JTS|EXPANSION|SPALL/.test(d);
+      let s = soil(176) + rect(12, 150, 358, 26, 'ref') + t(24, 166, conc ? 'concrete pavement' : 'asphalt pavement', 'ref', { size: 9.5 });
+      if (pot) s += path(/SAW/.test(d) ? 'M150 150 V172 H220 V150 Z' : 'M146 150 Q160 174 186 172 Q214 174 226 150 Z', 'this') + (/EDGE/.test(d) ? '' : '');
+      else if (spall) s += path('M178 150 V176 M178 150 l-16 0 l8 12 l8 0 l8 -12 Z', 'this');
+      else s += line('M186 150 l-4 8 l6 6 l-5 12', C.ink, 1.5) + path('M180 147 h12 l-3 8 h-6 Z', 'this');
+      used.this = true;
+      const lines = pot ? [/EMERGENCY/.test(d) ? 'calling the crew out for an urgent repair' : /EDGE/.test(d) ? 'repairing a broken pavement edge' : 'pothole repair' + (/SAW/.test(d) ? ', edges saw-cut square first' : ', standard: clean out, fill and compact') + (dep ? ', ' + dep.label + ' deep' : '')]
+        : spall ? [/BULKING/.test(d) ? 'aggregate mixed into the patch material to fill deep spots' : /FIBER/.test(d) ? 'fiber reinforced polymer patch material for concrete pavement' : 'repairing a spall (a chipped-out spot) in concrete pavement,', /HYDRAULIC/.test(d) ? 'with fast-setting cement' : /FLEXIBLE/.test(d) ? 'with flexible polymer' : /SEMIRIGID/.test(d) ? 'with semi-rigid polymer' : '']
+          : [(/ROUT/.test(d) ? 'routing out and sealing' : 'cleaning and sealing') + ' ' + (/LNGT|LONGT/.test(d) ? 'lengthwise ' : /TRANS/.test(d) ? 'crosswise ' : '') + (/EXPANSION/.test(d) ? 'expansion joints' : /JTS|JT /.test(d) && !/CRCK/.test(d) ? 'joints' : /JT/.test(d) ? 'joints and cracks' : 'cracks') + ',', /RUBBER - ASPHALT|RUBBER-ASPHALT/.test(d) ? 'with rubber-asphalt sealant' : /HOT/.test(d) ? 'with hot-poured rubber sealant' : '', /CRCP/.test(d) ? 'continuously reinforced concrete pavement' : /JCP/.test(d) ? 'jointed concrete pavement' : ''];
+      s += noteW(14, 54, ['THIS PRICE'].concat(words(lines)), 64);
+      return frame(unit, 'Pavement maintenance: ' + words(lines).join(' ') + '.', pot ? 'Pothole repair' : spall ? 'Spall repair' : 'Crack and joint sealing', s, measure(unit, cycleLines(unit)));
+    },
+    'roadside-maint': function (unit, sz) {
+      const d = sz.text, kind = /GRAFFITI/.test(d) ? 'graffiti' : /JANITORIAL|PICNIC/.test(d) && !/MOW|PRUN/.test(d) ? 'picnic' : /MOW|GROUNDS/.test(d) ? 'mow' : /HERBICIDE|BROADCAST|WICK|PAVEMENT EDGES/.test(d) ? 'spray' : /LITTER/.test(d) ? 'litter' : /DEBRIS/.test(d) ? 'debris' : /SWEEP|CLEAN/.test(d) ? 'sweep' : 'landscape';
+      let s, name, lines;
+      if (kind === 'graffiti') { s = soil(200) + rect(40, 100, 280, 100, 'ref') + line('M70 150 q20 -30 40 0 t40 0 t40 0', C.ink, 3) + rect(210, 116, 90, 68, 'this'); name = 'Graffiti'; lines = [/ANTI/.test(d) ? 'anti-graffiti coating that lets paint wash off' + (/TY (I+)/.test(d) ? ', Type ' + /TY (I+)/.exec(d)[1] : '') : 'removing graffiti' + (/WATER BLAST/.test(d) ? ' by water blasting' : /ABRASIVE|BLAST/.test(d) ? ' by blast cleaning' : /PAINTING/.test(d) ? ' by painting over it' : /CHEMICAL/.test(d) ? ' with chemical cleaner' : '')]; }
+      else if (kind === 'picnic') { s = soil(196) + rect(120, 164, 90, 6, 'this') + rect(110, 180, 110, 5, 'this') + line('M135 170 L125 196 M195 170 L205 196', C.thisLine, 3) + rect(260, 166, 22, 30, 'this') + treeShape(60, 196, 0.9, 'ref'); name = 'Picnic area upkeep'; lines = ['cleaning the picnic area: trash, tables and restrooms'].concat(areaWords(d)); }
+      else {
+        s = roadside(kind === 'mow' || kind === 'landscape' ? 'grass' : '');
+        if (kind === 'mow') s += rect(300, 186, 36, 14, 'this', 'rx="3"') + '<circle cx="308" cy="204" r="6" fill="' + C.thisLine + '"/><circle cx="330" cy="204" r="6" fill="' + C.thisLine + '"/>';
+        if (kind === 'spray') s += truck(120, 166) + sprayFan(208, 160, 40, 26);
+        if (kind === 'litter') s += [[236, 182], [262, 192], [310, 200], [338, 200]].map(function (p) { return circle(p[0], p[1], 7, 'this'); }).join('');
+        if (kind === 'debris') s += [[40, 164], [70, 165], [96, 163]].map(function (p) { return rect(p[0], p[1], 12, 5, 'this'); }).join('') + truck(130, 166);
+        if (kind === 'sweep') s += rect(60, 142, 70, 22, 'this', 'rx="4"') + circle(72, 164, 7, 'this') + '<circle cx="118" cy="166" r="6" fill="' + C.thisLine + '"/>' + arrow(140, 154, 176, 154);
+        if (kind === 'landscape') s += treeShape(250, 190, 0.5, 'this') + treeShape(320, 204, 0.4, 'this');
+        name = { mow: 'Mowing', spray: 'Herbicide treatment', litter: 'Litter removal', debris: 'Debris removal', sweep: 'Cleaning and sweeping', landscape: 'Landscape maintenance' }[kind];
+        const what = kind === 'mow' ? (/STRIP/.test(d) ? 'strip mowing: one mower width along the pavement edge' : /SPOT/.test(d) ? 'spot mowing where called for' : /PRUN|LEAF/.test(d) ? 'pruning and leaf pickup' : /TRIM/.test(d) ? 'mowing, trimming and edging' : 'full-width mowing of the right of way')
+          : kind === 'spray' ? (/WICK/.test(d) ? 'wiping herbicide on to weeds' : /PAVEMENT EDGES/.test(d) ? 'spraying weeds along pavement edges and around structures' : 'spraying herbicide over the area') : kind === 'litter' ? 'picking up litter and hauling it off' : kind === 'debris' ? 'picking up debris from the road and hauling it off' : kind === 'sweep' ? 'sweeping the pavement and cleaning up' : maintThing(d);
+        lines = [what].concat(areaWords(d));
+      }
+      s += noteW(14, 54, ['THIS PRICE'].concat(words(lines)), 64);
+      return frame(unit, name + ': ' + words(lines).join(', ') + '.', name, s, measure(unit, cycleLines(unit)));
+    },
+    'tree-work': function (unit, sz) {
+      const d = sz.text, m = d.match(/(\d+)"\s*-\s*(\d+)"/), stump = /STUMP/.test(d), trim = /TRIM|BRUSH/.test(d);
+      const s = soil(196) + (stump ? rect(140, 180, 40, 16, 'gone') + cross(134, 174, 52, 26) : treeShape(160, 196, 1.2, trim ? 'ref' : 'gone') + (trim ? line('M196 110 l30 -12 M200 130 l32 0', C.thisLine, 3) : cross(110, 80, 100, 116))) + truck(260, 194) +
+        noteW(14, 54, ['THIS PRICE', stump ? 'grinding out or removing a stump' + (/12/.test(d) ? ' more than 12 in across' : '') : trim ? 'trimming trees and clearing brush' + (/CHANNEL/.test(d) ? ' along channels' : '') : 'cutting down and hauling off one tree' + (m ? ', trunk ' + m[1] + ' to ' + m[2] + ' in across' : '')], 64);
+      return frame(unit, 'Tree and brush removal.', stump ? 'Stump removal' : trim ? 'Tree trimming' : 'Tree removal', s, measure(unit, cycleLines(unit)));
+    },
+    'drain-clean': function (unit, sz) {
+      const d = sz.text, ditch = /DITCH/.test(d), box = /BOX CULV/.test(d), inlet = /INLET|BASKET|DOWNSPOUT|SLOTTED/.test(d), sep = /SEPTIC/.test(d), pump = /PUMP/.test(d);
+      const pm = d.match(/\((?:<\s*)?(\d+)"?\s*-?\s*(\d+)?"?\s*DIA\)/), bm = d.match(/\((?:<\s*)?(\d+)\s*-?\s*<?\s*(\d+)?\s*SF\)/), small = /</.test(d) && !/-/.test(d.split('(').pop());
+      let s;
+      if (ditch) s = soilPoly('M12 120 H90 L160 196 H220 L290 120 H370 V230 H12 Z') + path('M146 180 L160 196 H220 L234 180 Z', 'this') + line('M96 120 L164 192 H216 L284 120', C.refLine, 1.5, '5 4') + t(190, 174, 'silt removed', 'this', { anchor: 'middle', size: 9.5 });
+      else s = soil(110) + (box ? rect(120, 140, 100, 60, 'ref') + rect(124, 180, 92, 16, 'this') : inlet ? rect(140, 110, 60, 90, 'ref') + rect(144, 176, 52, 20, 'this') : circle(170, 164, 36, 'ref') + path('M140 184 Q170 204 200 184 Q170 196 140 184 Z', 'this') + path('M139 182 A36 36 0 0 0 201 182 Z', 'this')) + truck(270, 108);
+      used.this = true;
+      const lines = [ditch ? 'cleaning out a ditch and reshaping it to drain' + (/IN PLACE/.test(d) ? ', measured in place' : /VEHICLE/.test(d) ? ', measured in the truck' : '') : sep ? 'pumping out and maintaining septic tanks' : pump ? 'cleaning a pump station' : 'cleaning out ' + (box ? 'a box culvert storm sewer' + (bm ? (small ? ', opening under ' + bm[1] : ', opening ' + bm[1] + ' to under ' + (bm[2] || '')) + ' sq ft' : '') : inlet ? (/SLOTTED/.test(d) ? 'a slotted drain' : /DOWNSPOUT/.test(d) ? 'a downspout' : /BASKET/.test(d) ? 'an inlet basket and its pipe' : 'a drain inlet') : 'a storm sewer pipe' + (pm ? (pm[2] ? ', ' + pm[1] + ' to ' + pm[2] : ', under ' + pm[1]) + ' in across' : '')) + ',', ditch || sep || pump ? '' : 'silt and trash removed and hauled off'];
+      s += noteW(14, 54, ['THIS PRICE'].concat(words(lines)), 64);
+      return frame(unit, 'Drainage cleaning: ' + words(lines).join(' ') + '.', ditch ? 'Ditch cleaning' : 'Drainage cleaning', s, measure(unit, cycleLines(unit)));
+    },
+    'rail-repair': function (unit, sz) {
+      const d = sz.text, cable = /CABLE|TL-|NU-CABLE|GIBRALTAR|BRIFEN|TRINITY|VALTIR/.test(d) && !/SGT/.test(d), att = /SMTC|QUAD|REACT|TAU|TRACC|DELTA|MATT|ATTENUATOR|SCI|CAT|BEAT|NARROW|WIDE|ABSORB|HEART|TRITON|\(N\)|\(W\)/.test(d) && !cable, ctb = /TRF BARR/.test(d), post = /POST/.test(d);
+      const verb = /^REMOVE|\(REMOVAL\)|REMV CONC/.test(d) ? 'removing' : /REPLACE|REPL|REPLC/.test(d) ? 'replacing' : /NEW/.test(d) ? 'installing' : 'repairing', mode = verb === 'removing' ? 'gone' : 'this';
+      let s = soil(190) + rect(12, 180, 358, 10, 'ref'), name;
+      if (att && !ctb) { s += barrierShape(300, 180, 'ss', 'ref', 1) + [0, 1, 2, 3, 4].map(function (i) { return rect(110 + i * 34, 146, 30, 34, i < 2 || mode === 'gone' || /^REPLACE/.test(d) ? mode : 'ref', 'rx="3"'); }).join('') + arrow(40, 164, 96, 164, C.refLine); name = 'Crash cushion repair'; }
+      else if (ctb) { s += barrierShape(150, 180, /F SHAPE/.test(d) ? 'f' : 'ss', 'ref', 1.2) + path('M140 150 l18 -6 l6 16 l-20 8 Z', 'this') + t(150, 206, 'end view', 'ref', { anchor: 'middle', size: 9.5 }); name = 'Concrete barrier repair'; }
+      else if (cable) { s += posts(60, 300, 6, 132, 190, post ? mode : 'ref', 2.5) + [142, 152, 162, 172].map(function (y) { return line('M40 ' + y + ' H320', post ? C.refLine : C.thisLine, 1.8); }).join(''); used.this = true; name = /FENCE/.test(d) ? 'Post and cable fence' : 'Cable barrier repair'; }
+      else { s += posts(60, 300, 5, 150, 190, post || /BLOCKOUT/.test(d) ? 'ref' : 'ref') + wBeam(40, 320, 146, 'ref') + (post || /BLOCKOUT|FND/.test(d) ? rect(176, 150, 8, 40, mode) : wBeam(120, 240, 146, mode)); name = /T\d|PED RAIL|STEEL RAIL|STL PIPE/.test(d) ? 'Metal rail repair' : 'Guard fence repair'; }
+      const tl = paren(sz, /\((TL-\d)\)/);
+      const inner = (paren(sz, /\(([^)]+)\)/) || '').replace(/^TY\s*/, 'Type ').replace(/\s*-\s*/g, '-'), tail = d.replace(/^[^)]*\)/, '').replace(/[()]/g, ' ').trim().toLowerCase();
+      const what = att && !ctb ? (/OBJECT MARKER/.test(d) ? 'the object marker on a crash cushion' : 'a crash cushion (attenuator)' + (inner ? ', model ' + inner : '') + (tail ? ', ' + tail : ''))
+        : ctb ? 'permanent concrete traffic barrier, ' + (/F SHAPE/.test(d) ? 'F-shape' : 'single-slope') : name === 'Metal rail repair' ? 'metal bridge rail' + (inner ? ', ' + inner : '') : maintThing(d.replace(/^(REPLACE|REPAIR|REMOVE|REPL|REPR OR REPLC)\s*/, '')).replace(/^\((.*)\)$/, '$1');
+      s += noteW(14, 54, ['THIS PRICE', verb + (att || ctb || name === 'Metal rail repair' ? ' ' : ': ') + what + ',', cable && !/FENCE/.test(d) ? 'part of a cable barrier' + (tl ? ', crash test level ' + tl : '') : '', verb === 'removing' ? 'taken out and hauled off' : verb === 'installing' ? 'furnished and installed' : 'damaged parts removed, new parts installed'], 64);
+      return frame(unit, name + ': ' + verb + ' ' + maintThing(d) + '.', name, s, measure(unit, unitLines(unit, 'repaired')));
+    },
+    'lane-closure': function (unit, sz) {
+      const d = sz.text, ty = paren(sz, /\(TYP\s*(\d+)\)/);
+      let s = '<rect x="12" y="110" width="358" height="90" fill="#6f7782"/>' + line('M12 155 H370', MARK.W, 2, '14 10');
+      [60, 90, 120, 150, 180].forEach(function (x, i) { s += '<circle cx="' + x + '" cy="' + (192 - i * 9) + '" r="4.5" fill="#f08a24" stroke="#22282f"/>'; });
+      [210, 240, 270, 300, 330].forEach(function (x) { s += '<circle cx="' + x + '" cy="156" r="4.5" fill="#f08a24" stroke="#22282f"/>'; });
+      s += '<rect x="196" y="170" width="44" height="22" fill="#22282f" stroke="' + C.thisLine + '" stroke-width="2"/>' + line('M232 181 H206 M214 175 l-8 6 l8 6', MARK.Y, 3) + t(300, 184, 'closed lane', null, { anchor: 'middle', fill: C.white, size: 10 }) + arrow(30, 132, 90, 132, C.white);
+      used.this = true;
+      s += noteW(14, 54, ['THIS PRICE', 'closing a lane for maintenance work' + (ty ? ', layout type ' + ty + ' on the plans' : '') + ',', /SETUP/.test(d) ? 'setting up and taking down the closure, each time' : /HOURLY/.test(d) ? 'paid by the hour the closure is in place' : /MAINT/.test(d) ? 'keeping the closure in place and in good order' : ''], 64);
+      return frame(unit, 'Lane closure for maintenance work.', 'Lane closure', s, measure(unit, unit === 'HR' ? ['Hours the closure', 'is in place.'] : ['Each closure.']));
+    },
+    'work-days': function (unit, sz) {
+      const m = sz.text.match(/MILESTONE\s*(\d+)/);
+      let s = rect(100, 104, 170, 104, 'this', 'rx="6"') + '<rect x="100" y="104" width="170" height="24" rx="6" fill="' + C.thisLine + '"/>';
+      for (let r = 0; r < 3; r++) for (let c = 0; c < 6; c++) s += rect(112 + c * 25, 136 + r * 22, 18, 16, 'ref', 'rx="2"');
+      s += noteW(14, 54, ['THIS PRICE', 'contract time: the number of working days the bidder promises' + (m ? ' for milestone ' + m[1] : ' for the whole job') + ',', 'each day is given a dollar value when bids are compared'], 64);
+      return frame(unit, 'Working days bid as part of the contract.', 'Working days', s, measure(unit, ['Dollars per day.']));
     }
   });
 
