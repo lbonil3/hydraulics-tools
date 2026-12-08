@@ -43,7 +43,11 @@ if (process.argv[2] === '--snapshot') {
 }
 const snapFile = process.argv[2];
 
-const MIN_RATIO = 0.9; // a pull with less than 90% of last month's rows or codes is treated as broken
+// TxDOT's Bid Tabulations keep a rolling window of about two years: each month the oldest
+// lettings drop out and new ones come in. Line counts stay steady; rarely bid codes come and
+// go (Dec 2026: lines -3%, Houston lines -7%, Houston codes -14%). So lines get the tight limit,
+// codes a looser one.
+const LINES = 0.9, HOU_LINES = 0.85, CODES = 0.8;
 const problems = [];
 const lines = [];
 
@@ -54,15 +58,16 @@ const pjOld = readOld('bid-cost/prices.json') || { rows: [], meta: {} };
 const ix = readNew('bid-estimator/data/index.json').meta;
 const ixOld = (readOld('bid-estimator/data/index.json') || { meta: {} }).meta;
 
-function ratio(name, now, before) {
+function ratio(name, now, before, min) {
   if (!before) return;
-  if (!(now >= before * MIN_RATIO)) problems.push(name + ' dropped from ' + before + ' to ' + now);
+  if (!(now >= before * min)) problems.push(name + ' dropped from ' + before + ' to ' + now);
 }
-ratio('Low-bid rows', pm.n_low_bidder_rows, pmOld.n_low_bidder_rows);
-ratio('Bid codes (statewide)', pm.n_statewide, pmOld.n_statewide);
-ratio('Bid codes (Houston)', pm.n_houston_codes, pmOld.n_houston_codes);
-ratio('Bid Cost table rows', pj.rows.length, pjOld.rows.length);
-ratio('Bid Estimator codes', ix.codes, ixOld.codes);
+ratio('Low-bid lines', pm.n_low_bidder_rows, pmOld.n_low_bidder_rows, LINES);
+ratio('Houston low-bid lines', pm.n_houston_rows, pmOld.n_houston_rows, HOU_LINES);
+ratio('Bid codes (statewide)', pm.n_statewide, pmOld.n_statewide, CODES);
+ratio('Bid codes (Houston)', pm.n_houston_codes, pmOld.n_houston_codes, CODES);
+ratio('Bid Cost table rows', pj.rows.length, pjOld.rows.length, CODES);
+ratio('Bid Estimator codes', ix.codes, ixOld.codes, CODES);
 if (!(pm.n_houston_rows > 1000)) problems.push('Only ' + pm.n_houston_rows + ' Houston rows');
 if (!(pj.rows.length > 5000)) problems.push('Only ' + pj.rows.length + ' Bid Cost rows');
 if (!/^\d{4}-\d{2}-\d{2}$/.test(pm.max_date || '')) problems.push('No latest letting date');
@@ -89,6 +94,7 @@ lines.push('### Bid price refresh, pulled ' + pm.access_date);
 lines.push('');
 lines.push('- Lettings: ' + pm.min_date + ' to ' + pm.max_date + (pmOld.max_date ? ' (was to ' + pmOld.max_date + ')' : ''));
 lines.push('- Low-bid lines: ' + pm.n_low_bidder_rows.toLocaleString('en-US') + (pmOld.n_low_bidder_rows ? ' (was ' + pmOld.n_low_bidder_rows.toLocaleString('en-US') + ')' : ''));
+lines.push('- Houston low-bid lines: ' + pm.n_houston_rows.toLocaleString('en-US') + (pmOld.n_houston_rows ? ' (was ' + pmOld.n_houston_rows.toLocaleString('en-US') + ')' : ''));
 lines.push('- Bid codes: ' + pm.n_statewide.toLocaleString('en-US') + ' statewide, ' + pm.n_houston_codes.toLocaleString('en-US') + ' Houston; ' + newCodes + ' new to Bid Cost');
 lines.push('- Codes with 20+ bids whose typical price moved 10% or more: ' + moved + ' of ' + compared);
 if (moves.length) {
