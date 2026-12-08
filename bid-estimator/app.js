@@ -343,6 +343,9 @@
      Page 1 answers "how much": the total, the likely range of the total, and one line per item.
      Then one block per item shows how its price was set (the same arithmetic as the card on screen)
      and the backup sentence to paste into an estimate. Plots follow in the appendix. */
+  function stageLabel(v) {
+    return { planning: 'Planning-level cost estimate', '30': '30% cost estimate', '60': '60% cost estimate', '90': '90% cost estimate', pse: 'Final PS&E cost estimate' }[v || '30'] || '30% cost estimate';
+  }
   function printHtml() {
     const withAppx = !$('printAppx') || $('printAppx').checked;
     const rows = lineRows();
@@ -362,7 +365,7 @@
 
     // Title block, laid out like the one on a plan sheet.
     const tb = '<div class="ps-tb">' +
-      '<div class="tb-title"><span class="tb-k">Planning-level estimate from TxDOT low bids</span><span class="tb-name">Bid Estimate</span></div>' +
+      '<div class="tb-title"><span class="tb-k">' + esc(stageLabel(settings.estStage)) + ', from TxDOT low bids</span><span class="tb-name">Bid Estimate</span></div>' +
       cellTb('Project', esc(settings.projectName || '—'), 'tb-wide') +
       cellTb('Status', 'Not an official bid', 'tb-status') +
       cellTb('Prepared by', esc(settings.preparedBy || '—')) +
@@ -456,7 +459,8 @@
     $('printAppx').addEventListener('change', function () { settings.printAppx = $('printAppx').checked; try { localStorage.setItem(SETTINGS, JSON.stringify(settings)); } catch (e) { /* ignore */ } });
   }
   // ---------- settings ----------
-  const letEl = $('letDate'), escEl = $('escPct'), ptEl = $('projTotal'), pnEl = $('projName'), pbEl = $('prepBy');
+  const letEl = $('letDate'), escEl = $('escPct'), ptEl = $('projTotal'), pnEl = $('projName'), pbEl = $('prepBy'), stEl = $('estStage');
+  if (settings.estStage) stEl.value = settings.estStage;
   if (settings.projectName) pnEl.value = settings.projectName;
   if (settings.preparedBy) pbEl.value = settings.preparedBy;
   if (settings.projectTotal) ptEl.value = settings.projectTotal;
@@ -464,7 +468,7 @@
   if (settings.escPct != null) escEl.value = settings.escPct;
   if (settings.letDate || settings.projectTotal) $('settings').open = true;
   function onSettings() {
-    settings = { printAppx: settings.printAppx, letDate: letEl.value || '', escPct: escEl.value === '' ? 0 : Number(escEl.value), projectTotal: Number(ptEl.value) > 0 ? Number(ptEl.value) : '', projectName: pnEl.value.trim(), preparedBy: pbEl.value.trim() };
+    settings = { printAppx: settings.printAppx, letDate: letEl.value || '', escPct: escEl.value === '' ? 0 : Number(escEl.value), projectTotal: Number(ptEl.value) > 0 ? Number(ptEl.value) : '', projectName: pnEl.value.trim(), preparedBy: pbEl.value.trim(), estStage: stEl.value };
     try { localStorage.setItem(SETTINGS, JSON.stringify(settings)); } catch (e) { /* ignore */ }
     if (ctx) Promise.all(items.map(compute)).then(renderAll);
   }
@@ -472,7 +476,7 @@
   escEl.addEventListener('change', onSettings);
   ptEl.addEventListener('change', onSettings);
   // Report labels only: saving them does not change any price.
-  [pnEl, pbEl].forEach(function (el) { el.addEventListener('change', function () { settings.projectName = pnEl.value.trim(); settings.preparedBy = pbEl.value.trim(); try { localStorage.setItem(SETTINGS, JSON.stringify(settings)); } catch (e) { /* ignore */ } }); });
+  [pnEl, pbEl, stEl].forEach(function (el) { el.addEventListener('change', function () { settings.projectName = pnEl.value.trim(); settings.preparedBy = pbEl.value.trim(); settings.estStage = stEl.value; try { localStorage.setItem(SETTINGS, JSON.stringify(settings)); } catch (e) { /* ignore */ } }); });
 
   // ---------- boot ----------
   Promise.all([

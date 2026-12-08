@@ -74,6 +74,16 @@
         <input id="projName" type="text" maxlength="120" placeholder="e.g. FM 1960 drainage improvements">
       </div>
       <div class="field">
+        <label for="estStage">Estimate stage, for the printed report</label>
+        <select id="estStage">
+          <option value="planning">Planning-level</option>
+          <option value="30" selected>30% design</option>
+          <option value="60">60% design</option>
+          <option value="90">90% design</option>
+          <option value="pse">Final PS&amp;E</option>
+        </select>
+      </div>
+      <div class="field">
         <label for="prepBy">Prepared by (optional)</label>
         <input id="prepBy" type="text" maxlength="80" placeholder="e.g. J. Smith, P.E.">
       </div>
