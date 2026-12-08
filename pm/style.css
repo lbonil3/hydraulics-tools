@@ -1143,3 +1143,22 @@ html[data-rptfont] .report.rstatus .rcover h1,.report.rstatus .rcover h1{font-fa
 .report.rstatus .rms{stroke:#fff;stroke-width:1.2}.report.rstatus .rms.up{fill:var(--acc)}.report.rstatus .rms.ok{fill:var(--dn)}.report.rstatus .rms.late{fill:var(--bad)}
 .report.rstatus .rmst{fill:var(--ink);font-size:8.5px;font-weight:600;font-family:var(--rpt-body,Arial),sans-serif}
 .report.rstatus .rend{border-top:.5pt solid var(--hair);color:var(--mut)}
+/* v3.35 status report content: highlights, this period, pace, PS&E stages, station strips, workload mix */
+.report.rstatus .rok{color:var(--dn)}.report.rstatus .rlow{color:var(--bad)}
+.report.rstatus .rkpis.rk3{grid-template-columns:repeat(4,1fr);margin:4pt 0 8pt}
+.report.rstatus .rkpis.rk3 .rk:first-child{border-left:0}
+.report.rstatus .rpace{width:62%;height:auto;display:block;margin:2pt 0 2pt;break-inside:avoid}
+.report.rstatus .rpl{fill:var(--mut);font-size:9px;font-family:var(--rpt-body,Arial),sans-serif}
+.report.rstatus .rpv{fill:var(--ink);font-size:9px;font-weight:600;font-family:var(--rpt-num,Arial),sans-serif}
+.report.rstatus .rpn{fill:#6b7685}.report.rstatus .rph.ok{fill:var(--dn)}.report.rstatus .rph.low{fill:var(--bad)}
+.report.rstatus .rmoves td:first-child{width:12%}.report.rstatus .rmoves td:last-child{width:14%}
+.report.rstatus .rpse td.rcur{background:var(--acc-soft)}
+.report.rstatus .rpse .rbar{width:40pt;margin-top:2pt}
+.report.rstatus .rroadsb{margin:4pt 0 8pt}
+.report.rstatus .rroad1{margin:5pt 0 6pt;break-inside:avoid}
+.report.rstatus .rroadh{display:flex;align-items:baseline;gap:4pt;flex-wrap:wrap;font-size:8.8pt}
+.report.rstatus .rsta{width:100%;height:auto;display:block;margin-top:2pt}
+.report.rstatus .rss.s-not-started{fill:#e4e8ed}
+.report.rstatus .rstl{font-size:7.5px;font-weight:600;fill:#4a5462;font-family:var(--rpt-num,Arial),sans-serif}.report.rstatus .rstl.inv{fill:#fff}
+.report.rstatus .rmix{display:inline-block;width:110pt;height:7pt;line-height:0;vertical-align:middle}.report.rstatus .rmix svg{width:100%;height:100%;display:block}
+.report.rstatus .rwork th{font-size:6.8pt}.report.rstatus .rbadc{color:var(--bad);font-weight:700}.report.rstatus .rsmall{font-size:7.8pt}
