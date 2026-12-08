@@ -161,7 +161,7 @@ details.more summary{cursor:pointer;color:var(--brand,#1f4e79);font-weight:600;f
   .ps-tb>.tb-title{grid-row:span 2;background:#1c758a;color:#fff}
   .tb-title .tb-k{color:#d8eef3}
   .tb-name{font-size:21pt;font-weight:700;line-height:1}
-  .ps-tb .tb-wide{grid-column:span 3}
+  .ps-tb .tb-wide{grid-column:span 2}
   .tb-k{font-size:7pt;font-weight:600;color:#5b6b7c;font-variant:small-caps;letter-spacing:.06em;text-transform:lowercase}
   .tb-v{font-size:9.5pt;font-weight:500;color:#1d2733}
   .tb-status .tb-v{color:#c23a2e;font-weight:600}

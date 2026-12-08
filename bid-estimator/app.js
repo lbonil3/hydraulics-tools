@@ -359,7 +359,7 @@
     okRows.forEach(function (r) { if (conf[r.confidence] != null) conf[r.confidence]++; });
     const missing = rows.length - okRows.length;
     const printed = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
-    const escTxt = settings.letDate ? 'To ' + esc(settings.letDate) + ' by FHWA NHCCI' + (Number(settings.escPct) ? ' + ' + Number(settings.escPct) + '%/yr (assumed)' : '') : 'None (prices as bid)';
+    const escTxt = settings.letDate ? 'To letting date by FHWA NHCCI' + (Number(settings.escPct) ? ' + ' + Number(settings.escPct) + '%/yr (assumed)' : '') : 'None (prices as bid)';
     const cellTb = function (k, v, cls) { return '<div class="tb-c' + (cls ? ' ' + cls : '') + '"><span class="tb-k">' + k + '</span><span class="tb-v">' + v + '</span></div>'; };
     const fact = function (k, v, sub, cls) { return '<div class="ps-fact' + (cls ? ' ' + cls : '') + '"><span class="ps-k">' + k + '</span><span class="ps-v">' + v + '</span>' + (sub ? '<span class="ps-s">' + sub + '</span>' : '') + '</div>'; };
 
@@ -367,6 +367,7 @@
     const tb = '<div class="ps-tb">' +
       '<div class="tb-title"><span class="tb-k">' + esc(stageLabel(settings.estStage)) + ', from TxDOT low bids</span><span class="tb-name">Bid Estimate</span></div>' +
       cellTb('Project', esc(settings.projectName || '—'), 'tb-wide') +
+      cellTb('Letting date', settings.letDate ? esc(settings.letDate) : 'Not set') +
       cellTb('Status', 'Not an official bid', 'tb-status') +
       cellTb('Prepared by', esc(settings.preparedBy || '—')) +
       cellTb('Date', printed) +
