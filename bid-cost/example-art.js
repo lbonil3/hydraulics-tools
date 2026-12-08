@@ -1588,7 +1588,7 @@
   });
 
   /* ---------- signs and pavement markings (items 636 to 678) ---------- */
-  const MARK = { W: '#ffffff', Y: '#f2c230', K: '#22282f', B: '#2f6fd0', R: '#c0392b' };
+  const MARK = { W: '#fffffe', Y: '#f2c230', K: '#22282f', B: '#2f6fd0', R: '#c0392b' };
   function markColor(sz) {
     const d = sz.text;
     if (/\(Y\)|\bTY Y\b|YEL/.test(d)) return { key: 'Y', name: 'yellow' };
@@ -1622,7 +1622,7 @@
     const col = markColor(sz), fill = MARK[col.key], sym = markSymbol(sz), d = sz.text;
     const wm = d.match(/(\d+)\s*"/), wIn = wm ? Number(wm[1]) : (sym ? null : 4), w = wIn ? Math.max(4, Math.min(22, wIn * 0.95)) : 5;
     const pat = /\(BRK|BKN/.test(d) ? 'broken' : /\(DOT/.test(d) ? 'dotted' : 'solid';
-    let s = '<rect x="12" y="98" width="358" height="124" fill="#6f7780"/>' + t(22, 214, 'top view of the pavement', null, { fill: '#e6eaee', size: 9.5 }); used.ref = true;
+    let s = '<rect x="12" y="98" width="358" height="124" fill="#6f7780"/>' + t(22, 214, 'top view of the pavement', null, { fill: MARK.W, size: 9.5 }); used.ref = true;
     const ol = 'fill="' + fill + '" stroke="' + C.thisLine + '" stroke-width="1.2"';
     if (o.rpm) { for (let x = 50; x < 350; x += 60) s += '<rect x="' + x + '" y="' + (160 - 5) + '" width="12" height="10" rx="2" ' + ol + '/>'; }
     else if (sym) s += markDraw(sym.kind, 191, 160, fill, 1);
@@ -1630,8 +1630,8 @@
     else { const seg = pat === 'broken' ? 56 : 16, gap = pat === 'broken' ? 60 : 30; for (let x = 28; x + seg < 360; x += seg + gap) s += '<rect x="' + x + '" y="' + (160 - w / 2) + '" width="' + seg + '" height="' + w + '" ' + ol + '/>'; }
     if (/W\/MRKR/.test(d)) for (let x = 60; x < 350; x += 80) s += '<rect x="' + x + '" y="' + (160 + w / 2 + 6) + '" width="10" height="8" rx="2" ' + ol + '/>';
     if (o.gone) s += cross(110, 122, 162, 76);
-    if (o.prep) s += line('M30 136 H352 M30 184 H352', '#e6eaee', 1.2, '3 4') + t(191, 128, 'surface cleaned where the marking will go', null, { anchor: 'middle', fill: '#e6eaee', size: 9.5 });
-    if (wIn && !sym && !o.rpm) s += vdim(362, 160 - w / 2, 160 + w / 2, '', '#ffffff') + t(354, 148 - w / 2, wIn + ' in wide', null, { anchor: 'end', fill: '#ffffff', bold: true, size: 10 });
+    if (o.prep) s += line('M30 136 H352 M30 184 H352', MARK.W, 1.2, '3 4') + t(191, 128, 'surface cleaned where the marking will go', null, { anchor: 'middle', fill: MARK.W, size: 9.5 });
+    if (wIn && !sym && !o.rpm) s += vdim(362, 160 - w / 2, 160 + w / 2, '', MARK.W) + t(354, 148 - w / 2, wIn + ' in wide', null, { anchor: 'end', fill: MARK.W, bold: true, size: 10 });
     used.this = true;
     const what = o.what(col, sym ? sym.name : (wIn ? wIn + ' in ' : '') + pat + ' line', sym);
     s += note(16, 46, words(['THIS PRICE'].concat(what)), 'this');
@@ -2162,7 +2162,7 @@
       let s = '<rect x="12" y="110" width="358" height="90" fill="#6f7782"/>' + line('M12 155 H370', MARK.W, 2, '14 10');
       [60, 90, 120, 150, 180].forEach(function (x, i) { s += '<circle cx="' + x + '" cy="' + (192 - i * 9) + '" r="4.5" fill="#f08a24" stroke="#22282f"/>'; });
       [210, 240, 270, 300, 330].forEach(function (x) { s += '<circle cx="' + x + '" cy="156" r="4.5" fill="#f08a24" stroke="#22282f"/>'; });
-      s += '<rect x="196" y="170" width="44" height="22" fill="#22282f" stroke="' + C.thisLine + '" stroke-width="2"/>' + line('M232 181 H206 M214 175 l-8 6 l8 6', MARK.Y, 3) + t(300, 184, 'closed lane', null, { anchor: 'middle', fill: C.white, size: 10 }) + arrow(30, 132, 90, 132, C.white);
+      s += '<rect x="196" y="170" width="44" height="22" fill="#22282f" stroke="' + C.thisLine + '" stroke-width="2"/>' + line('M232 181 H206 M214 175 l-8 6 l8 6', MARK.Y, 3) + t(300, 184, 'closed lane', null, { anchor: 'middle', fill: MARK.W, size: 10 }) + arrow(30, 132, 90, 132, MARK.W);
       used.this = true;
       s += noteW(14, 54, ['THIS PRICE', 'closing a lane for maintenance work' + (ty ? ', layout type ' + ty + ' on the plans' : '') + ',', /SETUP/.test(d) ? 'setting up and taking down the closure, each time' : /HOURLY/.test(d) ? 'paid by the hour the closure is in place' : /MAINT/.test(d) ? 'keeping the closure in place and in good order' : ''], 64);
       return frame(unit, 'Lane closure for maintenance work.', 'Lane closure', s, measure(unit, unit === 'HR' ? ['Hours the closure', 'is in place.'] : ['Each closure.']));
@@ -2244,11 +2244,23 @@
     }
   });
 
+  /* The drawings are composed in a light palette above and shown on the dark chalkboard page.
+     One table maps every light color to its chalk color, so both stay in step. */
+  const CHALK = {
+    '#f6f8fb': '#1c1e22', '#1d2733': '#ece6d8', '#5b6877': '#a8a294', '#c5d8ee': '#1d4854', '#1f4e79': '#58c4dd',
+    '#fff4dc': '#3a3418', '#c47b12': '#f4d345', '#8a5a00': '#f4d345', '#e1e5ea': '#34383f', '#7b8794': '#8d929b',
+    '#efe6d3': '#3a2e22', '#8b7a5c': '#c29a6c', '#9aa3ad': '#5c616a', '#a9d3f2': '#256073', '#ffffff': '#25282d',
+    '#d5dce5': '#3a3e45', '#e6eaee': '#2c3036', '#3b82c4': '#58c4dd', '#c9b48a': '#6b553c', '#b9bfc7': '#4a4f57',
+    '#cfe1f2': '#1d3a47', '#6f7782': '#3d4148', '#6f7780': '#3d4148', '#4f8a3d': '#83c167', '#5f8f4e': '#83c167',
+    '#b3261e': '#fc6255', '#c0392b': '#fc6255', '#f2c230': '#f4d345', '#fffffe': '#f4f1ea'
+  };
+  function chalk(svg) { return svg.replace(/#[0-9a-fA-F]{6}\b/g, function (m) { return CHALK[m.toLowerCase()] || m; }); }
+
   function exampleSvg(kind, unit, desc) {
     const draw = DRAW[kind] || DRAW.unknown;
     used = {};
     try {
-      return draw(unit || '—', sizeOf(desc));
+      return chalk(draw(unit || '—', sizeOf(desc)));
     } finally {
       used = null;
     }
