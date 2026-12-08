@@ -375,9 +375,7 @@
         fact('Estimated total', f(total), missing ? missing + ' item' + (missing === 1 ? '' : 's') + ' without a price not included' : rows.length + ' item' + (rows.length === 1 ? '' : 's') + ', quantity × suggested unit price', 'is-total') +
         fact('If every item came in at its low or high', f(totLow) + ' – ' + f(totHigh), 'a wide bound: items rarely all land at one end') +
         fact('Confidence', [['High', conf.High], ['Medium', conf.Medium], ['Low', conf.Low]].filter(function (c) { return c[1]; }).map(function (c) { return c[1] + ' ' + c[0].toLowerCase(); }).join(', ') || '—', 'items at each level') +
-      '</div>' +
-      (okRows.length > 1 ? '<div class="ps-fig">' + C.itemsChart(okRows.map(function (r) { return { code: r.code, desc: r.desc, mid: r.extension, low: r.low * r.qty, high: r.high * r.qty }; }), { width: 680 }) +
-        '<p class="ps-cap">Figure 1. Where the money is: each item\'s amount (bar) and its low-to-high range (whisker), largest first. Long whiskers on large items are where a better price check pays off most.</p></div>' : '');
+      '</div>';
 
     const table = '<h3><span class="sec">2</span>Line items</h3><table class="ps-table"><thead><tr><th>Bid code</th><th>Description</th><th class="n">Quantity</th><th class="n">Unit price</th><th class="n">Likely range</th><th class="n">Amount</th><th>Conf.</th></tr></thead><tbody>' +
       rows.map(function (r) {
