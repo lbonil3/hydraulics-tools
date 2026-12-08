@@ -384,6 +384,15 @@ Tags: pm-pre-report (before), pm-v3.3, pm-v3.3-final.
 Undo (code): `git checkout pm-pre-report -- pm`, commit, push (no force).
 Data: no schema change. Optional fields project.report {preparedFor, preparedBy, scope, reportNo} in pm.data.v3 and ui.rpt in pm.ui.v3; older versions ignore them.
 
+## v3.30 (Drainage PS&E tasks by submittal stage)
+
+New PS&E view (button beside Report, key 7, or "Go to Drainage PS&E tasks" in the command palette). Each package gets its own checklist of drainage PS&E tasks across the five TxDOT milestones in PS&E Preparation Manual Table 6-1: Initial (30%), Detailed (60%), Final (90/95%), Sealed (100%) and Ready to Let. The task list is in `pm/pse.js` (`CATALOG`), each with its TxDOT source and a basis letter (S sourced, I stage inferred from the QC Milestone Checklist deliverable table, P stage assumed, A assumed). The view is `pm/pseview.js`.
+
+A stage shows the date of the tracker milestone whose name matches it (30%, 60%, 90/95%, 100% / Final PS&E, RTL). Tasks that match tracker sections (drainage area maps, runoff / inlet / storm sewer computations, plan & profile, standards, SWP3 summary …) show how many of that package's sheets are done. Tasks can be edited, added, removed (Restore puts the standard ones back), copied to another package, and exported as CSV. Undo and redo cover every change.
+
+Undo (code): `git checkout a177879 -- pm` (main before v3.30), commit, push (no force).
+Data: no schema change. New optional `st.pse` (packages' checklists); older versions ignore it and keep it in backups. View prefs are in `pm.ui.pse`.
+
 ## v3.29 (engineering report: lengths, review status, text copy)
 
 Road length counts overlapping station ranges once. When ranges in different sub-projects overlap, only the shared footage is split evenly between them, so the road-length chart, the roads table and its † note agree with the actual road length. Before, only identical ranges were counted once.
