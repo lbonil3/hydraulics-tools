@@ -69,6 +69,14 @@
         <label for="projTotal">Project total bid value, $ (optional)</label>
         <input id="projTotal" type="number" inputmode="decimal" min="0" step="1000" placeholder="e.g. 8000000">
       </div>
+      <div class="field">
+        <label for="projName">Project name, for the printed report (optional)</label>
+        <input id="projName" type="text" maxlength="120" placeholder="e.g. FM 1960 drainage improvements">
+      </div>
+      <div class="field">
+        <label for="prepBy">Prepared by (optional)</label>
+        <input id="prepBy" type="text" maxlength="80" placeholder="e.g. J. Smith, P.E.">
+      </div>
     </div>
     <p class="hint" id="escHint">Escalation uses FHWA's National Highway Construction Cost Index (NHCCI) from the bids' median let quarter to your letting date; past the latest published quarter it uses your %/yr. Leave the date empty for no escalation.</p>
   </details>

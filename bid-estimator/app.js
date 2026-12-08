@@ -269,8 +269,8 @@
       '<button type="button" class="btn small copy-sentence">Copy backup sentence</button></div>' +
       '<ul class="comments">' + res.comments.map(function (c) { const i = c.indexOf(': '); return '<li>' + (i > 0 && i < 30 ? '<b>' + esc(c.slice(0, i)) + ':</b> ' + esc(c.slice(i + 2)) : esc(c)) + '</li>'; }).join('') + '</ul>' +
       '<div class="charts"><div>' + C.scatter(res, houstonIdx, chartOpts()) +
-      '<p class="legend"><i class="lg-pt"></i>low bid <i class="lg-hou"></i>Houston <i class="lg-band"></i>suggested range <i class="lg-you"></i>your qty / suggested' + (res.flagStats.n ? ' <i class="lg-flag"></i>possibly unbalanced (kept)' : '') + '</p></div>' +
-      '<div>' + C.boxplot(res, chartOpts()) + '<p class="legend">▲ suggested ' + E.fmtMoney(res.mid) + ' · shaded = your range ' + E.fmtMoney(res.low) + '–' + E.fmtMoney(res.high) + '. Box = middle half of low bids (' + E.fmtMoney(res.p25) + '–' + E.fmtMoney(res.p75) + '), line = median ' + E.fmtMoney(res.p50) + ', whiskers = 10th–90th percentile, dots = each low bid.</p>' +
+      '<p class="legend"><i class="lg-pt"></i>low bid <i class="lg-hou"></i>Houston <i class="lg-band"></i>suggested range <i class="lg-you"></i>your qty / suggested' + (C.adjustCurve(res) ? ' <i class="lg-curve"></i>price vs quantity used' : '') + (res.flagStats.n ? ' <i class="lg-flag"></i>possibly unbalanced (kept)' : '') + '</p></div>' +
+      '<div>' + C.strip(res, Object.assign({ houstonIdx: houstonIdx }, chartOpts())) + '<p class="legend">Every low bid on one price line. Shaded = suggested range ' + E.fmtMoney(res.low) + '–' + E.fmtMoney(res.high) + '; half of the bids fall between ' + E.fmtMoney(res.p25) + ' and ' + E.fmtMoney(res.p75) + '.</p>' +
       relatedHtml(it, res) +
       '<details class="more"><summary>Statistics</summary>' + statsTable(res) + '</details>' +
       '<details class="more"><summary>All ' + res.obs.length + ' low bids' + (res.flagStats.n ? ' (' + res.flagStats.n + ' flagged)' : '') + '</summary>' + bidsTable(res) + '</details></div></div>' +
@@ -355,34 +355,45 @@
     const conf = { High: 0, Medium: 0, Low: 0 };
     okRows.forEach(function (r) { if (conf[r.confidence] != null) conf[r.confidence]++; });
     const missing = rows.length - okRows.length;
-    const printed = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
-    const escTxt = settings.letDate ? 'Escalated to ' + esc(settings.letDate) + ' with the FHWA National Highway Construction Cost Index' + (Number(settings.escPct) ? ', then ' + Number(settings.escPct) + '%/yr (user input, assumed)' : '') + '.' : 'Not escalated: prices are as bid (no letting date entered).';
-    const fact = function (k, v, sub) { return '<div class="ps-fact"><span class="ps-k">' + k + '</span><span class="ps-v">' + v + '</span>' + (sub ? '<span class="ps-s">' + sub + '</span>' : '') + '</div>'; };
+    const printed = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+    const escTxt = settings.letDate ? 'To ' + esc(settings.letDate) + ' by FHWA NHCCI' + (Number(settings.escPct) ? ' + ' + Number(settings.escPct) + '%/yr (assumed)' : '') : 'None (prices as bid)';
+    const cellTb = function (k, v, cls) { return '<div class="tb-c' + (cls ? ' ' + cls : '') + '"><span class="tb-k">' + k + '</span><span class="tb-v">' + v + '</span></div>'; };
+    const fact = function (k, v, sub, cls) { return '<div class="ps-fact' + (cls ? ' ' + cls : '') + '"><span class="ps-k">' + k + '</span><span class="ps-v">' + v + '</span>' + (sub ? '<span class="ps-s">' + sub + '</span>' : '') + '</div>'; };
 
-    const head = '<div class="ps-head"><p class="ps-kicker">Planning-level estimate from TxDOT low bids</p><h2>Bid estimate</h2>' +
-      '<p class="ps-meta">Printed ' + printed + ' · ' + rows.length + ' bid item' + (rows.length === 1 ? '' : 's') + '</p></div>' +
-      '<div class="ps-facts">' +
-        fact('Estimated total', f(total), missing ? missing + ' item' + (missing === 1 ? '' : 's') + ' without a price not included' : 'sum of quantity × suggested unit price') +
+    // Title block, laid out like the one on a plan sheet.
+    const tb = '<div class="ps-tb">' +
+      '<div class="tb-title"><span class="tb-k">Planning-level estimate from TxDOT low bids</span><span class="tb-name">Bid Estimate</span></div>' +
+      cellTb('Project', esc(settings.projectName || '—'), 'tb-wide') +
+      cellTb('Status', 'Not an official bid', 'tb-status') +
+      cellTb('Prepared by', esc(settings.preparedBy || '—')) +
+      cellTb('Date', printed) +
+      cellTb('Price basis', 'TxDOT bid tabs <span class="nw">' + esc(m.let_date_min) + '</span> to <span class="nw">' + esc(m.let_date_max) + '</span>') +
+      cellTb('Escalation', escTxt) +
+    '</div>';
+
+    const summary = '<h3><span class="sec">1</span>Summary</h3><div class="ps-facts">' +
+        fact('Estimated total', f(total), missing ? missing + ' item' + (missing === 1 ? '' : 's') + ' without a price not included' : rows.length + ' item' + (rows.length === 1 ? '' : 's') + ', quantity × suggested unit price', 'is-total') +
         fact('If every item came in at its low or high', f(totLow) + ' – ' + f(totHigh), 'a wide bound: items rarely all land at one end') +
-        fact('Confidence', [['High', conf.High], ['Medium', conf.Medium], ['Low', conf.Low]].filter(function (c) { return c[1]; }).map(function (c) { return c[1] + ' ' + c[0].toLowerCase(); }).join(', ') || '—', 'number of items at each level') +
+        fact('Confidence', [['High', conf.High], ['Medium', conf.Medium], ['Low', conf.Low]].filter(function (c) { return c[1]; }).map(function (c) { return c[1] + ' ' + c[0].toLowerCase(); }).join(', ') || '—', 'items at each level') +
       '</div>' +
-      '<p class="ps-basis">Prices from TxDOT Bid Tabulations, lettings ' + esc(m.let_date_min) + ' to ' + esc(m.let_date_max) + ' (data accessed ' + esc(m.accessed) + '). ' + escTxt + '</p>';
+      (okRows.length > 1 ? '<div class="ps-fig">' + C.itemsChart(okRows.map(function (r) { return { code: r.code, desc: r.desc, mid: r.extension, low: r.low * r.qty, high: r.high * r.qty }; }), { width: 680 }) +
+        '<p class="ps-cap">Figure 1. Where the money is: each item\'s amount (bar) and its low-to-high range (whisker), largest first. Long whiskers on large items are where a better price check pays off most.</p></div>' : '');
 
-    const table = '<table class="ps-table"><thead><tr><th>Bid code</th><th>Description</th><th class="n">Quantity</th><th class="n">Unit price</th><th class="n">Likely range</th><th class="n">Amount</th><th>Confidence</th></tr></thead><tbody>' +
-      rows.map(function (r, i) {
+    const table = '<h3><span class="sec">2</span>Line items</h3><table class="ps-table"><thead><tr><th>Bid code</th><th>Description</th><th class="n">Quantity</th><th class="n">Unit price</th><th class="n">Likely range</th><th class="n">Amount</th><th>Conf.</th></tr></thead><tbody>' +
+      rows.map(function (r) {
         return '<tr><td class="ps-code">' + esc(r.code) + '</td><td>' + esc(r.desc) + (r.notes ? '<span class="ps-note">Note: ' + esc(r.notes) + '</span>' : '') + '</td>' +
           '<td class="n">' + E.fmtQty(r.qty) + ' ' + esc(r.unit) + (r.entered ? '<small>entered as ' + esc(r.entered) + '</small>' : '') + '</td>' +
           '<td class="n ps-price">' + f(r.unit_price) + '</td>' +
           '<td class="n ps-range">' + (r.low != null ? f(r.low) + ' – ' + f(r.high) : '—') + '</td>' +
-          '<td class="n ps-amt">' + f(r.extension) + '</td><td>' + esc(r.confidence || '—') + '</td></tr>';
+          '<td class="n ps-amt">' + f(r.extension) + '</td><td><span class="ps-conf c-' + esc(r.confidence || 'none') + '">' + esc(r.confidence || '—') + '</span></td></tr>';
       }).join('') +
       '</tbody><tfoot><tr><td colspan="5">Estimated total</td><td class="n ps-amt">' + f(total) + '</td><td></td></tr></tfoot></table>';
 
     const blocks = items.map(function (it, i) {
       const res = results[it.id], r = rows[i];
-      if (!res || !res.ok) return '<section class="ps-item"><h4>' + esc(it.code) + '</h4><p>' + esc(res ? res.reason : 'Estimate not available.') + '</p></section>';
-      return '<section class="ps-item"><h4><span class="ps-code">' + esc(res.code) + '</span> ' + esc(res.desc) + '</h4>' +
-        '<p class="ps-sub">' + E.fmtQty(res.qty) + ' ' + esc(res.unit) + ' · ' + esc(res.scopeLabel) + ' bids · ' + res.stats.n + ' low bid' + (res.stats.n === 1 ? '' : 's') + ', ' + res.neighbors + ' of similar size · ' + esc(res.confidence) + ' confidence' + (res.extrapolated ? ' · extrapolated beyond the data' : '') + '</p>' +
+      if (!res || !res.ok) return '<section class="ps-item"><h4>3.' + (i + 1) + ' ' + esc(it.code) + '</h4><p>' + esc(res ? res.reason : 'Estimate not available.') + '</p></section>';
+      return '<section class="ps-item"><h4><span class="ps-num">3.' + (i + 1) + '</span><span class="ps-code">' + esc(res.code) + '</span> ' + esc(res.desc) + '</h4>' +
+        '<p class="ps-sub">' + E.fmtQty(res.qty) + ' ' + esc(res.unit) + ' · ' + esc(res.scopeLabel) + ' bids · ' + res.stats.n + ' low bid' + (res.stats.n === 1 ? '' : 's') + ', ' + res.neighbors + ' of similar size · ' + esc(res.confidence) + ' confidence' + (res.extrapolated ? ' · extrapolated beyond the data' : '') + (withAppx ? ' · plots in A.' + (i + 1) : '') + '</p>' +
         '<div class="ps-work">' + workRows(res).map(function (w) { return '<div class="be-eq">' + w + '</div>'; }).join('') + '</div>' +
         '<p class="ps-range-line">Likely range ' + f(res.low) + ' to ' + f(res.high) + ' per ' + esc(res.unit) + ' (' + f(res.total.low) + ' to ' + f(res.total.high) + ' for this quantity).</p>' +
         (res.warnings.length ? '<ul class="ps-warn">' + res.warnings.map(function (w) { return '<li>' + esc(w) + '</li>'; }).join('') + '</ul>' : '') +
@@ -390,25 +401,25 @@
         (r.notes ? '<p class="ps-backup-txt"><b>Note:</b> ' + esc(r.notes) + '</p>' : '') + '</section>';
     }).join('');
 
-    return head + table +
-      '<section class="ps-how"><h3>How each price was set</h3><p class="ps-meta">Base price = median low bid of jobs of similar size. It is adjusted for your quantity with a price-vs-quantity slope, escalated if a letting date was entered, and rounded. The likely range comes from the spread of low bids for the code.</p>' + blocks + '</section>' +
-      (withAppx ? '<p class="ps-ref">Price-vs-quantity and price-spread plots for each item are in the appendix.</p>' : '') +
+    return tb + summary + table +
+      '<section class="ps-how"><h3><span class="sec">3</span>Price derivation</h3><p class="ps-meta">Base price = median low bid of jobs of similar size (within 3× of your quantity). It is adjusted for your quantity with a price-vs-quantity slope, escalated if a letting date was entered, and rounded. The likely range comes from the spread of low bids for the code.</p>' + blocks + '</section>' +
       '<div class="ps-foot">Source: Texas Open Data Portal, TxDOT Bid Tabulations (dataset de7b-7dna), low bidder; FHWA NHCCI for escalation. Planning-level only and not an official bid; ESBD and the Electronic Bidding System remain official. Possibly unbalanced bids are flagged, never removed. Method: Bid Estimator, Sources &amp; method section.</div>' +
       (withAppx ? appendixHtml() : '');
   }
-  // ---------- print appendix: per-item plots (print-friendly, black/white-safe) ----------
+  // ---------- print appendix: per-item plots, in color ----------
   const SYM = {
-    pt: '<svg class="sym" viewBox="0 0 12 12"><circle cx="6" cy="6" r="3.5" fill="none" stroke="#000" stroke-width="1.2"/></svg>',
-    hou: '<svg class="sym" viewBox="0 0 12 12"><circle cx="6" cy="6" r="4" fill="#000"/></svg>',
-    flag: '<svg class="sym" viewBox="0 0 12 12"><rect x="2.5" y="2.5" width="7" height="7" transform="rotate(45 6 6)" fill="#fff" stroke="#000" stroke-width="1.8"/></svg>',
-    band: '<svg class="sym" viewBox="0 0 12 12"><rect x="0" y="3" width="12" height="6" fill="#000" fill-opacity=".14"/><line x1="0" x2="12" y1="6" y2="6" stroke="#000" stroke-dasharray="3 2"/></svg>',
-    qty: '<svg class="sym" viewBox="0 0 12 12"><line x1="6" x2="6" y1="0" y2="12" stroke="#000" stroke-width="1.2" stroke-dasharray="1.5 1.5"/></svg>',
-    you: '<svg class="sym" viewBox="0 0 12 12"><path d="M6 1l5 5-5 5-5-5z" fill="#000"/></svg>'
+    pt: '<svg class="sym" viewBox="0 0 12 12"><circle cx="6" cy="6" r="3.5" class="s-pt"/></svg>',
+    hou: '<svg class="sym" viewBox="0 0 12 12"><circle cx="6" cy="6" r="4" class="s-hou"/></svg>',
+    flag: '<svg class="sym" viewBox="0 0 12 12"><rect x="2.5" y="2.5" width="7" height="7" transform="rotate(45 6 6)" class="s-flag"/></svg>',
+    band: '<svg class="sym" viewBox="0 0 12 12"><rect x="0" y="3" width="12" height="6" class="s-band"/><line x1="0" x2="12" y1="6" y2="6" class="s-mid"/></svg>',
+    curve: '<svg class="sym" viewBox="0 0 12 12"><path d="M0 4 Q6 7 12 8" class="s-curve"/></svg>',
+    qty: '<svg class="sym" viewBox="0 0 12 12"><line x1="6" x2="6" y1="0" y2="12" class="s-qty"/></svg>',
+    you: '<svg class="sym" viewBox="0 0 12 12"><path d="M6 1l5 5-5 5-5-5z" class="s-you"/></svg>'
   };
   function appendixBlock(it, n) {
     const res = results[it.id];
     const head = function (code, desc, qty, unit, price) {
-      return '<h4>A' + n + '. ' + esc(code) + (desc ? ' · ' + esc(desc) : '') + '</h4><p class="ax-sub">Quantity ' + qty + (unit ? ' ' + esc(unit) : '') + ' · Suggested unit price ' + price + '</p>';
+      return '<h4><span class="ps-num">A.' + n + '</span><span class="ps-code">' + esc(code) + '</span> ' + (desc ? esc(desc) : '') + '</h4><p class="ax-sub">Quantity ' + qty + (unit ? ' ' + esc(unit) : '') + ' · Suggested unit price ' + price + '</p>';
     };
     if (!res || !res.ok) {
       const row = rowFor(it.code);
@@ -419,16 +430,16 @@
     const nobs = (res.obs || []).length;
     if (nobs < 2) return '<section class="ax-item ax-none">' + h + '<p class="ax-note">No plot: only ' + nobs + ' low bid' + (nobs === 1 ? '' : 's') + ' in the data for this code (' + esc(res.scopeLabel) + '); at least 2 are needed for a plot.</p></section>';
     const fl = res.flagStats.n;
+    const cv = !!C.adjustCurve(res);
     return '<section class="ax-item">' + h +
-      C.scatter(res, houstonIdx, { width: 640, height: 250 }) +
-      '<p class="ax-leg"><span>' + SYM.pt + 'low bid</span><span>' + SYM.hou + 'Houston District</span><span>' + SYM.band + 'suggested range / suggested price</span><span>' + SYM.qty + 'your quantity</span><span>' + SYM.you + 'your estimate</span>' + (fl ? '<span>' + SYM.flag + 'possibly unbalanced (kept)</span>' : '') + '</p>' +
-      '<p class="ax-cap">Low-bid unit price vs. quantity for ' + nobs + ' bids (' + esc(res.scopeLabel) + '), quantity on a log scale. The shaded band is the suggested range ' + E.fmtMoney(res.low) + '–' + E.fmtMoney(res.high) + ' and the dashed line the suggested price at your quantity.' +
-      (fl ? ' ' + fl + ' bid' + (fl === 1 ? ' is' : 's are') + ' flagged possibly unbalanced and drawn as open diamonds; they are kept in the statistics, not removed.' : ' No bids are flagged as possibly unbalanced.') + '</p>' +
-      C.boxplot(res, { width: 640 }) +
-      '<p class="ax-cap">Spread of low-bid unit prices: box = middle half (' + E.fmtMoney(res.p25) + '–' + E.fmtMoney(res.p75) + '), bar = median ' + E.fmtMoney(res.p50) + ', whiskers = 10th–90th percentile, dots = each bid' + (fl ? ', squares = possibly unbalanced' : '') + ', ▲ = suggested ' + E.fmtMoney(res.mid) + ', shaded = suggested range.' + (nobs < 3 ? ' Fewer than 3 bids, so no box is drawn.' : '') + '</p></section>';
+      '<div class="ax-pair"><div>' + C.scatter(res, houstonIdx, { width: 640, height: 220 }) +
+      '<p class="ax-cap"><b>Price vs. quantity.</b> ' + nobs + ' low bids (' + esc(res.scopeLabel) + '), quantity on a log scale.' + (cv ? ' The curve is the price-vs-quantity adjustment used around your quantity.' : '') + ' Shaded = suggested range.</p></div>' +
+      '<div>' + C.strip(res, { width: 640, houstonIdx: houstonIdx }) +
+      '<p class="ax-cap"><b>Price spread.</b> Every low bid on one price line; half fall between ' + E.fmtMoney(res.p25) + ' and ' + E.fmtMoney(res.p75) + '.' + (fl ? ' ' + fl + ' possibly unbalanced bid' + (fl === 1 ? ' is' : 's are') + ' kept and drawn as red diamonds.' : '') + '</p></div></div>' +
+      '<p class="ax-leg"><span>' + SYM.pt + 'low bid</span><span>' + SYM.hou + 'Houston District</span><span>' + SYM.band + 'suggested range / price</span>' + (cv ? '<span>' + SYM.curve + 'price vs quantity used</span>' : '') + '<span>' + SYM.qty + 'your quantity</span><span>' + SYM.you + 'your estimate</span>' + (fl ? '<span>' + SYM.flag + 'possibly unbalanced (kept)</span>' : '') + '</p></section>';
   }
   function appendixHtml() {
-    return '<section class="ps-appx"><h2>Appendix: bid item plots</h2><p class="ps-meta">One block per bid item, in the order of the summary table. Same plots as the item cards on screen, drawn for black-and-white printing.</p>' +
+    return '<section class="ps-appx"><h3><span class="sec">A</span>Appendix: bid data plots</h3><p class="ps-meta">One block per bid item, in the order of the line items. Same plots as the item cards on screen.</p>' +
       items.map(function (it, i) { return appendixBlock(it, i + 1); }).join('') + '</section>';
   }
   $('printBtn').addEventListener('click', function () {
@@ -447,19 +458,23 @@
     $('printAppx').addEventListener('change', function () { settings.printAppx = $('printAppx').checked; try { localStorage.setItem(SETTINGS, JSON.stringify(settings)); } catch (e) { /* ignore */ } });
   }
   // ---------- settings ----------
-  const letEl = $('letDate'), escEl = $('escPct'), ptEl = $('projTotal');
+  const letEl = $('letDate'), escEl = $('escPct'), ptEl = $('projTotal'), pnEl = $('projName'), pbEl = $('prepBy');
+  if (settings.projectName) pnEl.value = settings.projectName;
+  if (settings.preparedBy) pbEl.value = settings.preparedBy;
   if (settings.projectTotal) ptEl.value = settings.projectTotal;
   if (settings.letDate) letEl.value = settings.letDate;
   if (settings.escPct != null) escEl.value = settings.escPct;
   if (settings.letDate || settings.projectTotal) $('settings').open = true;
   function onSettings() {
-    settings = { printAppx: settings.printAppx, letDate: letEl.value || '', escPct: escEl.value === '' ? 0 : Number(escEl.value), projectTotal: Number(ptEl.value) > 0 ? Number(ptEl.value) : '' };
+    settings = { printAppx: settings.printAppx, letDate: letEl.value || '', escPct: escEl.value === '' ? 0 : Number(escEl.value), projectTotal: Number(ptEl.value) > 0 ? Number(ptEl.value) : '', projectName: pnEl.value.trim(), preparedBy: pbEl.value.trim() };
     try { localStorage.setItem(SETTINGS, JSON.stringify(settings)); } catch (e) { /* ignore */ }
     if (ctx) Promise.all(items.map(compute)).then(renderAll);
   }
   letEl.addEventListener('change', onSettings);
   escEl.addEventListener('change', onSettings);
   ptEl.addEventListener('change', onSettings);
+  // Report labels only: saving them does not change any price.
+  [pnEl, pbEl].forEach(function (el) { el.addEventListener('change', function () { settings.projectName = pnEl.value.trim(); settings.preparedBy = pbEl.value.trim(); try { localStorage.setItem(SETTINGS, JSON.stringify(settings)); } catch (e) { /* ignore */ } }); });
 
   // ---------- boot ----------
   Promise.all([
