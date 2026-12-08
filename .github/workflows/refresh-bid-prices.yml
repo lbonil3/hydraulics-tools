@@ -52,6 +52,7 @@ jobs:
 
       - name: Rebuild price files
         run: |
+          node scripts/check-bid-refresh.js --snapshot /tmp/before.json
           node bid-estimator/scripts/build-data.js /tmp/bid-raw/lowbid.ndjson
           node bid-cost/build-csv.js /tmp/bid-raw/lowbid.ndjson
           node bid-cost/build-prices.js
@@ -61,7 +62,7 @@ jobs:
         id: check
         run: |
           set +e
-          node scripts/check-bid-refresh.js > /tmp/summary.md
+          node scripts/check-bid-refresh.js /tmp/before.json > /tmp/summary.md
           code=$?
           cat /tmp/summary.md | tee -a "$GITHUB_STEP_SUMMARY"
           exit $code

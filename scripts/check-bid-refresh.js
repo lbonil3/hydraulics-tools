@@ -8,7 +8,8 @@
  * Prints a short Markdown summary to stdout (used for the commit message, the run
  * summary and, if needed, the review issue). Exit 0 = looks right, 1 = do not publish.
  *
- * Usage: node scripts/check-bid-refresh.js
+ * Usage: node scripts/check-bid-refresh.js --snapshot FILE   (before rebuilding: counts from the current files)
+ *        node scripts/check-bid-refresh.js [FILE]            (after rebuilding: check, and compare with the snapshot)
  */
 const fs = require('fs');
 const path = require('path');
@@ -20,6 +21,27 @@ function readOld(f) {
   try { return JSON.parse(execFileSync('git', ['show', 'HEAD:' + f], { cwd: root, encoding: 'utf8', maxBuffer: 64 << 20 })); }
   catch (e) { return null; }
 }
+
+/** Low-bid lines per letting month and per district, from the Bid Estimator shards on disk. */
+function counts() {
+  const dir = path.join(root, 'bid-estimator/data');
+  const ix = JSON.parse(fs.readFileSync(path.join(dir, 'index.json'), 'utf8'));
+  const byMonth = {}, byDistrict = {};
+  for (const f of fs.readdirSync(path.join(dir, 'items'))) {
+    const sh = JSON.parse(fs.readFileSync(path.join(dir, 'items', f), 'utf8'));
+    for (const c of Object.values(sh.codes)) for (const o of c.obs) {
+      const m = String(o[3] || '').slice(0, 7), d = ix.districts[o[5]] || '?';
+      byMonth[m] = (byMonth[m] || 0) + 1;
+      byDistrict[d] = (byDistrict[d] || 0) + 1;
+    }
+  }
+  return { byMonth, byDistrict };
+}
+if (process.argv[2] === '--snapshot') {
+  fs.writeFileSync(process.argv[3], JSON.stringify(counts()));
+  process.exit(0);
+}
+const snapFile = process.argv[2];
 
 const MIN_RATIO = 0.9; // a pull with less than 90% of last month's rows or codes is treated as broken
 const problems = [];
@@ -57,7 +79,7 @@ for (const r of pj.rows) {
   compared++;
   const pct = (r.statewide_med / o.statewide_med - 1) * 100;
   if (Math.abs(pct) >= 10) moved++;
-  moves.push({ code: r.bid_code, desc: r.description, unit: r.unit, from: o.statewide_med, to: r.statewide_med, pct: pct });
+  if (pct !== 0) moves.push({ code: r.bid_code, desc: r.description, unit: r.unit, from: o.statewide_med, to: r.statewide_med, pct: pct });
 }
 moves.sort((a, b) => Math.abs(b.pct) - Math.abs(a.pct));
 const newCodes = pj.rows.filter((r) => !oldBy.has(r.bid_code)).length;
@@ -73,6 +95,21 @@ if (moves.length) {
   lines.push('');
   lines.push('Biggest moves among codes with 20+ bids:');
   moves.slice(0, 5).forEach((m) => lines.push('- ' + m.code + ' ' + m.desc + ': ' + money(m.from) + ' to ' + money(m.to) + '/' + m.unit + ' (' + (m.pct >= 0 ? '+' : '') + m.pct.toFixed(0) + '%)'));
+}
+if (snapFile && fs.existsSync(snapFile)) {
+  const before = JSON.parse(fs.readFileSync(snapFile, 'utf8')), after = counts();
+  const diffs = (a, b) => [...new Set(Object.keys(a).concat(Object.keys(b)))].sort()
+    .map((k) => [k, a[k] || 0, b[k] || 0]).filter((x) => x[1] !== x[2]);
+  const dm = diffs(before.byMonth, after.byMonth), dd = diffs(before.byDistrict, after.byDistrict);
+  if (dm.length || dd.length) {
+    lines.push('');
+    lines.push('<details><summary>Low-bid lines that changed, by letting month and district (before → after)</summary>');
+    lines.push('');
+    dm.forEach((x) => lines.push('- ' + (x[0] || 'no date') + ': ' + x[1] + ' → ' + x[2]));
+    lines.push('');
+    dd.forEach((x) => lines.push('- ' + x[0] + ': ' + x[1] + ' → ' + x[2]));
+    lines.push('</details>');
+  }
 }
 if (problems.length) {
   lines.push('');
