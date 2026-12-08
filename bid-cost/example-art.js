@@ -17,7 +17,7 @@
     refFill: '#e1e5ea', refLine: '#7b8794',
     soil: '#efe6d3', soilLine: '#8b7a5c', pave: '#9aa3ad', water: '#a9d3f2', white: '#ffffff'
   };
-  const UNIT_WORD = { LF: 'linear foot', EA: 'each', CY: 'cubic yard', SY: 'square yard', SF: 'square foot', HR: 'hour', TON: 'ton', LS: 'lump sum', AC: 'acre', MG: '1,000 gallons', TGL: '1,000 gallons', STA: 'station (100 ft)', GAL: 'gallon', MO: 'month', DAY: 'day', CYC: 'cycle', MI: 'mile' };
+  const UNIT_WORD = { LF: 'linear foot', EA: 'each', CY: 'cubic yard', SY: 'square yard', SF: 'square foot', HR: 'hour', TON: 'ton', LS: 'lump sum', AC: 'acre', MG: '1,000 gallons', TGL: '1,000 gallons', STA: 'station (100 ft)', GAL: 'gallon', MO: 'month', DAY: 'day', CYC: 'cycle', MI: 'mile', DOL: 'dollars', LB: 'pound', MBF: 'thousand board feet', CF: 'cubic foot', LMI: 'lane mile', '$/D': 'dollars per day' };
   let used = null;
 
   function xml(s) {
@@ -746,7 +746,7 @@
 
     adjust: function (unit, sz) {
       const cap = has(sz, 'CAP');
-      const what = has(sz, 'INLET') ? 'inlet' : 'manhole';
+      const what = has(sz, 'INLET') ? 'inlet' : has(sz, 'VALVE') ? 'valve box' : has(sz, 'METER') ? 'meter box' : has(sz, 'BOX') ? 'utility box' : 'manhole';
       return frame(unit, 'Adjusting an existing manhole or inlet: raise or lower its top to match a new surface, or cap it.', 'Section through the existing ' + what,
         soil(G) + pavement(12, 370, G - 14, 9) + t(304, G - 18, 'new surface', 'ref', { anchor: 'end', size: 9.5 }) +
         line('M12 ' + (G + 6) + ' H370', C.refLine, 1.2, '5 4') + t(304, G + 18, 'old surface', 'ref', { anchor: 'end', size: 9.5 }) +
@@ -1414,6 +1414,833 @@
       const s = soil(190) + path('M40 190 l40 -46 q10 -8 20 0 l44 46 Z', 'this') + t(92, 180, 'stockpile', 'this', { anchor: 'middle', size: 9.5 }) + truck(210, 188) + arrow(160, 160, 200, 160, C.refLine) +
         note(150, 56, words(['THIS PRICE', has(sz, 'MATL') ? 'the aggregate' + (gradeWords(sz) ? ' (' + gradeWords(sz) + ')' : '') + ' and hauling it' : 'loading, hauling and delivering', has(sz, 'MATL') ? '' : 'the aggregate']), 'this');
       return frame(unit, 'Aggregate for surface treatments: the stone, or hauling it to the job.', 'Aggregate stockpile and haul', s, measure(unit, String(unit).toUpperCase() === 'CY' ? ['Volume of aggregate.'] : ['As the unit on this', 'row says.']));
+    }
+  });
+
+  /* ---------- roadside work and traffic control (items 500 to 585) ---------- */
+  function feetOf(sz) { const m = sz.text.match(/(\d+)\s*(?:'|FT\b)(?!\s*X)/); return m ? Number(m[1]) : null; }
+  function actionOf(sz) {
+    const d = sz.text;
+    if (/\bREM\/REPL|REMOVE AND (INSTALL|RELAY|REPLACE)|REM & REPL|REPLACE/.test(d)) return 'replace';
+    if (/\bREMOV|\(REM\)|\bRM\b|\bREMOVE\b/.test(d)) return 'remove';
+    if (/\bMOVE\b|RELOC|RESET/.test(d)) return 'move';
+    if (/STKPL|STOCKPILE/.test(d)) return 'stockpile';
+    if (/REPAIR|RETRO/.test(d)) return 'repair';
+    if (/ADJUST/.test(d)) return 'adjust';
+    return 'install';
+  }
+  const ACTION_WORDS = { install: 'furnished and installed', remove: 'removed and hauled off', move: 'picked up and reset at a new spot', stockpile: 'removed and hauled to a stockpile', repair: 'repaired in place', adjust: 'adjusted to fit', replace: 'old one removed, new one installed' };
+  function am(sz) { return actionOf(sz) === 'remove' || actionOf(sz) === 'stockpile' ? 'gone' : 'this'; }
+  function gone(sz, x, y, w, h) { return am(sz) === 'gone' ? cross(x, y, w, h) : ''; }
+  function unitLines(unit, per) {
+    const u = String(unit).toUpperCase();
+    return u === 'LF' ? ['Length ' + (per || 'installed') + ',', 'in feet.'] : u === 'EA' ? ['Each one.'] : u === 'SY' || u === 'SF' ? ['Surface area.'] : u === 'CY' ? ['Volume.'] : u === 'MO' ? ['Each month it is', 'in use.'] : u === 'DAY' ? ['Each day it is in use.'] : u === 'HR' ? ['Hours in use.'] : u === 'LS' ? ['One price for all of it.'] : ['As the unit on this', 'row says.'];
+  }
+  function barrierShape(cx, gy, kind, mode, k) {
+    k = k || 1;
+    if (kind === 'low') return path('M' + (cx - 16 * k) + ' ' + gy + ' v' + (-22 * k) + ' h' + (32 * k) + ' v' + (22 * k) + ' Z', mode);
+    if (kind === 'f') return path('M' + (cx - 20 * k) + ' ' + gy + ' v' + (-6 * k) + ' l' + (10 * k) + ' ' + (-12 * k) + ' l' + (4 * k) + ' ' + (-40 * k) + ' h' + (12 * k) + ' l' + (4 * k) + ' ' + (40 * k) + ' l' + (10 * k) + ' ' + (12 * k) + ' v' + (6 * k) + ' Z', mode);
+    return path('M' + (cx - 20 * k) + ' ' + gy + ' l' + (13 * k) + ' ' + (-58 * k) + ' h' + (14 * k) + ' l' + (13 * k) + ' ' + (58 * k) + ' Z', mode);
+  }
+  function cone(x, gy) { return path('M' + (x - 9) + ' ' + gy + ' h18 l-6 -4 l-2 -22 h-2 l-2 22 Z', 'this'); }
+  function wBeam(x1, x2, y, mode) { return rect(x1, y, x2 - x1, 12, mode) + line('M' + x1 + ' ' + (y + 6) + ' H' + x2, ink(mode === 'gone' ? 'this' : mode), 1); }
+  function posts(x1, x2, n, y1, y2, mode, w) { let s = ''; for (let i = 0; i < n; i++) { const x = x1 + ((x2 - x1) * i) / (n - 1); s += rect(x - (w || 3), y1, 2 * (w || 3), y2 - y1, mode); } return s; }
+
+  Object.assign(DRAW, {
+    mobilization: function (unit, sz) {
+      const s = soil(190) + truck(40, 188) + rect(120, 150, 70, 24, 'this') + '<circle cx="134" cy="182" r="7" fill="' + C.thisLine + '"/><circle cx="176" cy="182" r="7" fill="' + C.thisLine + '"/>' + path('M190 164 h22 l10 10 v8 h-32 Z', 'this') + '<circle cx="208" cy="182" r="7" fill="' + C.thisLine + '"/>' +
+        rect(250, 150, 90, 40, 'this') + rect(262, 160, 18, 14, 'ref', 'fill="' + C.white + '"') + rect(300, 162, 16, 28, 'ref', 'fill="' + C.white + '"') + t(295, 144, 'field office', 'this', { anchor: 'middle', size: 9.5 }) + t(155, 144, 'equipment hauled in', 'this', { anchor: 'middle', size: 9.5 }) +
+        note(16, 52, words(['THIS PRICE', 'getting people, equipment and', 'offices to the job, and off again', has(sz, 'CALLOUT') ? 'for one callout' : has(sz, 'EMERGENCY') ? 'on an emergency callout' : '']), 'this');
+      return frame(unit, 'Mobilization: the cost of moving crews, equipment and offices to the job and setting up.', 'Setting up on the job', s, measure(unit, String(unit).toUpperCase() === 'EA' ? ['Each callout or', 'mobilization.'] : ['One lump sum for', 'the whole job.']));
+    },
+    'traffic-control': function (unit, sz) {
+      let art, name, what, title;
+      if (has(sz, 'MESSAGE')) { name = 'portable message sign'; art = rect(96, 78, 120, 60, 'this') + t(156, 104, 'ROAD WORK', 'this', { anchor: 'middle', bold: true }) + t(156, 120, 'AHEAD', 'this', { anchor: 'middle', bold: true }) + line('M156 138 V172', C.thisLine, 5) + rect(110, 170, 92, 10, 'this') + '<circle cx="130" cy="184" r="6" fill="' + C.thisLine + '"/><circle cx="182" cy="184" r="6" fill="' + C.thisLine + '"/>'; what = ['a trailer-mounted electronic sign,', 'set up, programmed and kept running']; title = 'Portable changeable message sign: an electronic sign on a trailer that warns drivers.'; }
+      else if (has(sz, 'TMA')) { name = 'truck-mounted attenuator'; const mob = has(sz, 'MOBILE'); art = rect(150, 136, 74, 34, 'ref') + path('M224 146 h18 l10 10 v14 h-28 Z', 'ref') + '<circle cx="168" cy="178" r="9" fill="' + C.refLine + '"/><circle cx="236" cy="178" r="9" fill="' + C.refLine + '"/>' + rect(84, 140, 66, 28, 'this') + line('M100 140 V168 M116 140 V168 M132 140 V168', C.thisLine, 1.2) + t(117, 132, 'crash cushion', 'this', { anchor: 'middle', size: 9.5 }) + (mob ? arrow(262, 150, 296, 150, C.refLine) : ''); what = ['a truck with a crash cushion on the back', 'that shields the work crew,', mob ? 'following a moving operation' : 'parked at a fixed work area', has(sz, 'SNOW') ? 'during snow and ice work' : '']; title = 'Truck-mounted attenuator: a shadow truck with a crash cushion that protects workers from traffic.'; }
+      else if (has(sz, 'DETOUR')) { name = 'detour'; art = rect(24, 150, 130, 14, 'ref') + t(89, 144, 'road closed for work', 'ref', { anchor: 'middle', size: 9.5 }) + cross(60, 146, 50, 22) + rect(170, 152, 160, 12, 'this') + t(250, 146, 'temporary detour pavement', 'this', { anchor: 'middle', size: 9.5 }); what = ['building the temporary road,', 'its base and surface' + (paren(sz, /\((TY\s*\d|EBSS)\)/) ? ' (' + paren(sz, /\((TY\s*\d|EBSS)\)/).replace('TY', 'Type').replace(/Type(\d)/, 'Type $1') + ')' : ''), 'and removing it afterward']; title = 'Constructing detours: a temporary road that carries traffic around the work.'; }
+      else if (has(sz, 'ONE-WAY')) { const sig = has(sz, 'SIG'), pilot = has(sz, 'PILOT'); name = 'one-way traffic control'; art = rect(24, 176, 310, 14, 'ref') + (sig ? line('M150 176 V96', C.thisLine, 4) + rect(138, 70, 24, 54, 'this') + '<circle cx="150" cy="82" r="6" fill="#b3261e"/><circle cx="150" cy="97" r="6" fill="' + C.white + '"/><circle cx="150" cy="112" r="6" fill="' + C.white + '"/>' : pilot ? rect(110, 148, 70, 20, 'this') + path('M124 148 l8 -14 h30 l8 14 Z', 'this') + '<circle cx="126" cy="172" r="7" fill="' + C.thisLine + '"/><circle cx="166" cy="172" r="7" fill="' + C.thisLine + '"/>' + t(145, 126, 'PILOT CAR', 'this', { anchor: 'middle', bold: true, size: 9.5 }) : circle(150, 96, 9, 'this') + line('M150 105 V150 M150 150 l-10 26 M150 150 l10 26 M150 118 l22 -10', C.thisLine, 4) + path('M172 108 v-34 h2 v34 Z M166 62 h14 l6 8 l-6 8 h-14 l-6 -8 Z', 'this')); what = [sig ? 'portable traffic signals that let' : pilot ? 'a pilot car that leads' : 'flaggers who let', 'one direction through at a time']; title = 'One-way traffic control: traffic takes turns using a single open lane.'; }
+      else { name = 'traffic control'; art = line('M70 190 l10 -44 M110 190 l-10 -44', C.thisLine, 4) + rect(60, 128, 60, 12, 'this') + rect(60, 148, 60, 12, 'this') + path('M176 74 l34 34 l-34 34 l-34 -34 Z', 'this') + line('M176 142 V190', C.thisLine, 4) + t(176, 112, 'WORK', 'this', { anchor: 'middle', bold: true, size: 9 }) + cone(246, 190) + cone(276, 190) + cone(306, 190); what = ['all the signs, barricades, cones and', 'flaggers that guide traffic past the work,', 'set up, moved and kept in good order']; title = 'Barricades, signs and traffic handling: everything that guides traffic safely through the work zone.'; }
+      return frame(unit, title, name.charAt(0).toUpperCase() + name.slice(1), soil(190) + art + note(has(sz, 'TMA') || name === 'traffic control' && false ? 16 : 236, 52, words(['THIS PRICE'].concat(what)), 'this'), measure(unit, unitLines(unit)));
+    },
+    barrier: function (unit, sz) {
+      const perm = has(sz, 'PERM'), act = actionOf(sz), mode = am(sz);
+      const kind = has(sz, 'LOW PROF') || has(sz, 'LPCB') ? 'low' : has(sz, 'F-SHAPE') || has(sz, 'SAFETY SH') ? 'f' : 'ss';
+      const kname = { low: 'low-profile', f: 'F-shape', ss: 'single-slope' }[kind];
+      const hm = sz.text.match(/\((\d{2})\s*"?\s*\)/), ty = paren(sz, /\(TY\s*(\d+)\)/);
+      let s = soil(190) + rect(12, 180, 358, 10, 'ref') + barrierShape(110, 180, kind, mode, 1.2) + gone(sz, 84, 106, 52, 76) +
+        (hm && kind !== 'low' ? vdim(150, 180 - 58 * 1.2, 180, hm[1] + ' in tall', C.ink) : '') + (has(sz, 'PINNING') ? '' : t(110, 206, 'end view', 'ref', { anchor: 'middle', size: 9.5 }));
+      if (has(sz, 'PINNING')) s += line('M100 176 V200 M120 176 V200', C.thisLine, 3) + t(110, 222, 'steel pins into the pavement', 'this', { anchor: 'middle', size: 9.5 });
+      if (act === 'move') s += arrow(150, 150, 196, 150);
+      const src = has(sz, 'DES SOURCE') ? 'barrier hauled from a State stockpile and set' : has(sz, 'PINNING') ? 'pinning the barrier to the pavement' : perm ? 'cast or set in place, with its steel' : ACTION_WORDS[act];
+      s += note(214, 56, words(['THIS PRICE', (perm ? 'permanent ' : 'portable ') + 'concrete traffic barrier,', kname + (ty ? ', Type ' + ty : '') + ',', src, has(sz, 'STL') ? 'steel barrier allowed instead' : '']), 'this');
+      return frame(unit, (perm ? 'Permanent' : 'Portable') + ' concrete traffic barrier (' + kname + '): ' + src + '.', (perm ? 'Permanent' : 'Portable') + ' concrete traffic barrier', s, measure(unit, unitLines(unit, act === 'remove' ? 'removed' : act === 'move' ? 'moved' : 'in place')));
+    },
+    curb: function (unit, sz) {
+      const cg = /CURB\s*(&|AND)\s*GUT|C&G/.test(sz.text), gut = !cg && has(sz, 'GUTTER') && !has(sz, 'CURB'), mount = has(sz, 'MOUNT'), ribbon = has(sz, 'RIBBON'), dowel = has(sz, 'DOWEL');
+      const ty = paren(sz, /\(TY\s*([A-Z0-9]+)\)/);
+      const name = ribbon ? 'ribbon curb' : gut ? 'concrete gutter' : cg ? 'curb and gutter' : 'concrete curb';
+      let shape;
+      if (ribbon) shape = rect(120, 150, 26, 22, 'this');
+      else if (cg) shape = path('M96 172 v-12 h54 ' + (mount ? 'l22 -12 h12' : 'q6 -2 8 -18 h18') + ' v' + (mount ? 24 : 30) + ' Z', 'this');
+      else if (gut) shape = path('M96 172 v-12 h70 v12 Z', 'this');
+      else shape = path('M130 ' + (dowel ? 160 : 172) + ' v' + (dowel ? -18 : -30) + ' h18 q6 4 8 ' + (dowel ? 18 : 30) + ' Z', 'this') + (dowel ? line('M138 156 V172 M148 156 V172', C.thisLine, 2.5) : '');
+      const s = soil(172) + rect(12, 160, cg || gut ? 84 : 118, 12, 'ref') + t(54, 154, 'pavement', 'ref', { anchor: 'middle', size: 9.5 }) + shape + grass(200, 366, 172 - (cg ? 6 : 0), 8) +
+        note(214, 56, words(['THIS PRICE', name + (ty ? ', Type ' + ty : '') + ',', mount ? 'mountable (sloped) face' : '', dowel ? 'doweled onto existing pavement' : '', has(sz, 'SLOTTED') ? 'with drain slots' : '', 'formed, poured and finished']), 'this');
+      return frame(unit, name.charAt(0).toUpperCase() + name.slice(1) + ' along the edge of the road, paid by the foot.', 'Section through the ' + name.replace('concrete ', ''), s, measure(unit, ['Length along the face', 'of the curb.']));
+    },
+    flatwork: function (unit, sz) {
+      const dep = depthOf(sz), th = dep ? Math.max(8, Math.min(26, 2 + dep.inches * 2)) : 12;
+      const d = sz.text;
+      let name, top = 'this', extra = '', what;
+      if (/PAVER/.test(d)) { name = 'landscape pavers'; what = [/RELAY/.test(d) ? 'lifting and relaying the pavers' : /REPLACE/.test(d) ? 'replacement pavers set in place' : 'pavers on a sand bed, with edging']; for (let x = 60; x < 300; x += 20) extra += line('M' + x + ' ' + (170 - th) + ' v' + th, C.thisLine, 1); }
+      else if (/COLORED/.test(d)) { name = 'colored textured concrete'; what = ['colored concrete with a stamped', 'or textured finish']; for (let x = 60; x < 300; x += 30) extra += line('M' + x + ' ' + (170 - th) + ' v4', C.thisLine, 1); }
+      else if (/SIDEWALK/.test(d)) { name = 'concrete sidewalk'; what = ['concrete walk, formed, poured,', 'finished and jointed', /RETAINING/.test(d) ? 'with a small retaining wall edge' : '']; }
+      else if (/MEDIAN|ISLAND/.test(d)) { name = /ISLAND/.test(d) ? 'concrete directional island' : 'concrete median'; what = ['raised concrete ' + (/ISLAND/.test(d) ? 'island that steers traffic' : 'median between lanes'), /NOSE/.test(d) ? 'the rounded nose at its end' : '']; }
+      else { const surf = /\(CONC\)/.test(d) ? 'concrete' : /ACP/.test(d) ? 'asphalt' : /SURF TREAT/.test(d) ? 'surface treatment' : /BASE/.test(d) ? 'base only' : 'pavement'; name = /INTERSECTION|INTRSCT/.test(d) && !/DRIVEWAY|DRVWAY/.test(d) ? 'intersection' : /TURNOUT/.test(d) && !/DRIVEWAY|DRVWAY/.test(d) ? 'turnout' : 'driveway'; what = [name + ' paved with ' + surf + ',', 'including its base and grading', /HES/.test(d) ? 'high early strength concrete' : '']; }
+      const raised = /MEDIAN|ISLAND/.test(d);
+      const s = soil(170) + (raised ? rect(12, 164, 358, 6, 'ref') + path('M70 164 q6 -' + (th + 2) + ' 18 -' + (th + 2) + ' h180 q12 0 18 ' + (th + 2) + ' Z', 'this') : rect(50, 170 - th, 260, th, 'this') + extra) +
+        (dep && !raised ? vdim(38, 170 - th, 170, '', C.ink) + t(14, 170 - th - 8, dep.label + ' thick', null, { fill: C.ink, bold: true, size: 10 }) : '') +
+        lead(190, 96, 180, 170 - th / 2, 'this') + note(150, 52, words(['THIS PRICE'].concat(what)), 'this');
+      return frame(unit, name.charAt(0).toUpperCase() + name.slice(1) + ', paid by its surface area.', 'Section through the ' + name, s, measure(unit, unitLines(unit)));
+    },
+    'curb-ramp': function (unit, sz) {
+      const ty = paren(sz, /\(TY\s*(\d+)\)/);
+      const s = soil(180) + rect(12, 168, 110, 12, 'ref') + t(60, 162, 'street', 'ref', { anchor: 'middle', size: 9.5 }) + path('M122 180 v-12 l120 -22 h100 v34 Z', 'this') +
+        rect(132, 164, 44, 4, 'this') + t(150, 142, 'bumpy warning strip', 'this', { anchor: 'middle', size: 9 }) + t(292, 140, 'sidewalk', 'this', { anchor: 'middle', size: 9.5 }) + t(200, 196, 'ramp slopes down to the street', 'ref', { anchor: 'middle', size: 9.5 }) +
+        note(150, 52, words(['THIS PRICE', 'one wheelchair ramp' + (ty ? ' (Type ' + ty + ')' : '') + ',', 'its landing and warning surface', has(sz, 'MOD') ? 'modified design' : '']), 'this');
+      return frame(unit, 'Curb ramp: the sloped piece of sidewalk that lets wheelchairs cross the curb.', 'Section through a curb ramp', s, measure(unit, ['Each ramp.']));
+    },
+    rumble: function (unit, sz) {
+      const fill = has(sz, 'FILL'), conc = has(sz, 'CONC');
+      let g = ''; for (let x = 70; x < 300; x += 22) g += path('M' + x + ' 150 q6 9 12 0 Z', fill ? 'this' : 'gone');
+      const s = soil(176) + rect(30, 150, 322, 26, 'ref') + g + t(191, 170, (conc ? 'concrete' : 'asphalt') + ' shoulder', 'ref', { anchor: 'middle', size: 9.5 }) +
+        note(150, 56, words(['THIS PRICE', fill ? 'filling old rumble strip grooves' : 'grooves cut into the ' + (has(sz, 'SHLD') || has(sz, 'SHOULDER') ? 'shoulder' : has(sz, 'CNTR') || has(sz, 'CENTER') ? 'centerline' : 'pavement'), fill ? 'so the surface is smooth again' : 'that buzz when a tire drifts onto them']), 'this');
+      return frame(unit, fill ? 'Filling milled rumble strips so the surface is smooth again.' : 'Rumble strips: grooves that warn a driver who drifts out of the lane.', 'Section along the rumble strip', s, measure(unit, ['Length of road with', 'rumble strips.']));
+    },
+    'guard-fence': function (unit, sz) {
+      const act = actionOf(sz), mode = am(sz), d = sz.text;
+      const post = /TIM|WOOD|WD POST/.test(d) ? 'timber posts' : /STEEL|STL POST/.test(d) ? 'steel posts' : '';
+      let art, name, what;
+      if (/CABLE/.test(d)) {
+        const term = /TERM/.test(d); name = term ? 'cable barrier end anchor' : 'cable barrier';
+        art = posts(60, 300, term ? 4 : 6, 132, 190, mode, 2.5) + [142, 152, 162, 172].map(function (y) { return line(term ? 'M60 190 L140 ' + y + ' H300' : 'M40 ' + y + ' H320', C.thisLine, 1.8, mode === 'gone' ? '4 3' : ''); }).join('') + (term ? rect(44, 184, 30, 14, mode) : '');
+        what = [term ? 'the anchor where the cables tie into the ground' : 'steel cables on light posts that catch a car', paren(sz, /\((TL-\d)\)/) ? 'crash test level ' + paren(sz, /\((TL-\d)\)/) : '', ACTION_WORDS[act]];
+      } else if (/END TR|TERMINAL|ANCHOR|GET\b/.test(d)) {
+        const down = /DOWNSTREAM|DAT/.test(d); name = down ? 'downstream anchor terminal' : /TERMINAL ANCHOR/.test(d) ? 'terminal anchor section' : 'guardrail end treatment';
+        art = posts(120, 320, 5, 150, 190, 'ref') + wBeam(120, 340, 146, 'ref') + (name === 'guardrail end treatment' ? wBeam(70, 124, 146, mode) + rect(54, 138, 18, 28, mode) + posts(84, 110, 2, 150, 190, mode) : path('M60 190 L124 146 v12 L76 190 Z', mode) + rect(52, 186, 30, 10, mode)) + gone(sz, 50, 134, 80, 60);
+        what = [name === 'guardrail end treatment' ? 'the crash-tested end piece that absorbs a head-on hit' : 'the anchored end where the rail ties to the ground', post, ACTION_WORDS[act]];
+      } else if (/TRANS/.test(d)) {
+        name = 'guard fence transition'; art = rect(250, 120, 90, 70, 'ref') + t(295, 112, 'bridge rail', 'ref', { anchor: 'middle', size: 9.5 }) + posts(70, 240, 7, 150, 190, mode) + rect(60, 142, 190, 18, mode) + line('M60 151 H250', C.thisLine, 1) + gone(sz, 60, 136, 190, 56);
+        what = ['the stiffer rail section that connects', 'guard fence to a bridge rail or barrier', /THRIE/.test(d) ? 'thrie-beam (three ridges)' : '', ACTION_WORDS[act]];
+      } else if (/SHORT RADIUS/.test(d)) {
+        name = 'short radius guard fence'; art = line('M60 190 V150 M110 190 V150', C.thisLine, 6) + path('M50 146 h120 q60 0 60 44 h-12 q0 -32 -48 -32 h-120 Z', mode) + t(150, 206, 'curved around a corner', 'this', { anchor: 'middle', size: 9.5 });
+        what = ['guard fence bent around a tight corner,', 'such as a driveway next to a bridge', ACTION_WORDS[act]];
+      } else {
+        name = 'metal beam guard fence'; art = posts(50, 330, 6, 150, 190, mode) + wBeam(40, 340, 146, mode) + (mode === 'gone' ? '' : hdim(50, 106, 126, 'post spacing')) + gone(sz, 60, 136, 260, 56);
+        what = ['W-shaped steel rail' + (post ? ' on ' + post : ' on posts'), ACTION_WORDS[act]];
+      }
+      return frame(unit, name.charAt(0).toUpperCase() + name.slice(1) + ': ' + ACTION_WORDS[act] + '.', name.charAt(0).toUpperCase() + name.slice(1), soil(190) + art + note(150, 52, words(['THIS PRICE'].concat(what)), 'this'), measure(unit, unitLines(unit, act === 'remove' ? 'removed' : 'of rail')));
+    },
+    'crash-cushion': function (unit, sz) {
+      const act = actionOf(sz), mode = am(sz);
+      let cells = ''; for (let i = 0; i < 6; i++) cells += rect(70 + i * 26, 150, 24, 34, mode, 'rx="3"');
+      const s = soil(190) + cells + rect(228, 136, 110, 54, 'ref') + t(283, 206, 'barrier or bridge end', 'ref', { anchor: 'middle', size: 9.5 }) + arrow(24, 166, 62, 166, C.refLine) + t(42, 156, 'traffic', 'ref', { anchor: 'middle', size: 9.5 }) + gone(sz, 70, 146, 156, 42) +
+        note(150, 52, words(['THIS PRICE', 'one crash cushion that crumples to', 'stop a car before a hard object', paren(sz, /\((TL\s*-?\d)\)/) ? 'crash test level ' + paren(sz, /\((TL\s*-?\d)\)/) : '', /\(N\)/.test(sz.text) ? 'narrow' : /\(W\)/.test(sz.text) ? 'wide' : '', has(sz, 'DES SOURCE') ? 'hauled from a State stockpile and set' : ACTION_WORDS[act]]), 'this');
+      return frame(unit, 'Crash cushion attenuator: a crushable unit in front of a barrier end or other hard object.', 'Crash cushion', s, measure(unit, ['Each crash cushion.']));
+    },
+    fence: function (unit, sz) {
+      const act = actionOf(sz), mode = am(sz), d = sz.text, chain = /CHAIN|CL FENCE/.test(d), gate = /GATE/.test(d), ft = feetOf(sz);
+      const gm = d.match(/(\d+)\s*(?:'|FT)\s*X\s*(\d+)\s*(?:'|FT)/);
+      let art, name, what;
+      const mesh = function (x1, x2, y1, y2) { let m = ''; for (let x = x1; x < x2; x += 12) m += 'M' + x + ' ' + y2 + ' L' + Math.min(x + (y2 - y1), x2) + ' ' + (y2 - Math.min(y2 - y1, x2 - x)) + ' M' + x + ' ' + y1 + ' L' + Math.min(x + (y2 - y1), x2) + ' ' + (y1 + Math.min(y2 - y1, x2 - x)) + ' '; return line(m, C.thisLine, 0.8); };
+      if (/T-POST/.test(d)) { name = 'fence post'; art = rect(146, 110, 8, 92, 'this') + line('M60 126 H240 M60 146 H240 M60 166 H240', C.refLine, 1.2); what = ['pulling a bad metal T-post', 'and driving a new one']; }
+      else if (gate) { const dbl = /DBL|DOUBLE/.test(d); name = (chain ? 'chain link ' : '') + 'gate'; art = line('M70 190 V112 M250 190 V112', C.thisLine, 6) + rect(76, 120, dbl ? 82 : 168, 62, mode, 'fill-opacity="0.25"') + (dbl ? rect(162, 120, 82, 62, mode, 'fill-opacity="0.25"') : '') + (chain ? mesh(76, 244, 120, 182) : line('M76 120 L244 182', C.thisLine, 1.5)) + (gm ? hdim(76, 244, 106, gm[2] + ' ft wide') + vdim(264, 120, 182, gm[1] + ' ft', C.ink) : '') + gone(sz, 76, 116, 168, 70); what = [(dbl ? 'double ' : '') + name + (gm ? ', ' + gm[1] + ' ft tall by ' + gm[2] + ' ft wide' : ft ? ', ' + ft + ' ft tall' : '') + ',', 'posts, hinges and latch', ACTION_WORDS[act]]; }
+      else if (chain) { name = 'chain link fence'; const h = ft ? Math.max(40, Math.min(96, ft * 11)) : 66; art = posts(50, 310, 5, 190 - h, 196, mode) + line('M50 ' + (190 - h) + ' H310', C.thisLine, 3) + mesh(50, 310, 190 - h + 2, 188) + (ft ? vdim(326, 190 - h, 190, ft + ' ft tall', C.ink) : '') + gone(sz, 50, 190 - h, 260, h); what = ['woven steel mesh on steel posts' + (ft ? ', ' + ft + ' ft tall' : '') + ',', /BARB/.test(d) ? 'with barbed wire on top' : '', ACTION_WORDS[act]]; }
+      else { name = 'wire fence'; const ty = paren(sz, /\(TY\s*([A-Z])\)/); art = posts(50, 310, 5, 122, 196, mode, 2.5) + [132, 146, 160, 174].map(function (y) { return line('M40 ' + y + ' H320', C.thisLine, 1.3, mode === 'gone' ? '4 3' : ''); }).join('') + gone(sz, 50, 122, 260, 68) + (/WATER GAP/.test(d) ? path('M130 190 q50 26 100 0 Z', 'ref') + t(180, 214, 'creek crossing', 'ref', { anchor: 'middle', size: 9.5 }) : ''); what = ['wire strands on posts along the right of way' + (ty ? ' (Type ' + ty + ')' : '') + ',', /WATER GAP/.test(d) ? 'the swinging section across a creek' : '', ACTION_WORDS[act]]; }
+      return frame(unit, name.charAt(0).toUpperCase() + name.slice(1) + ': ' + (/T-POST/.test(d) ? 'one post replaced.' : ACTION_WORDS[act] + '.'), name.charAt(0).toUpperCase() + name.slice(1), soil(190) + art + note(16, 52, words(['THIS PRICE'].concat(what)), 'this'), measure(unit, unitLines(unit, act === 'remove' ? 'removed' : 'of fence')));
+    },
+    underdrain: function (unit, sz) {
+      const dep = depthOf(sz), ty = paren(sz, /\(TY\s*(\d+)\)/), r = dep ? Math.max(7, Math.min(14, 3 + dep.inches)) : 9;
+      const s = soil(G) + rect(12, G - 12, 120, 12, 'ref') + t(70, G - 18, 'pavement', 'ref', { anchor: 'middle', size: 9.5 }) + trenchShape(170, G, 190, 64, 50, 'this') +
+        stones([[156, 120], [172, 112], [186, 124], [160, 140], [182, 144], [170, 158], [152, 160], [188, 164]], 'this') + circle(170, 176, r, 'this', 'fill="' + C.white + '" stroke-dasharray="3 2"') +
+        t(170, 208, (dep ? dep.label + ' ' : '') + 'pipe with holes', 'this', { anchor: 'middle', bold: true, size: 10 }) + lead(240, 122, 196, 134, 'this') +
+        note(244, 112, words(['THIS PRICE', 'a slotted pipe in a gravel-filled trench', 'that drains water from under the road' + (ty ? ' (Type ' + ty + ')' : ''), 'trench, filter stone and fabric included']), 'this');
+      return frame(unit, 'Pipe underdrain: a perforated pipe in a gravel trench that carries groundwater away from the pavement.', 'Section across the underdrain', s, measure(unit, ['Length of underdrain', 'pipe.']));
+    },
+    mailbox: function (unit, sz) {
+      const d = sz.text, n = /INSTALL-M/.test(d) ? 3 : /INSTALL-D/.test(d) ? 2 : 1, reloc = /RELOC/.test(d);
+      let boxes = ''; for (let i = 0; i < n; i++) boxes += path('M' + (120 + i * 46) + ' 132 v-14 q0 -12 18 -12 h18 v26 Z', 'this');
+      const post = /TWG|TWW/.test(d) ? 'thin-wall steel post' : /WC/.test(d) ? 'winged channel post' : /RR/.test(d) ? 'recycled rubber post' : 'post';
+      const s = soil(190) + boxes + rect(112, 132, n * 46 + 4, 6, 'this') + line('M' + (114 + (n * 46) / 2) + ' 138 V190', C.thisLine, 5) + rect(12, 184, 80, 6, 'ref') + t(52, 178, 'road edge', 'ref', { anchor: 'middle', size: 9.5 }) +
+        note(232, 60, words(['THIS PRICE', reloc ? 'moving the existing mailbox' : (n === 1 ? 'single' : n === 2 ? 'double' : 'multiple') + ' mailbox on a crash-safe', reloc ? 'to its new spot' : post + (paren(sz, /TY\s*(\d)/) ? ', Type ' + paren(sz, /TY\s*(\d)/) : '')]), 'this');
+      return frame(unit, 'Mailbox assembly: a mailbox on a post that breaks away safely if a car hits it.', n === 1 ? 'One mailbox' : n === 2 ? 'Double mailbox' : 'Multiple mailboxes', s, measure(unit, ['Each assembly.']));
+    },
+    'row-marker': function (unit) {
+      const s = soil(190) + rect(140, 150, 22, 60, 'this') + t(151, 144, 'ROW', 'this', { anchor: 'middle', bold: true, size: 9.5 }) + line('M30 190 H130', C.refLine, 1.2, '6 4') + t(80, 182, 'right of way line', 'ref', { anchor: 'middle', size: 9.5 }) +
+        note(200, 70, ['THIS PRICE', 'a concrete marker set at the edge', 'of the State right of way'], 'this');
+      return frame(unit, 'Right of way marker: a small concrete post that marks the edge of State property.', 'Right of way marker', s, measure(unit, ['Each marker.']));
+    },
+    'pay-adjust': function (unit) {
+      const s = soil(180) + rect(30, 160, 322, 20, 'ref') + line('M30 150 q40 -5 80 0 t80 0 t80 0 t82 0', C.thisLine, 2) + t(191, 140, 'measured smoothness of the new surface', 'this', { anchor: 'middle', size: 9.5 }) +
+        note(150, 60, ['THIS LINE', 'a bonus or deduction in dollars,', 'based on how smooth the new pavement rides'], 'this'); used.this = true;
+      return frame(unit, 'Ride quality pay adjustment: money added or taken off depending on how smooth the finished pavement is.', 'Ride quality adjustment', s, measure(unit, ['Dollars, set by the', 'smoothness test.']));
+    }
+  });
+
+  /* ---------- signs and pavement markings (items 636 to 678) ---------- */
+  const MARK = { W: '#ffffff', Y: '#f2c230', K: '#22282f', B: '#2f6fd0', R: '#c0392b' };
+  function markColor(sz) {
+    const d = sz.text;
+    if (/\(Y\)|\bTY Y\b|YEL/.test(d)) return { key: 'Y', name: 'yellow' };
+    if (/\(BLK\)|\(BLACK\)|SHADOW/.test(d)) return { key: 'K', name: 'black' };
+    if (/BL&WH|BLUE/.test(d)) return { key: 'B', name: 'blue and white' };
+    if (/\(R\)|R&W/.test(d)) return { key: 'R', name: 'red' };
+    return { key: 'W', name: 'white' };
+  }
+  function markSymbol(sz) {
+    const d = sz.text;
+    const list = [[/RR XING/, 'railroad crossing symbol', 'rr'], [/YLD TRI/, 'yield triangles', 'yield'], [/U-?TU?RN|\bU-?L\b|UTRN|U\/LT/, 'U-turn arrow', 'arrow'], [/DBL ARR?O?W?|DBL ARW/, 'double arrow', 'arrow2'], [/TPL ARR/, 'triple arrow', 'arrow2'], [/LN R(E)?D(U)?CT/, 'lane reduction arrow', 'arrow'], [/LNDP/, 'lane drop marking', 'arrow'], [/BIKE/, 'bike lane symbol', 'bike'], [/ARR?O?WS?\)|ARW\)|ARRO?W/, 'arrow', 'arrow'], [/WORDS?\)|LEGEND/, 'word', 'word'], [/NUMBER/, 'number', 'num'], [/SHI?E?I?LD/, 'route shield', 'shield'], [/ACC PRK/, 'accessible parking symbol', 'acc'], [/EVAC/, 'evacuation route symbol', 'sym'], [/SYMBO?L/, 'symbol', 'sym'], [/MED NOSE/, 'median nose', 'area'], [/EXIT GORE|ENTR GORE/, 'gore area', 'area'], [/ISLAND/, 'island', 'area'], [/FIRE LANE/, 'fire lane marking', 'word'], [/\(CURB\)/, 'painted curb', 'area']];
+    for (let i = 0; i < list.length; i++) if (list[i][0].test(d)) return { name: list[i][1], kind: list[i][2] };
+    return null;
+  }
+  function markDraw(kind, cx, cy, fill, k) {
+    k = k || 1; const o = 'fill="' + fill + '" stroke="' + C.thisLine + '" stroke-width="1.5"';
+    const arrowP = function (x) { return '<path d="M' + (x - 5 * k) + ' ' + (cy + 30 * k) + ' v' + (-34 * k) + ' h' + (-9 * k) + ' l' + (14 * k) + ' ' + (-24 * k) + ' l' + (14 * k) + ' ' + (24 * k) + ' h' + (-9 * k) + ' v' + (34 * k) + ' Z" ' + o + '/>'; };
+    if (kind === 'arrow') return arrowP(cx);
+    if (kind === 'arrow2') return arrowP(cx - 20 * k) + arrowP(cx + 20 * k);
+    if (kind === 'yield') { let s = ''; for (let i = -2; i <= 2; i++) s += '<path d="M' + (cx + i * 22 * k - 8 * k) + ' ' + (cy - 12 * k) + ' h' + (16 * k) + ' l' + (-8 * k) + ' ' + (22 * k) + ' Z" ' + o + '/>'; return s; }
+    if (kind === 'rr') return '<circle cx="' + cx + '" cy="' + cy + '" r="' + 26 * k + '" fill="none" stroke="' + fill + '" stroke-width="5"/><path d="M' + (cx - 18 * k) + ' ' + (cy - 18 * k) + ' L' + (cx + 18 * k) + ' ' + (cy + 18 * k) + ' M' + (cx + 18 * k) + ' ' + (cy - 18 * k) + ' L' + (cx - 18 * k) + ' ' + (cy + 18 * k) + '" stroke="' + fill + '" stroke-width="5"/>' + t(cx - 15 * k, cy + 4, 'R', null, { anchor: 'middle', bold: true, fill: fill, size: 12 }) + t(cx + 15 * k, cy + 4, 'R', null, { anchor: 'middle', bold: true, fill: fill, size: 12 });
+    if (kind === 'word' || kind === 'num') return t(cx, cy + 10, kind === 'num' ? '45' : 'ONLY', null, { anchor: 'middle', bold: true, fill: fill, size: 30 });
+    if (kind === 'bike') return '<circle cx="' + (cx - 14) + '" cy="' + (cy + 8) + '" r="10" fill="none" stroke="' + fill + '" stroke-width="3"/><circle cx="' + (cx + 14) + '" cy="' + (cy + 8) + '" r="10" fill="none" stroke="' + fill + '" stroke-width="3"/><path d="M' + (cx - 14) + ' ' + (cy + 8) + ' l10 -16 h12 l6 16 M' + (cx - 4) + ' ' + (cy - 8) + ' l8 16" fill="none" stroke="' + fill + '" stroke-width="3"/>';
+    if (kind === 'shield') return '<path d="M' + (cx - 20) + ' ' + (cy - 22) + ' h40 v22 q0 18 -20 26 q-20 -8 -20 -26 Z" ' + o + '/>' + t(cx, cy + 6, '10', null, { anchor: 'middle', bold: true, fill: C.thisLine, size: 14 });
+    if (kind === 'acc') return '<rect x="' + (cx - 22) + '" y="' + (cy - 22) + '" width="44" height="44" rx="4" fill="' + MARK.B + '" stroke="' + C.thisLine + '"/><circle cx="' + (cx - 2) + '" cy="' + (cy - 12) + '" r="4" fill="#fff"/><path d="M' + (cx - 2) + ' ' + (cy - 6) + ' v12 h10 l5 10 M' + (cx - 6) + ' ' + cy + ' a11 11 0 1 0 14 12" fill="none" stroke="#fff" stroke-width="3"/>';
+    if (kind === 'area') { let s = '<path d="M' + (cx - 50) + ' ' + (cy - 22) + ' L' + (cx + 50) + ' ' + cy + ' L' + (cx - 50) + ' ' + (cy + 22) + ' Z" fill="none" stroke="' + fill + '" stroke-width="4"/>'; for (let i = 0; i < 4; i++) s += '<path d="M' + (cx - 40 + i * 20) + ' ' + (cy - 18 + i * 4.4) + ' l-6 ' + (30 - i * 7) + '" stroke="' + fill + '" stroke-width="4"/>'; return s; }
+    return '<rect x="' + (cx - 20) + '" y="' + (cy - 20) + '" width="40" height="40" rx="6" ' + o + '/>';
+  }
+  /** Plan view of a lane with the marking, drawn in its real color. */
+  function markingPlan(unit, sz, o) {
+    const col = markColor(sz), fill = MARK[col.key], sym = markSymbol(sz), d = sz.text;
+    const wm = d.match(/(\d+)\s*"/), wIn = wm ? Number(wm[1]) : (sym ? null : 4), w = wIn ? Math.max(4, Math.min(22, wIn * 0.95)) : 5;
+    const pat = /\(BRK|BKN/.test(d) ? 'broken' : /\(DOT/.test(d) ? 'dotted' : 'solid';
+    let s = '<rect x="12" y="98" width="358" height="124" fill="#6f7780"/>' + t(22, 214, 'top view of the pavement', null, { fill: '#e6eaee', size: 9.5 }); used.ref = true;
+    const ol = 'fill="' + fill + '" stroke="' + C.thisLine + '" stroke-width="1.2"';
+    if (o.rpm) { for (let x = 50; x < 350; x += 60) s += '<rect x="' + x + '" y="' + (160 - 5) + '" width="12" height="10" rx="2" ' + ol + '/>'; }
+    else if (sym) s += markDraw(sym.kind, 191, 160, fill, 1);
+    else if (pat === 'solid') s += '<rect x="24" y="' + (160 - w / 2) + '" width="334" height="' + w + '" ' + ol + '/>';
+    else { const seg = pat === 'broken' ? 56 : 16, gap = pat === 'broken' ? 60 : 30; for (let x = 28; x + seg < 360; x += seg + gap) s += '<rect x="' + x + '" y="' + (160 - w / 2) + '" width="' + seg + '" height="' + w + '" ' + ol + '/>'; }
+    if (/W\/MRKR/.test(d)) for (let x = 60; x < 350; x += 80) s += '<rect x="' + x + '" y="' + (160 + w / 2 + 6) + '" width="10" height="8" rx="2" ' + ol + '/>';
+    if (o.gone) s += cross(110, 122, 162, 76);
+    if (o.prep) s += line('M30 136 H352 M30 184 H352', '#e6eaee', 1.2, '3 4') + t(191, 128, 'surface cleaned where the marking will go', null, { anchor: 'middle', fill: '#e6eaee', size: 9.5 });
+    if (wIn && !sym && !o.rpm) s += vdim(362, 160 - w / 2, 160 + w / 2, '', '#ffffff') + t(354, 148 - w / 2, wIn + ' in wide', null, { anchor: 'end', fill: '#ffffff', bold: true, size: 10 });
+    used.this = true;
+    const what = o.what(col, sym ? sym.name : (wIn ? wIn + ' in ' : '') + pat + ' line', sym);
+    s += note(16, 46, words(['THIS PRICE'].concat(what)), 'this');
+    const u = String(unit).toUpperCase();
+    return frame(unit, o.title, o.heading, s, measure(unit, u === 'LF' ? (pat === 'broken' && !sym ? ['Length of line. Gaps in', 'a broken line are', 'usually not counted.'] : ['Length of line.']) : u === 'EA' ? ['Each ' + (sym ? sym.name.replace(/s$/, '') : 'one') + '.'] : u === 'SF' ? ['Area of marking.'] : unitLines(unit)));
+  }
+  function signFace(x, y, w, h, mode, label) { return rect(x, y, w, h, mode, 'rx="5"') + (label ? t(x + w / 2, y + h / 2 + 4, label, mode, { anchor: 'middle', bold: true, size: 10 }) : ''); }
+
+  Object.assign(DRAW, {
+    marking: function (unit, sz) {
+      const d = sz.text, wz = /WK ZN/.test(d), prefab = /PREFAB|PRE PM/.test(d), sealer = /SEALER|SLER/.test(d), prof = /PROF/.test(d);
+      const mat = sealer ? 'pavement sealer applied before the marking' : wz ? (/NON-REMOV/.test(d) ? 'work zone marking, paint that stays' : /TRAF BTN|TAB/.test(d) ? 'work zone buttons or tabs' : 'work zone marking, removable tape') : prefab ? 'prefabricated marking tape' + (paren(sz, /TY\s*([A-C])\b/) ? ', Type ' + paren(sz, /TY\s*([A-C])\b/) : '') : /MULTIPOLYMER/.test(d) ? 'multipolymer marking (long-life, sprayed)' : /EPOXY/.test(d) ? 'epoxy marking' : /MMA|METHYL/.test(d) ? 'methyl methacrylate marking' : /TY II\b/.test(d) ? 'paint marking (Type II)' : prof ? 'raised-profile thermoplastic' : 'thermoplastic marking (Type I)';
+      const mil = paren(sz, /\((\d{2,3})\s*MIL\)/);
+      return markingPlan(unit, sz, { title: (wz ? 'Work zone pavement marking' : 'Pavement marking') + ': the stripe or symbol in the description, in its color and width.', heading: wz ? 'Work zone pavement marking' : 'Pavement marking',
+        what: function (col, shape) { return [col.name + ' ' + shape + ',', mat, mil ? Number(mil) + ' mil thick' : '', /CNTST|CONTRAST/.test(d) ? 'with a black contrast border' : '']; } });
+    },
+    'marking-elim': function (unit, sz) {
+      return markingPlan(unit, sz, { gone: true, title: 'Eliminating existing pavement markings: the old stripe or symbol is ground or blasted off.', heading: 'Removing an old marking',
+        what: function (col, shape) { return ['removing the old ' + shape.replace(/^solid line$/, 'line'), 'by grinding or blasting, and cleaning up']; } });
+    },
+    'marking-prep': function (unit, sz) {
+      return markingPlan(unit, sz, { prep: true, title: 'Pavement surface preparation: cleaning the pavement so the new marking sticks.', heading: 'Cleaning the surface for a marking',
+        what: function (col, shape) { return ['cleaning the pavement for a ' + shape + (/BLAS/.test(sz.text) ? ' by blast cleaning' : ''), 'the marking itself is a separate line']; } });
+    },
+    rpm: function (unit, sz) {
+      const d = sz.text, btn = /BUTTON/.test(d), plow = /PLOW/.test(d), rec = /RECESS/.test(d), ty = paren(sz, /TY\s*([IVW]+(?:-[A-Z])*(?:-R)?)/);
+      const s = soil(180) + rect(30, 160, 322, 20, 'ref') + t(300, 174, 'pavement', 'ref', { anchor: 'middle', size: 9.5 }) +
+        (rec ? rect(150, 160, 60, 8, 'ref', 'fill="' + C.bg + '"') : '') + (plow ? path('M130 160 l14 -8 h72 l14 8 Z', 'this') : '') +
+        (btn ? path('M160 ' + 160 + ' q20 -18 40 0 Z', 'this') : path('M158 ' + (rec ? 168 : 160) + ' l8 -12 h28 l8 12 Z', 'this')) + lead(180, 110, 180, rec ? 160 : 150, 'this') +
+        note(120, 60, words(['THIS PRICE', btn ? 'a round traffic button glued to the road' : (plow ? 'snowplow-proof ' : rec ? 'recessed ' : '') + 'reflective pavement marker' + (ty ? ' (Type ' + ty + ')' : '') + ',', btn ? '' : 'glued to the road to mark the lane at night', /CALLOUT/.test(d) ? 'installed on a callout' : '']), 'this');
+      return frame(unit, btn ? 'Traffic button: a small raised button that marks lane lines.' : 'Raised pavement marker: a small reflector glued to the road that shows the lane lines at night.', 'Side view, much enlarged', s, measure(unit, ['Each marker.']));
+    },
+    'sign-panel': function (unit, sz) {
+      const ty = paren(sz, /\(TY\s*([A-Z])\)/), rep = /REPLACE/.test(sz.text);
+      const s = soil(196) + line('M70 196 V120 M150 196 V120', C.refLine, 5) + signFace(30, 70, 160, 70, 'this', 'SIGN FACE') +
+        note(214, 60, words(['THIS PRICE', (rep ? 'new sign face in place of the old one,' : 'the aluminum sign face') + (ty ? ' (Type ' + ty + ')' : ''), 'with its reflective sheeting and hardware']), 'this') + t(110, 214, 'posts are a separate item', 'ref', { anchor: 'middle', size: 9.5 });
+      return frame(unit, 'Aluminum signs: the sign face itself, measured by its area.', 'Sign face', s, measure(unit, String(unit).toUpperCase() === 'SF' ? ['Area of the sign', 'face.'] : ['Each sign.']));
+    },
+    'small-sign': function (unit, sz) {
+      const d = sz.text, act = /^RE?MOV|REMOVE/.test(d) ? 'remove' : /RELOC/.test(d) ? 'move' : /REPLACE/.test(d) ? 'replace' : 'install', mode = act === 'remove' ? 'gone' : 'this';
+      const two = /\(2\)/.test(d), rail = /RAIL|BRIDGE MNT|BRDG/.test(d), only = /SIGN ONLY/.test(d), nosign = /EXCLUD SIGN/.test(d);
+      const post = /10BWG/.test(d) ? 'thin-wall steel tube post' : /S80/.test(d) ? 'Schedule 80 steel pipe post' : /TWT/.test(d) ? 'thin-wall tubing post' : 'post';
+      const base = /\)SA|\)SB/.test(d) ? 'slip base that breaks away when hit' : /\)WP|\)WS|WAP/.test(d) ? 'wedge anchor' : /\)UA|\)UB/.test(d) ? 'universal anchor' : '';
+      const xs = two ? [84, 144] : [114];
+      const s = soil(196) + (rail ? rect(24, 176, 180, 20, 'ref') + t(114, 190, 'bridge rail', 'ref', { anchor: 'middle', size: 9.5 }) : '') +
+        xs.map(function (x) { return rect(x - 3, 110, 6, rail ? 66 : 96, only ? 'ref' : mode) + (rail || only ? '' : rect(x - 9, 190, 18, 12, mode)); }).join('') +
+        signFace(two ? 60 : 74, 66, two ? 108 : 80, 56, nosign ? 'ref' : mode, 'SIGN') + (act === 'remove' ? cross(64, 66, 100, 130) : '') + (act === 'move' ? arrow(160, 150, 200, 150) : '') +
+        note(214, 56, words(['THIS PRICE', only ? 'the sign only, mounted on existing posts' : 'small roadside sign: ' + (two ? 'two ' + post + 's' : 'one ' + post) + ',', only ? '' : rail ? 'mounted on a bridge rail' : base, nosign ? 'sign face not included' : only ? '' : 'foundation, post and mounting the sign', ACTION_WORDS[act === 'move' ? 'move' : act]]), 'this');
+      return frame(unit, 'Small roadside sign assembly: the post, its breakaway base and the mounting for one sign location.', 'Small roadside sign', s, measure(unit, ['Each sign assembly.']));
+    },
+    'large-sign': function (unit, sz) {
+      const d = sz.text, act = /REMOVE AND RESET|RELOCATE/.test(d) ? 'move' : /REMOVE/.test(d) ? 'remove' : /REPLACE/.test(d) ? 'replace' : 'install', mode = act === 'remove' ? 'gone' : 'this', found = /FOUNDATION ONLY/.test(d);
+      const s = soil(196) + rect(60, 110, 10, 86, found ? 'ref' : mode) + rect(160, 110, 10, 86, found ? 'ref' : mode) + signFace(26, 60, 180, 64, found ? 'ref' : (/SIGN ONLY/.test(d) ? mode : 'ref'), 'LARGE GUIDE SIGN') + rect(52, 196, 26, 22, found ? mode : 'ref') + rect(152, 196, 26, 22, found ? mode : 'ref') +
+        (act === 'remove' ? cross(found ? 46 : 26, found ? 192 : 60, found ? 140 : 180, found ? 30 : 140) : '') +
+        note(218, 60, words(['THIS PRICE', found ? 'removing the concrete foundations only' + (depthOf(sz) ? ' (' + depthOf(sz).label + ' across)' : '') : /STRUCT STEEL/.test(d) ? 'the steel posts, paid by their weight' : 'large sign assembly on steel posts,', found ? '' : ACTION_WORDS[act]]), 'this');
+      return frame(unit, 'Large roadside sign supports: the heavy steel posts and foundations that hold a big guide sign.', 'Large roadside sign', s, measure(unit, String(unit).toUpperCase() === 'LB' ? ['Weight of structural', 'steel in the posts.'] : ['Each assembly.']));
+    },
+    'overhead-sign': function (unit, sz) {
+      const d = sz.text, m = d.match(/(\d+)\s*FT\s*(CANT|BRDG|BAL TEE)/), rem = /REMOVE/.test(d), mode = rem ? 'gone' : 'this';
+      const kind = m ? m[2] : /CANT/.test(d) ? 'CANT' : /BRDG|BRIDGE/.test(d) ? 'BRDG' : 'BRDG', span = m ? Number(m[1]) : null, only = /SPAN ONLY/.test(d), signOnly = /SIGN ONLY/.test(d);
+      const x2 = kind === 'CANT' ? 230 : 320, pm = only || signOnly ? 'ref' : mode;
+      let s = soil(200) + rect(12, 192, 358, 8, 'ref') + rect(60, 70, 10, 130, pm) + (kind === 'BRDG' ? rect(310, 70, 10, 130, pm) : '') + (kind === 'BAL TEE' ? rect(20, 74, 40, 8, signOnly ? 'ref' : mode) : '') +
+        rect(60, 74, x2 - 60, 8, signOnly ? 'ref' : mode) + rect(60, 96, x2 - 60, 8, signOnly ? 'ref' : mode) + signFace(kind === 'CANT' ? 120 : 140, 66, 100, 46, signOnly ? mode : 'ref', 'SIGN') +
+        truck(kind === 'CANT' ? 110 : 236, 190) + (span ? hdim(60, x2, 60, span + ' ft ' + (kind === 'CANT' ? 'arm' : 'span')) : '') + (rem ? cross(60, 62, x2 - 60, 60) : '');
+      s += note(kind === 'CANT' ? 244 : 84, kind === 'CANT' ? 100 : 130, words(['THIS PRICE', signOnly ? 'taking down the sign only' : (kind === 'CANT' ? 'cantilever' : kind === 'BAL TEE' ? 'balanced tee' : 'sign bridge') + ' over the road,', only ? 'the horizontal span only' : signOnly ? '' : 'columns, truss and foundations', /CIRC TUBE/.test(d) ? 'round tube design' : '', rem ? 'removed' : 'furnished and erected']), 'this');
+      return frame(unit, 'Overhead sign support: the steel structure that holds signs above the traffic lanes.', 'Overhead sign support', s, measure(unit, ['Each structure.']));
+    },
+    'sign-walkway': function (unit, sz) {
+      const rem = /REMOVE/.test(sz.text), mode = rem ? 'gone' : 'this', w = depthOf(sz), rail = /WITH HNDRL/.test(sz.text);
+      const s = rect(60, 80, 260, 60, 'ref') + t(190, 114, 'overhead sign', 'ref', { anchor: 'middle', size: 9.5 }) + rect(60, 150, 260, 8, mode) + (rail ? line('M60 150 V126 M320 150 V126 M60 126 H320 M125 150 V126 M190 150 V126 M255 150 V126', C.thisLine, 2) : '') + (rem ? cross(60, 120, 260, 44) : '') +
+        note(16, 190, words(['THIS PRICE', 'a walkway on the sign structure for maintenance crews' + (w ? ', ' + w.label + ' wide' : '') + ',', rail ? 'with a handrail' : /NO HNDRL/.test(sz.text) ? 'without a handrail' : '', rem ? 'removed' : '']), 'this');
+      return frame(unit, 'Sign walkway: a metal walkway on an overhead sign so crews can service it.', 'Front view of the sign', s, measure(unit, unitLines(unit, 'of walkway')));
+    },
+    delineator: function (unit, sz) {
+      const d = sz.text, om = /\bOM\b/.test(d), yel = /D-SY|D-DY|YFLX|\)Y\b/.test(d), dbl = /D-D[WY]/.test(d), flex = /FLX/.test(d), ctb = /CTB/.test(d), rem = /REMOVE/.test(d), surf = /SRF/.test(d), gf = /GF/.test(d), rep = /REPLC/.test(d);
+      const col = yel ? MARK.Y : MARK.W, omTy = paren(sz, /\((OM-[0-9A-Z]+)\)/);
+      let s = soil(196), base = 196;
+      if (ctb) { s += barrierShape(170, 196, 'ss', 'ref', 1); base = 138; } else if (gf) { s += rect(120, 150, 100, 12, 'ref') + rect(166, 150, 8, 46, 'ref'); base = 150; } else if (surf) { s += rect(60, 186, 220, 10, 'ref'); base = 186; }
+      const top = ctb ? 104 : 96;
+      s += (ctb ? '' : rect(167, top, 6, base - top, 'this')) + (om ? '<rect x="152" y="' + (top - 34) + '" width="36" height="' + (/OM-3/.test(d) ? 60 : 36) + '" fill="' + MARK.Y + '" stroke="' + C.thisLine + '" stroke-width="2"/>' + (/OM-3/.test(d) ? line('M152 ' + (top - 20) + ' l36 -14 M152 ' + (top - 4) + ' l36 -14 M152 ' + (top + 12) + ' l36 -14', '#22282f', 4) : '') : '<rect x="160" y="' + (ctb ? 118 : top + 4) + '" width="20" height="' + (dbl ? 26 : 14) + '" rx="2" fill="' + col + '" stroke="' + C.thisLine + '" stroke-width="2"/>');
+      used.this = true;
+      s += note(214, 56, words(['THIS PRICE', (rem ? 'removing ' : rep ? 'replacing ' : '') + 'one ' + (rem ? 'delineator or object marker' : om ? 'object marker' + (omTy ? ' (' + omTy + ')' : '') : (dbl ? 'double ' : '') + (yel ? 'yellow' : 'white') + ' delineator') + ',', flex ? 'on a flexible post that bends if hit' : /TWT/.test(d) ? 'on a thin-wall steel post' : '', rem ? 'taken out and hauled off' : ctb ? 'mounted on a concrete barrier' : gf ? 'mounted on guard fence' : surf ? 'fastened to the pavement surface' : 'driven into the ground', /\(BI\)/.test(d) ? 'reflective on both sides' : '']), 'this');
+      return frame(unit, om ? 'Object marker: a reflective panel that warns drivers of something close to the road.' : 'Delineator: a small reflector on a post that outlines the edge of the road at night.', om ? 'Object marker' : 'Delineator', s, measure(unit, ['Each assembly.']));
+    },
+    'survey-van': function (unit) {
+      const s = soil(190) + rect(12, 180, 358, 10, 'ref') + rect(110, 140, 110, 32, 'this', 'rx="6"') + '<circle cx="134" cy="178" r="8" fill="' + C.thisLine + '"/><circle cx="198" cy="178" r="8" fill="' + C.thisLine + '"/>' + sprayFan(104, 166, 30, 14) + line('M40 184 H100', MARK.W, 3) + arrow(232, 156, 270, 156, C.refLine) +
+        note(120, 60, ['THIS PRICE', 'a van that drives the road and measures', 'how brightly the stripes reflect at night'], 'this');
+      return frame(unit, 'Mobile retroreflectivity data collection: measuring how well pavement markings reflect headlights.', 'Measuring the markings', s, measure(unit, ['Miles of marking', 'measured.']));
+    }
+  });
+
+  /* ---------- bridges and structures (items 400 to 499) ---------- */
+  function noteW(x, y, lines, max, mode) {
+    const l = [lines[0]].concat(wrap(lines.slice(1), max));
+    l[l.length - 1] = l[l.length - 1].replace(/,$/, '');
+    return l.map(function (s, i) { return t(x, y + i * 12.5, s, mode || 'this', { bold: i === 0 }); }).join('');
+  }
+  function concWords(sz) {
+    const d = sz.text, c = d.match(/\bCL(?:ASS)?\s+([A-Z]{1,2})\s+CONC/);
+    return words([c ? 'Class ' + c[1] + ' concrete' : 'concrete', /HPC/.test(d) ? 'high-performance mix' : '', /MASS/.test(d) ? 'placed as mass concrete (heat controlled)' : '', /SRC/.test(d) ? 'sulfate-resistant mix' : '']).join(', ');
+  }
+  const BRIDGE_AT = {
+    abut: [56, 156, 18, 192, 40, 182, 'abutment'], column: [196, 181, 214, 186, 211, 183, 'column'], cap: [209, 152, 224, 174, 222, 165, 'cap'], bent: [196, 181, 214, 186, 211, 183, 'bent'],
+    footing: [208, 205, 224, 220, 221, 215, 'footing'], shaft: [200, 222, 214, 226, 211, 223, 'foundation'], beam: [110, 143, 84, 178, 100, 168, 'beams'], deck: [262, 131, 240, 178, 258, 168, 'deck'],
+    rail: [262, 124, 240, 178, 258, 168, 'rail'], bearing: [198, 146, 224, 174, 222, 165, 'bearings'], joint: [191, 129, 224, 174, 222, 165, 'joints'], approach: [30, 131, 18, 192, 30, 182, 'approach slab']
+  };
+  function bridgeElev(hl, mode, label) {
+    const m = function (p) { return hl === p || hl === 'all' || (hl === 'bent' && /column|cap|footing/.test(p)) ? mode : 'ref'; };
+    let s = soilPoly('M12 135 H46 V165 H62 L108 200 H274 L320 165 H336 V135 H370 V230 H12 Z');
+    s += rect(182, 208, 6, 20, m('shaft')) + rect(194, 208, 6, 20, m('shaft')) + rect(174, 200, 34, 8, m('footing')) + rect(186, 156, 10, 44, m('column')) + rect(173, 146, 36, 10, m('cap'));
+    s += path('M46 135 H54 V146 H66 V165 H46 Z', m('abut')) + path('M336 135 H328 V146 H316 V165 H336 Z', m('abut'));
+    s += rect(54, 135, 137, 11, m('beam')) + rect(191, 135, 137, 11, m('beam'));
+    s += rect(14, 128, 32, 7, m('approach')) + rect(336, 128, 32, 7, m('approach')) + rect(46, 128, 290, 7, m('deck')) + rect(46, 121, 290, 7, m('rail'));
+    if (hl === 'bearing') [58, 179, 195, 316].forEach(function (x) { s += '<rect x="' + x + '" y="143.5" width="8" height="5" fill="' + C.thisLine + '"/>'; });
+    if (hl === 'joint') s += line('M46 125 V138 M191 125 V138 M336 125 V138', C.thisLine, 3.5);
+    const a = BRIDGE_AT[hl];
+    if (a) { used.this = true; s += lead(a[4], a[5], a[0], a[1], 'this') + t(a[2], a[3], label || a[6], 'this', { bold: true }); }
+    return s;
+  }
+  function beamInset(kind) {
+    const x = 318, y = 50;
+    let s = '';
+    if (kind === 'i') s = path('M' + x + ' ' + y + ' h34 v6 h-12 v30 h14 v8 h-38 v-8 h14 v-30 h-12 Z', 'this');
+    else if (kind === 'u') s = path('M' + (x - 4) + ' ' + y + ' h10 l6 34 h10 l6 -34 h10 l-8 44 h-26 Z', 'this');
+    else if (kind === 'box') s = rect(x - 4, y + 6, 42, 34, 'this') + '<rect x="' + (x + 4) + '" y="' + (y + 14) + '" width="26" height="18" fill="' + C.bg + '" stroke="' + C.thisLine + '" stroke-width="1.5"/>';
+    else if (kind === 'slab') s = rect(x - 8, y + 20, 50, 14, 'this');
+    else if (kind === 'steel') s = path('M' + x + ' ' + y + ' h34 v4 h-15 v36 h15 v4 h-34 v-4 h15 v-36 h-15 Z', 'this');
+    return s ? s + t(x + 17, y + 58, 'end view', 'ref', { anchor: 'middle', size: 9 }) : '';
+  }
+  function bridgeInfo(sz) {
+    const d = sz.text, dep = depthOf(sz), rem = /^REMOV/.test(d);
+    let m;
+    if (rem) {
+      const len = d.match(/BRIDGE\s*(\d+)\s*-\s*(\d+)\s*FT/);
+      const part = /ABUT/.test(d) ? 'abut' : /BENT/.test(d) ? 'bent' : /APPROACH/.test(d) ? 'approach' : /SLAB/.test(d) ? 'deck' : /BEAM/.test(d) ? 'beam' : /DRILL SHAFT|PILING/.test(d) ? 'shaft' : /\(RAIL\)/.test(d) ? 'rail' : 'all';
+      const nm = { abut: 'an abutment', bent: 'a bent (columns and cap)', approach: 'an approach slab', deck: 'the bridge slab', beam: 'a damaged beam', shaft: /PILING/.test(d) ? 'piling' : 'a drilled shaft', rail: 'bridge rail', all: 'the whole bridge' }[part];
+      return { part: part, mode: 'gone', head: 'Removing ' + (part === 'all' ? 'a bridge' : 'part of a bridge'), lines: ['removing ' + nm + (len ? ', bridge ' + (len[1] === '0' ? 'up to ' + len[2] : len[1] + ' to ' + len[2]) + ' ft long' : /1000 FT OR GREATER/.test(d) ? ', bridge 1,000 ft or longer' : '') + ',', 'taken down and hauled off'] };
+    }
+    if (/CONC \(|CONC\(|CONCRETE \(/.test(d) && /^CL/.test(d)) {
+      const part = /ABUT/.test(d) ? 'abut' : /ENCASEMENT/.test(d) ? (/PILE/.test(d) ? 'shaft' : 'column') : /COLUMN/.test(d) ? 'column' : /CRASH/.test(d) ? 'column' : /CAP/.test(d) ? 'cap' : /BENT/.test(d) ? 'bent' : /FOOTING/.test(d) ? 'footing' : /APPR/.test(d) ? 'approach' : /BEAM/.test(d) ? 'beam' : /PEDESTAL/.test(d) ? 'bearing' : 'all';
+      const nm = /ABUT/.test(d) ? 'an abutment, the support at each end of the bridge' : /PILE ENCASEMENT/.test(d) ? 'a concrete jacket around piling' : /COLUMN ENCASEMENT/.test(d) ? 'a concrete jacket around a column' : /COLUMN/.test(d) ? 'the columns' : /CRASH/.test(d) ? 'a crash wall between the columns' :
+        /CAP/.test(d) ? (/STRDL/.test(d) ? 'a straddle cap that spans over a road below' : /INVT/.test(d) ? 'an inverted-tee cap' : 'the cap, the cross beam on top of the columns') + (/PT CAP/.test(d) ? ', post-tensioned' : '') : /BENT/.test(d) ? 'a bent (columns and cap)' : /FOOTING/.test(d) ? 'a footing' : /APPR/.test(d) ? 'the approach slab' : /BEAM/.test(d) ? 'a cast-in-place beam' : /PEDESTAL/.test(d) ? 'a bearing pedestal' : 'this part';
+      return { part: part, head: 'Concrete for a bridge support', lines: [concWords(sz) + ' for ' + nm + ',', /EXTEND/.test(d) ? 'widening or extending the existing one' : '', 'concrete, forms and finishing in place'] };
+    }
+    if (/^PRESTR CONC|PRECAST.*BEAM|PAN GIRDER/.test(d) && !/PIL/.test(d)) {
+      m = d.match(/\((\d)?(SB|XB|B|U|TX|DB|DSB)\s*-?\s*(\d+)\)/);
+      const fam = /U\s*-?\s*BEAM/.test(d) ? 'u' : /BOX|X-BEAM|X - BEAM/.test(d) ? 'box' : /SLAB BEAM/.test(d) ? 'slab' : 'i';
+      const nm = { u: 'U-beam', box: /X\s*-\s*BEAM/.test(d) ? 'X-beam (box shape)' : 'box beam', slab: 'slab beam', i: 'I-girder' }[fam];
+      return { part: 'beam', inset: fam, head: 'Bridge beams', lines: ['prestressed concrete ' + nm + (m ? ', ' + (m[1] ? m[1] + ' ft wide, ' : '') + m[3] + ' in deep' : '') + ',', 'made in a plant, hauled and set in place'] };
+    }
+    if (/REINF CONC SLAB|SLAB SPAN|BRIDGE SIDEWALK|BRIDGE MEDIAN|PAN GIRDER|SHEAR KEY|BRIDGE CURB|TRENCH PANEL/.test(d)) return { part: 'deck', head: 'Bridge deck', lines: [(/SHEAR KEY/.test(d) ? 'shear key: concrete cast between beams to lock them together' : /CURB/.test(d) ? 'curb on the bridge' : /TRENCH PANEL/.test(d) ? 'precast trench panel' : /SIDEWALK/.test(d) ? 'sidewalk on the bridge' : /MEDIAN/.test(d) ? 'raised median on the bridge' : /SLAB SPAN/.test(d) ? 'slab span (thick slab, no beams)' : /PAN GIRDER/.test(d) ? 'pan girder span' : 'the reinforced concrete deck slab') + (/HPC/.test(d) ? ', high-performance mix' : '') + ',', /BOX BEAM/.test(d) ? 'on box beams' : /SLAB BEAM/.test(d) ? 'on slab beams' : /LIGHTWEIGHT/.test(d) ? 'lightweight concrete' : /PRECAST/.test(d) ? 'precast pieces' : '', /EXTEND/.test(d) ? 'widening or extending the existing one' : '', 'concrete, steel and finishing'] };
+    if (/APPROACH SLAB/.test(d)) return { part: 'approach', head: 'Approach slab', lines: ['the concrete slab that eases the ride on to the bridge' + (/HPC/.test(d) ? ', high-performance mix' : '') + ',', /EXTEND/.test(d) ? 'widening or extending the existing one' : '', 'concrete and steel in place'] };
+    if (/^PT FOR/.test(d)) return { part: 'cap', head: 'Post-tensioning', lines: ['steel tendons pulled tight inside the cap and grouted'] };
+    if (/BEARING/.test(d)) { m = d.match(/\(([A-Z]+\s*-?\s*\d+)\)/); return { part: 'bearing', head: 'Bridge bearings', lines: [(/REPLAC/.test(d) ? 'replacing ' : '') + (/HLMR/.test(d) ? 'high-load bearing (pot or disc type)' : /SLIDING/.test(d) ? 'sliding rubber bearing' : 'rubber (elastomeric) bearing pad') + (m ? ', ' + m[1].replace(/\s/g, '') : /PLAIN/.test(d) ? ', plain' : '') + ',', 'the pad each beam end sits on'] }; }
+    if (/SHOES/.test(d)) return { part: 'bearing', head: 'Bridge bearings', lines: ['adjusting the steel shoes the beams sit on'] };
+    if (/ANCHOR BOLTS/.test(d)) return { part: 'bearing', head: 'Anchor bolts', lines: ['anchor bolts set in the concrete', 'to hold steel parts down'] };
+    if (/JOINT|JNT|\bJTS\b/.test(d)) {
+      const w = /(\d) IN\)/.exec(d);
+      return { part: 'joint', head: 'Bridge joints', lines: [(/CLEAN/.test(d) ? 'cleaning out and resealing existing joints' : /RESIZING/.test(d) ? 'recutting and sealing joints' : /REPAIR/.test(d) ? 'repairing a joint' : /REPLACEMENT/.test(d) ? 'replacing a joint' : /ARMOR/.test(d) ? 'armor joint (steel edges)' + (/SEAL/.test(d) ? ', sealed' : '') : /SEJ|SEALED EXP/.test(d) ? 'sealed expansion joint' + (w ? ', ' + w[1] + ' in movement' : '') : /HEADER/.test(d) ? 'header-type expansion joint' : /SEALANT/.test(d) ? 'joint sealant' : 'deck joint') + (/CL\s*(\d)/.test(d) ? ', Class ' + /CL\s*(\d)/.exec(d)[1] + ' sealant' : '') + ',', 'the gaps that let the deck expand and shrink'] };
+    }
+    if (/OVERLAY|OVRLY/.test(d)) return { part: 'deck', head: 'Bridge deck overlay', lines: [(/LATEX/.test(d) ? 'latex-modified concrete' : /POLYESTER/.test(d) ? 'polyester polymer concrete' : /MULTI-LAYER/.test(d) ? 'multi-layer polymer' : /STL FBR/.test(d) ? 'steel-fiber concrete' : 'concrete') + ' overlay' + (dep ? ', ' + dep.label + ' thick' : '') + ',', 'a new wearing layer on top of the deck'] };
+    if (/MILLING|HYDRO|GRINDING|SHOT BLAST/.test(d)) return { part: 'deck', head: 'Bridge deck surfacing', lines: [(/HYDRO/.test(d) ? 'hydro-demolition (high-pressure water)' : /DIAMOND/.test(d) ? 'diamond grinding' : /SHOT/.test(d) ? 'shot blasting' : /MICRO/.test(d) ? 'micromilling' : 'milling') + ' the top of the deck' + (dep ? ', ' + dep.label + ' deep' : '') + ',', 'removing the worn surface'] };
+    if (/WATERPROOFING \(/.test(d)) return { part: 'deck', head: 'Waterproofing', lines: ['waterproofing membrane' + (paren(sz, /\(TY\s*([A-Z0-9 -]+)\)/) ? ', Type ' + paren(sz, /\(TY\s*([A-Z0-9 -]+)\)/) : '') + ',', 'laid on the concrete before it is covered'] };
+    if (/RAIL/.test(d) && !/STR STEEL/.test(d) && !/PAINT/.test(d)) {
+      const ty = paren(sz, /\(TY\s*([A-Z0-9-]+)/), fam = /^C/.test(ty) ? 'combination rail (traffic and pedestrian)' : /^PR/.test(ty) ? 'pedestrian rail' : /SSTR/.test(ty) ? 'single-slope traffic rail' : 'traffic rail';
+      return { part: 'rail', head: /RETROFIT/.test(d) ? 'Retrofit bridge rail' : /REPAIR/.test(d) ? 'Rail repair' : 'Bridge rail', lines: [(/RETROFIT/.test(d) ? 'new rail added to an existing bridge, ' : /REPAIR/.test(d) ? 'repairing damaged rail, ' : '') + (ty ? 'Type ' + ty + ', ' : '') + (/SAFETY MAINT/.test(d) ? 'safety rail on top of a retaining wall' : fam) + ',', /DRAIN SLOTS/.test(d) ? 'with drain slots' : '', 'the barrier along the edge of the deck'] };
+    }
+    if (/^REP STL|STL STRUCTURE REPAIR|ANCHOR BOLT REPL/.test(d)) return { part: /ANCHOR|BRNG/.test(d) ? 'bearing' : 'beam', head: 'Steel repair', lines: ['repairing steel on a bridge' + (paren(sz, /\(([^)]+)\)/) ? ': ' + paren(sz, /\(([^)]+)\)/).toLowerCase() : '') + ',', 'cutting out, straightening, welding or bolting as needed'] };
+    if (/CONCRETE POST|CONC POST/.test(d)) return { part: 'rail', head: 'Rail repair', lines: [(/REPLACEMENT/.test(d) ? 'replacing' : 'repairing') + ' a concrete rail post'] };
+    if (/STR STEEL|STL BRIDGE MEMBER|NON-BRIDGE/.test(d)) return { part: /RAILS\/POSTS/.test(d) ? 'rail' : 'beam', inset: /RAILS\/POSTS|MISC|PEDESTAL|SHEAR/.test(d) ? '' : 'steel', head: 'Structural steel', lines: ['structural steel' + (paren(sz, /\(([^)]+)\)/) ? ' for: ' + paren(sz, /\(([^)]+)\)/).toLowerCase() : '') + ',', 'made in a shop, delivered and erected'] };
+    if (/PAINT EXIST|PNT EXT/.test(d)) return { part: /RAIL/.test(d) ? 'rail' : /PIL/.test(d) ? 'shaft' : 'beam', head: 'Cleaning and painting steel', lines: [(/SPOT/.test(d) ? 'spot ' : '') + 'cleaning and repainting existing ' + (/RAIL/.test(d) ? 'rail' : /PIL/.test(d) ? 'piling' : 'steel') + ',', /SYSTEM\s*([IV]+(?:-[AB])?)/.test(d) ? 'paint System ' + /SYSTEM\s*([IV]+(?:-[AB])?)/.exec(d)[1] : /SPL PROT/.test(d) ? 'special protection system' : '', 'blast clean, contain the old paint, repaint'] };
+    if (/LEAD-CONTAINING/.test(d)) return { part: 'beam', head: 'Lead paint removal', lines: ['removing old lead-based paint from the steel,', 'with containment and safe disposal'] };
+    if (/PAINTING/.test(d)) return { part: 'beam', head: 'Painting steel', lines: ['cleaning and painting the steel in the zones shown on the plans' + (/REF STR #?\s*(\d+)/.test(d) ? ', structure ' + /REF STR #?\s*(\d+)/.exec(d)[1] + ' on the plans' : '')] };
+    if (/FINISH|PENETRATING/.test(d)) return { part: 'all', head: 'Concrete surface finish', lines: [d.split('(')[0].trim().toLowerCase() + ',', 'applied to the concrete surfaces shown on the plans'] };
+    if (/CONC STR REP|PNEUMATICALLY|CRACK|CFRP|CARBON FIBER|BEAM REP/.test(d)) {
+      const part = /DECK/.test(d) ? 'deck' : /BACKWALL|WINGWALL/.test(d) ? 'abut' : /PEDESTAL/.test(d) ? 'bearing' : /BEAM|PAN GIRDER/.test(d) ? 'beam' : 'all';
+      return { part: part, head: 'Concrete repair', lines: [(/PNEUMATICALLY/.test(d) ? 'sprayed concrete (shotcrete)' : /CRACK|CRCK/.test(d) ? 'sealing or injecting cracks' : /CARBON FIBER|CFRP/.test(d) ? 'carbon fiber wrap' : 'repairing damaged concrete') + (/FULL D/.test(d) ? ', full depth of the deck' : /PART DEPTH|PRT DPT/.test(d) ? ', part of the deck depth' : /VERT/.test(d) ? ', on vertical and overhead faces' : /EPOXY/.test(d) ? ', with epoxy' : '') + (/RAPID/.test(d) ? ', fast-setting' : '') + ',', /REMOV AND REPL|REMOVE AND REPL/.test(d) ? 'old part broken out and recast' : 'break out the bad concrete, patch and finish'] };
+    }
+    if (/RAISING|SUPPORT EXIST/.test(d)) return { part: 'beam', up: true, head: 'Raising a structure', lines: [/SUPPORT/.test(d) ? 'holding up the existing bridge while work is done' : 'jacking the existing bridge up to a new height'] };
+    if (/TIMBER/.test(d)) return { part: 'all', head: 'Timber', lines: ['treated timber for a structure,', 'measured in thousand board feet'] };
+    return { part: 'all', head: 'Bridge work', lines: ['the bridge work named in the description'] };
+  }
+  const REMOVE_NAMES = [[/BUILDING/, 'building'], [/BUS STOP/, 'bus stop shelter'], [/CATTLE GUARD/, 'cattle guard'], [/DOLPHIN/, 'dolphin and fender system'], [/IRRIGAT.*GATE|WELL & GATE/, 'irrigation well and gate'], [/MASON/, 'masonry'], [/PICNIC/, 'picnic area'], [/PUMP STA.*WALLS/, 'pump station walls and roof'], [/PUMP STA/, 'pump station equipment'], [/RAIL FOUNDATION/, 'rail foundation'], [/RAILROAD CROSSING/, 'railroad crossing'], [/RET WALL/, 'retaining wall'], [/TIMBER TIES/, 'railroad ties'], [/RR TRACK/, 'railroad track'], [/SMALL FENCE/, 'small fence'], [/WOOD STR/, 'wood structure'], [/BARRIER GATE/, 'barrier gate'], [/BOLLARD/, 'bollard'], [/ABND UTIL/, 'abandoned utility pipe'], [/SMALL/, 'small structure']];
+
+  Object.assign(DRAW, {
+    'bridge-part': function (unit, sz) {
+      const b = bridgeInfo(sz), mode = b.mode || 'this';
+      let s = bridgeElev(b.part, mode) + (b.inset ? beamInset(b.inset) : '');
+      if (b.up) s += arrow(110, 122, 110, 104) + arrow(262, 122, 262, 104);
+      if (mode === 'gone' && b.part === 'all') s += cross(46, 119, 290, 90);
+      s += noteW(14, 54, ['THIS PRICE'].concat(words(b.lines)), b.inset ? 54 : 64);
+      return frame(unit, b.head + ': ' + words(b.lines).join(' ') + '.', b.head, s, measure(unit, unitLines(unit, mode === 'gone' ? 'removed' : 'in place')));
+    },
+    'conc-pour': function (unit, sz) {
+      const d = sz.text, raw = (paren(sz, /CONC(?:RETE)?\s*\(([^)]+)\)/) || d.replace(/^CL(?:ASS)? [A-Z]+ CONC(?:RETE)?/, '')).trim();
+      const NAMES = { MISC: 'miscellaneous small structures', CULV: 'a culvert', FLUME: 'a flume', HEADWALL: 'a headwall', WINGWALLS: 'wingwalls', 'JUNCTION BOX': 'a junction box', 'CURB OUTLET': 'a curb outlet', 'DITCH INTERCEPTOR STRUCTURE': 'a ditch interceptor structure', 'CHANNEL LINING': 'channel lining', COLLAR: 'a pipe collar', PLUG: 'a pipe plug', STEPS: 'steps', 'SIGN FOOTING': 'a sign footing', 'SIGN COLUMN': 'a sign column', 'RETAINING WALL': 'a retaining wall', 'SEAL SLAB': 'a seal slab under a footing', SEAL: 'a seal under a footing', MEDIAN: 'a median', COPING: 'wall coping', PANEL: 'a wall panel', PILASTER: 'a pilaster', 'RAIL FOUNDATION': 'a rail foundation', 'VEH DEFL WALL': 'a vehicle deflection wall', TUNNEL: 'tunnel lining', ADIT: 'an adit (side tunnel)', 'ADIT/TUNNEL CONNECTION': 'the adit to tunnel connection', SHAFT: 'a shaft lining', SLAB: 'a slab', 'RAC-R': 'a rail anchor curb' };
+      const nm = NAMES[raw] || (/UTILITY PROTECTION/.test(d) ? 'a pad that protects a buried utility' : raw ? raw.toLowerCase() : 'small structures');
+      let s = soil(196) + rect(40, 126, 150, 70, 'this') + line('M52 138 H178 M52 184 H178 M52 138 V184 M94 138 V184 M136 138 V184 M178 138 V184', C.thisLine, 1, '3 3') +
+        t(115, 165, wrap([nm.replace(/^(a|an|the) /, '')], 22)[0], 'this', { anchor: 'middle', bold: true, size: 10 }) +
+        rect(250, 132, 78, 38, 'ref', 'rx="10"') + rect(328, 144, 26, 26, 'ref') + '<circle cx="270" cy="184" r="10" fill="' + C.refLine + '"/><circle cx="336" cy="184" r="10" fill="' + C.refLine + '"/>' + line('M252 156 L188 122', C.refLine, 5) +
+        t(196, 216, 'forms and reinforcing steel shown dashed', 'ref', { anchor: 'middle', size: 9.5 });
+      s += noteW(14, 54, ['THIS PRICE', concWords(sz) + ' for ' + nm + ',', /EXTEND/.test(d) ? 'extending the existing one' : '', /NON-REINF/.test(d) ? 'no reinforcing steel' : '', 'concrete placed, formed and finished' + (unit === 'CY' ? ', paid by its volume' : '')], 64);
+      return frame(unit, 'Structural concrete: ' + concWords(sz) + ' for ' + nm + '.', 'Structural concrete', s, measure(unit, unit === 'CY' ? ['Volume of concrete', 'from plan dimensions.'] : unitLines(unit, 'in place')));
+    },
+    'drill-shaft': function (unit, sz) {
+      const d = sz.text, dia = sz.diaIn, w = Math.max(14, Math.min(72, 8 + (dia || 36) * 0.55)), cx = 110, core = /CORE HOLE/.test(d), plain = /NON\s*-\s*REINF/.test(d), rock = /ROCK/.test(d);
+      const on = /SIGN/.test(d) ? 'an overhead or large sign' : /ILL POLE/.test(d) ? 'a roadway light pole' : /TRF SIG/.test(d) ? 'a traffic signal pole' : /HI(GH)? MA?ST/.test(d) ? 'a high-mast light pole' : 'a bridge or wall';
+      let s = soil(104, 12, 206) + (rock ? '<rect x="12" y="178" width="194" height="52" fill="#b9bfc7"/>' + t(24, 222, 'rock', 'ref', { size: 9.5 }) : '');
+      if (core) s += rect(cx - 4, 104, 8, 110, 'this') + rect(cx - 30, 104, 60, 118, 'ref', 'fill-opacity="0.4"');
+      else {
+        s += rect(cx - w / 2, 104, w, 118, 'this') + (plain ? '' : line('M' + (cx - w / 2 + 4) + ' 110 V216 M' + (cx + w / 2 - 4) + ' 110 V216' + (w > 30 ? ' M' + cx + ' 110 V216' : ''), C.thisLine, 1.2, '4 3'));
+        s += rect(cx - 4, 62, 8, 42, 'ref') + hdim(cx - w / 2, cx + w / 2, 98, '') + (dia ? t(cx - w / 2 - 6, 101, dia + ' in', null, { fill: C.ink, bold: true, size: 10, anchor: 'end' }) : '');
+      }
+      if (!core) s += vdim(cx + w / 2 + 14, 110, 222, w > 60 ? 'length' : 'paid length', C.ink);
+      s += noteW(214, 56, ['THIS PRICE', core ? 'a core hole drilled down through a finished shaft to check the concrete' : 'drilled shaft' + (dia ? ', ' + dia + ' in diameter' : '') + ',', core ? '' : 'the foundation for ' + on, core ? '' : plain ? 'concrete only, no reinforcing cage' : 'drilling the hole, steel cage and concrete', rock ? 'drilled into rock' : ''], 28);
+      return frame(unit, 'Drilled shaft foundation: a round hole drilled in the ground and filled with reinforced concrete.', 'Drilled shaft', s, measure(unit, core ? ['Each core hole.'] : ['Length of shaft, in', 'feet, top to bottom.']));
+    },
+    piling: function (unit, sz) {
+      const d = sz.text, sheet = /SHEET|\(NZ|\(AZ|\(PZ/.test(d), hp = /H\s*-?\s*PILING/.test(d), pipe = /PIPE PILING/.test(d), sec = paren(sz, /\(([^)]+)\)/).replace(/\s*-\s*/g, '-');
+      const sq = d.match(/(\d+)\s*IN SQ/), pd = d.match(/\((\d+)\s*X\s*([\d /]+)\)/);
+      let s = soil(120, 12, 206);
+      if (sheet) { s += rect(40, 86, 150, 124, 'this'); for (let x = 55; x < 190; x += 15) s += line('M' + x + ' 86 V210', C.thisLine, 1); s += line('M40 70 l15 8 l15 -8 l15 8 l15 -8 l15 8 l15 -8 l15 8 l15 -8 l15 8 l15 -8', C.thisLine, 2) + t(115, 62, 'top view: interlocking sheets', 'ref', { anchor: 'middle', size: 9 }); }
+      else { const w = pipe ? 34 : sq ? 8 + Number(sq[1]) : 14; s += rect(110 - w / 2, 70, w, 150, 'this') + (hp ? line('M104 70 V220 M116 70 V220', C.thisLine, 1) : '') + rect(110 - 22, 46, 44, 24, 'ref') + t(110, 62, 'hammer', 'ref', { anchor: 'middle', size: 9 }) + arrow(150, 76, 150, 104, C.refLine); }
+      s += noteW(214, 56, ['THIS PRICE', sheet ? 'steel sheet piling' + (sec ? ', section ' + sec : '') + ',' : hp ? 'steel H-pile' + (sec ? ', ' + sec.replace('HP ', 'HP').replace(/ X /, 'x') + ' (depth in inches x pounds per foot)' : '') + ',' : pipe ? 'steel pipe pile' + (pd ? ', ' + pd[1] + ' in across with a ' + pd[2].trim() + ' in wall' : '') + ',' : 'prestressed concrete pile' + (sq ? ', ' + sq[1] + ' in square' : '') + ',', sheet ? 'driven side by side to make a wall' : 'driven into the ground to carry a structure', 'furnished and driven'], 28);
+      return frame(unit, 'Piling: long steel or concrete members driven into the ground.', sheet ? 'Sheet piling' : 'Piling', s, measure(unit, unit === 'SF' ? ['Area of the sheet pile', 'wall.'] : ['Length of pile, in', 'feet.']));
+    },
+    'nail-anchor': function (unit, sz) {
+      const d = sz.text, rock = /ROCK/.test(d), test = /TEST/.test(d);
+      let s = soilPoly('M160 76 H370 V230 H12 V200 H160 Z') + rect(154, 76, 6, 124, 'ref');
+      [100, 135, 170].forEach(function (y) { s += line('M157 ' + y + ' L320 ' + (y + 32), C.thisLine, 3.5) + '<rect x="148" y="' + (y - 5) + '" width="8" height="10" fill="' + C.thisLine + '"/>'; });
+      used.this = true;
+      s += noteW(14, 56, ['THIS PRICE', test ? 'pull tests on trial nails to prove they hold' : (rock ? 'rock' : 'soil') + ' nails: steel bars grouted into holes drilled in the ' + (rock ? 'rock' : 'soil') + ' behind a cut face', /HOLLOW/.test(d) ? 'hollow bars grouted as they are drilled' : ''], 24) + t(150, 216, 'wall facing', 'ref', { anchor: 'end', size: 9.5 });
+      return frame(unit, (rock ? 'Rock' : 'Soil') + ' nail anchors: steel bars grouted into the ground to hold a cut slope.', (rock ? 'Rock' : 'Soil') + ' nail anchors', s, measure(unit, unit === 'EA' ? ['Each test.'] : ['Length of nail, in', 'feet.']));
+    },
+    'ret-wall': function (unit, sz) {
+      const d = sz.text;
+      if (/SOUND/.test(d)) {
+        let w = soil(200); [60, 130, 200, 270, 340].forEach(function (x) { w += rect(x - 4, 96, 8, 112, 'this'); }); [64, 134, 204, 274].forEach(function (x) { w += rect(x, 104, 62, 96, 'this'); });
+        return frame(unit, 'Sound wall: a tall concrete wall that blocks traffic noise.', 'Sound wall', w + noteW(14, 54, ['THIS PRICE', 'concrete sound wall: posts, panels and foundations, measured by the face of the wall'], 64), measure(unit, ['Area of the wall', 'face.']));
+      }
+      const kind = /MSE/.test(d) ? 'mse' : /NAIL/.test(d) ? 'nail' : /DRILL SHAFT|\(DS\)|SOLDIER/.test(d) ? 'shaft' : /STONE|BLOCK/.test(d) ? 'block' : /TEMP/.test(d) ? 'temp' : /COPING/.test(d) ? 'coping' : 'cip';
+      let s = soilPoly('M176 84 H370 V230 H12 V196 H176 Z');
+      if (kind === 'mse') { s += rect(168, 84, 8, 112, 'this') + line('M168 112 h8 M168 140 h8 M168 168 h8', C.thisLine, 1.2); [98, 126, 154, 182].forEach(function (y) { s += line('M176 ' + y + ' H300', C.thisLine, 2, '7 3'); }); s += t(240, 216, 'straps buried in the fill', 'this', { anchor: 'middle', size: 9.5 }); }
+      else if (kind === 'nail') { s += rect(168, 84, 8, 112, 'this'); [104, 138, 172].forEach(function (y) { s += line('M176 ' + y + ' L310 ' + (y + 26), C.refLine, 3); }); }
+      else if (kind === 'shaft') s += rect(178, 84, 18, 142, /SOLDIER/.test(d) ? 'ref' : 'ref') + rect(168, 84, 10, 112, 'this');
+      else if (kind === 'block') { for (let i = 0; i < 5; i++) s += rect(162 - 0 + i * 2, 174 - i * 22.4 + 0, 20, 22, 'this'); }
+      else if (kind === 'temp') s += rect(170, 84, 6, 112, 'this', 'stroke-dasharray="5 3"') + line('M176 110 H280 M176 140 H280 M176 170 H280', C.thisLine, 1.5, '4 4');
+      else if (kind === 'coping') s += rect(168, 92, 8, 104, 'ref') + rect(164, 80, 16, 12, 'this');
+      else s += path('M166 84 h10 v112 h50 v12 h-90 v-12 h30 Z', 'this');
+      const nm = { mse: 'MSE wall: concrete panels held by straps buried in compacted fill', nail: (/ROCK/.test(d) ? 'rock' : 'soil') + ' nail wall: the concrete facing over the nails', shaft: (/SOLDIER/.test(d) ? 'soldier pile' : 'drilled shaft') + ' wall: the concrete facing in front of the ' + (/SOLDIER/.test(d) ? 'piles' : 'shafts'), block: /STONE/.test(d) ? 'stone wall' : 'concrete block wall', temp: 'temporary wall, taken out or buried when the work is done', coping: 'coping: the cap along the top of the wall', cip: 'cast-in-place concrete wall on a spread footing' }[kind];
+      const fin = /ASHLAR/.test(d) ? 'ashlar stone pattern finish' : /BRICK/.test(d) ? 'brick pattern finish' : /HORIZONTAL/.test(d) ? 'horizontal pattern' : /VERT SCH/.test(d) ? 'vertical pattern' : /SPECIAL/.test(d) ? 'special design shown on the plans' : '';
+      s += noteW(14, 56, ['THIS PRICE', nm + (fin ? ',' : ''), fin, /EXISTING/.test(d) ? 'added to an existing wall' : ''], 26) + t(260, 78, 'held-back ground', 'ref', { anchor: 'middle', size: 9.5 });
+      return frame(unit, 'Retaining wall: ' + nm + '.', 'Retaining wall', s, measure(unit, unit === 'SF' ? ['Area of the wall', 'face.'] : unitLines(unit, 'in place')));
+    },
+    'deep-excav': function (unit, sz) {
+      const d = sz.text, rock = /^ROCK/.test(d), tun = /TUNNEL|ADIT|TEE/.test(d), nm = /SHAFT/.test(d) ? 'a vertical shaft' : /LAUNCH/.test(d) ? 'a launch pit for the tunneling machine' : /ADIT/.test(d) ? 'an adit (short side tunnel)' : /TEE/.test(d) ? 'a tee where tunnels meet' : 'a tunnel';
+      const s = soil(92) + (rock ? '<rect x="12" y="140" width="358" height="90" fill="#b9bfc7"/>' + t(24, 222, 'rock', 'ref', { size: 9.5 }) : '') + rect(70, 92, 56, 126, tun ? 'ref' : 'this') + rect(126, 174, 220, 44, tun ? 'this' : 'ref') +
+        noteW(14, 54, ['THIS PRICE', 'digging ' + nm + (rock ? ' through rock' : '') + ', and hauling away what comes out'], 64);
+      return frame(unit, 'Deep excavation for a shaft or tunnel.', 'Shaft and tunnel excavation', s, measure(unit, unit === 'CY' ? ['Volume dug, from', 'plan dimensions.'] : ['Each site.']));
+    },
+    'flowable-fill': function (unit, sz) {
+      const emb = /EMBANK/.test(sz.text);
+      const s = soil(92, 12, 206) + path('M70 92 L82 204 H178 L190 92 Z', 'this') + circle(130, 178, 18, 'ref') + line('M150 66 L150 92', C.refLine, 5) + rect(120, 44, 70, 24, 'ref', 'rx="9"') +
+        noteW(214, 56, ['THIS PRICE', emb ? 'flowable fill used in place of embankment soil' : 'flowable backfill: a runny, weak concrete that fills around a pipe or structure without compacting', /SPECIAL/.test(sz.text) ? 'special mix shown on the plans' : ''], 28);
+      return frame(unit, 'Flowable backfill: a self-leveling cement mix used in place of compacted soil.', 'Flowable backfill', s, measure(unit, ['Volume placed.']));
+    },
+    'load-test': function (unit, sz) {
+      const pile = /PILE/.test(sz.text);
+      const s = soil(120, 12, 206) + rect(100, 96, 24, 124, 'ref') + rect(94, 56, 36, 26, 'this') + arrow(112, 82, 112, 96) + '<rect x="126" y="102" width="8" height="8" fill="' + C.thisLine + '"/>' + line('M134 106 H170', C.thisLine, 1.2) + rect(170, 96, 28, 18, 'this') +
+        noteW(214, 56, ['THIS PRICE', 'a dynamic load test on a ' + (pile ? 'pile' : 'drilled shaft') + ':', 'a heavy weight is dropped on top while sensors record how much load it can carry'], 28);
+      return frame(unit, 'Foundation load test.', 'Foundation load test', s, measure(unit, ['Each test.']));
+    },
+    'remove-struct': function (unit, sz) {
+      const d = sz.text;
+      if (/BRIDGE|\(BENT\)|ABUTMENT|APPROACH SLAB|DAMAGED BEAM|DRILL SHAFT|\(RAIL\)|\(PILING\)/.test(d)) return DRAW['bridge-part'](unit, sz);
+      const f = REMOVE_NAMES.filter(function (p) { return p[0].test(d); })[0], nm = f ? f[1] : 'structure';
+      const long = unit === 'LF';
+      const s = soil(190) + (long ? rect(50, 150, 240, 40, 'gone') + cross(50, 150, 240, 40) : rect(100, 110, 120, 80, 'gone') + cross(100, 110, 120, 80)) + t(long ? 170 : 160, 208, nm, 'this', { anchor: 'middle', bold: true }) + truck(290, 188) +
+        noteW(14, 54, ['THIS PRICE', 'removing the ' + nm + (/8"OR LESS/.test(d) ? ' (PVC, 8 in or smaller)' : '') + ',', 'taken apart, hauled off and the site cleaned up'], 64);
+      return frame(unit, 'Removing a structure: ' + nm + '.', 'Removing a structure', s, measure(unit, unitLines(unit, 'removed')));
+    }
+  });
+
+  /* ---------- signals, lighting and electrical (items 610 to 690) ---------- */
+  const LENS = { GRN: '#2e9e4f', YEL: '#f2c230', RED: '#c0392b' };
+  const VERB = { install: 'installing', remove: 'removing', replace: 'replacing', move: 'relocating', repair: 'repairing', adjust: 'adjusting', stockpile: 'removing and saving' };
+  function elecThing(d) {
+    let s = d.replace(/^(INSTALL OF|INSTALL|INSTL|INST|INS OF|INS|REMOVAL OF|REMOVE\/REINSTL|REMOVE|REMOV|REPLACE OF|REPLACE|REPLC|REPL|RELOCATE OF|RELOCATE|RELOCT|REPAIR|MAINTAIN|SALVAGE|RETRO)\s+/, '');
+    [[/RDSD FLSH BEA(CON)?|RDSD FLASH BEACON|RDSD FLSH BCN/g, 'roadside flashing beacon'], [/\bASSM\b|\bASM\b|\bAM\b/g, 'assembly'], [/\bFND\b/g, 'foundation'], [/\bPED\b/g, 'pedestrian'], [/VEH SIG SEC|VH SG SEC/g, 'vehicle signal section'], [/TRAF SIG|TRF SIG/g, 'traffic signal'], [/\bPL\b/g, 'pole'], [/GRND MNT/g, 'ground mounted'], [/POLE MNT/g, 'pole mounted'], [/\bMNT\b/g, 'mount'], [/W\/O/g, 'without'], [/W\//g, 'with '], [/DRIL SHFT/g, 'drilled shaft'], [/\bILLUM\b|\bILLM\b/g, 'illumination'], [/\bRDWY\b/g, 'roadway'], [/\bELEC SERV\b/g, 'electrical service'], [/\bSERV SUPT\b/g, 'service support'], [/\bUNDGR\b/g, 'underground'], [/\bOVHD\b/g, 'overhead'], [/\bEXCLD\b/g, 'not including the'], [/\bTRANS\b/g, 'transformer'], [/\bENCLSE\b/g, 'enclosure'], [/WEATHPROOF/g, 'weatherproof'], [/\bSYS\b/g, 'system'], [/\bDET\b/g, 'detection'], [/\bVID\b/g, 'video'], [/\bARW\b/g, 'arrow'], [/\bGRN\b/g, 'green'], [/\bYEL\b/g, 'yellow'], [/\bFIXTRE\b/g, 'fixture'], [/\bPREV(ENT)?\b/g, 'preventive'], [/\bSCHED(ULE)?\b/g, 'scheduled'], [/\bMAINT\b/g, 'maintenance'], [/\bHI MA?ST\b/g, 'high mast'], [/\bSGN\b|\bSIG\b/g, 'signal'], [/\bCBL\b/g, 'cable']].forEach(function (p) { s = s.replace(p[0], p[1]); });
+    return s.toLowerCase().replace(/\b(led|hps|bbu|pvc|vivds)\b/g, function (m) { return m.toUpperCase(); }).replace(/\s+/g, ' ').replace(/\( /g, '(').trim();
+  }
+  function elecVerb(sz) {
+    const d = sz.text;
+    return /^MAINTAIN|PREV/.test(d) ? 'maintaining' : /^SALVAGE/.test(d) ? 'removing and saving' : /^REMOVE\/REINSTL/.test(d) ? 'taking down and putting back' : /^RELOC/.test(d) ? 'relocating' : /^(REMOV)/.test(d) ? 'removing' : /^(REPL)/.test(d) ? 'replacing' : /^REPAIR|^RE-STRAP/.test(d) ? 'repairing' : /^RETRO/.test(d) ? 'retrofitting' : 'installing';
+  }
+  function head3(x, y, mode) { return rect(x, y, 12, 30, mode, 'rx="2"') + [5, 15, 25].map(function (dy, i) { return '<circle cx="' + (x + 6) + '" cy="' + (y + dy) + '" r="3" fill="' + (mode === 'ref' ? C.refLine : [LENS.RED, LENS.YEL, LENS.GRN][i]) + '"/>'; }).join(''); }
+  const ELEC_AT = {
+    pole: [70, 150, 'signal pole'], arm: [120, 108, 'mast arm'], head: [146, 126, 'signal head'], lum: [109, 94, 'light fixture'], button: [300, 172, 'push button'], sign: [173, 124, 'sign'], cabinet: [250, 164, 'cabinet'],
+    service: [336, 150, 'power service'], box: [216, 196, 'ground box'], conduit: [150, 208, 'conduit'], cable: [150, 208, 'cable'], fnd: [70, 208, 'foundation'], detector: [226, 102, 'detector'], pedpole: [296, 160, 'pedestrian pole'], loop: [150, 190, 'wire loop in the pavement'], walk: [150, 188, 'curb, ramp or sidewalk']
+  };
+  function elecScene(hl, mode, label) {
+    const m = function (p) { return hl === p || hl === 'all' ? mode : 'ref'; };
+    let s = soil(190) + rect(60, 190, 20, 32, m('fnd')) + line('M80 208 H205 M227 208 H256 V190 M270 208 H330 V190', hl === 'conduit' || hl === 'cable' ? C.thisLine : C.refLine, hl === 'conduit' || hl === 'cable' ? 3 : 2, '6 3');
+    s += rect(205, 190, 22, 12, m('box')) + rect(66, 100, 8, 90, m('pole')) + rect(74, 106, 152, 5, m('arm')) + line('M70 100 V94 H104', hl === 'lum' || hl === 'all' ? C.thisLine : C.refLine, 2.5) + rect(100, 92, 18, 5, m('lum'));
+    s += head3(140, 111, m('head')) + head3(196, 111, m('head')) + rect(160, 113, 26, 12, m('sign')) + rect(222, 97, 9, 9, m('detector'));
+    s += rect(250, 150, 26, 40, m('cabinet')) + rect(294, 142, 5, 48, m('pedpole')) + rect(288, 130, 16, 13, m('pedpole')) + rect(299, 168, 5, 8, m('button')) + rect(327, 112, 6, 78, m('service')) + rect(333, 140, 12, 18, m('service'));
+    if (hl === 'loop') s += line('M110 190 H190', C.thisLine, 5);
+    if (hl === 'walk') s += rect(96, 185, 110, 5, mode);
+    const a = ELEC_AT[hl];
+    if (a) { used.this = true; const ly = a[1] > 185 ? 226 : a[1] < 130 ? a[1] + 62 : 226, lx = Math.min(a[0] + 22, 250); s += lead(lx, ly - 10, a[0], a[1], 'this') + t(lx - 6, ly, label || a[2], 'this', { bold: true }); }
+    return s;
+  }
+  function elecPart(d) {
+    return /HIGH MAST|HI MA?ST|WINCH|RAISE AND LOWER|AVIATION/.test(d) ? 'highmast' : /FND|FOUNDATION|DRIL SHFT|SCREW-IN/.test(d) ? 'fnd' : /GROUND BOX/.test(d) ? 'box' : /CONDUIT|ROAD BORE|DUCT/.test(d) ? 'conduit' :
+      /CABLE|CONDUCTOR|WIRE ROPE|MESSENGER|SPAN|GUY|LANYARD|STRAP|SPLICE|GROUND ROD|CORD|CBL/.test(d) ? 'cable' : /CABINET|BBU|CONTROLLER|ENCLSE/.test(d) ? 'cabinet' : /PUSH BUTTON/.test(d) ? 'button' :
+      /SERV|BREAKER|CONTACTOR|METER|SAFETY SWITCH|FUSE|DISCONNECT|PHOTOCELL|TIME CLOCK|TRANS \(|CONTROL CIRCUIT|HAND-OFF|TWIST LOCK/.test(d) ? 'service' : /SIG SEC|SG SEC|SIGNAL HEAD|LAMP UNIT|VISOR|BACKPLATE/.test(d) ? 'head' :
+      /LUMINAIRE MAST ARMS|LUMINAIRE ARMS/.test(d) ? 'lum' : /LUMINAIRE POLE|TRANSFORMER BASE|HAND HOLE|ACCESS HOLE|HARDWARE/.test(d) ? 'pole' : /LUMINAIRE|LAMP|LENS|BALLAST|ILLUM|WALL PACK|FIXTURE|SHIELD|STARTING AID/.test(d) ? 'lum' :
+      /DETECT|VIVDS|RADAR|ANTENNA/.test(d) ? 'detector' : /SIGNS/.test(d) ? 'sign' : /MAST ARM|DAMPING/.test(d) ? 'arm' : /PED POLE|PED PL|PEDESTRIAN POLE|PUSH BUTTON POLE|PUSH BUTTON POST/.test(d) ? 'pedpole' : /POLE/.test(d) ? 'pole' : /CURBS|SIDEWALKS|RAMPS/.test(d) ? 'walk' : 'all';
+  }
+  function highMast(unit, sz, what, lines) {
+    const d = sz.text, h = d.match(/\((\d+)\s*FT\)/), pm = what === 'pole' || what === 'all' ? 'this' : 'ref', rm = what === 'ring' || what === 'all' ? 'this' : 'ref';
+    let s = soil(200, 12, 206) + path('M106 200 L109 66 H115 L118 200 Z', pm) + rect(92, 60, 40, 6, rm) + [86, 100, 114, 128].map(function (x) { return rect(x, 66, 10, 6, rm); }).join('') + truck(140, 198) + (h ? vdim(70, 62, 200, h[1] + ' ft', C.ink, 'left') : '');
+    s += noteW(214, 56, ['THIS PRICE'].concat(lines), 28);
+    return frame(unit, 'High mast lighting: a very tall pole with a ring of lights, used at interchanges.', 'High mast lighting', s, measure(unit, unitLines(unit)));
+  }
+
+  Object.assign(DRAW, {
+    'elec-work': function (unit, sz) {
+      const d = sz.text, part = elecPart(d), verb = elecVerb(sz), thing = elecThing(d), mode = verb === 'removing' || verb === 'removing and saving' ? 'gone' : 'this';
+      if (part === 'highmast') return highMast(unit, sz, /POLE/.test(d) ? 'pole' : 'ring', [verb + ': ' + thing, 'work on a high mast light']);
+      const s = elecScene(part, mode) + noteW(14, 50, ['THIS PRICE', verb + ': ' + thing, /BORING|ROAD BORE/.test(d) ? 'drilled under the road without a trench' : /TRENCHING/.test(d) ? 'laid in a trench' : /JACKING/.test(d) ? 'pushed under the road' : '', 'maintenance work on a signal or lighting system'], 64);
+      return frame(unit, 'Signal and lighting maintenance: ' + verb + ' ' + thing + '.', 'Signal and lighting work', s, measure(unit, unitLines(unit, mode === 'gone' ? 'removed' : 'installed')));
+    },
+    'signal-system': function (unit, sz) {
+      const d = sz.text, rem = /^REMOV/.test(d), temp = /TEMP/.test(d);
+      const part = /PUSH BUTTON POLE|PUSH BUTTON POST|PED POLE|PED PL/.test(d) ? 'pedpole' : /PUSH BUTTON/.test(d) ? 'button' : /LP DETECT/.test(d) ? 'loop' : /DETECTOR CONTROLLER|DETECTOR UNIT/.test(d) ? 'cabinet' : /DETECTOR CBL/.test(d) ? 'cable' : 'all';
+      const lines = part === 'all' ? [(rem ? 'removing the traffic signals at one intersection' : temp ? 'temporary traffic signals used during construction' : /UPGRADE/.test(d) ? 'upgrading an existing traffic signal' : /FLASH BEACON|\(FLA\)/.test(d) ? 'a flashing beacon installation' : 'a complete traffic signal at one intersection') + (/DIAMOND/.test(d) ? ' (diamond interchange)' : '') + ',', /ISOLATED|\(ISO\)/.test(d) ? 'working on its own, not tied to other signals' : /SYSTEM/.test(d) ? 'tied in to work with neighboring signals' : '', /DPT SUP/.test(d) ? 'the State supplies the controller and cabinet' : rem ? '' : 'controller, cabinet, wiring and setup']
+        : part === 'pedpole' ? [elecVerb(sz) + ' a ' + (/PUSH BUTTON/.test(d) ? 'push button post' : 'pedestrian signal pole') + (/ORN/.test(d) ? ', ornamental style' : '') + (feetOf(sz) ? ', ' + feetOf(sz) + ' ft tall' : '') + ',', 'pole, base and hardware']
+        : part === 'button' ? ['pedestrian push button' + (/APS/.test(d) ? ' with sound and vibration for blind users (APS)' : ', standard')] : part === 'loop' ? ['vehicle detector loop: wire laid in a slot sawed into the pavement' + (/14 AWG/.test(d) ? ', 14 gauge wire' : '')] : [elecVerb(sz) + ' ' + elecThing(d)];
+      const s = elecScene(part, rem ? 'gone' : 'this') + noteW(14, 50, ['THIS PRICE'].concat(words(lines)), 64);
+      return frame(unit, 'Traffic signal work: ' + words(lines).join(' ') + '.', part === 'all' ? 'Traffic signal' : 'Traffic signal parts', s, measure(unit, unit === 'LF' ? ['Length of saw cut or', 'cable, in feet.'] : unitLines(unit)));
+    },
+    'light-pole': function (unit, sz) {
+      const d = sz.text, m = d.match(/(\d{2})\s*([TSB])\s*-\s*(\d+)(?:\s*-\s*(\d+))?/), w = d.match(/(\d+)\s*W/), verb = elecVerb(sz), mode = verb === 'removing' ? 'gone' : 'this';
+      const base = m ? m[2] : /SHOE/.test(d) ? 'S' : /TRANS-BASE/.test(d) ? 'T' : /BRIDGE|CTB|BARRIER/.test(d) ? 'B' : '', up = /U\/P|UNDERPASS/.test(d), lumOnly = /LUMINAIRE/.test(d), twin = m && m[4];
+      const ty = paren(sz, /\(TY\s*([A-Z]{2})\)/) || paren(sz, /\(TY([A-Z]{2})\)/), gy = base === 'B' ? 150 : 196, pmode = lumOnly ? 'ref' : mode;
+      let s = soil(196, 12, 206);
+      if (up) s += rect(40, 90, 140, 12, 'ref') + rect(96, 102, 28, 8, mode) + t(110, 84, 'under a bridge', 'ref', { anchor: 'middle', size: 9.5 });
+      else {
+        if (base === 'B') s += barrierShape(110, 196, 'ss', 'ref', 0.8);
+        s += rect(107, 66, 6, gy - 66, pmode) + (base === 'T' ? rect(101, 180, 18, 16, pmode) : base === 'S' ? rect(100, 192, 20, 4, pmode) : '') + line('M110 66 Q112 56 150 56', ink(pmode), 2.5) + rect(146, 54, 22, 6, mode) + (twin ? line('M110 66 Q108 56 70 56', ink(pmode), 2.5) + rect(52, 54, 22, 6, mode) : '');
+        if (m) s += vdim(84, 58, 196, m[1] + ' ft', C.ink, 'left') + t(160, 48, m[3] + ' ft arm', null, { anchor: 'middle', fill: C.ink, bold: true, size: 10 });
+      }
+      s += noteW(214, 56, ['THIS PRICE', (verb === 'installing' ? '' : verb + ' ') + (up ? 'an underpass light' : lumOnly ? 'the light fixture only' : 'a roadway light pole') + (m ? ', light ' + m[1] + ' ft above the road' : '') + ',', ty ? 'Type ' + ty + (/^S/.test(ty) ? ' (steel pole)' : ty === 'AL' ? ' (aluminum pole)' : '') : '', base === 'T' ? 'breakaway transformer base' : base === 'S' ? 'shoe base bolted to its foundation' : base === 'B' ? 'mounted on a barrier or bridge' : '', twin ? 'two arms, ' + m[3] + ' and ' + m[4] + ' ft' : '', w ? w[1] + ' watt equivalent LED fixture' : '', /TEMP/.test(d) ? 'temporary lighting during construction' : ''], 28);
+      return frame(unit, 'Roadway illumination assembly: a street light pole with its arm and fixture.', 'Roadway light', s, measure(unit, unitLines(unit)));
+    },
+    'high-mast': function (unit, sz) {
+      const d = sz.text, pole = /POLE/.test(d), h = d.match(/\((\d+)\s*FT\)/), mph = d.match(/(\d+)\s*MPH/), fx = d.match(/(\d+)\s*FI/);
+      return highMast(unit, sz, pole ? 'pole' : 'ring', pole ? ['high mast light pole' + (h ? ', ' + h[1] + ' ft tall' : '') + ',', mph ? 'designed for ' + mph[1] + ' mph wind' : '', 'pole and lowering gear, set on its foundation'] : [(/^REPL/.test(d) ? 'replacing ' : '') + 'the ring of LED lights at the top' + (fx ? ', ' + fx[1] + ' fixtures' : '') + ',', /ASYM/.test(d) ? 'asymmetric light pattern' : /SYM/.test(d) ? 'symmetric light pattern' : '', paren(sz, /\(TY\s*([A-Z])\)/) ? 'Type ' + paren(sz, /\(TY\s*([A-Z])\)/) : '', /SHLD/.test(d) ? 'with shields' : '']);
+    },
+    conduit: function (unit, sz) {
+      const d = sz.text, sizeM = d.match(/\((\d+(?:\s+\d\/\d)?|\d\/\d)\s*"\)/), bore = /BORE/.test(d), conc = /CONC ENCSE/.test(d), stl = /STL ENCSE/.test(d), multi = /MULTI-DUCT/.test(d), marker = /MARKER/.test(d);
+      const mat = /PVC/.test(d) ? 'PVC plastic' + (/SCH 80|PVC-80/.test(d) ? ', Schedule 80 (heavy wall)' : /SCH 40|PVC-40/.test(d) ? ', Schedule 40 (standard wall)' : '') : /\(RM\)|RMC/.test(d) ? 'rigid metal' : /HDPE/.test(d) ? 'HDPE plastic (flexible)' : '';
+      const r = multi ? 16 : Math.max(5, Math.min(15, (sz.diaIn || 2) * 2.6)), cy = 176;
+      let s = soil(96, 12, 206);
+      if (marker) s += rect(105, 60, 8, 60, 'this') + rect(101, 60, 16, 18, 'this') + line('M40 170 H190', C.refLine, 2, '6 3');
+      else {
+        s += (bore ? rect(12, 86, 194, 10, 'ref') + t(110, 80, 'road stays open, no trench', 'ref', { anchor: 'middle', size: 9.5 }) + arrow(40, cy, 80, cy) : path('M90 96 L96 196 H124 L130 96 Z', 'ref', 'fill-opacity="0.5"'));
+        s += (conc ? rect(110 - r - 10, cy - r - 10, 2 * r + 20, 2 * r + 20, 'this') : '') + (stl ? circle(110, cy, r + 8, 'this') : '') + '<circle cx="110" cy="' + cy + '" r="' + r + '" fill="' + C.bg + '" stroke="' + C.thisLine + '" stroke-width="3"/>' + (multi ? [[-6, -6], [6, -6], [-6, 6], [6, 6]].map(function (p) { return '<circle cx="' + (110 + p[0]) + '" cy="' + (cy + p[1]) + '" r="4.5" fill="none" stroke="' + C.thisLine + '" stroke-width="1.5"/>'; }).join('') : '');
+        used.this = true;
+        if (sizeM) s += t(110 + r + (stl || conc ? 16 : 8), cy + 4, sizeM[1] + ' in', null, { fill: C.ink, bold: true, size: 10 });
+      }
+      s += noteW(214, 56, ['THIS PRICE', marker ? 'a marker post showing where buried fiber optic cable runs' : (multi ? 'ITS multi-duct: one outer pipe holding several inner ducts for fiber' : 'electrical conduit: the pipe that wires are pulled through') + (sizeM ? ', ' + sizeM[1] + ' in' : '') + ',', marker ? '' : mat, bore ? 'bored under the road' + (/ROCK/.test(d) ? ', through rock' : '') : marker ? '' : 'laid in a trench and backfilled', conc ? 'encased in concrete' : stl ? 'inside a steel casing' : ''], 28);
+      return frame(unit, 'Conduit: pipe that protects electrical and communication cables.', multi ? 'ITS multi-duct conduit' : marker ? 'Cable marker' : 'Conduit', s, measure(unit, unit === 'EA' ? ['Each marker.'] : ['Length of conduit, in', 'feet.']));
+    },
+    wire: function (unit, sz) {
+      const d = sz.text, fiber = /FIBER|FO CBL|\bSMF\b/.test(d), fn = (d.match(/\((\d+)\s*(?:FIBER|SMF|F\b)/) || [])[1], n = Number((d.match(/\((\d+)\s*CONDR\)/) || [])[1] || fn || 1), awg = d.match(/\((\d+)\s*AWG\)/), no = d.match(/\((?:NO\.\s*)?([\d/]+(?:\s*KCMIL)?)\)/), bare = /BARE/.test(d), strand = /STRAND/.test(d), rem = /^REMOVE/.test(d), sig = /TRF SIG/.test(d), tray = /TRAY/.test(d);
+      const R = 44, cx = 110, cy = 140, k = Math.min(n, 21), rr = k === 1 ? 20 : Math.max(4, Math.min(13, 60 / Math.sqrt(k) / 1.7));
+      let s = (bare || strand ? '' : '<circle cx="' + cx + '" cy="' + cy + '" r="' + R + '" fill="#3a4250" stroke="' + C.thisLine + '" stroke-width="2"/>');
+      for (let i = 0; i < k; i++) { const a = i * 2.4, rad = k === 1 ? 0 : (R - rr - 5) * Math.sqrt((i + 0.5) / k); s += '<circle cx="' + (cx + rad * Math.cos(a)).toFixed(1) + '" cy="' + (cy + rad * Math.sin(a)).toFixed(1) + '" r="' + (strand ? 22 : rr) + '" fill="' + (strand ? '#aab2bd' : '#c9832e') + '" stroke="' + C.thisLine + '" stroke-width="1.5"/>'; }
+      used.this = true;
+      s += t(cx, 206, 'end view, much enlarged', 'ref', { anchor: 'middle', size: 9.5 }) + (rem ? cross(cx - R, cy - R, 2 * R, 2 * R) : '');
+      s += noteW(214, 56, ['THIS PRICE', (rem ? 'removing ' : '') + (strand ? 'galvanized steel strand that holds up overhead cables' + (sz.text.match(/\(([\d/]+)"\)/) ? ', ' + sz.text.match(/\(([\d/]+)"\)/)[1] + ' in' : '') : sig ? 'traffic signal cable' + (paren(sz, /\(TY\s*([A-Z])\)/) ? ', Type ' + paren(sz, /\(TY\s*([A-Z])\)/) : '') : tray ? 'tray cable' : fiber ? 'fiber optic cable' + (fn ? ', ' + fn + ' glass fibers' : '') + (/SNGLE|SINGLE|SMF/.test(d) ? ', single-mode' : '') + (/INS ONLY|INSTALL ONLY/.test(d) ? ', installing cable the State supplies' : '') : 'electrical wire' + (no ? ', size No. ' + no[1].replace(/KCMIL/, 'kcmil').replace(/^(\d+) kcmil/, '$1 kcmil') : '')) + ',', n > 1 && !fiber ? n + ' wires inside one jacket' : '', awg ? awg[1] + ' gauge (smaller number is thicker wire)' : '', bare ? 'bare copper, used for grounding' : /INSULATED/.test(d) ? 'insulated' : '', rem ? '' : strand ? 'strung between poles' : 'pulled into conduit or hung, and connected'], 28);
+      return frame(unit, 'Electrical conductors and cable.', strand ? 'Steel strand' : 'Wire and cable', s, measure(unit, ['Length of wire or', 'cable, in feet.']));
+    },
+    'ground-box': function (unit, sz) {
+      const d = sz.text, dm = d.match(/\((\d{2})(\d{2})(\d{2})\)/), apron = /APRN|APRON/.test(d), verb = elecVerb(sz), mode = verb === 'removing' ? 'gone' : 'this', its = /ITS/.test(d), ty = paren(sz, /\bTY\s*([A-Z0-9]+)\b/);
+      let s = soil(120, 12, 206) + (apron ? rect(44, 114, 132, 10, mode) : '') + path('M70 120 V196 H78 V128 H142 V196 H150 V120 Z', mode) + rect(68, 112, 84, 8, mode) + stones([[84, 200, 6], [98, 202, 6], [112, 200, 6], [126, 202, 6], [138, 200, 6]], 'ref') + line('M12 170 H70 M150 170 H206', C.refLine, 4) + (mode === 'gone' ? cross(60, 110, 100, 92) : '');
+      s += t(110, 104, 'lid flush with the ground', 'ref', { anchor: 'middle', size: 9.5 });
+      s += noteW(214, 56, ['THIS PRICE', (verb === 'installing' ? '' : verb + ' ') + (its ? 'an ITS ground box' : 'a ground box') + ': a buried box where cables are pulled and spliced,', ty && !/BATTERY/.test(d) ? 'Type ' + ty : /BATTERY/.test(d) ? 'battery type' : '', /PCAST/.test(d) ? 'precast concrete' : /POLY/.test(d) ? 'polymer concrete' : '', dm ? 'about ' + Number(dm[1]) + ' x ' + Number(dm[2]) + ' x ' + Number(dm[3]) + ' in' : '', apron ? 'with a concrete apron around it' : '', /SECURE LID/.test(d) ? 'with a locking lid' : ''], 28);
+      return frame(unit, 'Ground box: a buried pull box for electrical and communication cables.', 'Ground box', s, measure(unit, ['Each box.']));
+    },
+    'timber-pole': function (unit, sz) {
+      const d = sz.text, h = d.match(/(\d+)\s*FT/), cl = d.match(/CL\s*(\d)/);
+      const s = soil(196, 12, 206) + path('M105 222 L107 60 H113 L115 222 Z', 'this') + (h ? vdim(84, 60, 222, h[1] + ' ft pole', C.ink, 'left') : '') + line('M113 70 H190', C.refLine, 1.5) +
+        noteW(214, 56, ['THIS PRICE', 'treated timber pole' + (h ? ', ' + h[1] + ' ft long' : '') + (cl ? ', Class ' + cl[1] : '') + ',', 'set in the ground to carry overhead wires or signals'], 28);
+      return frame(unit, 'Treated timber pole.', 'Timber pole', s, measure(unit, ['Each pole.']));
+    },
+    'elec-service': function (unit, sz) {
+      const d = sz.text, rem = /^REMOVE/.test(d), mode = rem ? 'gone' : 'this', m = d.match(/TY\s*([A-Z])\s*(\d+\/\d+)\s*(\d{3})\s*\((NS|SS)\)\s*(SS|AL|GS)\s*\(([A-Z])\)\s*(PS|SP|TP|GC|SF|EX|TS|OT)\s*\(([UO])\)/);
+      const sup = m ? m[7] : 'SP', oh = m && m[8] === 'O', ped = sup === 'PS';
+      let s = soil(196, 12, 206);
+      if (ped) s += rect(84, 190, 52, 6, 'ref') + rect(90, 120, 40, 70, mode) + circle(110, 140, 8, mode);
+      else s += rect(107, 70, 6, 126, sup === 'EX' ? 'ref' : mode) + rect(113, 120, 30, 40, mode) + circle(100, 132, 8, mode) + (oh ? line('M110 72 Q60 84 14 70', C.refLine, 1.5) : '');
+      if (!oh) s += line('M110 196 V214 H14', C.refLine, 3, '6 3');
+      if (rem) s += cross(80, 70, 70, 126);
+      const SUP = { PS: 'on a pedestal', SP: 'on a steel pole', TP: 'on a timber pole', GC: 'on a granite concrete pole', SF: 'on a steel frame', EX: 'on an existing pole', TS: 'on a traffic signal pole', OT: 'on another support' };
+      s += noteW(214, 56, ['THIS PRICE', rem ? 'removing an electrical service' : /^RELOC/.test(d) ? 'moving an electrical service to a new spot' : 'electrical service: where utility power comes in, with the meter and breakers,', m ? 'Type ' + m[1] + ', ' + m[2] + ' volts' + (m[3] !== '000' ? ', ' + Number(m[3]) + ' amp' : '') : '', m ? (m[4] === 'SS' ? 'with a safety switch' : 'no safety switch') : '', m ? { SS: 'stainless steel', AL: 'aluminum', GS: 'galvanized steel' }[m[5]] + ' enclosure' : '', m ? SUP[sup] : '', m ? (oh ? 'power fed from overhead' : 'power fed from underground') : ''], 28);
+      return frame(unit, 'Electrical service: the meter and breaker point that powers signals or lighting.', 'Electrical service', s, measure(unit, ['Each service.']));
+    },
+    'signal-head': function (unit, sz) {
+      const d = sz.text, plate = /BACK\s*PLATE|BRDR/.test(d), ped = /^PED SIG/.test(d), col = /GRN/.test(d) ? 'GRN' : /YEL/.test(d) ? 'YEL' : /RED/.test(d) ? 'RED' : '', arw = /ARW/.test(d), nsec = Number((d.match(/\((\d)\s*SECT?\)/) || [])[1] || 3), dia = d.match(/\((\d+)"\)/);
+      let s = '';
+      if (plate) { const h = nsec * 30 + 24; s += '<rect x="74" y="' + (140 - h / 2) + '" width="72" height="' + h + '" rx="4" fill="#22282f" stroke="' + (/REFL|REF BRDR/.test(d) ? MARK.Y : C.thisLine) + '" stroke-width="' + (/REFL|REF BRDR/.test(d) ? 5 : 2) + '"/>' + rect(96, 140 - nsec * 15, 28, nsec * 30, 'ref'); for (let i = 0; i < nsec; i++) s += circle(110, 140 - nsec * 15 + 15 + i * 30, 10, 'ref'); used.this = true; }
+      else if (ped) s += rect(78, 100, 64, 64, 'this', 'rx="4"') + '<rect x="84" y="106" width="52" height="52" fill="#22282f"/>' + t(110, 141, /COUNTDOWN/.test(d) ? '12' : 'WALK', null, { anchor: 'middle', bold: true, size: /COUNTDOWN/.test(d) ? 26 : 14, fill: '#f08a24' });
+      else s += rect(78, 100, 64, 72, 'this', 'rx="5"') + '<circle cx="110" cy="136" r="24" fill="' + (LENS[col] || '#8a929c') + '" stroke="' + C.thisLine + '" stroke-width="2"/>' + (arw ? '<path d="M122 136 H102 M108 128 L98 136 L108 144" fill="none" stroke="#22282f" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>' : '') + path('M78 104 Q110 84 142 104', 'this');
+      const CN = { GRN: 'green', YEL: 'yellow', RED: 'red' };
+      s += noteW(214, 56, ['THIS PRICE', plate ? (/RETROFIT/.test(d) ? 'reflective border sheeting added to a backplate' : 'backplate: the dark panel behind a signal head that makes it easier to see') + ',' : ped ? 'pedestrian signal section,' : 'one section of a vehicle signal head,', plate ? 'for a ' + nsec + '-section head' : ped ? (/COUNTDOWN/.test(d) ? 'with countdown timer' : /2 INDICATIONS/.test(d) ? 'hand and walking person' : 'LED') : (dia ? dia[1] + ' in ' : '') + (col ? CN[col] + ' ' : '') + (/U-TURN/.test(d) ? 'U-turn arrow' : arw ? 'arrow' : 'ball') + ', LED', plate && /REFL|REF BRDR/.test(d) ? 'with a reflective yellow border' : '', /VENT/.test(d) ? 'vented to let wind through' : '', /ALUM/.test(d) ? 'aluminum' : '', /LENS ONLY/.test(d) ? 'the LED lens unit only, not the housing' : ''], 28);
+      return frame(unit, 'Signal head parts: sections, pedestrian signals and backplates.', plate ? 'Signal backplate' : ped ? 'Pedestrian signal' : 'Signal section', s, measure(unit, ['Each one.']));
+    },
+    beacon: function (unit, sz) {
+      const d = sz.text, verb = elecVerb(sz), mode = verb === 'removing' ? 'gone' : 'this', solar = /SOLAR/.test(d);
+      const s = soil(196, 12, 206) + rect(107, 70, 6, 126, mode) + path('M110 100 l26 26 l-26 26 l-26 -26 Z', mode) + '<circle cx="110" cy="80" r="10" fill="' + MARK.Y + '" stroke="' + C.thisLine + '" stroke-width="2"/>' + (solar ? path('M118 52 l34 -10 l4 12 l-34 10 Z', mode) : '') + (mode === 'gone' ? cross(80, 50, 70, 146) : '') +
+        noteW(214, 56, ['THIS PRICE', (verb === 'installing' ? '' : verb + ' ') + 'a roadside flashing beacon: a warning sign with a flashing yellow light,', solar ? 'solar powered, no power line needed' : 'wired to an electrical service', verb === 'installing' ? 'post, beacon, controls and foundation' : ''], 28);
+      return frame(unit, 'Roadside flashing beacon assembly.', 'Roadside flashing beacon', s, measure(unit, ['Each assembly.']));
+    },
+    'signal-pole': function (unit, sz) {
+      const d = sz.text, arms = d.match(/\((\d+)(?:\s*-\s*(\d+))?\s*'\)/), lumArm = /LUM ARM/.test(d), strain = /STR\b|STRAIN/.test(d) && !arms, lum = /LUM/.test(d), ilsn = /ILSN/.test(d), verb = elecVerb(sz), mode = verb === 'removing' ? 'gone' : 'this';
+      const a1 = arms && !lumArm ? Number(arms[1]) : 0, a2 = arms && arms[2] ? Number(arms[2]) : 0, px = a2 ? 150 : 70, len = function (f) { return 50 + f * 2.2; };
+      let s = soil(196) + rect(px - 4, 120, 8, 76, mode) + rect(px - 10, 196, 20, 26, 'ref');
+      if (a1) s += rect(px + 4, 126, len(a1), 5, mode) + head3(px + len(a1) - 16, 131, 'ref') + head3(px + len(a1) / 2, 131, 'ref') + hdim(px + 4, px + 4 + len(a1), 116, a1 + ' ft arm') + (ilsn ? rect(px + 14, 133, 40, 12, mode) + t(px + 34, 142, 'street name', 'this', { anchor: 'middle', size: 7.5 }) : '');
+      if (a2) s += rect(px - 4 - len(a2) * 0.7, 126, len(a2) * 0.7, 5, mode) + head3(px - len(a2) * 0.7, 131, 'ref') + t(px - 8, 144, a2 + ' ft arm', null, { anchor: 'end', fill: C.ink, bold: true, size: 10 });
+      if (strain) s += line('M' + (px + 4) + ' 128 Q200 144 330 128', C.refLine, 1.5) + head3(170, 138, 'ref') + head3(240, 138, 'ref') + rect(326, 120, 8, 76, 'ref');
+      if (lum) s += line('M' + px + ' 120 V104 H' + (px - 36), C.thisLine, 2.5) + rect(px - 48, 102, 18, 5, mode);
+      s += noteW(14, 54, ['THIS PRICE', (verb === 'installing' ? '' : verb + ' ') + (lumArm ? 'a light arm on a signal pole' + (arms ? ', ' + arms[1] + ' ft' : '') : 'a steel traffic signal pole' + (strain ? ' for signals hung on a span wire' + (paren(sz, /\(TY\s*([A-Z])\)/) ? ', Type ' + paren(sz, /\(TY\s*([A-Z])\)/) : '') : a2 ? ' with two mast arms, ' + a1 + ' and ' + a2 + ' ft' : a1 ? ' with one mast arm, ' + a1 + ' ft' : '')) + ',', words([lum && !lumArm ? 'with a street light on top' : '', ilsn ? 'with a lighted street name sign' : '']).join(' and '), 'signal heads and the foundation are separate items'], 64);
+      return frame(unit, 'Traffic signal pole assembly: the pole and mast arms that hold the signal heads.', 'Traffic signal pole', s, measure(unit, ['Each pole assembly.']));
+    }
+  });
+
+  /* ---------- maintenance (items 700 to 800) ---------- */
+  function maintThing(d) {
+    let s = d;
+    [[/\bREPR\b|\bREP\b/g, 'repair'], [/\bREPLC\b|\bREPL\b/g, 'replace'], [/\bREM\b|\bREMV\b|\bRMV\b/g, 'remove'], [/\bSTL\b/g, 'steel'], [/\bMBR\b|\bMEMB\b/g, 'member'], [/\bCNC\b|\bCONC\b/g, 'concrete'], [/\bCRCK\b/g, 'crack'], [/\bBARR\b/g, 'barrier'], [/\bTERM\b\.?/g, 'terminal'], [/\bSEC\b/g, 'section'], [/\bFND\b/g, 'foundation'], [/\bGDRAIL\b/g, 'guardrail'], [/\bSYS\b/g, 'system'], [/\bANCH\b/g, 'anchor'], [/W\//g, 'with '], [/\bGET\b/g, 'guardrail end treatment'], [/\bSGT\b/g, 'single guardrail terminal'], [/\bTRF\b/g, 'traffic'], [/\bPERM\b/g, 'permanent'], [/\bBRNG\b/g, 'bearing'], [/\bPED\b/g, 'pedestrian']].forEach(function (p) { s = s.replace(p[0], p[1]); });
+    return s.toLowerCase().replace(/\s*\/\s*/g, ' / ').replace(/\(\s*/g, '(').replace(/\s+/g, ' ').replace(/\b(tl-\d|cfrp|sej|crcp|jcp)\b/g, function (m) { return m.toUpperCase(); }).trim();
+  }
+  function areaWords(d) {
+    const m = d.match(/(TRACT|AREA|SITE)\s*\(?\s*(\d+)\s*\)?/) || d.match(/\((TRACT|AREA|SITE)\s*(\d+)\)/);
+    const loc = /CENTER MEDIAN|CNTR MEDIAN/.test(d) ? 'center medians and main lanes' : /OUTSIDE MAIN/.test(d) ? 'outside of the main lanes' : /FRONTAGE/.test(d) ? 'frontage roads' : /RAMP|RMP/.test(d) ? 'entrance and exit ramps' : /DIRECT CONN/.test(d) ? 'direct connectors' : /SPOT/.test(d) ? 'spot pickups when called' : '';
+    return words([loc ? 'on the ' + loc.replace(/^spot.*/, '') : '', /SPOT/.test(d) ? 'spot pickups when called out' : '', m ? 'work ' + m[1].toLowerCase() + ' ' + m[2] + ' on the plans' : '']).map(function (s) { return s.replace(/^on the $/, ''); }).filter(Boolean);
+  }
+  function cycleLines(unit) {
+    const u = String(unit).toUpperCase();
+    return u === 'CYC' ? ['One cycle is one full', 'pass over the area.'] : u === 'AC' ? ['Acres covered.'] : u === 'MI' || u === 'LMI' ? ['Miles covered.'] : u === 'MO' ? ['Each month of', 'service.'] : unitLines(unit);
+  }
+  function roadside(hl) {
+    return soilPoly('M12 176 H200 L290 206 H370 V230 H12 Z') + rect(12, 168, 188, 8, 'ref') + line('M200 176 L290 206 H370', hl === 'grass' ? C.thisLine : GREEN, hl === 'grass' ? 5 : 4) + t(100, 196, 'road', 'ref', { anchor: 'middle', size: 9.5 });
+  }
+
+  Object.assign(DRAW, {
+    'pave-maint': function (unit, sz) {
+      const d = sz.text, dep = depthOf(sz), pot = /POTHOLE|EDGE REPAIR|EMERGENCY/.test(d), spall = /SPALL|POLYMER PATCH|BULKING/.test(d), conc = /CRCP|JCP|JTS|EXPANSION|SPALL/.test(d);
+      let s = soil(176) + rect(12, 150, 358, 26, 'ref') + t(24, 166, conc ? 'concrete pavement' : 'asphalt pavement', 'ref', { size: 9.5 });
+      if (pot) s += path(/SAW/.test(d) ? 'M150 150 V172 H220 V150 Z' : 'M146 150 Q160 174 186 172 Q214 174 226 150 Z', 'this') + (/EDGE/.test(d) ? '' : '');
+      else if (spall) s += path('M178 150 V176 M178 150 l-16 0 l8 12 l8 0 l8 -12 Z', 'this');
+      else s += line('M186 150 l-4 8 l6 6 l-5 12', C.ink, 1.5) + path('M180 147 h12 l-3 8 h-6 Z', 'this');
+      used.this = true;
+      const lines = pot ? [/EMERGENCY/.test(d) ? 'calling the crew out for an urgent repair' : /EDGE/.test(d) ? 'repairing a broken pavement edge' : 'pothole repair' + (/SAW/.test(d) ? ', edges saw-cut square first' : ', standard: clean out, fill and compact') + (dep ? ', ' + dep.label + ' deep' : '')]
+        : spall ? [/BULKING/.test(d) ? 'aggregate mixed into the patch material to fill deep spots' : /FIBER/.test(d) ? 'fiber reinforced polymer patch material for concrete pavement' : 'repairing a spall (a chipped-out spot) in concrete pavement,', /HYDRAULIC/.test(d) ? 'with fast-setting cement' : /FLEXIBLE/.test(d) ? 'with flexible polymer' : /SEMIRIGID/.test(d) ? 'with semi-rigid polymer' : '']
+          : [(/ROUT/.test(d) ? 'routing out and sealing' : 'cleaning and sealing') + ' ' + (/LNGT|LONGT/.test(d) ? 'lengthwise ' : /TRANS/.test(d) ? 'crosswise ' : '') + (/EXPANSION/.test(d) ? 'expansion joints' : /JTS|JT /.test(d) && !/CRCK/.test(d) ? 'joints' : /JT/.test(d) ? 'joints and cracks' : 'cracks') + ',', /RUBBER - ASPHALT|RUBBER-ASPHALT/.test(d) ? 'with rubber-asphalt sealant' : /HOT/.test(d) ? 'with hot-poured rubber sealant' : '', /CRCP/.test(d) ? 'continuously reinforced concrete pavement' : /JCP/.test(d) ? 'jointed concrete pavement' : ''];
+      s += noteW(14, 54, ['THIS PRICE'].concat(words(lines)), 64);
+      return frame(unit, 'Pavement maintenance: ' + words(lines).join(' ') + '.', pot ? 'Pothole repair' : spall ? 'Spall repair' : 'Crack and joint sealing', s, measure(unit, cycleLines(unit)));
+    },
+    'roadside-maint': function (unit, sz) {
+      const d = sz.text, kind = /GRAFFITI/.test(d) ? 'graffiti' : /JANITORIAL|PICNIC/.test(d) && !/MOW|PRUN/.test(d) ? 'picnic' : /MOW|GROUNDS/.test(d) ? 'mow' : /HERBICIDE|BROADCAST|WICK|PAVEMENT EDGES/.test(d) ? 'spray' : /LITTER/.test(d) ? 'litter' : /DEBRIS/.test(d) ? 'debris' : /SWEEP|CLEAN/.test(d) ? 'sweep' : 'landscape';
+      let s, name, lines;
+      if (kind === 'graffiti') { s = soil(200) + rect(40, 100, 280, 100, 'ref') + line('M70 150 q20 -30 40 0 t40 0 t40 0', C.ink, 3) + rect(210, 116, 90, 68, 'this'); name = 'Graffiti'; lines = [/ANTI/.test(d) ? 'anti-graffiti coating that lets paint wash off' + (/TY (I+)/.test(d) ? ', Type ' + /TY (I+)/.exec(d)[1] : '') : 'removing graffiti' + (/WATER BLAST/.test(d) ? ' by water blasting' : /ABRASIVE|BLAST/.test(d) ? ' by blast cleaning' : /PAINTING/.test(d) ? ' by painting over it' : /CHEMICAL/.test(d) ? ' with chemical cleaner' : '')]; }
+      else if (kind === 'picnic') { s = soil(196) + rect(120, 164, 90, 6, 'this') + rect(110, 180, 110, 5, 'this') + line('M135 170 L125 196 M195 170 L205 196', C.thisLine, 3) + rect(260, 166, 22, 30, 'this') + treeShape(60, 196, 0.9, 'ref'); name = 'Picnic area upkeep'; lines = ['cleaning the picnic area: trash, tables and restrooms'].concat(areaWords(d)); }
+      else {
+        s = roadside(kind === 'mow' || kind === 'landscape' ? 'grass' : '');
+        if (kind === 'mow') s += rect(300, 186, 36, 14, 'this', 'rx="3"') + '<circle cx="308" cy="204" r="6" fill="' + C.thisLine + '"/><circle cx="330" cy="204" r="6" fill="' + C.thisLine + '"/>';
+        if (kind === 'spray') s += truck(120, 166) + sprayFan(208, 160, 40, 26);
+        if (kind === 'litter') s += [[236, 182], [262, 192], [310, 200], [338, 200]].map(function (p) { return circle(p[0], p[1], 7, 'this'); }).join('');
+        if (kind === 'debris') s += [[40, 164], [70, 165], [96, 163]].map(function (p) { return rect(p[0], p[1], 12, 5, 'this'); }).join('') + truck(130, 166);
+        if (kind === 'sweep') s += rect(60, 142, 70, 22, 'this', 'rx="4"') + circle(72, 164, 7, 'this') + '<circle cx="118" cy="166" r="6" fill="' + C.thisLine + '"/>' + arrow(140, 154, 176, 154);
+        if (kind === 'landscape') s += treeShape(250, 190, 0.5, 'this') + treeShape(320, 204, 0.4, 'this');
+        name = { mow: 'Mowing', spray: 'Herbicide treatment', litter: 'Litter removal', debris: 'Debris removal', sweep: 'Cleaning and sweeping', landscape: 'Landscape maintenance' }[kind];
+        const what = kind === 'mow' ? (/STRIP/.test(d) ? 'strip mowing: one mower width along the pavement edge' : /SPOT/.test(d) ? 'spot mowing where called for' : /PRUN|LEAF/.test(d) ? 'pruning and leaf pickup' : /TRIM/.test(d) ? 'mowing, trimming and edging' : 'full-width mowing of the right of way')
+          : kind === 'spray' ? (/WICK/.test(d) ? 'wiping herbicide on to weeds' : /PAVEMENT EDGES/.test(d) ? 'spraying weeds along pavement edges and around structures' : 'spraying herbicide over the area') : kind === 'litter' ? 'picking up litter and hauling it off' : kind === 'debris' ? 'picking up debris from the road and hauling it off' : kind === 'sweep' ? 'sweeping the pavement and cleaning up' : maintThing(d);
+        lines = [what].concat(areaWords(d));
+      }
+      s += noteW(14, 54, ['THIS PRICE'].concat(words(lines)), 64);
+      return frame(unit, name + ': ' + words(lines).join(', ') + '.', name, s, measure(unit, cycleLines(unit)));
+    },
+    'tree-work': function (unit, sz) {
+      const d = sz.text, m = d.match(/(\d+)"\s*-\s*(\d+)"/), stump = /STUMP/.test(d), trim = /TRIM|BRUSH/.test(d);
+      const s = soil(196) + (stump ? rect(140, 180, 40, 16, 'gone') + cross(134, 174, 52, 26) : treeShape(160, 196, 1.2, trim ? 'ref' : 'gone') + (trim ? line('M196 110 l30 -12 M200 130 l32 0', C.thisLine, 3) : cross(110, 80, 100, 116))) + truck(260, 194) +
+        noteW(14, 54, ['THIS PRICE', stump ? 'grinding out or removing a stump' + (/12/.test(d) ? ' more than 12 in across' : '') : trim ? 'trimming trees and clearing brush' + (/CHANNEL/.test(d) ? ' along channels' : '') : 'cutting down and hauling off one tree' + (m ? ', trunk ' + m[1] + ' to ' + m[2] + ' in across' : '')], 64);
+      return frame(unit, 'Tree and brush removal.', stump ? 'Stump removal' : trim ? 'Tree trimming' : 'Tree removal', s, measure(unit, cycleLines(unit)));
+    },
+    'drain-clean': function (unit, sz) {
+      const d = sz.text, ditch = /DITCH/.test(d), box = /BOX CULV/.test(d), inlet = /INLET|BASKET|DOWNSPOUT|SLOTTED/.test(d), sep = /SEPTIC/.test(d), pump = /PUMP/.test(d);
+      const pm = d.match(/\((?:<\s*)?(\d+)"?\s*-?\s*(\d+)?"?\s*DIA\)/), bm = d.match(/\((?:<\s*)?(\d+)\s*-?\s*<?\s*(\d+)?\s*SF\)/), small = /</.test(d) && !/-/.test(d.split('(').pop());
+      let s;
+      if (ditch) s = soilPoly('M12 120 H90 L160 196 H220 L290 120 H370 V230 H12 Z') + path('M146 180 L160 196 H220 L234 180 Z', 'this') + line('M96 120 L164 192 H216 L284 120', C.refLine, 1.5, '5 4') + t(190, 174, 'silt removed', 'this', { anchor: 'middle', size: 9.5 });
+      else s = soil(110) + (box ? rect(120, 140, 100, 60, 'ref') + rect(124, 180, 92, 16, 'this') : inlet ? rect(140, 110, 60, 90, 'ref') + rect(144, 176, 52, 20, 'this') : circle(170, 164, 36, 'ref') + path('M140 184 Q170 204 200 184 Q170 196 140 184 Z', 'this') + path('M139 182 A36 36 0 0 0 201 182 Z', 'this')) + truck(270, 108);
+      used.this = true;
+      const lines = [ditch ? 'cleaning out a ditch and reshaping it to drain' + (/IN PLACE/.test(d) ? ', measured in place' : /VEHICLE/.test(d) ? ', measured in the truck' : '') : sep ? 'pumping out and maintaining septic tanks' : pump ? 'cleaning a pump station' : 'cleaning out ' + (box ? 'a box culvert storm sewer' + (bm ? (small ? ', opening under ' + bm[1] : ', opening ' + bm[1] + ' to under ' + (bm[2] || '')) + ' sq ft' : '') : inlet ? (/SLOTTED/.test(d) ? 'a slotted drain' : /DOWNSPOUT/.test(d) ? 'a downspout' : /BASKET/.test(d) ? 'an inlet basket and its pipe' : 'a drain inlet') : 'a storm sewer pipe' + (pm ? (pm[2] ? ', ' + pm[1] + ' to ' + pm[2] : ', under ' + pm[1]) + ' in across' : '')) + ',', ditch || sep || pump ? '' : 'silt and trash removed and hauled off'];
+      s += noteW(14, 54, ['THIS PRICE'].concat(words(lines)), 64);
+      return frame(unit, 'Drainage cleaning: ' + words(lines).join(' ') + '.', ditch ? 'Ditch cleaning' : 'Drainage cleaning', s, measure(unit, cycleLines(unit)));
+    },
+    'rail-repair': function (unit, sz) {
+      const d = sz.text, cable = /CABLE|TL-|NU-CABLE|GIBRALTAR|BRIFEN|TRINITY|VALTIR/.test(d) && !/SGT/.test(d), att = /SMTC|QUAD|REACT|TAU|TRACC|DELTA|MATT|ATTENUATOR|SCI|CAT|BEAT|NARROW|WIDE|ABSORB|HEART|TRITON|\(N\)|\(W\)/.test(d) && !cable, ctb = /TRF BARR/.test(d), post = /POST/.test(d);
+      const verb = /^REMOVE|\(REMOVAL\)|REMV CONC/.test(d) ? 'removing' : /REPLACE|REPL|REPLC/.test(d) ? 'replacing' : /NEW/.test(d) ? 'installing' : 'repairing', mode = verb === 'removing' ? 'gone' : 'this';
+      let s = soil(190) + rect(12, 180, 358, 10, 'ref'), name;
+      if (att && !ctb) { s += barrierShape(300, 180, 'ss', 'ref', 1) + [0, 1, 2, 3, 4].map(function (i) { return rect(110 + i * 34, 146, 30, 34, i < 2 || mode === 'gone' || /^REPLACE/.test(d) ? mode : 'ref', 'rx="3"'); }).join('') + arrow(40, 164, 96, 164, C.refLine); name = 'Crash cushion repair'; }
+      else if (ctb) { s += barrierShape(150, 180, /F SHAPE/.test(d) ? 'f' : 'ss', 'ref', 1.2) + path('M140 150 l18 -6 l6 16 l-20 8 Z', 'this') + t(150, 206, 'end view', 'ref', { anchor: 'middle', size: 9.5 }); name = 'Concrete barrier repair'; }
+      else if (cable) { s += posts(60, 300, 6, 132, 190, post ? mode : 'ref', 2.5) + [142, 152, 162, 172].map(function (y) { return line('M40 ' + y + ' H320', post ? C.refLine : C.thisLine, 1.8); }).join(''); used.this = true; name = /FENCE/.test(d) ? 'Post and cable fence' : 'Cable barrier repair'; }
+      else { s += posts(60, 300, 5, 150, 190, post || /BLOCKOUT/.test(d) ? 'ref' : 'ref') + wBeam(40, 320, 146, 'ref') + (post || /BLOCKOUT|FND/.test(d) ? rect(176, 150, 8, 40, mode) : wBeam(120, 240, 146, mode)); name = /T\d|PED RAIL|STEEL RAIL|STL PIPE/.test(d) ? 'Metal rail repair' : 'Guard fence repair'; }
+      const tl = paren(sz, /\((TL-\d)\)/);
+      const inner = (paren(sz, /\(([^)]+)\)/) || '').replace(/^TY\s*/, 'Type ').replace(/\s*-\s*/g, '-'), tail = d.replace(/^[^)]*\)/, '').replace(/[()]/g, ' ').trim().toLowerCase();
+      const what = att && !ctb ? (/OBJECT MARKER/.test(d) ? 'the object marker on a crash cushion' : 'a crash cushion (attenuator)' + (inner ? ', model ' + inner : '') + (tail ? ', ' + tail : ''))
+        : ctb ? 'permanent concrete traffic barrier, ' + (/F SHAPE/.test(d) ? 'F-shape' : 'single-slope') : name === 'Metal rail repair' ? 'metal bridge rail' + (inner ? ', ' + inner : '') : maintThing(d.replace(/^(REPLACE|REPAIR|REMOVE|REPL|REPR OR REPLC)\s*/, '')).replace(/^\((.*)\)$/, '$1');
+      s += noteW(14, 54, ['THIS PRICE', verb + (att || ctb || name === 'Metal rail repair' ? ' ' : ': ') + what + ',', cable && !/FENCE/.test(d) ? 'part of a cable barrier' + (tl ? ', crash test level ' + tl : '') : '', verb === 'removing' ? 'taken out and hauled off' : verb === 'installing' ? 'furnished and installed' : 'damaged parts removed, new parts installed'], 64);
+      return frame(unit, name + ': ' + verb + ' ' + maintThing(d) + '.', name, s, measure(unit, unitLines(unit, 'repaired')));
+    },
+    'lane-closure': function (unit, sz) {
+      const d = sz.text, ty = paren(sz, /\(TYP\s*(\d+)\)/);
+      let s = '<rect x="12" y="110" width="358" height="90" fill="#6f7782"/>' + line('M12 155 H370', MARK.W, 2, '14 10');
+      [60, 90, 120, 150, 180].forEach(function (x, i) { s += '<circle cx="' + x + '" cy="' + (192 - i * 9) + '" r="4.5" fill="#f08a24" stroke="#22282f"/>'; });
+      [210, 240, 270, 300, 330].forEach(function (x) { s += '<circle cx="' + x + '" cy="156" r="4.5" fill="#f08a24" stroke="#22282f"/>'; });
+      s += '<rect x="196" y="170" width="44" height="22" fill="#22282f" stroke="' + C.thisLine + '" stroke-width="2"/>' + line('M232 181 H206 M214 175 l-8 6 l8 6', MARK.Y, 3) + t(300, 184, 'closed lane', null, { anchor: 'middle', fill: C.white, size: 10 }) + arrow(30, 132, 90, 132, C.white);
+      used.this = true;
+      s += noteW(14, 54, ['THIS PRICE', 'closing a lane for maintenance work' + (ty ? ', layout type ' + ty + ' on the plans' : '') + ',', /SETUP/.test(d) ? 'setting up and taking down the closure, each time' : /HOURLY/.test(d) ? 'paid by the hour the closure is in place' : /MAINT/.test(d) ? 'keeping the closure in place and in good order' : ''], 64);
+      return frame(unit, 'Lane closure for maintenance work.', 'Lane closure', s, measure(unit, unit === 'HR' ? ['Hours the closure', 'is in place.'] : ['Each closure.']));
+    },
+    'work-days': function (unit, sz) {
+      const m = sz.text.match(/MILESTONE\s*(\d+)/);
+      let s = rect(100, 104, 170, 104, 'this', 'rx="6"') + '<rect x="100" y="104" width="170" height="24" rx="6" fill="' + C.thisLine + '"/>';
+      for (let r = 0; r < 3; r++) for (let c = 0; c < 6; c++) s += rect(112 + c * 25, 136 + r * 22, 18, 16, 'ref', 'rx="2"');
+      s += noteW(14, 54, ['THIS PRICE', 'contract time: the number of working days the bidder promises' + (m ? ' for milestone ' + m[1] : ' for the whole job') + ',', 'each day is given a dollar value when bids are compared'], 64);
+      return frame(unit, 'Working days bid as part of the contract.', 'Working days', s, measure(unit, ['Dollars per day.']));
+    }
+  });
+
+  /* ---------- special-specification items (four-digit item numbers) ---------- */
+  function plainThing(d) {
+    let s = d;
+    [[/\(DEL\)|\(PICK ?UP\)|\(EXP\)|\((?:SITE|ST|S)\s*\d+\)|\bSITE\s*\d+\b/g, ' '], [/\bWTR\b/g, 'water'], [/\bSWR\b/g, 'sewer'], [/\bSAN\b/g, 'sanitary'], [/\bMH\b/g, 'manhole'], [/\bWL\b/g, 'water line'], [/\bWW\b/g, 'wastewater'], [/\bCOMPL\b/g, 'complete'], [/F&I|FURN&INST|FURN & INST/g, 'furnish and install'], [/EX&BF/g, 'excavation and backfill'], [/\bINSTL\b|\bINS\b/g, 'install'], [/REM\/REPL|REMV\/INSTL/g, 'remove and replace'], [/\bREPL\b|\bRPL\b/g, 'replace'], [/\bREM\b|\bRMV\b/g, 'remove'], [/\bABND\b/g, 'abandon'], [/\bDISP\b/g, 'dispose'], [/\bEXIST\b|\bEX\b/g, 'existing'], [/\bPROP\b/g, 'proposed'], [/\bSTL\b/g, 'steel'], [/\bCONC\b/g, 'concrete'], [/\bASSY\b|\bASM\b|\bASSM\b/g, 'assembly'], [/\bSYS\b/g, 'system'], [/\bFO\b/g, 'fiber optic'], [/\bCBL\b/g, 'cable'], [/\bSMF\b/g, 'single-mode fibers'], [/\bMNT\b/g, 'mounted'], [/\bCAB\b/g, 'cabinet'], [/\bTEMP\b/g, 'temporary'], [/\bAGGR\b/g, 'aggregate'], [/\bFL BS\b/g, 'flexible base'], [/\bLRA\b/g, 'limestone rock asphalt'], [/\bSOD CHLORIDE\b/g, 'sodium chloride'], [/\bHYD\b/g, 'hydrant'], [/\bDIA\b/g, 'diameter'], [/\bPNT\b/g, 'paint'], [/\bPREP\b/g, 'prepare'], [/\bSTRMWTR\b/g, 'stormwater'], [/\bTREAT\b/g, 'treatment'], [/\bPAV MRK\b/g, 'pavement marking'], [/\bW\/\s*/g, 'with ']].forEach(function (p) { s = s.replace(p[0], p[1]); });
+    return s.replace(/([A-Za-z0-9"'])\(/g, '$1 (').replace(/\)([A-Za-z0-9])/g, ') $1').toLowerCase().replace(/\b[a-z]{1,4}-\d+[a-z]*\b/g, function (m) { return m.toUpperCase(); }).replace(/\b(pvc|hdpe|di|c900|sdr|cctv|vivds|its|dms|led|awwa|hma|acp|pg|ty|gr|frp|css|ngp|acsr|rvsd|sgt|ctb|lra)\b/g, function (m) { return m.toUpperCase(); }).replace(/\bTY\b/g, 'Type').replace(/\bGR\b/g, 'Grade').replace(/\s+/g, ' ').replace(/\(\s+/g, '(').replace(/\s+\)/g, ')').replace(/\s+,/g, ',').trim();
+  }
+  function siteOf(d) { const m = d.match(/\((?:SITE|ST|S)\s*(\d+)\)|\bSITE\s*(\d+)\b|\(ST(\d+)\)/); return m ? (m[1] || m[2] || m[3]) : ''; }
+
+  Object.assign(DRAW, {
+    'material-supply': function (unit, sz) {
+      const d = sz.text, u = String(unit).toUpperCase(), pick = /PICK ?UP/.test(d), site = siteOf(d), liquid = u === 'GAL' || /BRINE|EMULS|RC-|MC-|CSS|CMS|CRS|HFRS|AC-\d|SS-1|PAINT/.test(d) && u !== 'TON', loose = !liquid && (u === 'TON' || u === 'CY');
+      const nm = /SALT|CHLORIDE/.test(d) && !/BRINE/.test(d) ? 'road salt for snow and ice' : /BRINE/.test(d) ? 'salt brine for snow and ice' : /^AGGR/.test(d) ? 'aggregate (crushed stone)' : /^FL BS/.test(d) ? 'flexible base material' : /^LRA/.test(d) ? 'limestone rock asphalt' : /RIPRAP/.test(d) ? 'stone riprap' : /HMA|ACP|SP MIX|PATCH/.test(d) ? 'asphalt mix' : /CEMENT/.test(d) ? 'cement' : /PAINT|BEADS/.test(d) ? 'traffic paint or beads' : /^(RC|MC|CSS|CMS|CRS|HFRS|AC|SS|AE)-/.test(d) ? 'liquid asphalt' : 'materials';
+      let s = soil(196);
+      if (loose) s += path('M60 196 L120 130 L180 196 Z', 'this') + path('M150 196 L190 152 L230 196 Z', 'this');
+      else if (liquid) s += rect(70, 120, 90, 76, 'this', 'rx="12"') + line('M70 150 H160', C.thisLine, 1.2) + rect(106, 108, 18, 12, 'this');
+      else s += rect(64, 150, 50, 40, 'this') + rect(118, 150, 50, 40, 'this') + rect(90, 110, 50, 40, 'this') + rect(56, 190, 120, 6, 'ref');
+      s += truck(270, 194) + (pick ? arrow(250, 170, 200, 170, C.refLine) + t(300, 160, "State's truck", 'ref', { anchor: 'middle', size: 9.5 }) : arrow(250, 170, 210, 170, C.refLine) + t(300, 160, "supplier's truck", 'ref', { anchor: 'middle', size: 9.5 })) + t(120, 216, pick ? "supplier's plant or yard" : 'State maintenance yard' + (site ? ', site ' + site : ''), 'ref', { anchor: 'middle', size: 9.5 });
+      s += noteW(14, 54, ['THIS PRICE', 'supplying ' + nm + ': ' + plainThing(d) + ',', pick ? 'the State picks it up from the supplier' : 'delivered by the supplier' + (site ? ' to site ' + site + ' on the plans' : ''), 'material only, State crews place it'], 64);
+      return frame(unit, 'Material supply: ' + nm + ', ' + (pick ? 'picked up by the State' : 'delivered') + '.', 'Material supply', s, measure(unit, u === 'TON' ? ['Tons supplied.'] : u === 'GAL' ? ['Gallons supplied.'] : u === 'CY' ? ['Cubic yards supplied.'] : ['Quantity supplied.']));
+    },
+    'utility-line': function (unit, sz) {
+      const d = sz.text, dm = d.match(/(\d+(?:\.\d+)?)\s*(?:"|''|-?\s*IN\b|-INCH)/), dia = dm ? Number(dm[1]) : null, gone = /REMOV|ABND|ABANDON|RMV|DECOMMISSION|CUT\/PLUG|SALVAGE/.test(d), mode = gone ? 'gone' : 'this';
+      const line_ = /GAS|NGP/.test(d) ? 'gas line' : /SWR|SEWER|\bSAN\b|\bWW\b|WASTEWATER|\bSS\b|SSP/.test(d) ? 'sanitary sewer' : /STRM|STORM/.test(d) ? 'storm drainage' : /ACSR|POLE|GUY|CONDUCTOR|CROSSARM|DEADEND|TRANSFORMER|PRIMARY|SECONDARY/.test(d) ? 'electric line' : 'water line';
+      const what = /HYDRANT/.test(d) ? 'hydrant' : /VALVE/.test(d) ? 'valve' : /MANHOLE|\bMH\b/.test(d) ? 'manhole' : /CASING/.test(d) ? 'casing' : /METER|SERVICE/.test(d) ? 'service' : /\bTEE\b|BEND|FITTING|SLEEVE|REDUCER|WET CONN|TIE/.test(d) ? 'fitting' : /TEST|INSPECTION|CCTV|TELEVISION/.test(d) ? 'test' : line_ === 'electric line' ? 'pole' : 'pipe';
+      const r = Math.max(7, Math.min(26, (dia || 8) * 0.9));
+      let s = soil(96, 12, 206) + rect(12, 86, 194, 10, 'ref');
+      if (what === 'pole') s = soil(196, 12, 206) + rect(107, 70, 6, 126, mode) + rect(80, 80, 60, 5, mode) + line('M14 84 Q60 96 80 82 M140 82 Q170 96 204 84', C.refLine, 1.5);
+      else if (what === 'manhole') s += manholeShape(110, 96, 204, mode);
+      else {
+        s += path('M84 96 L92 204 H128 L136 96 Z', 'ref', 'fill-opacity="0.5"') + (what === 'casing' ? circle(110, 176, r + 7, mode) : '') + circle(110, 176, r, what === 'pipe' || what === 'casing' || what === 'test' ? mode : 'ref');
+        if (what === 'valve') s += rect(104, 96, 12, 80 - r, mode) + rect(98, 90, 24, 8, mode);
+        if (what === 'hydrant') s += rect(104, 60, 12, 116 - r, mode) + rect(98, 60, 24, 10, mode, 'rx="4"') + rect(116, 78, 10, 8, mode);
+        if (what === 'service') s += line('M110 ' + (176 - r) + ' V120 H170', C.thisLine, 3) + rect(164, 96, 24, 18, mode);
+        if (what === 'fitting') s += rect(100, 168, 20, 16, mode);
+        if (dia) s += t(110 + r + 12, 180, dia + ' in', null, { fill: C.ink, bold: true, size: 10 });
+      }
+      if (gone && what !== 'pole') s += cross(84, 150, 52, 52);
+      used.this = true;
+      const mat = /PVC/.test(d) ? 'PVC plastic' : /DUCTILE|\bDI\b|\bDIP\b/.test(d) ? 'ductile iron' : /HDPE/.test(d) ? 'HDPE plastic' : /\bFRP\b/.test(d) ? 'fiberglass' : /STEEL|STL/.test(d) ? 'steel' : /CONC|RCP/.test(d) ? 'concrete' : '';
+      s += noteW(214, 56, ['THIS PRICE', line_ + ' work: ' + plainThing(d) + ',', mat && (what === 'pipe' || what === 'casing') ? mat + ' pipe' : '', /BORE|AUG|JACK|TUN/.test(d) ? 'installed by boring, no open trench' : /OPEN CUT/.test(d) ? 'laid in an open trench' : '', 'utility work built as part of the highway job'], 28);
+      return frame(unit, 'Utility work (' + line_ + '): ' + plainThing(d) + '.', 'Utility work: ' + line_, s, measure(unit, unitLines(unit, gone ? 'removed' : 'installed')));
+    },
+    'vessel-work': function (unit, sz) {
+      const d = sz.text, landing = /LDG|LANDING|DOLPHIN|RAMP|BULKHEAD|BREASTING|FENDER|SHEAV|BUS SHELTER/.test(d) && !/DRY DOCK/.test(d), dock = /DRY DOCK/.test(d);
+      let s = '<rect x="12" y="184" width="358" height="46" fill="#cfe1f2"/>' + line('M12 184 H370', C.thisLine, 1.2, '8 5');
+      if (landing) s += rect(12, 170, 90, 60, 'ref') + path('M102 172 L170 182 V188 L102 180 Z', 'this') + rect(190, 130, 12, 100, 'this') + rect(214, 140, 12, 90, 'this') + path('M250 170 H350 L338 196 H262 Z', 'ref') + rect(280, 150, 44, 20, 'ref');
+      else s += path('M70 160 H310 L290 204 H90 Z', 'this') + rect(120, 136, 140, 24, 'this') + rect(170, 114, 44, 22, 'this') + (dock ? rect(60, 206, 260, 8, 'ref') + line('M100 204 V214 M190 204 V214 M280 204 V214', C.refLine, 4) + t(190, 226, 'lifted out of the water on a dry dock', 'ref', { anchor: 'middle', size: 9.5 }) : '');
+      s += noteW(14, 54, ['THIS PRICE', (landing ? 'ferry landing work: ' : 'ferry boat work: ') + plainThing(d) + ',', landing ? 'repairs to the ramps, pilings and equipment where the ferry docks' : dock ? 'hauling the ferry out for inspection and repair' : 'shipyard maintenance on a State ferry'], 64);
+      return frame(unit, (landing ? 'Ferry landing work: ' : 'Ferry boat work: ') + plainThing(d) + '.', landing ? 'Ferry landing' : 'Ferry boat', s, measure(unit, unitLines(unit)));
+    },
+    'its-device': function (unit, sz) {
+      const d = sz.text, verb = elecVerb(sz), mode = verb === 'removing' ? 'gone' : 'this', dms = /DMS|MESSAGE SIGN|\bSIGNS?\b/.test(d), h = d.match(/\((\d+)\s*FT\)/);
+      const hl = /POLE/.test(d) && !/CAB/.test(d) ? 'pole' : /CAB|SWITCH|SERVER|PROSR|PROCESSOR|MODEM|ETHERNET|PANEL|ENCLOSURE|UPS|CONTROLLER/.test(d) ? 'cab' : /CCTV|CAM|VIVDS|VIDEO/.test(d) ? 'cam' : /RADIO|RADAR|RVSD|BLUETOOTH|ANTENNA|SENSOR|READER|DETECT/.test(d) ? 'radio' : dms ? 'dms' : 'all';
+      const m = function (p) { return hl === p || hl === 'all' ? mode : 'ref'; };
+      let s = soil(196, 12, 206) + rect(107, 70, 6, 126, m('pole')) + rect(113, 130, 26, 36, m('cab')) + path('M113 74 h22 l8 6 v8 h-30 Z', m('cam')) + path('M107 92 l-22 -8 v20 Z', m('radio')) + (dms ? rect(60, 44, 100, 30, m('dms')) + t(110, 63, 'MESSAGE', m('dms'), { anchor: 'middle', bold: true, size: 9 }) : '') + (h ? vdim(60, 70, 196, h[1] + ' ft', C.ink, 'left') : '');
+      if (mode === 'gone') s += cross(70, 60, 80, 136);
+      used.this = true;
+      s += noteW(214, 56, ['THIS PRICE', verb + ': ' + plainThing(elecThing(d).toUpperCase()) + ',', 'part of the traffic monitoring and communication system (ITS): cameras, sensors, message signs and their network'], 28);
+      return frame(unit, 'ITS equipment: ' + verb + ' ' + elecThing(d) + '.', 'Traffic technology (ITS)', s, measure(unit, unitLines(unit)));
+    },
+    'special-item': function (unit, sz) {
+      const d = sz.text;
+      let s = rect(30, 110, 110, 112, 'this', 'rx="4"') + line('M44 132 H126 M44 148 H126 M44 164 H126 M44 180 H104', C.thisLine, 2) + path('M118 110 l22 22 h-22 Z', 'ref') + t(85, 208, 'special spec', 'this', { anchor: 'middle', bold: true, size: 9.5 });
+      s += noteW(160, 124, ['THIS PRICE', plainThing(d)], 36) + noteW(14, 54, ['SPECIAL ITEM', 'written for particular projects, so there is no standard drawing. What the price covers is set out in that project\'s special specification.'], 64, 'ref');
+      return frame(unit, 'Special specification item: ' + plainThing(d) + '.', 'Special-specification item', s, measure(unit, unitLines(unit)));
     }
   });
 

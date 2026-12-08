@@ -343,16 +343,17 @@ console.log('ok');
   assert.strictEqual(ex('432-6001').diagram, 'riprap-conc');
   assert.strictEqual(ex('400-6003').diagram, 'struct-ex-pipe');
   assert.strictEqual(ex('496-6007').diagram, 'remove');
-  assert.strictEqual(ex('496-6009'), null);
+  assert.strictEqual(ex('496-6009').diagram, 'remove-struct');
   assert.strictEqual(ex('479-6002').diagram, 'adjust');
-  assert.strictEqual(ex('479-6005'), null);
+  assert.strictEqual(ex('479-6005').diagram, 'adjust');
   assert.strictEqual(L.resolveExample(shipped, '100-6001', 'PREPARING ROW').diagram, 'prep-row');
-  assert.strictEqual(L.resolveExample(shipped, '666-6017', 'REFL PAV MRKR TY I-C'), null);
-  assert.strictEqual(ex('400-6025'), null);
+  assert.strictEqual(L.resolveExample(shipped, '666-6017', 'REFL PAV MRKR TY I-C').diagram, 'marking');
+  assert.strictEqual(L.resolveExample(shipped, '730-6001', 'FULL - WIDTH MOWING').diagram, 'roadside-maint');
+  assert.strictEqual(ex('400-6025').diagram, 'deep-excav');
   // Four-digit special specs share the first three digits but are not that Item.
-  assert.strictEqual(L.resolveExample(shipped, '4021-6001', 'TIP TESTING(DRILL SHAFT)'), null);
-  assert.strictEqual(L.resolveExample(shipped, '4008-6001', 'TRENCH DRAIN'), null);
-  assert.strictEqual(L.resolveExample(shipped, '5061-7001', 'SUBSURFACE UTIL LOCATE (NON-PAVED AREA)'), null);
+  assert.strictEqual(L.resolveExample(shipped, '4021-6001', 'TIP TESTING(DRILL SHAFT)').diagram, 'special-item');
+  assert.strictEqual(L.resolveExample(shipped, '4008-6001', 'TRENCH DRAIN').diagram, 'special-item');
+  assert.strictEqual(L.resolveExample(shipped, '5061-7001', 'SUBSURFACE UTIL LOCATE (NON-PAVED AREA)').diagram, 'special-item');
 
   // Samples are the CSV min/median/max, Houston first. Not invented bid lines.
   function csvIndex(file) {
@@ -399,7 +400,8 @@ console.log('ok');
       assert.strictEqual(line.county, null);
     });
   });
-  assert.strictEqual(samples.by_code['496-6009'], undefined);
+  assert.ok(samples.by_code['730-6107'], 'maintenance codes have stored prices for their example');
+  assert.ok(samples.by_code['496-6009'], 'bridge removal codes now have stored prices for their example');
   assert.ok(samples.by_code['100-6001'], 'earthwork codes now have stored prices for their example');
 
   const app = fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8');
@@ -589,4 +591,186 @@ console.log('ok');
   assert.ok(/30 gallon/.test(A.exampleSvg('planting', 'EA', 'PLANT MATERIAL (30 GAL) (TREE)')));
   assert.notStrictEqual(A.exampleSvg('remove-conc', 'LF', 'REMOVING CONC (CURB)'), A.exampleSvg('remove-conc', 'SY', 'REMOVING CONC (SIDEWALKS)'));
   console.log('ok road examples (' + n + ' codes)');
+}
+
+// Roadside and traffic control examples (items 500 to 585).
+{
+  const A = require('./example-art.js');
+  const catalog = require('./code-examples.json');
+  const prices = require('./prices.json');
+  let n = 0;
+  prices.rows.forEach(function (r) {
+    const m = /^(5\d\d)-/.exec(r.bid_code);
+    if (!m) return;
+    const e = L.resolveExample(catalog, r.bid_code, r.description);
+    assert.ok(e, 'has an example: ' + r.bid_code + ' ' + r.description);
+    assert.ok(A.kinds.indexOf(e.diagram) !== -1, e.diagram);
+    n++;
+  });
+  assert.ok(n > 550, 'codes in the 500 items: ' + n);
+  catalog.meta.roadside_set.items.forEach(function (item) {
+    catalog.rules.filter(function (r) { return r.item === item; }).forEach(function (r) { assert.strictEqual(r.unverified, true, r.id); });
+  });
+  assert.ok(/low-profile/.test(A.exampleSvg('barrier', 'LF', 'PORT CTB (REMOVE)(LOW PROF)(TY 1)')) && /removed and hauled off/.test(A.exampleSvg('barrier', 'LF', 'PORT CTB (REMOVE)(LOW PROF)(TY 1)')));
+  assert.ok(/42 in tall/.test(A.exampleSvg('barrier', 'LF', 'PERM CTB (SGL SLOPE) (TY 1) (42 )')));
+  assert.ok(/6 ft tall/.test(A.exampleSvg('fence', 'LF', "CHAIN LINK FENCE (INSTALL) (6')")));
+  assert.ok(/timber posts/.test(A.exampleSvg('guard-fence', 'LF', 'MTL W-BEAM GD FEN (TIM POST)')));
+  assert.ok(/4 in thick/.test(A.exampleSvg('flatwork', 'SY', 'CONC SIDEWALKS (4")')));
+  assert.ok(/double mailbox/.test(A.exampleSvg('mailbox', 'EA', 'MAILBOX INSTALL-D (TWG-POST) TY 1')));
+  assert.notStrictEqual(A.exampleSvg('curb', 'LF', 'CONC CURB (TY II)'), A.exampleSvg('curb', 'LF', 'CONC CURB & GUTTER (TY I)'));
+  console.log('ok roadside examples (' + n + ' codes)');
+}
+
+// Signs and pavement marking examples (items 636 to 678).
+{
+  const A = require('./example-art.js');
+  const catalog = require('./code-examples.json');
+  const prices = require('./prices.json');
+  let n = 0;
+  prices.rows.forEach(function (r) {
+    if (!/^6(36|44|47|50|54|58|62|66|67|68|72|77|78)-/.test(r.bid_code)) return;
+    const e = L.resolveExample(catalog, r.bid_code, r.description);
+    assert.ok(e, 'has an example: ' + r.bid_code + ' ' + r.description);
+    assert.ok(A.kinds.indexOf(e.diagram) !== -1, e.diagram);
+    const svg = A.exampleSvg(e.diagram, r.unit, r.description);
+    assert.ok(!/NaN|undefined/.test(svg), 'clean drawing: ' + r.bid_code);
+    n++;
+  });
+  assert.ok(n > 1200, 'sign and marking codes: ' + n);
+  catalog.meta.signs_set.items.forEach(function (item) {
+    catalog.rules.filter(function (r) { return r.item === item; }).forEach(function (r) { assert.strictEqual(r.unverified, true, r.id); });
+  });
+  // color, width, pattern and material come from the description
+  assert.ok(/yellow 6 in broken line/.test(A.exampleSvg('marking', 'LF', 'REFL PAV MRK TY I (Y)6"(BRK)(100MIL)')));
+  assert.ok(/white arrow/.test(A.exampleSvg('marking', 'EA', 'REFL PAV MRK TY I (W)(ARROW)(100MIL)')));
+  assert.ok(/110 ft span/.test(A.exampleSvg('overhead-sign', 'EA', 'INS OH SN SUP(110 FT BRDG)')));
+  assert.ok(/15 ft arm/.test(A.exampleSvg('overhead-sign', 'EA', 'INS OH SN SUP(15 FT CANT)')));
+  assert.ok(/two/.test(A.exampleSvg('small-sign', 'EA', 'IN SM RD SN SUP&AM TYS80(2)SA(U)')) && /Schedule 80/.test(A.exampleSvg('small-sign', 'EA', 'IN SM RD SN SUP&AM TYS80(2)SA(U)')));
+  assert.ok(/mounted on guard fence/.test(A.exampleSvg('delineator', 'EA', 'INSTL DEL ASSM (D-SW)SZ (BRF)GF1 (BI)')));
+  assert.ok(/removing the old 8 in/.test(A.exampleSvg('marking-elim', 'LF', 'ELIM EXT PAV MRK & MRKS (8")')));
+  console.log('ok signs and markings examples (' + n + ' codes)');
+}
+
+// Bridge and structure examples (items 400 to 499).
+{
+  const A = require('./example-art.js');
+  const catalog = require('./code-examples.json');
+  const prices = require('./prices.json');
+  let n = 0;
+  prices.rows.forEach(function (r) {
+    if (!/^4\d\d-/.test(r.bid_code)) return;
+    const e = L.resolveExample(catalog, r.bid_code, r.description);
+    assert.ok(e, 'has an example: ' + r.bid_code + ' ' + r.description);
+    assert.ok(A.kinds.indexOf(e.diagram) !== -1, e.diagram);
+    assert.ok(!/NaN|undefined/.test(A.exampleSvg(e.diagram, r.unit, r.description)), 'clean drawing: ' + r.bid_code);
+    n++;
+  });
+  assert.ok(n > 2000, 'codes in the 400 items: ' + n);
+  catalog.rules.filter(function (r) { return /not yet been checked/.test(r.spec); }).forEach(function (r) { assert.strictEqual(r.unverified, true, r.id); });
+  assert.ok(catalog.meta.structures_set.items.length > 25);
+  // drainage rules still win over the new general ones
+  assert.strictEqual(L.resolveExample(catalog, '496-6007', 'REMOV STR (PIPE)').diagram, 'remove');
+  // the part, size and type in the description show up in the picture
+  assert.ok(/I-girder, 54 in deep/.test(A.exampleSvg('bridge-part', 'LF', 'PRESTR CONC GIRDER (TX54)')));
+  assert.ok(/box beam, 5 ft wide, 34 in deep/.test(A.exampleSvg('bridge-part', 'LF', 'PRESTR CONC BOX BEAM (5B34)')));
+  assert.ok(/straddle cap/.test(A.exampleSvg('bridge-part', 'CY', 'CL C CONC (CAP)(STRDL)(MASS)')) && /mass concrete/.test(A.exampleSvg('bridge-part', 'CY', 'CL C CONC (CAP)(STRDL)(MASS)')));
+  assert.ok(/Type T223, traffic rail/.test(A.exampleSvg('bridge-part', 'LF', 'RAIL (TY T223)')));
+  assert.ok(/100 to 499 ft long/.test(A.exampleSvg('remove-struct', 'EA', 'REMOV STR (BRIDGE 100 - 499 FT LENGTH)')));
+  const words = function (kind, unit, desc) { return A.exampleSvg(kind, unit, desc).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '); };
+  assert.ok(/36 in diameter/.test(words('drill-shaft', 'LF', 'DRILL SHAFT (36 IN)')) && /traffic signal pole/.test(words('drill-shaft', 'LF', 'DRILL SHAFT (TRF SIG POLE) (36 IN)')));
+  assert.ok(/MSE wall/.test(words('ret-wall', 'SF', 'RETAINING WALL (MSE)')));
+  assert.ok(/for a headwall/.test(A.exampleSvg('conc-pour', 'CY', 'CL C CONC (HEADWALL)')));
+  assert.notStrictEqual(A.exampleSvg('bridge-part', 'CY', 'CL C CONC (ABUT)'), A.exampleSvg('bridge-part', 'CY', 'CL C CONC (COLUMN)'));
+  console.log('ok structure examples (' + n + ' codes)');
+}
+
+// Signal, lighting and electrical examples (items 610 to 690).
+{
+  const A = require('./example-art.js');
+  const catalog = require('./code-examples.json');
+  const prices = require('./prices.json');
+  const words = function (kind, unit, desc) { return A.exampleSvg(kind, unit, desc).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '); };
+  let n = 0;
+  prices.rows.forEach(function (r) {
+    if (!/^6\d\d-/.test(r.bid_code)) return;
+    const e = L.resolveExample(catalog, r.bid_code, r.description);
+    assert.ok(e, 'has an example: ' + r.bid_code + ' ' + r.description);
+    assert.ok(A.kinds.indexOf(e.diagram) !== -1, e.diagram);
+    assert.ok(!/NaN|undefined/.test(A.exampleSvg(e.diagram, r.unit, r.description)), 'clean drawing: ' + r.bid_code);
+    n++;
+  });
+  assert.ok(n > 2300, 'codes in the 600 items: ' + n);
+  catalog.meta.electrical_set.items.forEach(function (item) {
+    catalog.rules.filter(function (r) { return r.item === item; }).forEach(function (r) { assert.strictEqual(r.unverified, true, r.id); });
+  });
+  assert.ok(/40 ft above the road/.test(words('light-pole', 'EA', 'IN RD IL (TY SA) 40T-8 (250W EQ) LED')) && /transformer base/.test(words('light-pole', 'EA', 'IN RD IL (TY SA) 40T-8 (250W EQ) LED')));
+  assert.ok(/150 ft tall/.test(words('high-mast', 'EA', 'HI MST IL POLE (150 FT)( 80 MPH)')));
+  assert.ok(/Schedule 40/.test(words('conduit', 'LF', 'CONDT (PVC) (SCH 40) (2") (BORE)')) && /bored under the road/.test(words('conduit', 'LF', 'CONDT (PVC) (SCH 40) (2") (BORE)')));
+  assert.ok(/5 wires inside one jacket/.test(words('wire', 'LF', 'TRF SIG CBL (TY A)(12 AWG)(5 CONDR)')));
+  assert.ok(/24 x 36 x 36 in/.test(words('ground-box', 'EA', 'ITS GND BOX(PCAST) TY 1 (243636)')));
+  assert.ok(/240\/480 volts, 100 amp/.test(words('elec-service', 'EA', 'ELC SRV TY A 240/480 100(SS)SS(E)GC(U)')));
+  assert.ok(/two mast arms, 50 and 44 ft/.test(words('signal-pole', 'EA', "INS TRF SIG PL AM(S)2 ARM(50-44')LUM")));
+  assert.ok(/green arrow/.test(words('signal-head', 'EA', 'VEH SIG SEC (12")LED(GRN ARW)')));
+  assert.ok(/replacing: luminaire fixture \(LED\)/.test(words('elec-work', 'EA', 'REPLACE LUMINAIRE FIXTURE (LED)')));
+  console.log('ok signal and lighting examples (' + n + ' codes)');
+}
+
+// Maintenance examples (items 700 to 800), and every standard item now has an example.
+{
+  const A = require('./example-art.js');
+  const catalog = require('./code-examples.json');
+  const prices = require('./prices.json');
+  const words = function (kind, unit, desc) { return A.exampleSvg(kind, unit, desc).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '); };
+  let n = 0, all = 0;
+  prices.rows.forEach(function (r) {
+    if (!/^\d{3}-/.test(r.bid_code)) return;
+    const e = L.resolveExample(catalog, r.bid_code, r.description);
+    assert.ok(e, 'has an example: ' + r.bid_code + ' ' + r.description);
+    assert.ok(!/NaN|undefined/.test(A.exampleSvg(e.diagram, r.unit, r.description)), 'clean drawing: ' + r.bid_code);
+    all++;
+    if (/^[78]/.test(r.bid_code)) n++;
+  });
+  assert.ok(n > 700 && all > 7000, 'maintenance ' + n + ', all standard items ' + all);
+  catalog.meta.maintenance_set.items.forEach(function (item) {
+    catalog.rules.filter(function (r) { return r.item === item; }).forEach(function (r) { assert.strictEqual(r.unverified, true, r.id); });
+  });
+  assert.ok(/0 to 5 in deep/.test(words('pave-maint', 'SY', 'POTHOLE REPAIR(STANDARD)(0"-5" DEEP)')));
+  assert.ok(/work tract 3 on the plans/.test(words('roadside-maint', 'AC', 'FULL - WIDTH MOWING - TRACT (3)')));
+  assert.ok(/frontage roads/.test(words('roadside-maint', 'CYC', 'DEBRIS REMOVAL (FRONTAGE ROADS)')));
+  assert.ok(/trunk 18 to 24 in across/.test(words('tree-work', 'EA', 'TREE REMOVAL (18" - 24" DIA)')));
+  assert.ok(/19 to 24 in across/.test(words('drain-clean', 'LF', 'STORM SEWER CLEANING (PIPE)(19"-24"DIA)')));
+  assert.ok(/model QUAD-ELITE, narrow/.test(words('rail-repair', 'EA', 'REMOVE (QUAD - ELITE) NARROW')));
+  assert.ok(/layout type 3/.test(words('lane-closure', 'HR', 'LANE CLOSURE(HOURLY ONLY)(TYP 3)')));
+  console.log('ok maintenance examples (' + n + ' codes, ' + all + ' standard codes in all)');
+}
+
+// Special-specification examples (four-digit items): every priced code now has an example.
+{
+  const A = require('./example-art.js');
+  const catalog = require('./code-examples.json');
+  const prices = require('./prices.json');
+  const words = function (kind, unit, desc) { return A.exampleSvg(kind, unit, desc).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '); };
+  let n = 0, generic = 0;
+  prices.rows.forEach(function (r) {
+    const e = L.resolveExample(catalog, r.bid_code, r.description);
+    assert.ok(e, 'has an example: ' + r.bid_code + ' ' + r.description);
+    if (!/^\d{4}-/.test(r.bid_code)) return;
+    assert.ok(/^ss-/.test(e.id), 'special specs use the special rules, not a standard Item: ' + r.bid_code + ' ' + e.id);
+    assert.strictEqual(e.unverified, true);
+    assert.ok(!/NaN|undefined/.test(A.exampleSvg(e.diagram, r.unit, r.description)), 'clean drawing: ' + r.bid_code);
+    n++;
+    if (e.diagram === 'special-item') generic++;
+  });
+  assert.ok(n > 5000, 'special-spec codes: ' + n);
+  assert.ok(generic < n * 0.2, 'most special specs get a real drawing, generic: ' + generic);
+  // a three-digit item never picks up a special rule
+  assert.ok(!/^ss-/.test(L.resolveExample(catalog, '464-6001', 'RC PIPE (CL III)(24 IN)').id));
+  assert.ok(/road salt/.test(words('material-supply', 'TON', 'CAT 4A SOD CHLORIDE (DEL)(SITE 1)')) && /site 1/.test(words('material-supply', 'TON', 'CAT 4A SOD CHLORIDE (DEL)(SITE 1)')));
+  assert.ok(/State picks it up/.test(words('material-supply', 'TON', 'AGGR (TY B GR 4) (PICKUP)')));
+  assert.ok(/sanitary sewer/.test(words('utility-line', 'EA', "SWR(MANHOLE 4'DIA)DEPTH 8'-10'")));
+  assert.ok(/dry dock/.test(words('vessel-work', 'EA', 'DRY DOCKING')));
+  assert.ok(/144 glass fibers/.test(words('wire', 'LF', 'FO CBL (144 SMF) (INS ONLY)')));
+  assert.ok(/solid line/.test(words('marking', 'LF', 'MULTIPOLYMER PAV MRK (W)(4")(SLD)')) && /multipolymer/.test(words('marking', 'LF', 'MULTIPOLYMER PAV MRK (W)(4")(SLD)')));
+  assert.ok(/no standard drawing/.test(words('special-item', 'EA', 'CATENARY ASSEMBLY CA-06')));
+  console.log('ok special-spec examples (' + n + ' codes, ' + generic + ' with the general card)');
 }
