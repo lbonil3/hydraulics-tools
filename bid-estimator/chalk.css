@@ -101,6 +101,12 @@ html.be-chalk .chart .pt.flag { fill: var(--canvas); fill-opacity: 1; stroke: va
 html.be-chalk .chart .you { fill: var(--caution); }
 html.be-chalk .chart .iqr { fill: color-mix(in srgb, var(--brand) 22%, transparent); stroke: var(--brand); }
 html.be-chalk .chart .med, html.be-chalk .chart .whisk { stroke: var(--brand); }
+html.be-chalk .chart .curve { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 5 3; fill: none; opacity: .85; }
+html.be-chalk .chart .axisline { stroke: var(--ink); stroke-width: 1; }
+html.be-chalk .chart .tickm, html.be-chalk .chart .leader { stroke: var(--muted); stroke-width: .8; }
+html.be-chalk .chart .val { fill: var(--ink); font: 400 13px var(--bc-serif); font-variant-numeric: tabular-nums; }
+html.be-chalk .chart.strip .tick { font-size: 10.5px; }
+html.be-chalk .legend .lg-curve { width: 14px; height: 0; border-top: 2px dashed var(--ink); background: none; border-radius: 0; }
 html.be-chalk .legend { color: var(--muted); }
 html.be-chalk .legend .lg-pt { background: var(--brand); }
 html.be-chalk .legend .lg-hou { background: var(--earth); }

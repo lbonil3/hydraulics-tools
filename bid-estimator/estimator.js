@@ -22,6 +22,7 @@
     MAX_PREMIUM: 0.25,         // ... nor raises it > 25% (and never above p90)
     EXTRAP_FACTOR: 2,          // beyond 2x max (or below min/2) = extrapolated
     EXTRAP_WIDEN: 0.15,        // widen the range 15% each way when extrapolating
+    OUTLIER_MIN_FACTOR: 2,     // a bid within 2x of the middle half of prices is never a far outlier
     SHRINK_K: 10               // grouped slope: a level's own slope counts like n bids vs 10 "prior" bids from the level above
   };
 
@@ -133,12 +134,17 @@
     return m ? Number(m[1]) + (Number(m[2]) - 1) / 12 + (Number(m[3]) - 1) / 365 : null;
   }
 
-  /** Far-outlier flags on log price (Tukey 3xIQR fence). */
+  /**
+   * Far-outlier flags on log price (Tukey 3xIQR fence), never tighter than 2x beyond the
+   * middle half. Without that floor a code whose bids are nearly identical gets a fence so
+   * narrow that ordinary bids (or, with identical quartiles, every bid) count as outliers.
+   */
   function outlierFence(prices) {
     const lp = sortNum(prices.filter(function (p) { return p > 0; }).map(Math.log10));
     if (lp.length < 5) return null;
     const q1 = quantile(lp, 0.25), q3 = quantile(lp, 0.75), iqr = q3 - q1;
-    return { lo: Math.pow(10, q1 - 3 * iqr), hi: Math.pow(10, q3 + 3 * iqr) };
+    const floor = Math.log10(METHOD.OUTLIER_MIN_FACTOR);
+    return { lo: Math.pow(10, q1 - Math.max(3 * iqr, floor)), hi: Math.pow(10, q3 + Math.max(3 * iqr, floor)) };
   }
   function isOutlier(fence, p) { return !!fence && (p < fence.lo || p > fence.hi); }
 
@@ -317,7 +323,8 @@
 
   function fmtMoney(n) {
     if (n == null || !Number.isFinite(n)) return '—';
-    return '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const tiny = n !== 0 && Math.abs(n) < 0.1;   // show sub-dime prices to the tenth of a cent, not as $0.00
+    return '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: tiny ? 4 : 2 });
   }
   function fmtQty(n) {
     if (n == null || !Number.isFinite(n)) return '—';
@@ -329,6 +336,9 @@
     if (x >= 1000) return Math.round(x / 10) * 10;
     if (x >= 100) return Math.round(x);
     if (x >= 10) return Math.round(x * 2) / 2;
+    if (x >= 0.1) return Math.round(x * 100) / 100;
+    // Sub-dime prices (scrap metal per LB and the like): keep 2 significant figures so they never round to $0.00.
+    if (x > 0) return Number(x.toPrecision(2));
     return Math.round(x * 100) / 100;
   }
 
@@ -488,8 +498,8 @@
       where = 'Your ' + fmtQty(qty) + ' ' + unit + ' is inside the range on record (' + fmtQty(qmin) + '–' + fmtQty(qmax) + ' ' + unit + '); ' + pct(below / obs.length) + ' of jobs were this size or smaller.';
     }
     comments.push('Your quantity: ' + where);
-    if (slope != null && Math.abs(adj - base) > 1e-9) {
-      comments.push('Quantity adjustment: ' + fmtMoney(base) + ' at a typical ' + fmtQty(anchorQty) + ' ' + unit + ' → ' + fmtMoney(adj) + ' at ' + fmtQty(qty) + ' ' + unit + ' using ' +
+    if (slope != null && Math.abs(preEsc - base) > 1e-9) {
+      comments.push('Quantity adjustment: ' + fmtMoney(base) + ' at a typical ' + fmtQty(anchorQty) + ' ' + unit + ' → ' + fmtMoney(preEsc) + ' at ' + fmtQty(qty) + ' ' + unit + ' using ' +
         (slopeSource === 'grouped' ? 'a grouped price-vs-quantity slope of ' + slope.toFixed(3) + ' — ' + slopeWords(g) :
          slopeSource === 'family' || slopeSource === 'global' ? 'the ' + (slopeSource === 'family' ? 'Item ' + g.family_key + ' family' : 'all-items') + ' slope ' + slope.toFixed(3) + ' (assumed), because the grouped slope for this code points the wrong way for extrapolation (+' + g.final.toFixed(3) + ')' :
          slopeSource === 'this code' ? 'this code\'s own price-vs-quantity fit (slope ' + fit.slope.toFixed(3) + ')'
@@ -565,11 +575,15 @@
     if (slopeSource === 'grouped' && g && (g.code_n || 0) < METHOD.SHRINK_K && outside) warnings.push('Quantity discount mostly borrowed from related items (shrinkage), not measured for this code alone.');
 
     // Backup sentence.
+    // Name the quantity adjustment by what happened (before escalation): a bigger job priced lower is a
+    // discount, a smaller job priced higher is a premium; the rarer cases get plain direction words.
+    const adjWord = preEsc < base ? (qty >= anchorQty ? 'quantity discount' : 'downward quantity adjustment')
+      : (qty <= anchorQty ? 'small-quantity premium' : 'upward quantity adjustment');
     const allBig = big[O.NB] > 1 && big[O.AVG] > 0;
     const sentence = 'Unit price based on ' + years + ' TxDOT bid tabulations (low bidder) for bid code ' + entry.code + ' ' + (entry.desc || '') + ' (' + st.n_projects + ' project' + (st.n_projects === 1 ? '' : 's') + ' ' + scopeLabel + '), where the largest job (' + fmtQty(big[O.Q]) + ' ' + unit + (bigCounty ? ', ' + bigCounty + ' County' : '') + ') had a low bid of ' + fmtMoney(big[O.P]) + '/' + unit + (big[O.FLAG] > 0 ? ' (flagged as possibly unbalanced)' : '') +
       (allBig ? ' and an average of ' + fmtMoney(big[O.AVG]) + '/' + unit + ' across ' + big[O.NB] + ' bids' : '') +
       '; ' + fmtMoney(mid) + '/' + unit + ' used for ' + fmtQty(qty) + ' ' + unit +
-      (slope != null && Math.abs(adj - base) > 1e-9 ? ' after a ' + (adj < base ? 'quantity discount' : 'small-quantity premium') + (slopeSource === 'pooled' || slopeSource === 'global' || (slopeSource === 'grouped' && g && (g.code_n || 0) < METHOD.SHRINK_K) ? ' (assumed)' : '') + (capped === 'discount' ? ' capped at ' + pct(METHOD.MAX_DISCOUNT) : '') : '') +
+      (slope != null && Math.abs(preEsc - base) > 1e-9 ? ' after a ' + adjWord + (slopeSource === 'pooled' || slopeSource === 'global' || (slopeSource === 'grouped' && g && (g.code_n || 0) < METHOD.SHRINK_K) ? ' (assumed)' : '') + (capped === 'discount' ? ' capped at ' + pct(METHOD.MAX_DISCOUNT) : '') : '') +
       (esc ? ', escalated ' + (esc.factor >= 1 ? '+' : '') + ((esc.factor - 1) * 100).toFixed(1) + '% to ' + esc.letDate + (esc.noIndex ? ' by ' + esc.annualPct + '%/yr (assumed)' : ' by FHWA NHCCI' + (esc.userYears > 0 ? ' and ' + esc.annualPct + '%/yr (assumed)' : '')) : '') +
       (extrapolated ? ', extrapolated beyond the data' : '') + ' (' + confidence.toLowerCase() + ' confidence; range ' + fmtMoney(low) + '–' + fmtMoney(high) + ').';
 
