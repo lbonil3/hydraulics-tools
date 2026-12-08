@@ -522,3 +522,40 @@ console.log('ok');
   assert(/class="est-link" href="\.\.\/bid-estimator\/\?code=' \+ encodeURIComponent\(r\.bid_code\)/.test(appSrc), 'Estimate deep link on each row');
   console.log('ok estimate link');
 }
+
+// Forgiving search and work-type filters.
+{
+  const prices = require('./prices.json').rows;
+  const info = require('./item-info.json');
+  const find = function (q) { return L.filterRows(prices, q, info); };
+  const codes = function (q) { return find(q).map(function (r) { return r.bid_code; }); };
+  // a code typed with or without the dash, or with a space
+  assert.deepStrictEqual(codes('4646003'), ['464-6003']);
+  assert.deepStrictEqual(codes('464 6003'), ['464-6003']);
+  assert.deepStrictEqual(codes('464-6003'), ['464-6003']);
+  // plain words, any order, with the everyday name for the abbreviation TxDOT uses
+  assert.ok(find('rcp 24 in').length > 0 && find('rcp 24 in').every(function (r) { return /24 ?IN/.test(r.description); }));
+  assert.deepStrictEqual(codes('24" rcp'), codes('rcp 24 in'));
+  assert.ok(find('silt fence').every(function (r) { return /SEDMT CONT FENCE/.test(r.description); }) && find('silt fence').length > 0);
+  assert.ok(find('curb inlets').length > 0 && find('curb inlets').every(function (r) { return /INLET/.test(r.description) && /CURB/.test(r.description); }));
+  assert.ok(find('manhole').every(function (r) { return /MANH/.test(r.description); }), 'a word found in descriptions does not pull in the whole item');
+  assert.ok(find('reinforced concrete pipe').some(function (r) { return r.bid_code === '464-6003'; }));
+  assert.strictEqual(find('qwertyz').length, 0);
+  // work types
+  assert.strictEqual(L.categoryOf('464-6003'), 'drainage');
+  assert.strictEqual(L.categoryOf('506-6038'), 'erosion');
+  assert.strictEqual(L.categoryOf('164-6001'), 'erosion');
+  assert.strictEqual(L.categoryOf('360-6001'), 'pavement');
+  assert.strictEqual(L.categoryOf('666-6001'), 'signs');
+  const ids = L.CATEGORIES.map(function (c) { return c.id; });
+  prices.forEach(function (r) { assert.ok(ids.indexOf(L.categoryOf(r.bid_code)) !== -1, r.bid_code); });
+  // page wiring
+  const fs = require('fs'), path = require('path');
+  const app = fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8');
+  const page = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+  assert.ok(/id="catChips"/.test(page) && /id="quick"/.test(page) && /id="aboutBtn"/.test(page));
+  assert.strictEqual((page.match(/class="disclaimer"/g) || []).length, 1, 'one info line');
+  assert.ok(/ArrowDown/.test(app) && /stepRow/.test(app) && /ev\.key === '\/'/.test(app));
+  assert.ok(/min-width: 1280px/.test(app), 'example docks beside the table on wide screens');
+  console.log('ok search and filters');
+}

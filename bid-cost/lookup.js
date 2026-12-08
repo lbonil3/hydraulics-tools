@@ -85,23 +85,109 @@
   }
 
   /** itemInfo (optional): item-info.json; also matches Item title/summary. */
+  // Everyday words people type, and the abbreviations TxDOT descriptions use for them.
+  const SEARCH_ALIASES = {
+    rcp: ['rc pipe'], silt: ['sedmt'], sediment: ['sedmt'], concrete: ['conc'], pavement: ['pav', 'pvmt'],
+    remove: ['remov', 'rmv'], removal: ['remov', 'rmv'], removing: ['remov', 'rmv'],
+    install: ['instl', 'inst'], temporary: ['temp'], excavation: ['excav'], culvert: ['culv'],
+    structure: ['str'], steel: ['stl'], signal: ['sig'], marking: ['mrk'], markings: ['mrk'],
+    manhole: ['manh'], reinforced: ['reinf', 'rc '], treatment: ['trt', 'treat'], existing: ['exist'],
+    replace: ['repl'], asphalt: ['asph'], sewer: ['swr'], cable: ['cbl'], conduit: ['condt'],
+    electrical: ['elc', 'elec'], bridge: ['brdg'], erosion: ['sedmt', 'rock filter', 'eros'],
+    corrugated: ['cmp', 'corr'], metal: ['mtl'], guardrail: ['mtl w-beam', 'mbgf', 'gd fen'],
+    'safety end': ['set '], embankment: ['embank'], mobilization: ['mobiliz'], sidewalk: ['sidewalk', 'conc sidewalks']
+  };
+
+  function searchText(s) {
+    return String(s || '').toLowerCase()
+      .replace(/(\d)\s*(?:"|''|inch(?:es)?\b)/g, '$1 in ')
+      .replace(/(\d)\s*(?:'|foot\b|feet\b)/g, '$1 ft ')
+      .replace(/(\d)([a-z])/g, '$1 $2')
+      .replace(/[^a-z0-9.:\-]+/g, ' ')
+      .replace(/\s+/g, ' ').trim();
+  }
+
+  // Split what was typed into words; "24 in" and "4 ft" stay together as one size.
+  function searchTokens(query) {
+    const out = [];
+    searchText(query).replace(/(\d+(?:\.\d+)?) (in|ft)\b|\S+/g, function (m) { out.push(m); return m; });
+    return out;
+  }
+
+  function has(hay, tok) {
+    // numbers match anywhere; words must start a word, so "sod" does not find "episode"
+    return /^[\d.:\-]+$/.test(tok) ? hay.indexOf(tok) !== -1 : hay.indexOf(' ' + tok) !== -1;
+  }
+
+  function tokenHits(hay, tok) {
+    if (has(hay, tok)) return true;
+    const alias = SEARCH_ALIASES[tok];
+    if (alias && alias.some(function (a) { return has(hay, a); })) return true;
+    if (tok.length > 3 && /s$/.test(tok)) {
+      const one = tok.replace(/(es|s)$/, '');
+      if (has(hay, one)) return true;
+      const a1 = SEARCH_ALIASES[one];
+      if (a1 && a1.some(function (a) { return has(hay, a); })) return true;
+    }
+    return false;
+  }
+
+  // Forgiving search: every word typed must appear in the code or the description. Order, case, dashes and punctuation do not matter. When nothing
+  // matches that way it also looks in the item's title, then its longer summary.
   function filterRows(rows, query, itemInfo) {
-    const q = String(query || '').trim().toLowerCase();
-    if (!q) return rows.slice();
+    const toks = searchTokens(query);
+    if (!toks.length) return rows.slice();
     const items = (itemInfo && itemInfo.items) || null;
-    const itemHit = Object.create(null);
-    return rows.filter(function (r) {
-      const code = String(r.bid_code || '').toLowerCase();
-      const desc = String(r.description || '').toLowerCase();
-      if (code.indexOf(q) !== -1 || desc.indexOf(q) !== -1) return true;
-      if (!items) return false;
-      const it = itemFromBidCode(r.bid_code);
-      if (!(it in itemHit)) {
-        const e = items[it];
-        itemHit[it] = !!e && ((e.title || '') + ' ' + (e.summary || '')).toLowerCase().indexOf(q) !== -1;
-      }
-      return itemHit[it];
-    });
+    const digits = String(query || '').replace(/[\s\-]/g, '');
+    if (/^\d{4,}$/.test(digits)) {
+      return rows.filter(function (r) { return String(r.bid_code || '').replace(/-/g, '').indexOf(digits) === 0; });
+    }
+    function run(field) {
+      const itemText = Object.create(null);
+      return rows.filter(function (r) {
+        const it = itemFromBidCode(r.bid_code);
+        if (!(it in itemText)) {
+          const e = items && items[it];
+          itemText[it] = e ? searchText(field(e)) : '';
+        }
+        const hay = ' ' + String(r.bid_code || '').toLowerCase() + ' ' + searchText(r.description) + ' ' + itemText[it] + ' ';
+        return toks.every(function (t) { return tokenHits(hay, t); });
+      });
+    }
+    const byDesc = run(function () { return ''; });
+    if (byDesc.length || !items) return byDesc;
+    const byTitle = run(function (e) { return e.title || ''; });
+    if (byTitle.length) return byTitle;
+    return run(function (e) { return (e.title || '') + ' ' + (e.summary || ''); });
+  }
+
+  // Plain-word groups for the filter buttons, by spec item number.
+  const CATEGORIES = [
+    { id: 'drainage', label: 'Drainage' },
+    { id: 'erosion', label: 'Erosion control (SW3P)' },
+    { id: 'earthwork', label: 'Earthwork' },
+    { id: 'pavement', label: 'Base and pavement' },
+    { id: 'structures', label: 'Bridges and structures' },
+    { id: 'roadside', label: 'Roadside and traffic control' },
+    { id: 'signs', label: 'Signs, signals, lighting' },
+    { id: 'maintenance', label: 'Maintenance' },
+    { id: 'special', label: 'Special items' }
+  ];
+  const DRAINAGE_ITEMS = { 400: 1, 402: 1, 432: 1, 459: 1, 460: 1, 462: 1, 464: 1, 465: 1, 466: 1, 467: 1, 468: 1,
+    471: 1, 472: 1, 474: 1, 476: 1, 479: 1, 480: 1, 481: 1, 556: 1, 760: 1, 764: 1 };
+
+  function categoryOf(bidCode) {
+    const n = Number(itemFromBidCode(bidCode));
+    if (!n) return 'special';
+    if (DRAINAGE_ITEMS[n]) return 'drainage';
+    if ((n >= 160 && n <= 194) || n === 506) return 'erosion';
+    if (n < 200) return 'earthwork';
+    if (n < 400) return 'pavement';
+    if (n < 500) return 'structures';
+    if (n < 600) return 'roadside';
+    if (n < 700) return 'signs';
+    if (n < 800) return 'maintenance';
+    return 'special';
   }
 
   function formatMoney(n) {
@@ -195,6 +281,9 @@
     compareSides: compareSides,
     sortRows: sortRows,
     filterRows: filterRows,
+    searchTokens: searchTokens,
+    CATEGORIES: CATEGORIES,
+    categoryOf: categoryOf,
     formatMoney: formatMoney,
     itemFromBidCode: itemFromBidCode,
     groupByItem: groupByItem,
