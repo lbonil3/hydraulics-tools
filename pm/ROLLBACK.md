@@ -571,3 +571,19 @@ You can change a sheet's status without leaving the tree:
 Each change, even a bulk one, is a single undo step (Ctrl+Z). Code: `setStatus`, `statusItems`, `openStatusMenu` and the shared `showMenu` in `pm/app.js`, `stBtn` for the node button, and the v3.33 block at the end of `pm/style.css`.
 
 Undo: `git revert --no-edit <merge sha>` then push (no force). Data is unchanged.
+
+## v3.34 (printed status report look)
+
+The printed status report now matches the app's clean, precise look, on white paper:
+
+- Title block with a thin teal rule and the project name in CMU Serif. No dark band or heavy boxes.
+- Key figures in one row between hairlines. The overall percent sits on a 0 to 100 number line.
+- A strip under the figures shows the sheets in each status, with a legend (it replaces the small status table).
+- Status chips are soft colour tints and keep their symbols (○ ◔ ◑ ●), so the page still reads in black and white.
+- Tables use rules at the top and bottom and hairlines between rows. Road rows and section titles use the teal accent.
+- "Attention needed" has a red top rule and a light tint. Notes have a yellow side rule.
+- Milestones are drawn on a time line with today marked, above the milestone table.
+
+Bars and charts are SVG, so their widths are exact (CSP: no inline styles). Only the status report changes: the CSS is scoped to `.report.rstatus`, and the engineering report and work description look the same as before. Code: `rbar`, `rnumline`, `rstrip`, `rtimeline` next to `renderReport` in `pm/app.js`, and the v3.34 block at the end of `pm/style.css`.
+
+Undo: `git revert --no-edit <merge sha>` then push (no force). Data is unchanged.
