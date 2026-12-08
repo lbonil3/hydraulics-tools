@@ -558,3 +558,16 @@ The tree looks the same and is easier to move around:
 Code: `pm/app.js` (tree helpers next to `applyView`), `pm/index.html` (HUD and minimap containers, Minimap button), `pm/style.css` (v3.32 block at the end), one selector in `pm/theme/theme.css`, and the overdue / soon flags in `M.filterRows`.
 
 Undo: `git revert --no-edit <merge sha>` then push (no force). Data is unchanged. The UI prefs `mini` and `prune` are ignored by older versions.
+
+## v3.33 (status from the tree)
+
+You can change a sheet's status without leaving the tree:
+
+- The status on a sheet node is a button. Click it to get the four statuses; the current one has a ✓.
+- Keyboard: focus a sheet and press `s`, then a number from 1 to 4.
+- The right-click / ⋯ menu of a sheet lists the statuses too.
+- On a section, road or group, "Set status of all N sheets…" sets every sheet under it and shows how many are in each status now.
+
+Each change, even a bulk one, is a single undo step (Ctrl+Z). Code: `setStatus`, `statusItems`, `openStatusMenu` and the shared `showMenu` in `pm/app.js`, `stBtn` for the node button, and the v3.33 block at the end of `pm/style.css`.
+
+Undo: `git revert --no-edit <merge sha>` then push (no force). Data is unchanged.

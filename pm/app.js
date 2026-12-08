@@ -1,4 +1,4 @@
-/* Project Tracker v3.32 (testing mode: plain JSON in localStorage, no login).
+/* Project Tracker v3.33 (testing mode: plain JSON in localStorage, no login).
    Storage keys: pm.data.v3 (project JSON), pm.ui.v3 (view prefs, including the report font).
    v2 data (pm.data.v2) is never modified: on first v3 start it is copied to pm.data.v2.pre-v3-backup and migrated into pm.data.v3.
    Old encrypted v1 vault (pm.vault.v1) is only read for one-time migration. */
@@ -523,7 +523,7 @@ tbl('rstat', ['Status', 'Sheets', 'Share'], M.STATUSES.map((x) => h('tr', {}, h(
   }
 
   /* ----- v2.18 shortcut help ----- */
-  const KEYS = [['Ctrl/Cmd + K', 'Command palette: jump to any section, road, sheet or action'], ['/', 'Search'], ['?', 'This shortcut help'], ['n', 'Add: a road in a P&P section, a sheet in other sections, quick-add in a sub-project branch'], ['Shift + Enter', 'Add road and start the next one (add-road form)'], ['l', 'Toggle Tree / List'], ['1 – 7', 'Tree / List / Week / Board / Stations / Report / PS&E'], ['f', 'Fit tree to screen'], ['c', 'Show / hide connectors'], ['d', 'Light / dark'], ['Ctrl/Cmd + Z', 'Undo'], ['Ctrl/Cmd + Shift + Z, Ctrl + Y', 'Redo'], ['Esc', 'Close drawer or dialog · clear multi-select'], ['Enter / Space', 'Open the focused node or row'], ['← →', 'Collapse / expand the focused tree node, or go to its parent / first child'], ['↑ ↓ · Home / End', 'Move between tree nodes (first / last)'], ['Enter (in search) · ] [', 'Next / previous matching sheet in the tree'], ['m', 'Show / hide the tree minimap'], ['Shift / Ctrl + click', 'Multi-select sheets in List and Board'], ['Alt + ← →', 'Move a board card to the previous / next status'], ['↑ ↓', 'Move between rows in the list (Alt+↑↓ in dropdowns)'], ['Arrows, + −', 'Pan / zoom when the tree has focus']];
+  const KEYS = [['Ctrl/Cmd + K', 'Command palette: jump to any section, road, sheet or action'], ['/', 'Search'], ['?', 'This shortcut help'], ['n', 'Add: a road in a P&P section, a sheet in other sections, quick-add in a sub-project branch'], ['Shift + Enter', 'Add road and start the next one (add-road form)'], ['l', 'Toggle Tree / List'], ['1 – 7', 'Tree / List / Week / Board / Stations / Report / PS&E'], ['f', 'Fit tree to screen'], ['c', 'Show / hide connectors'], ['d', 'Light / dark'], ['Ctrl/Cmd + Z', 'Undo'], ['Ctrl/Cmd + Shift + Z, Ctrl + Y', 'Redo'], ['Esc', 'Close drawer or dialog · clear multi-select'], ['Enter / Space', 'Open the focused node or row'], ['← →', 'Collapse / expand the focused tree node, or go to its parent / first child'], ['↑ ↓ · Home / End', 'Move between tree nodes (first / last)'], ['Enter (in search) · ] [', 'Next / previous matching sheet in the tree'], ['m', 'Show / hide the tree minimap'], ['s, then 1 – 4', 'Status of the focused sheet (or of every sheet in a focused section or road): Not started / In progress / In review / Done'], ['Shift / Ctrl + click', 'Multi-select sheets in List and Board'], ['Alt + ← →', 'Move a board card to the previous / next status'], ['↑ ↓', 'Move between rows in the list (Alt+↑↓ in dropdowns)'], ['Arrows, + −', 'Pan / zoom when the tree has focus']];
   function openKeys() { openModal('Keyboard shortcuts', h('div', { id: 'keysHelp' }, h('ul', { class: 'keys' }, KEYS.map(([k, v]) => h('li', {}, h('kbd', {}, k), ' ' + v))), h('p', { class: 'muted small' }, 'Shortcuts are ignored while you type in a field (except Ctrl/Cmd+K).'))); }
 
   /* ----- v2.19 Report view: generated narrative + editable notes per part ----- */
@@ -1255,6 +1255,11 @@ tbl('rstat', ['Status', 'Sheets', 'Share'], M.STATUSES.map((x) => h('tr', {}, h(
   }
   function addBtn(n, label, fn) { return h('button', { type: 'button', class: 'nbtn add', 'aria-label': label, title: label, onclick: (e) => { e.stopPropagation(); fn(); } }, '+'); }
   function nodeLabel(n) { return n.type === 'root' ? st.project.name : n.type === 'dtop' ? n.disc + ' branch' : n.type === 'disc' ? n.disc + ' sub-project ' + M.subTag(n.sub) : n.type === 'seg' ? M.subTag(n.sub) + ' ' + n.disc + ' section ' + n.seg.title : n.type === 'road' ? 'road ' + n.g.name + ' in ' + n.seg.title : n.type === 'oth' ? 'other sheets in ' + n.seg.title : n.type === 'dbr' ? 'DAM road ' + n.br.road + ' in ' + n.seg.title : n.type === 'unit' ? n.g.name + ' in ' + n.seg.title : 'sheet ' + n.sh.title + (n.depth === 5 && (n.sh.gen || n.sh.dam) ? ' ' + staTxt(M.sheetRange(n.sh)) : ''); }
+  function stBtn(n) {
+    return h('button', { type: 'button', class: 'stbtn', title: 'Change status (s)', 'aria-haspopup': 'menu', 'aria-label': 'Status: ' + n.sh.status + '. Change status',
+      onclick: (e) => { e.stopPropagation(); const r = e.currentTarget.getBoundingClientRect(); openStatusMenu(n, { x: r.left - 6, y: r.bottom + 4, kbd: e.detail === 0 }); },
+      ondblclick: (e) => e.stopPropagation() }, h('span', { class: 'dot' }), n.sh.status);
+  }
   function flagRow(b, extra) {
     return h('div', { class: 'nrow' }, b.overdue ? h('span', { class: 'flag', title: 'Overdue' }, '⚑ ' + b.overdue) : null,
       b.blocked ? h('span', { class: 'fl fl-blk', title: 'Blocked sheets' }, '⛓ ' + b.blocked) : null,
@@ -1332,11 +1337,11 @@ tbl('rstat', ['Status', 'Sheets', 'Share'], M.STATUSES.map((x) => h('tr', {}, h(
       body = [h('span', { class: 'chip ' + DINFO[n.disc].cls, title: n.disc }, DINFO[n.disc].short),
         n.depth === 5 ? (() => { const rg = M.sheetRange(sh), sc = M.sheetScale(st, n.sub, sh);
           return h('div', { class: 'nb' }, h('div', { class: 'nt sm' + (rg ? ' sta' : ''), title: sh.title }, sh.gen || (sh.dam && n.br) ? (sh.gen ? 'PP ' + sh.gen.idx : 'DAM ' + sh.dam.idx) + ': ' + (rg ? 'STA ' + staTxt(rg) : 'no range') + (rg && rg.manual ? ' ✎' : '') : sh.title),
-            h('div', { class: 'ns' }, h('span', { class: 'dot' }), sh.status + (M.sheetNumberText(st, sh) ? ' · #' + M.sheetNumberText(st, sh) : '') + (sh.gen || (sh.dam && n.br) || sh.unit ? '' : ' · ' + (rg ? 'STA ' + staTxt(rg) : 'no range')) + (sc ? ' · ' + sc + ' scale' : '') + (sh.due ? ' · ' + sh.due : '')),
+            h('div', { class: 'ns' }, stBtn(n), (M.sheetNumberText(st, sh) ? ' · #' + M.sheetNumberText(st, sh) : '') + (sh.gen || (sh.dam && n.br) || sh.unit ? '' : ' · ' + (rg ? 'STA ' + staTxt(rg) : 'no range')) + (sc ? ' · ' + sc + ' scale' : '') + (sh.due ? ' · ' + sh.due : '')),
             blocked || upd ? h('div', { class: 'nflags' }, blocked ? h('span', { class: 'fl fl-blk', title: 'Blocked by ' + blocked + ' unfinished prerequisite(s)' }, '⛓ Blocked by ' + blocked) : null,
               upd ? h('span', { class: 'fl fl-upd', title: 'An upstream item changed' }, '⟳ Update needed') : null) : null); })() :
         h('div', { class: 'nb' }, h('div', { class: 'nt sm' }, sh.title),
-          h('div', { class: 'ns' }, h('span', { class: 'dot' }), sh.status + (sh.pct && sh.status !== 'Done' ? ' · ' + sh.pct + '%' : '') + (sh.due ? ' · ' + sh.due : '') + (sh.gen ? ' · PP' : road ? ' · ' + road : '')),
+          h('div', { class: 'ns' }, stBtn(n), (sh.pct && sh.status !== 'Done' ? ' · ' + sh.pct + '%' : '') + (sh.due ? ' · ' + sh.due : '') + (sh.gen ? ' · PP' : road ? ' · ' + road : '')),
           blocked || upd ? h('div', { class: 'nflags' }, blocked ? h('span', { class: 'fl fl-blk', title: 'Blocked by ' + blocked + ' unfinished prerequisite(s)' }, '⛓ Blocked by ' + blocked) : null,
             upd ? h('span', { class: 'fl fl-upd', title: 'An upstream item changed' }, '⟳ Update needed') : null) : null),
         nl.in.length + nl.out.length ? h('span', { class: 'lkcount', title: nl.in.length + ' in, ' + nl.out.length + ' out' }, '↔' + (nl.in.length + nl.out.length)) : null,
@@ -1355,6 +1360,7 @@ tbl('rstat', ['Status', 'Sheets', 'Share'], M.STATUSES.map((x) => h('tr', {}, h(
       onmouseenter: () => hoverLinks(n.key, true), onmouseleave: () => hoverLinks(n.key, false),
       onkeydown: (e) => { if (e.target !== e.currentTarget) return;
         if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (e.key === 'Enter' && isSel(stype, id)) openProps(stype, id, { focus: true }); else select_(stype, id); }
+        else if ((e.key === 's' || e.key === 'S') && !e.ctrlKey && !e.metaKey && !e.altKey && STATUS_NODES.has(n.type)) { e.preventDefault(); e.stopPropagation(); const r = e.currentTarget.getBoundingClientRect(); openStatusMenu(n, { x: r.left + 12, y: r.bottom + 4, kbd: true }); }
         else if (e.key === 'ContextMenu' || (e.key === 'F10' && e.shiftKey)) { e.preventDefault(); const r = e.currentTarget.getBoundingClientRect(); openNodeMenu(n, stype, id, { x: r.right - 40, y: r.top + 12, kbd: true }); }
         else if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !e.altKey) {
           /* v3.32 tree keys: ← collapses, or goes to the parent; → expands, or goes to the first child */
@@ -1773,6 +1779,8 @@ tbl('rstat', ['Status', 'Sheets', 'Share'], M.STATUSES.map((x) => h('tr', {}, h(
     const ret = document.querySelector(keyQuery(n.key));
     const items = [['Properties', 'Enter', () => openProps(type, id, { focus: true })]];
     if (type !== 'root') items.push(['Focus branch', '', () => { select_(type, id); focusSel(); }]);
+    if (n.type === 'sheet') statusItems([n.sh], n).forEach((it, i) => items.push(i ? it : [it[0], it[1], it[2], Object.assign({ sep: 'Status' }, it[3])]));
+    else if (STATUS_NODES.has(n.type) && nodeRows(n).length) items.push(['Set status of all ' + plural(nodeRows(n).length, 'sheet') + '…', 's', () => openStatusMenu(n, at)]);
     if (n.kids.length) items.push([n.collapsed ? 'Expand' : 'Collapse', '→ ←', () => toggleNode(n)]);
     if (n.type === 'disc') items.push(['Add a sheet…', 'n', () => { select_('disc', id); focusAdd('qaTitle'); }]);
     if (n.type === 'seg' && M.isSheetCountSec(n.seg)) items.push(['Set number of sheets…', '', () => { ui.collapsed[n.key] = false; saveUI(); select_('seg', id); focusAdd('hydCount'); }]);
@@ -1789,9 +1797,42 @@ tbl('rstat', ['Status', 'Sheets', 'Share'], M.STATUSES.map((x) => h('tr', {}, h(
       items.push(['Add a connector…', '', () => { select_(type, id); pickState = { key: k, q: '', open: true, kind: 'dep', dir: 'in' }; renderDrawer(); focusAdd('lkSearch'); }]);
       items.push([impactKey === k ? 'Hide dependency chain' : 'Show dependency chain', '', () => { select_(type, id); impactKey = impactKey === k ? null : k; if (impactKey) ui.links = true; renderAll(); }]);
     }
-    const el = h('div', { class: 'ctxmenu', role: 'menu', 'aria-label': 'Actions for ' + nodeLabel(n), id: 'nodeMenu' },
-      h('div', { class: 'ctxhead' }, nodeLabel(n)),
-      items.map(([label, kb, fn], i) => h('button', { type: 'button', role: 'menuitem', class: 'ctxitem' + (i ? '' : ' first'), tabindex: -1, onclick: (e) => { e.stopPropagation(); closeNodeMenu(); fn(); } }, h('span', { class: 'grow' }, label), kb ? h('kbd', {}, kb) : null)));
+    showMenu('Actions for ' + nodeLabel(n), nodeLabel(n), items, at, ret, true);
+  }
+  /* v3.33: status straight from the tree. Click the status on a sheet, press s on a focused node, or use the ⋯ / right-click menu.
+     On a section, road or group it sets every sheet under it. One undo step (Ctrl+Z). */
+  const STATUS_NODES = new Set(['sheet', 'seg', 'road', 'oth', 'dbr', 'unit']);
+  const STKEY = { 'Not started': '1', 'In progress': '2', 'In review': '3', Done: '4' };
+  function setStatus(shs, status, n) {
+    const ch = shs.filter((sh) => sh.status !== status);
+    if (!ch.length) { toast('Already ' + status + '.'); return; }
+    const what = ch.length === 1 ? ch[0].title : plural(ch.length, 'sheet');
+    commit(() => { for (const sh of ch) M.updateSheet(st, sh.id, { status }); M.log(st, what + ' → ' + status); });
+    toast(what + ' → ' + status + '. Ctrl+Z undoes it.');
+    if (n) setTimeout(() => { const e = document.querySelector(keyQuery(n.key)); if (e) e.focus({ preventScroll: true }); }, 0);
+  }
+  function statusItems(shs, n) {
+    const one = shs.length === 1;
+    return M.STATUSES.map((stt) => {
+      const k = shs.filter((sh) => sh.status === stt).length;
+      return [stt + (one || !k ? '' : '  · ' + k + ' now'), STKEY[stt], () => setStatus(shs, stt, n), { st: stt, on: one && shs[0].status === stt, hot: STKEY[stt] }];
+    });
+  }
+  function openStatusMenu(n, at) {
+    const rows = nodeRows(n);
+    if (!rows.length) return;
+    const shs = rows.map((r) => r.sh);
+    const head = n.type === 'sheet' ? 'Status of ' + nodeLabel(n) : 'Set status of all ' + plural(shs.length, 'sheet') + ' in ' + nodeLabel(n);
+    showMenu(head, head, statusItems(shs, n), at, document.querySelector(keyQuery(n.key)), false);
+  }
+  /* shared popup menu: items are [label, key hint, action, { sep, st, on, hot }] */
+  function showMenu(aria, head, items, at, ret, boldFirst) {
+    closeNodeMenu();
+    const el = h('div', { class: 'ctxmenu', role: 'menu', 'aria-label': aria, id: 'nodeMenu' },
+      h('div', { class: 'ctxhead' }, head),
+      items.map(([label, kb, fn, o], i) => [o && o.sep ? h('div', { class: 'ctxsep', role: 'presentation' }, o.sep) : null,
+        h('button', { type: 'button', role: o && o.st ? 'menuitemradio' : 'menuitem', 'aria-checked': o && o.st ? String(!!o.on) : null, class: 'ctxitem' + (i || !boldFirst ? '' : ' first') + (o && o.st ? ' stitem st-' + slug(o.st) : '') + (o && o.on ? ' on' : ''), tabindex: -1, onclick: (e) => { e.stopPropagation(); closeNodeMenu(); fn(); } },
+          o && o.st ? h('span', { class: 'dot', 'aria-hidden': 'true' }) : null, h('span', { class: 'grow' }, label), o && o.on ? h('span', { class: 'ctxon', 'aria-hidden': 'true' }, '✓') : null, kb ? h('kbd', {}, kb) : null)]));
     document.body.append(el);
     const vw = window.innerWidth, vh = window.innerHeight, r = el.getBoundingClientRect();
     if (vw > 900) { el.style.left = Math.max(8, Math.min(at.x, vw - r.width - 8)) + 'px'; el.style.top = Math.max(8, Math.min(at.y, vh - r.height - 8)) + 'px'; }
@@ -1803,10 +1844,11 @@ tbl('rstat', ['Status', 'Sheets', 'Share'], M.STATUSES.map((x) => h('tr', {}, h(
         if (e.key === 'Escape' || e.key === 'Tab') { e.preventDefault(); e.stopPropagation(); closeNodeMenu(true); }
         else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); e.stopPropagation(); const L = btns.length; btns[e.key === 'ArrowDown' ? (i < 0 ? 0 : (i + 1) % L) : (i < 0 ? L - 1 : (i - 1 + L) % L)].focus(); }
         else if (e.key === 'Home' || e.key === 'End') { e.preventDefault(); btns[e.key === 'Home' ? 0 : btns.length - 1].focus(); }
+        else { const j = items.findIndex((it) => it[3] && it[3].hot === e.key); if (j >= 0) { e.preventDefault(); e.stopPropagation(); closeNodeMenu(); items[j][2](); } }
       } };
     nodeMenu = m;
     setTimeout(() => { if (nodeMenu === m) { document.addEventListener('pointerdown', m.out, true); document.addEventListener('keydown', m.key, true); window.addEventListener('resize', m.close); $('#viewport').addEventListener('wheel', m.close, { passive: true }); } }, 0);
-    btns[0].focus({ preventScroll: true });
+    ((!boldFirst && btns.find((b) => b.classList.contains('on'))) || btns[0]).focus({ preventScroll: true });
   }
   /* v3.6 properties box for branch nodes: optional owner / due / milestone / notes + roll-up of everything under it */
   const PKIND = { root: 'project', dtop: 'discipline', disc: 'sub-project branch', seg: 'section', road: 'road' };
