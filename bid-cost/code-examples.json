@@ -147,6 +147,45 @@
         "678"
       ],
       "note": "Signs and pavement marking items. All rules are marked unverified until checked against each Measurement and Payment article."
+    },
+    "structures_set": {
+      "items": [
+        "400",
+        "401",
+        "405",
+        "407",
+        "409",
+        "410",
+        "411",
+        "416",
+        "419",
+        "420",
+        "422",
+        "423",
+        "425",
+        "426",
+        "427",
+        "428",
+        "429",
+        "431",
+        "434",
+        "438",
+        "439",
+        "442",
+        "446",
+        "449",
+        "450",
+        "451",
+        "454",
+        "458",
+        "479",
+        "483",
+        "491",
+        "495",
+        "496",
+        "499"
+      ],
+      "note": "Bridge and structure items (400 to 499) not covered by the drainage set. All rules are marked unverified until checked against each Measurement and Payment article."
     }
   },
   "rules": [
@@ -2896,6 +2935,514 @@
         "The marking itself is Item 666 or Item 668."
       ],
       "spec": "TxDOT 2024 Standard Specifications, Item 678. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "400-deep",
+      "item": "400",
+      "diagram": "deep-excav",
+      "unit_how": "By the unit on this row. Cubic yard dug, or each site.",
+      "included": [
+        "Digging the shaft, pit or tunnel and disposing of the material."
+      ],
+      "separate": [
+        "Linings and concrete are separate items, such as Item 420."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 400. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "401",
+      "item": "401",
+      "diagram": "flowable-fill",
+      "unit_how": "Cubic yard placed.",
+      "included": [
+        "Furnishing, mixing and placing the flowable fill."
+      ],
+      "separate": [
+        "The excavation it fills is usually paid under its own item."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 401. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "405",
+      "item": "405",
+      "diagram": "load-test",
+      "unit_how": "Each test.",
+      "included": [
+        "The test equipment, the testing and the report."
+      ],
+      "separate": [
+        "The shaft or pile being tested is Item 416, 407 or 409."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 405. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "407",
+      "item": "407",
+      "diagram": "piling",
+      "unit_how": "By the unit on this row. Foot of pile, or square foot of sheet pile wall.",
+      "included": [
+        "Furnishing and driving the steel piling."
+      ],
+      "separate": [
+        "Test piles and load tests are separate when shown."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 407. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "409",
+      "item": "409",
+      "diagram": "piling",
+      "unit_how": "Foot of pile.",
+      "included": [
+        "Furnishing and driving the prestressed concrete piling."
+      ],
+      "separate": [
+        "Load tests are Item 405."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 409. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "410",
+      "item": "410",
+      "diagram": "nail-anchor",
+      "unit_how": "By the unit on this row. Foot of nail, or each test.",
+      "included": [
+        "Drilling, the steel bar, grout and the head plate."
+      ],
+      "separate": [
+        "The wall facing is Item 423."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 410. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "411",
+      "item": "411",
+      "diagram": "nail-anchor",
+      "unit_how": "Foot of nail.",
+      "included": [
+        "Drilling, the steel bar, grout and the head plate."
+      ],
+      "separate": [
+        "The wall facing is Item 423."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 411. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "416",
+      "item": "416",
+      "diagram": "drill-shaft",
+      "unit_how": "By the unit on this row. Foot of shaft, or each core hole.",
+      "included": [
+        "Drilling the hole, the reinforcing steel and the concrete."
+      ],
+      "separate": [
+        "Casing left in place and load tests are separate when shown.",
+        "The column, pole or sign on top is its own item."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 416. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "419",
+      "item": "419",
+      "diagram": "ret-wall",
+      "unit_how": "Square foot of wall face.",
+      "included": [
+        "Posts, panels and foundations of the sound wall."
+      ],
+      "separate": [
+        "Special finishes may be separate, Item 427."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 419. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "420-bridge",
+      "item": "420",
+      "when_any": [
+        "ABUT",
+        "COLUMN",
+        "CAP",
+        "BENT",
+        "FOOTING",
+        "APPR SLAB",
+        "(BEAM)",
+        "CRASH",
+        "ENCASEMENT",
+        "PEDESTAL"
+      ],
+      "unless": [
+        "SIGN"
+      ],
+      "diagram": "bridge-part",
+      "unit_how": "By the unit on this row. Cubic yard of concrete from plan dimensions; a few lines are each or by the foot.",
+      "included": [
+        "Concrete, forms, curing and finishing for the part named."
+      ],
+      "separate": [
+        "Reinforcing steel is usually included in this price, but check the plans.",
+        "Drilled shafts are Item 416. Beams are Item 425. The deck is Item 422."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 420. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "420-misc",
+      "item": "420",
+      "diagram": "conc-pour",
+      "unit_how": "By the unit on this row. Cubic yard of concrete from plan dimensions; a few lines are each or by the foot.",
+      "included": [
+        "Concrete, forms, curing and finishing for the structure named."
+      ],
+      "separate": [
+        "Excavation and backfill are Item 400 unless the plans say otherwise."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 420. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "422",
+      "item": "422",
+      "diagram": "bridge-part",
+      "unit_how": "By the unit on this row. Square foot of slab, or cubic yard.",
+      "included": [
+        "Concrete, reinforcing steel, forms and finishing of the slab."
+      ],
+      "separate": [
+        "Beams are Item 425. Rail is Item 450. Joints are Item 454."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 422. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "423",
+      "item": "423",
+      "diagram": "ret-wall",
+      "unit_how": "By the unit on this row. Square foot of wall face, or foot of coping.",
+      "included": [
+        "The wall of the kind in the description, with its footing or reinforcement."
+      ],
+      "separate": [
+        "Excavation and select backfill may be separate; check the plans.",
+        "Rail or barrier on top is a separate item."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 423. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "425",
+      "item": "425",
+      "diagram": "bridge-part",
+      "unit_how": "Foot of beam.",
+      "included": [
+        "Making, hauling and setting the beams."
+      ],
+      "separate": [
+        "Bearings are Item 434. The deck is Item 422."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 425. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "426",
+      "item": "426",
+      "diagram": "bridge-part",
+      "unit_how": "Each.",
+      "included": [
+        "Tendons, anchorages, stressing and grouting."
+      ],
+      "separate": [
+        "The concrete is Item 420."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 426. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "427",
+      "item": "427",
+      "diagram": "bridge-part",
+      "unit_how": "Square foot of surface.",
+      "included": [
+        "Preparing the surface and applying the finish."
+      ],
+      "separate": [
+        "The concrete itself is paid under its own item."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 427. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "428",
+      "item": "428",
+      "diagram": "bridge-part",
+      "unit_how": "Square yard treated.",
+      "included": [
+        "Cleaning the concrete and applying the treatment."
+      ],
+      "separate": [
+        "Repairs to the concrete are Item 429."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 428. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "429",
+      "item": "429",
+      "diagram": "bridge-part",
+      "unit_how": "By the unit on this row. Square foot, cubic yard or each.",
+      "included": [
+        "Removing unsound concrete, cleaning the steel and placing the repair material."
+      ],
+      "separate": [
+        "Crack sealing is a separate item."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 429. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "431",
+      "item": "431",
+      "diagram": "bridge-part",
+      "unit_how": "By the unit on this row. Square foot or cubic foot.",
+      "included": [
+        "Surface preparation and the sprayed concrete in place."
+      ],
+      "separate": [
+        "Reinforcing mesh may be separate when shown."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 431. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "434",
+      "item": "434",
+      "diagram": "bridge-part",
+      "unit_how": "Each bearing.",
+      "included": [
+        "The bearing, set in place."
+      ],
+      "separate": [
+        "Beams are Item 425."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 434. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "438",
+      "item": "438",
+      "diagram": "bridge-part",
+      "unit_how": "Foot of joint.",
+      "included": [
+        "Cleaning the joint and placing new sealant."
+      ],
+      "separate": [
+        "Repairing broken joint edges is a separate item."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 438. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "439",
+      "item": "439",
+      "diagram": "bridge-part",
+      "unit_how": "By the unit on this row. Square yard of deck, or cubic yard.",
+      "included": [
+        "Preparing the deck and placing and finishing the overlay."
+      ],
+      "separate": [
+        "Milling or hydro-demolition of the old surface is Item 483."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 439. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "442",
+      "item": "442",
+      "diagram": "bridge-part",
+      "unit_how": "Pound of steel.",
+      "included": [
+        "Fabricating, delivering and erecting the steel."
+      ],
+      "separate": [
+        "Painting is Item 446 when shown separately."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 442. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "446",
+      "item": "446",
+      "diagram": "bridge-part",
+      "unit_how": "By the unit on this row. Lump sum or each structure.",
+      "included": [
+        "Containment, cleaning, disposal of old paint and the new paint system."
+      ],
+      "separate": [
+        "Steel repairs found during cleaning are separate."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 446. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "449",
+      "item": "449",
+      "diagram": "bridge-part",
+      "unit_how": "Each.",
+      "included": [
+        "The anchor bolts, nuts and washers, set in place."
+      ],
+      "separate": [
+        "The steel they hold down is its own item."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 449. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "450",
+      "item": "450",
+      "diagram": "bridge-part",
+      "unit_how": "Foot of rail.",
+      "included": [
+        "The rail of the type in the description, with its steel and anchorage."
+      ],
+      "separate": [
+        "The deck it sits on is Item 422."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 450. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "451",
+      "item": "451",
+      "diagram": "bridge-part",
+      "unit_how": "Foot of rail.",
+      "included": [
+        "Removing what is needed of the old rail and building the new rail on the existing bridge."
+      ],
+      "separate": [
+        "Deck repairs are Item 429."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 451. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "454",
+      "item": "454",
+      "diagram": "bridge-part",
+      "unit_how": "By the unit on this row. Foot of joint, or cubic foot.",
+      "included": [
+        "The joint of the kind in the description, installed and sealed."
+      ],
+      "separate": [
+        "Cleaning and resealing old joints is Item 438."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 454. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "458",
+      "item": "458",
+      "diagram": "bridge-part",
+      "unit_how": "Square yard covered.",
+      "included": [
+        "Surface preparation and the membrane in place."
+      ],
+      "separate": [
+        "Protection board or overlay on top may be separate."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 458. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "479-util",
+      "item": "479",
+      "diagram": "adjust",
+      "unit_how": "Each one adjusted.",
+      "included": [
+        "Raising or lowering the top of the existing box or manhole to the new surface."
+      ],
+      "separate": [
+        "Work the utility owner does itself is not part of this price."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 479. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "483",
+      "item": "483",
+      "diagram": "bridge-part",
+      "unit_how": "Square yard of deck.",
+      "included": [
+        "Removing the top of the deck to the depth in the description and cleaning up."
+      ],
+      "separate": [
+        "The new overlay is Item 439."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 483. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "491",
+      "item": "491",
+      "diagram": "bridge-part",
+      "unit_how": "Thousand board feet.",
+      "included": [
+        "Treated timber, hardware and installation."
+      ],
+      "separate": [
+        "The structure the timber goes into is paid under its own items."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 491. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "495",
+      "item": "495",
+      "diagram": "bridge-part",
+      "unit_how": "By the unit on this row. Lump sum or each.",
+      "included": [
+        "Jacking, temporary supports and the materials to hold the new height."
+      ],
+      "separate": [
+        "New bearings are Item 434."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 495. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "496-struct",
+      "item": "496",
+      "diagram": "remove-struct",
+      "unit_how": "By the unit on this row. Each or by the foot.",
+      "included": [
+        "Taking the structure down, hauling it off and cleaning up the site."
+      ],
+      "separate": [
+        "Backfilling the hole may be paid as embankment."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 496. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "499",
+      "item": "499",
+      "diagram": "bridge-part",
+      "unit_how": "Each.",
+      "included": [
+        "Adjusting the shoe to its new position."
+      ],
+      "separate": [
+        "New bearings are Item 434."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 499. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
       "unverified": true
     }
   ]

@@ -343,13 +343,13 @@ console.log('ok');
   assert.strictEqual(ex('432-6001').diagram, 'riprap-conc');
   assert.strictEqual(ex('400-6003').diagram, 'struct-ex-pipe');
   assert.strictEqual(ex('496-6007').diagram, 'remove');
-  assert.strictEqual(ex('496-6009'), null);
+  assert.strictEqual(ex('496-6009').diagram, 'remove-struct');
   assert.strictEqual(ex('479-6002').diagram, 'adjust');
-  assert.strictEqual(ex('479-6005'), null);
+  assert.strictEqual(ex('479-6005').diagram, 'adjust');
   assert.strictEqual(L.resolveExample(shipped, '100-6001', 'PREPARING ROW').diagram, 'prep-row');
   assert.strictEqual(L.resolveExample(shipped, '666-6017', 'REFL PAV MRKR TY I-C').diagram, 'marking');
   assert.strictEqual(L.resolveExample(shipped, '618-6023', 'CONDT (PVC) (SCH 40) (2")'), null);
-  assert.strictEqual(ex('400-6025'), null);
+  assert.strictEqual(ex('400-6025').diagram, 'deep-excav');
   // Four-digit special specs share the first three digits but are not that Item.
   assert.strictEqual(L.resolveExample(shipped, '4021-6001', 'TIP TESTING(DRILL SHAFT)'), null);
   assert.strictEqual(L.resolveExample(shipped, '4008-6001', 'TRENCH DRAIN'), null);
@@ -400,7 +400,8 @@ console.log('ok');
       assert.strictEqual(line.county, null);
     });
   });
-  assert.strictEqual(samples.by_code['496-6009'], undefined);
+  assert.strictEqual(samples.by_code['618-6023'], undefined);
+  assert.ok(samples.by_code['496-6009'], 'bridge removal codes now have stored prices for their example');
   assert.ok(samples.by_code['100-6001'], 'earthwork codes now have stored prices for their example');
 
   const app = fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8');
@@ -648,4 +649,37 @@ console.log('ok');
   assert.ok(/mounted on guard fence/.test(A.exampleSvg('delineator', 'EA', 'INSTL DEL ASSM (D-SW)SZ (BRF)GF1 (BI)')));
   assert.ok(/removing the old 8 in/.test(A.exampleSvg('marking-elim', 'LF', 'ELIM EXT PAV MRK & MRKS (8")')));
   console.log('ok signs and markings examples (' + n + ' codes)');
+}
+
+// Bridge and structure examples (items 400 to 499).
+{
+  const A = require('./example-art.js');
+  const catalog = require('./code-examples.json');
+  const prices = require('./prices.json');
+  let n = 0;
+  prices.rows.forEach(function (r) {
+    if (!/^4\d\d-/.test(r.bid_code)) return;
+    const e = L.resolveExample(catalog, r.bid_code, r.description);
+    assert.ok(e, 'has an example: ' + r.bid_code + ' ' + r.description);
+    assert.ok(A.kinds.indexOf(e.diagram) !== -1, e.diagram);
+    assert.ok(!/NaN|undefined/.test(A.exampleSvg(e.diagram, r.unit, r.description)), 'clean drawing: ' + r.bid_code);
+    n++;
+  });
+  assert.ok(n > 2000, 'codes in the 400 items: ' + n);
+  catalog.rules.filter(function (r) { return /not yet been checked/.test(r.spec); }).forEach(function (r) { assert.strictEqual(r.unverified, true, r.id); });
+  assert.ok(catalog.meta.structures_set.items.length > 25);
+  // drainage rules still win over the new general ones
+  assert.strictEqual(L.resolveExample(catalog, '496-6007', 'REMOV STR (PIPE)').diagram, 'remove');
+  // the part, size and type in the description show up in the picture
+  assert.ok(/I-girder, 54 in deep/.test(A.exampleSvg('bridge-part', 'LF', 'PRESTR CONC GIRDER (TX54)')));
+  assert.ok(/box beam, 5 ft wide, 34 in deep/.test(A.exampleSvg('bridge-part', 'LF', 'PRESTR CONC BOX BEAM (5B34)')));
+  assert.ok(/straddle cap/.test(A.exampleSvg('bridge-part', 'CY', 'CL C CONC (CAP)(STRDL)(MASS)')) && /mass concrete/.test(A.exampleSvg('bridge-part', 'CY', 'CL C CONC (CAP)(STRDL)(MASS)')));
+  assert.ok(/Type T223, traffic rail/.test(A.exampleSvg('bridge-part', 'LF', 'RAIL (TY T223)')));
+  assert.ok(/100 to 499 ft long/.test(A.exampleSvg('remove-struct', 'EA', 'REMOV STR (BRIDGE 100 - 499 FT LENGTH)')));
+  const words = function (kind, unit, desc) { return A.exampleSvg(kind, unit, desc).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '); };
+  assert.ok(/36 in diameter/.test(words('drill-shaft', 'LF', 'DRILL SHAFT (36 IN)')) && /traffic signal pole/.test(words('drill-shaft', 'LF', 'DRILL SHAFT (TRF SIG POLE) (36 IN)')));
+  assert.ok(/MSE wall/.test(words('ret-wall', 'SF', 'RETAINING WALL (MSE)')));
+  assert.ok(/for a headwall/.test(A.exampleSvg('conc-pour', 'CY', 'CL C CONC (HEADWALL)')));
+  assert.notStrictEqual(A.exampleSvg('bridge-part', 'CY', 'CL C CONC (ABUT)'), A.exampleSvg('bridge-part', 'CY', 'CL C CONC (COLUMN)'));
+  console.log('ok structure examples (' + n + ' codes)');
 }

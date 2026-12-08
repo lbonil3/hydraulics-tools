@@ -17,7 +17,7 @@
     refFill: '#e1e5ea', refLine: '#7b8794',
     soil: '#efe6d3', soilLine: '#8b7a5c', pave: '#9aa3ad', water: '#a9d3f2', white: '#ffffff'
   };
-  const UNIT_WORD = { LF: 'linear foot', EA: 'each', CY: 'cubic yard', SY: 'square yard', SF: 'square foot', HR: 'hour', TON: 'ton', LS: 'lump sum', AC: 'acre', MG: '1,000 gallons', TGL: '1,000 gallons', STA: 'station (100 ft)', GAL: 'gallon', MO: 'month', DAY: 'day', CYC: 'cycle', MI: 'mile', DOL: 'dollars', LB: 'pound' };
+  const UNIT_WORD = { LF: 'linear foot', EA: 'each', CY: 'cubic yard', SY: 'square yard', SF: 'square foot', HR: 'hour', TON: 'ton', LS: 'lump sum', AC: 'acre', MG: '1,000 gallons', TGL: '1,000 gallons', STA: 'station (100 ft)', GAL: 'gallon', MO: 'month', DAY: 'day', CYC: 'cycle', MI: 'mile', DOL: 'dollars', LB: 'pound', MBF: 'thousand board feet', CF: 'cubic foot' };
   let used = null;
 
   function xml(s) {
@@ -746,7 +746,7 @@
 
     adjust: function (unit, sz) {
       const cap = has(sz, 'CAP');
-      const what = has(sz, 'INLET') ? 'inlet' : 'manhole';
+      const what = has(sz, 'INLET') ? 'inlet' : has(sz, 'VALVE') ? 'valve box' : has(sz, 'METER') ? 'meter box' : has(sz, 'BOX') ? 'utility box' : 'manhole';
       return frame(unit, 'Adjusting an existing manhole or inlet: raise or lower its top to match a new surface, or cap it.', 'Section through the existing ' + what,
         soil(G) + pavement(12, 370, G - 14, 9) + t(304, G - 18, 'new surface', 'ref', { anchor: 'end', size: 9.5 }) +
         line('M12 ' + (G + 6) + ' H370', C.refLine, 1.2, '5 4') + t(304, G + 18, 'old surface', 'ref', { anchor: 'end', size: 9.5 }) +
@@ -1720,6 +1720,193 @@
       const s = soil(190) + rect(12, 180, 358, 10, 'ref') + rect(110, 140, 110, 32, 'this', 'rx="6"') + '<circle cx="134" cy="178" r="8" fill="' + C.thisLine + '"/><circle cx="198" cy="178" r="8" fill="' + C.thisLine + '"/>' + sprayFan(104, 166, 30, 14) + line('M40 184 H100', MARK.W, 3) + arrow(232, 156, 270, 156, C.refLine) +
         note(120, 60, ['THIS PRICE', 'a van that drives the road and measures', 'how brightly the stripes reflect at night'], 'this');
       return frame(unit, 'Mobile retroreflectivity data collection: measuring how well pavement markings reflect headlights.', 'Measuring the markings', s, measure(unit, ['Miles of marking', 'measured.']));
+    }
+  });
+
+  /* ---------- bridges and structures (items 400 to 499) ---------- */
+  function noteW(x, y, lines, max, mode) {
+    const l = [lines[0]].concat(wrap(lines.slice(1), max));
+    return l.map(function (s, i) { return t(x, y + i * 12.5, s, mode || 'this', { bold: i === 0 }); }).join('');
+  }
+  function concWords(sz) {
+    const d = sz.text, c = d.match(/\bCL(?:ASS)?\s+([A-Z]{1,2})\s+CONC/);
+    return words([c ? 'Class ' + c[1] + ' concrete' : 'concrete', /HPC/.test(d) ? 'high-performance mix' : '', /MASS/.test(d) ? 'placed as mass concrete (heat controlled)' : '', /SRC/.test(d) ? 'sulfate-resistant mix' : '']).join(', ');
+  }
+  const BRIDGE_AT = {
+    abut: [56, 156, 18, 192, 40, 182, 'abutment'], column: [196, 181, 214, 186, 211, 183, 'column'], cap: [209, 152, 224, 174, 222, 165, 'cap'], bent: [196, 181, 214, 186, 211, 183, 'bent'],
+    footing: [208, 205, 224, 220, 221, 215, 'footing'], shaft: [200, 222, 214, 226, 211, 223, 'foundation'], beam: [110, 143, 84, 178, 100, 168, 'beams'], deck: [262, 131, 240, 178, 258, 168, 'deck'],
+    rail: [262, 124, 240, 178, 258, 168, 'rail'], bearing: [198, 146, 224, 174, 222, 165, 'bearings'], joint: [191, 129, 224, 174, 222, 165, 'joints'], approach: [30, 131, 18, 192, 30, 182, 'approach slab']
+  };
+  function bridgeElev(hl, mode, label) {
+    const m = function (p) { return hl === p || hl === 'all' || (hl === 'bent' && /column|cap|footing/.test(p)) ? mode : 'ref'; };
+    let s = soilPoly('M12 135 H46 V165 H62 L108 200 H274 L320 165 H336 V135 H370 V230 H12 Z');
+    s += rect(182, 208, 6, 20, m('shaft')) + rect(194, 208, 6, 20, m('shaft')) + rect(174, 200, 34, 8, m('footing')) + rect(186, 156, 10, 44, m('column')) + rect(173, 146, 36, 10, m('cap'));
+    s += path('M46 135 H54 V146 H66 V165 H46 Z', m('abut')) + path('M336 135 H328 V146 H316 V165 H336 Z', m('abut'));
+    s += rect(54, 135, 137, 11, m('beam')) + rect(191, 135, 137, 11, m('beam'));
+    s += rect(14, 128, 32, 7, m('approach')) + rect(336, 128, 32, 7, m('approach')) + rect(46, 128, 290, 7, m('deck')) + rect(46, 121, 290, 7, m('rail'));
+    if (hl === 'bearing') [58, 179, 195, 316].forEach(function (x) { s += '<rect x="' + x + '" y="143.5" width="8" height="5" fill="' + C.thisLine + '"/>'; });
+    if (hl === 'joint') s += line('M46 125 V138 M191 125 V138 M336 125 V138', C.thisLine, 3.5);
+    const a = BRIDGE_AT[hl];
+    if (a) { used.this = true; s += lead(a[4], a[5], a[0], a[1], 'this') + t(a[2], a[3], label || a[6], 'this', { bold: true }); }
+    return s;
+  }
+  function beamInset(kind) {
+    const x = 318, y = 50;
+    let s = '';
+    if (kind === 'i') s = path('M' + x + ' ' + y + ' h34 v6 h-12 v30 h14 v8 h-38 v-8 h14 v-30 h-12 Z', 'this');
+    else if (kind === 'u') s = path('M' + (x - 4) + ' ' + y + ' h10 l6 34 h10 l6 -34 h10 l-8 44 h-26 Z', 'this');
+    else if (kind === 'box') s = rect(x - 4, y + 6, 42, 34, 'this') + '<rect x="' + (x + 4) + '" y="' + (y + 14) + '" width="26" height="18" fill="' + C.bg + '" stroke="' + C.thisLine + '" stroke-width="1.5"/>';
+    else if (kind === 'slab') s = rect(x - 8, y + 20, 50, 14, 'this');
+    else if (kind === 'steel') s = path('M' + x + ' ' + y + ' h34 v4 h-15 v36 h15 v4 h-34 v-4 h15 v-36 h-15 Z', 'this');
+    return s ? s + t(x + 17, y + 58, 'end view', 'ref', { anchor: 'middle', size: 9 }) : '';
+  }
+  function bridgeInfo(sz) {
+    const d = sz.text, dep = depthOf(sz), rem = /^REMOV/.test(d);
+    let m;
+    if (rem) {
+      const len = d.match(/BRIDGE\s*(\d+)\s*-\s*(\d+)\s*FT/);
+      const part = /ABUT/.test(d) ? 'abut' : /BENT/.test(d) ? 'bent' : /APPROACH/.test(d) ? 'approach' : /SLAB/.test(d) ? 'deck' : /BEAM/.test(d) ? 'beam' : /DRILL SHAFT|PILING/.test(d) ? 'shaft' : /\(RAIL\)/.test(d) ? 'rail' : 'all';
+      const nm = { abut: 'an abutment', bent: 'a bent (columns and cap)', approach: 'an approach slab', deck: 'the bridge slab', beam: 'a damaged beam', shaft: /PILING/.test(d) ? 'piling' : 'a drilled shaft', rail: 'bridge rail', all: 'the whole bridge' }[part];
+      return { part: part, mode: 'gone', head: 'Removing ' + (part === 'all' ? 'a bridge' : 'part of a bridge'), lines: ['removing ' + nm + (len ? ', bridge ' + (len[1] === '0' ? 'up to ' + len[2] : len[1] + ' to ' + len[2]) + ' ft long' : /1000 FT OR GREATER/.test(d) ? ', bridge 1,000 ft or longer' : '') + ',', 'taken down and hauled off'] };
+    }
+    if (/CONC \(|CONC\(|CONCRETE \(/.test(d) && /^CL/.test(d)) {
+      const part = /ABUT/.test(d) ? 'abut' : /ENCASEMENT/.test(d) ? (/PILE/.test(d) ? 'shaft' : 'column') : /COLUMN/.test(d) ? 'column' : /CRASH/.test(d) ? 'column' : /CAP/.test(d) ? 'cap' : /BENT/.test(d) ? 'bent' : /FOOTING/.test(d) ? 'footing' : /APPR/.test(d) ? 'approach' : /BEAM/.test(d) ? 'beam' : /PEDESTAL/.test(d) ? 'bearing' : 'all';
+      const nm = /ABUT/.test(d) ? 'an abutment, the support at each end of the bridge' : /PILE ENCASEMENT/.test(d) ? 'a concrete jacket around piling' : /COLUMN ENCASEMENT/.test(d) ? 'a concrete jacket around a column' : /COLUMN/.test(d) ? 'the columns' : /CRASH/.test(d) ? 'a crash wall between the columns' :
+        /CAP/.test(d) ? (/STRDL/.test(d) ? 'a straddle cap that spans over a road below' : /INVT/.test(d) ? 'an inverted-tee cap' : 'the cap, the cross beam on top of the columns') + (/PT CAP/.test(d) ? ', post-tensioned' : '') : /BENT/.test(d) ? 'a bent (columns and cap)' : /FOOTING/.test(d) ? 'a footing' : /APPR/.test(d) ? 'the approach slab' : /BEAM/.test(d) ? 'a cast-in-place beam' : /PEDESTAL/.test(d) ? 'a bearing pedestal' : 'this part';
+      return { part: part, head: 'Concrete for a bridge support', lines: [concWords(sz) + ' for ' + nm + ',', /EXTEND/.test(d) ? 'widening or extending the existing one' : '', 'concrete, forms and finishing in place'] };
+    }
+    if (/^PRESTR CONC|PRECAST.*BEAM|PAN GIRDER/.test(d) && !/PIL/.test(d)) {
+      m = d.match(/\((\d)?(SB|XB|B|U|TX|DB|DSB)\s*-?\s*(\d+)\)/);
+      const fam = /U\s*-?\s*BEAM/.test(d) ? 'u' : /BOX|X-BEAM|X - BEAM/.test(d) ? 'box' : /SLAB BEAM/.test(d) ? 'slab' : 'i';
+      const nm = { u: 'U-beam', box: /X\s*-\s*BEAM/.test(d) ? 'X-beam (box shape)' : 'box beam', slab: 'slab beam', i: 'I-girder' }[fam];
+      return { part: 'beam', inset: fam, head: 'Bridge beams', lines: ['prestressed concrete ' + nm + (m ? ', ' + (m[1] ? m[1] + ' ft wide, ' : '') + m[3] + ' in deep' : '') + ',', 'made in a plant, hauled and set in place'] };
+    }
+    if (/REINF CONC SLAB|SLAB SPAN|BRIDGE SIDEWALK|BRIDGE MEDIAN|PAN GIRDER|SHEAR KEY|BRIDGE CURB|TRENCH PANEL/.test(d)) return { part: 'deck', head: 'Bridge deck', lines: [(/SHEAR KEY/.test(d) ? 'shear key: concrete cast between beams to lock them together' : /CURB/.test(d) ? 'curb on the bridge' : /TRENCH PANEL/.test(d) ? 'precast trench panel' : /SIDEWALK/.test(d) ? 'sidewalk on the bridge' : /MEDIAN/.test(d) ? 'raised median on the bridge' : /SLAB SPAN/.test(d) ? 'slab span (thick slab, no beams)' : /PAN GIRDER/.test(d) ? 'pan girder span' : 'the reinforced concrete deck slab') + (/HPC/.test(d) ? ', high-performance mix' : '') + ',', /BOX BEAM/.test(d) ? 'on box beams' : /SLAB BEAM/.test(d) ? 'on slab beams' : /LIGHTWEIGHT/.test(d) ? 'lightweight concrete' : /PRECAST/.test(d) ? 'precast pieces' : '', /EXTEND/.test(d) ? 'widening or extending the existing one' : '', 'concrete, steel and finishing'] };
+    if (/APPROACH SLAB/.test(d)) return { part: 'approach', head: 'Approach slab', lines: ['the concrete slab that eases the ride on to the bridge' + (/HPC/.test(d) ? ', high-performance mix' : '') + ',', /EXTEND/.test(d) ? 'widening or extending the existing one' : '', 'concrete and steel in place'] };
+    if (/^PT FOR/.test(d)) return { part: 'cap', head: 'Post-tensioning', lines: ['steel tendons pulled tight inside the cap and grouted'] };
+    if (/BEARING/.test(d)) { m = d.match(/\(([A-Z]+\s*-?\s*\d+)\)/); return { part: 'bearing', head: 'Bridge bearings', lines: [(/REPLAC/.test(d) ? 'replacing ' : '') + (/HLMR/.test(d) ? 'high-load bearing (pot or disc type)' : /SLIDING/.test(d) ? 'sliding rubber bearing' : 'rubber (elastomeric) bearing pad') + (m ? ', ' + m[1].replace(/\s/g, '') : /PLAIN/.test(d) ? ', plain' : '') + ',', 'the pad each beam end sits on'] }; }
+    if (/SHOES/.test(d)) return { part: 'bearing', head: 'Bridge bearings', lines: ['adjusting the steel shoes the beams sit on'] };
+    if (/ANCHOR BOLTS/.test(d)) return { part: 'bearing', head: 'Anchor bolts', lines: ['anchor bolts set in the concrete', 'to hold steel parts down'] };
+    if (/JOINT|JNT|\bJTS\b/.test(d)) {
+      const w = /(\d) IN\)/.exec(d);
+      return { part: 'joint', head: 'Bridge joints', lines: [(/CLEAN/.test(d) ? 'cleaning out and resealing existing joints' : /RESIZING/.test(d) ? 'recutting and sealing joints' : /REPAIR/.test(d) ? 'repairing a joint' : /REPLACEMENT/.test(d) ? 'replacing a joint' : /ARMOR/.test(d) ? 'armor joint (steel edges)' + (/SEAL/.test(d) ? ', sealed' : '') : /SEJ|SEALED EXP/.test(d) ? 'sealed expansion joint' + (w ? ', ' + w[1] + ' in movement' : '') : /HEADER/.test(d) ? 'header-type expansion joint' : /SEALANT/.test(d) ? 'joint sealant' : 'deck joint') + (/CL\s*(\d)/.test(d) ? ', Class ' + /CL\s*(\d)/.exec(d)[1] + ' sealant' : '') + ',', 'the gaps that let the deck expand and shrink'] };
+    }
+    if (/OVERLAY|OVRLY/.test(d)) return { part: 'deck', head: 'Bridge deck overlay', lines: [(/LATEX/.test(d) ? 'latex-modified concrete' : /POLYESTER/.test(d) ? 'polyester polymer concrete' : /MULTI-LAYER/.test(d) ? 'multi-layer polymer' : /STL FBR/.test(d) ? 'steel-fiber concrete' : 'concrete') + ' overlay' + (dep ? ', ' + dep.label + ' thick' : '') + ',', 'a new wearing layer on top of the deck'] };
+    if (/MILLING|HYDRO|GRINDING|SHOT BLAST/.test(d)) return { part: 'deck', head: 'Bridge deck surfacing', lines: [(/HYDRO/.test(d) ? 'hydro-demolition (high-pressure water)' : /DIAMOND/.test(d) ? 'diamond grinding' : /SHOT/.test(d) ? 'shot blasting' : /MICRO/.test(d) ? 'micromilling' : 'milling') + ' the top of the deck' + (dep ? ', ' + dep.label + ' deep' : '') + ',', 'removing the worn surface'] };
+    if (/WATERPROOFING \(/.test(d)) return { part: 'deck', head: 'Waterproofing', lines: ['waterproofing membrane' + (paren(sz, /\(TY\s*([A-Z0-9 -]+)\)/) ? ', Type ' + paren(sz, /\(TY\s*([A-Z0-9 -]+)\)/) : '') + ',', 'laid on the concrete before it is covered'] };
+    if (/RAIL/.test(d) && !/STR STEEL/.test(d) && !/PAINT/.test(d)) {
+      const ty = paren(sz, /\(TY\s*([A-Z0-9-]+)/), fam = /^C/.test(ty) ? 'combination rail (traffic and pedestrian)' : /^PR/.test(ty) ? 'pedestrian rail' : /SSTR/.test(ty) ? 'single-slope traffic rail' : 'traffic rail';
+      return { part: 'rail', head: /RETROFIT/.test(d) ? 'Retrofit bridge rail' : /REPAIR/.test(d) ? 'Rail repair' : 'Bridge rail', lines: [(/RETROFIT/.test(d) ? 'new rail added to an existing bridge, ' : /REPAIR/.test(d) ? 'repairing damaged rail, ' : '') + (ty ? 'Type ' + ty + ', ' : '') + (/SAFETY MAINT/.test(d) ? 'safety rail on top of a retaining wall' : fam) + ',', /DRAIN SLOTS/.test(d) ? 'with drain slots' : '', 'the barrier along the edge of the deck'] };
+    }
+    if (/STR STEEL|STL BRIDGE MEMBER|NON-BRIDGE/.test(d)) return { part: /RAILS\/POSTS/.test(d) ? 'rail' : 'beam', inset: /RAILS\/POSTS|MISC|PEDESTAL|SHEAR/.test(d) ? '' : 'steel', head: 'Structural steel', lines: ['structural steel' + (paren(sz, /\(([^)]+)\)/) ? ' for: ' + paren(sz, /\(([^)]+)\)/).toLowerCase() : '') + ',', 'made in a shop, delivered and erected'] };
+    if (/PAINT EXIST|PNT EXT/.test(d)) return { part: /RAIL/.test(d) ? 'rail' : /PIL/.test(d) ? 'shaft' : 'beam', head: 'Cleaning and painting steel', lines: [(/SPOT/.test(d) ? 'spot ' : '') + 'cleaning and repainting existing ' + (/RAIL/.test(d) ? 'rail' : /PIL/.test(d) ? 'piling' : 'steel') + ',', /SYSTEM\s*([IV]+(?:-[AB])?)/.test(d) ? 'paint System ' + /SYSTEM\s*([IV]+(?:-[AB])?)/.exec(d)[1] : /SPL PROT/.test(d) ? 'special protection system' : '', 'blast clean, contain the old paint, repaint'] };
+    if (/FINISH|PENETRATING/.test(d)) return { part: 'all', head: 'Concrete surface finish', lines: [d.split('(')[0].trim().toLowerCase() + ',', 'applied to the concrete surfaces shown on the plans'] };
+    if (/CONC STR REP|PNEUMATICALLY|CRACK|CFRP|CARBON FIBER|BEAM REP/.test(d)) {
+      const part = /DECK/.test(d) ? 'deck' : /BACKWALL|WINGWALL/.test(d) ? 'abut' : /PEDESTAL/.test(d) ? 'bearing' : /BEAM|PAN GIRDER/.test(d) ? 'beam' : 'all';
+      return { part: part, head: 'Concrete repair', lines: [(/PNEUMATICALLY/.test(d) ? 'sprayed concrete (shotcrete)' : /CRACK|CRCK/.test(d) ? 'sealing or injecting cracks' : /CARBON FIBER|CFRP/.test(d) ? 'carbon fiber wrap' : 'repairing damaged concrete') + (/FULL D/.test(d) ? ', full depth of the deck' : /PART DEPTH|PRT DPT/.test(d) ? ', part of the deck depth' : /VERT/.test(d) ? ', on vertical and overhead faces' : /EPOXY/.test(d) ? ', with epoxy' : '') + (/RAPID/.test(d) ? ', fast-setting' : '') + ',', /REMOV AND REPL|REMOVE AND REPL/.test(d) ? 'old part broken out and recast' : 'break out the bad concrete, patch and finish'] };
+    }
+    if (/RAISING|SUPPORT EXIST/.test(d)) return { part: 'beam', up: true, head: 'Raising a structure', lines: [/SUPPORT/.test(d) ? 'holding up the existing bridge while work is done' : 'jacking the existing bridge up to a new height'] };
+    if (/TIMBER/.test(d)) return { part: 'all', head: 'Timber', lines: ['treated timber for a structure,', 'measured in thousand board feet'] };
+    return { part: 'all', head: 'Bridge work', lines: ['the bridge work named in the description'] };
+  }
+  const REMOVE_NAMES = [[/BUILDING/, 'building'], [/BUS STOP/, 'bus stop shelter'], [/CATTLE GUARD/, 'cattle guard'], [/DOLPHIN/, 'dolphin and fender system'], [/IRRIGAT.*GATE|WELL & GATE/, 'irrigation well and gate'], [/MASON/, 'masonry'], [/PICNIC/, 'picnic area'], [/PUMP STA.*WALLS/, 'pump station walls and roof'], [/PUMP STA/, 'pump station equipment'], [/RAIL FOUNDATION/, 'rail foundation'], [/RAILROAD CROSSING/, 'railroad crossing'], [/RET WALL/, 'retaining wall'], [/TIMBER TIES/, 'railroad ties'], [/RR TRACK/, 'railroad track'], [/SMALL FENCE/, 'small fence'], [/WOOD STR/, 'wood structure'], [/BARRIER GATE/, 'barrier gate'], [/BOLLARD/, 'bollard'], [/ABND UTIL/, 'abandoned utility pipe'], [/SMALL/, 'small structure']];
+
+  Object.assign(DRAW, {
+    'bridge-part': function (unit, sz) {
+      const b = bridgeInfo(sz), mode = b.mode || 'this';
+      let s = bridgeElev(b.part, mode) + (b.inset ? beamInset(b.inset) : '');
+      if (b.up) s += arrow(110, 122, 110, 104) + arrow(262, 122, 262, 104);
+      if (mode === 'gone' && b.part === 'all') s += cross(46, 119, 290, 90);
+      s += noteW(14, 54, ['THIS PRICE'].concat(words(b.lines)), b.inset ? 54 : 64);
+      return frame(unit, b.head + ': ' + words(b.lines).join(' ') + '.', b.head, s, measure(unit, unitLines(unit, mode === 'gone' ? 'removed' : 'in place')));
+    },
+    'conc-pour': function (unit, sz) {
+      const d = sz.text, raw = (paren(sz, /CONC(?:RETE)?\s*\(([^)]+)\)/) || d.replace(/^CL(?:ASS)? [A-Z]+ CONC(?:RETE)?/, '')).trim();
+      const NAMES = { MISC: 'miscellaneous small structures', CULV: 'a culvert', FLUME: 'a flume', HEADWALL: 'a headwall', WINGWALLS: 'wingwalls', 'JUNCTION BOX': 'a junction box', 'CURB OUTLET': 'a curb outlet', 'DITCH INTERCEPTOR STRUCTURE': 'a ditch interceptor structure', 'CHANNEL LINING': 'channel lining', COLLAR: 'a pipe collar', PLUG: 'a pipe plug', STEPS: 'steps', 'SIGN FOOTING': 'a sign footing', 'SIGN COLUMN': 'a sign column', 'RETAINING WALL': 'a retaining wall', 'SEAL SLAB': 'a seal slab under a footing', SEAL: 'a seal under a footing', MEDIAN: 'a median', COPING: 'wall coping', PANEL: 'a wall panel', PILASTER: 'a pilaster', 'RAIL FOUNDATION': 'a rail foundation', 'VEH DEFL WALL': 'a vehicle deflection wall', TUNNEL: 'tunnel lining', ADIT: 'an adit (side tunnel)', 'ADIT/TUNNEL CONNECTION': 'the adit to tunnel connection', SHAFT: 'a shaft lining', SLAB: 'a slab', 'RAC-R': 'a rail anchor curb' };
+      const nm = NAMES[raw] || (/UTILITY PROTECTION/.test(d) ? 'a pad that protects a buried utility' : raw ? raw.toLowerCase() : 'small structures');
+      let s = soil(196) + rect(40, 126, 150, 70, 'this') + line('M52 138 H178 M52 184 H178 M52 138 V184 M94 138 V184 M136 138 V184 M178 138 V184', C.thisLine, 1, '3 3') +
+        t(115, 165, wrap([nm.replace(/^(a|an|the) /, '')], 22)[0], 'this', { anchor: 'middle', bold: true, size: 10 }) +
+        rect(250, 132, 78, 38, 'ref', 'rx="10"') + rect(328, 144, 26, 26, 'ref') + '<circle cx="270" cy="184" r="10" fill="' + C.refLine + '"/><circle cx="336" cy="184" r="10" fill="' + C.refLine + '"/>' + line('M252 156 L188 122', C.refLine, 5) +
+        t(196, 216, 'forms and reinforcing steel shown dashed', 'ref', { anchor: 'middle', size: 9.5 });
+      s += noteW(14, 54, ['THIS PRICE', concWords(sz) + ' for ' + nm + ',', /EXTEND/.test(d) ? 'extending the existing one' : '', /NON-REINF/.test(d) ? 'no reinforcing steel' : '', 'concrete placed, formed and finished' + (unit === 'CY' ? ', paid by its volume' : '')], 64);
+      return frame(unit, 'Structural concrete: ' + concWords(sz) + ' for ' + nm + '.', 'Structural concrete', s, measure(unit, unit === 'CY' ? ['Volume of concrete', 'from plan dimensions.'] : unitLines(unit, 'in place')));
+    },
+    'drill-shaft': function (unit, sz) {
+      const d = sz.text, dia = sz.diaIn, w = Math.max(14, Math.min(72, 8 + (dia || 36) * 0.55)), cx = 110, core = /CORE HOLE/.test(d), plain = /NON\s*-\s*REINF/.test(d), rock = /ROCK/.test(d);
+      const on = /SIGN/.test(d) ? 'an overhead or large sign' : /ILL POLE/.test(d) ? 'a roadway light pole' : /TRF SIG/.test(d) ? 'a traffic signal pole' : /HI(GH)? MA?ST/.test(d) ? 'a high-mast light pole' : 'a bridge or wall';
+      let s = soil(104, 12, 206) + (rock ? '<rect x="12" y="178" width="194" height="52" fill="#b9bfc7"/>' + t(24, 222, 'rock', 'ref', { size: 9.5 }) : '');
+      if (core) s += rect(cx - 4, 104, 8, 110, 'this') + rect(cx - 30, 104, 60, 118, 'ref', 'fill-opacity="0.4"');
+      else {
+        s += rect(cx - w / 2, 104, w, 118, 'this') + (plain ? '' : line('M' + (cx - w / 2 + 4) + ' 110 V216 M' + (cx + w / 2 - 4) + ' 110 V216' + (w > 30 ? ' M' + cx + ' 110 V216' : ''), C.thisLine, 1.2, '4 3'));
+        s += rect(cx - 4, 62, 8, 42, 'ref') + hdim(cx - w / 2, cx + w / 2, 98, '') + (dia ? t(cx - w / 2 - 6, 101, dia + ' in', null, { fill: C.ink, bold: true, size: 10, anchor: 'end' }) : '');
+      }
+      if (!core) s += vdim(cx + w / 2 + 14, 110, 222, w > 60 ? 'length' : 'paid length', C.ink);
+      s += noteW(214, 56, ['THIS PRICE', core ? 'a core hole drilled down through a finished shaft to check the concrete' : 'drilled shaft' + (dia ? ', ' + dia + ' in diameter' : '') + ',', core ? '' : 'the foundation for ' + on, core ? '' : plain ? 'concrete only, no reinforcing cage' : 'drilling the hole, steel cage and concrete', rock ? 'drilled into rock' : ''], 28);
+      return frame(unit, 'Drilled shaft foundation: a round hole drilled in the ground and filled with reinforced concrete.', 'Drilled shaft', s, measure(unit, core ? ['Each core hole.'] : ['Length of shaft, in', 'feet, top to bottom.']));
+    },
+    piling: function (unit, sz) {
+      const d = sz.text, sheet = /SHEET|\(NZ|\(AZ|\(PZ/.test(d), hp = /H\s*-?\s*PILING/.test(d), pipe = /PIPE PILING/.test(d), sec = paren(sz, /\(([^)]+)\)/).replace(/\s*-\s*/g, '-');
+      const sq = d.match(/(\d+)\s*IN SQ/), pd = d.match(/\((\d+)\s*X\s*([\d /]+)\)/);
+      let s = soil(120, 12, 206);
+      if (sheet) { s += rect(40, 86, 150, 124, 'this'); for (let x = 55; x < 190; x += 15) s += line('M' + x + ' 86 V210', C.thisLine, 1); s += line('M40 70 l15 8 l15 -8 l15 8 l15 -8 l15 8 l15 -8 l15 8 l15 -8 l15 8 l15 -8', C.thisLine, 2) + t(115, 62, 'top view: interlocking sheets', 'ref', { anchor: 'middle', size: 9 }); }
+      else { const w = pipe ? 34 : sq ? 8 + Number(sq[1]) : 14; s += rect(110 - w / 2, 70, w, 150, 'this') + (hp ? line('M104 70 V220 M116 70 V220', C.thisLine, 1) : '') + rect(110 - 22, 46, 44, 24, 'ref') + t(110, 62, 'hammer', 'ref', { anchor: 'middle', size: 9 }) + arrow(150, 76, 150, 104, C.refLine); }
+      s += noteW(214, 56, ['THIS PRICE', sheet ? 'steel sheet piling' + (sec ? ', section ' + sec : '') + ',' : hp ? 'steel H-pile' + (sec ? ', ' + sec.replace('HP ', 'HP').replace(/ X /, 'x') + ' (depth in inches x pounds per foot)' : '') + ',' : pipe ? 'steel pipe pile' + (pd ? ', ' + pd[1] + ' in across with a ' + pd[2].trim() + ' in wall' : '') + ',' : 'prestressed concrete pile' + (sq ? ', ' + sq[1] + ' in square' : '') + ',', sheet ? 'driven side by side to make a wall' : 'driven into the ground to carry a structure', 'furnished and driven'], 28);
+      return frame(unit, 'Piling: long steel or concrete members driven into the ground.', sheet ? 'Sheet piling' : 'Piling', s, measure(unit, unit === 'SF' ? ['Area of the sheet pile', 'wall.'] : ['Length of pile, in', 'feet.']));
+    },
+    'nail-anchor': function (unit, sz) {
+      const d = sz.text, rock = /ROCK/.test(d), test = /TEST/.test(d);
+      let s = soilPoly('M160 76 H370 V230 H12 V200 H160 Z') + rect(154, 76, 6, 124, 'ref');
+      [100, 135, 170].forEach(function (y) { s += line('M157 ' + y + ' L320 ' + (y + 32), C.thisLine, 3.5) + '<rect x="148" y="' + (y - 5) + '" width="8" height="10" fill="' + C.thisLine + '"/>'; });
+      used.this = true;
+      s += noteW(14, 56, ['THIS PRICE', test ? 'pull tests on trial nails to prove they hold' : (rock ? 'rock' : 'soil') + ' nails: steel bars grouted into holes drilled in the ' + (rock ? 'rock' : 'soil') + ' behind a cut face', /HOLLOW/.test(d) ? 'hollow bars grouted as they are drilled' : ''], 24) + t(150, 216, 'wall facing', 'ref', { anchor: 'end', size: 9.5 });
+      return frame(unit, (rock ? 'Rock' : 'Soil') + ' nail anchors: steel bars grouted into the ground to hold a cut slope.', (rock ? 'Rock' : 'Soil') + ' nail anchors', s, measure(unit, unit === 'EA' ? ['Each test.'] : ['Length of nail, in', 'feet.']));
+    },
+    'ret-wall': function (unit, sz) {
+      const d = sz.text;
+      if (/SOUND/.test(d)) {
+        let w = soil(200); [60, 130, 200, 270, 340].forEach(function (x) { w += rect(x - 4, 96, 8, 112, 'this'); }); [64, 134, 204, 274].forEach(function (x) { w += rect(x, 104, 62, 96, 'this'); });
+        return frame(unit, 'Sound wall: a tall concrete wall that blocks traffic noise.', 'Sound wall', w + noteW(14, 54, ['THIS PRICE', 'concrete sound wall: posts, panels and foundations, measured by the face of the wall'], 64), measure(unit, ['Area of the wall', 'face.']));
+      }
+      const kind = /MSE/.test(d) ? 'mse' : /NAIL/.test(d) ? 'nail' : /DRILL SHAFT|\(DS\)|SOLDIER/.test(d) ? 'shaft' : /STONE|BLOCK/.test(d) ? 'block' : /TEMP/.test(d) ? 'temp' : /COPING/.test(d) ? 'coping' : 'cip';
+      let s = soilPoly('M176 84 H370 V230 H12 V196 H176 Z');
+      if (kind === 'mse') { s += rect(168, 84, 8, 112, 'this') + line('M168 112 h8 M168 140 h8 M168 168 h8', C.thisLine, 1.2); [98, 126, 154, 182].forEach(function (y) { s += line('M176 ' + y + ' H300', C.thisLine, 2, '7 3'); }); s += t(240, 216, 'straps buried in the fill', 'this', { anchor: 'middle', size: 9.5 }); }
+      else if (kind === 'nail') { s += rect(168, 84, 8, 112, 'this'); [104, 138, 172].forEach(function (y) { s += line('M176 ' + y + ' L310 ' + (y + 26), C.refLine, 3); }); }
+      else if (kind === 'shaft') s += rect(178, 84, 18, 142, /SOLDIER/.test(d) ? 'ref' : 'ref') + rect(168, 84, 10, 112, 'this');
+      else if (kind === 'block') { for (let i = 0; i < 5; i++) s += rect(162 - 0 + i * 2, 174 - i * 22.4 + 0, 20, 22, 'this'); }
+      else if (kind === 'temp') s += rect(170, 84, 6, 112, 'this', 'stroke-dasharray="5 3"') + line('M176 110 H280 M176 140 H280 M176 170 H280', C.thisLine, 1.5, '4 4');
+      else if (kind === 'coping') s += rect(168, 92, 8, 104, 'ref') + rect(164, 80, 16, 12, 'this');
+      else s += path('M166 84 h10 v112 h50 v12 h-90 v-12 h30 Z', 'this');
+      const nm = { mse: 'MSE wall: concrete panels held by straps buried in compacted fill', nail: (/ROCK/.test(d) ? 'rock' : 'soil') + ' nail wall: the concrete facing over the nails', shaft: (/SOLDIER/.test(d) ? 'soldier pile' : 'drilled shaft') + ' wall: the concrete facing in front of the ' + (/SOLDIER/.test(d) ? 'piles' : 'shafts'), block: /STONE/.test(d) ? 'stone wall' : 'concrete block wall', temp: 'temporary wall, taken out or buried when the work is done', coping: 'coping: the cap along the top of the wall', cip: 'cast-in-place concrete wall on a spread footing' }[kind];
+      const fin = /ASHLAR/.test(d) ? 'ashlar stone pattern finish' : /BRICK/.test(d) ? 'brick pattern finish' : /HORIZONTAL/.test(d) ? 'horizontal pattern' : /VERT SCH/.test(d) ? 'vertical pattern' : /SPECIAL/.test(d) ? 'special design shown on the plans' : '';
+      s += noteW(14, 56, ['THIS PRICE', nm + (fin ? ',' : ''), fin, /EXISTING/.test(d) ? 'added to an existing wall' : ''], 26) + t(260, 78, 'held-back ground', 'ref', { anchor: 'middle', size: 9.5 });
+      return frame(unit, 'Retaining wall: ' + nm + '.', 'Retaining wall', s, measure(unit, unit === 'SF' ? ['Area of the wall', 'face.'] : unitLines(unit, 'in place')));
+    },
+    'deep-excav': function (unit, sz) {
+      const d = sz.text, rock = /^ROCK/.test(d), tun = /TUNNEL|ADIT|TEE/.test(d), nm = /SHAFT/.test(d) ? 'a vertical shaft' : /LAUNCH/.test(d) ? 'a launch pit for the tunneling machine' : /ADIT/.test(d) ? 'an adit (short side tunnel)' : /TEE/.test(d) ? 'a tee where tunnels meet' : 'a tunnel';
+      const s = soil(92) + (rock ? '<rect x="12" y="140" width="358" height="90" fill="#b9bfc7"/>' + t(24, 222, 'rock', 'ref', { size: 9.5 }) : '') + rect(70, 92, 56, 126, tun ? 'ref' : 'this') + rect(126, 174, 220, 44, tun ? 'this' : 'ref') +
+        noteW(14, 54, ['THIS PRICE', 'digging ' + nm + (rock ? ' through rock' : '') + ', and hauling away what comes out'], 64);
+      return frame(unit, 'Deep excavation for a shaft or tunnel.', 'Shaft and tunnel excavation', s, measure(unit, unit === 'CY' ? ['Volume dug, from', 'plan dimensions.'] : ['Each site.']));
+    },
+    'flowable-fill': function (unit, sz) {
+      const emb = /EMBANK/.test(sz.text);
+      const s = soil(92, 12, 206) + path('M70 92 L82 204 H178 L190 92 Z', 'this') + circle(130, 178, 18, 'ref') + line('M150 66 L150 92', C.refLine, 5) + rect(120, 44, 70, 24, 'ref', 'rx="9"') +
+        noteW(214, 56, ['THIS PRICE', emb ? 'flowable fill used in place of embankment soil' : 'flowable backfill: a runny, weak concrete that fills around a pipe or structure without compacting', /SPECIAL/.test(sz.text) ? 'special mix shown on the plans' : ''], 28);
+      return frame(unit, 'Flowable backfill: a self-leveling cement mix used in place of compacted soil.', 'Flowable backfill', s, measure(unit, ['Volume placed.']));
+    },
+    'load-test': function (unit, sz) {
+      const pile = /PILE/.test(sz.text);
+      const s = soil(120, 12, 206) + rect(100, 96, 24, 124, 'ref') + rect(94, 56, 36, 26, 'this') + arrow(112, 82, 112, 96) + '<rect x="126" y="102" width="8" height="8" fill="' + C.thisLine + '"/>' + line('M134 106 H170', C.thisLine, 1.2) + rect(170, 96, 28, 18, 'this') +
+        noteW(214, 56, ['THIS PRICE', 'a dynamic load test on a ' + (pile ? 'pile' : 'drilled shaft') + ':', 'a heavy weight is dropped on top while sensors record how much load it can carry'], 28);
+      return frame(unit, 'Foundation load test.', 'Foundation load test', s, measure(unit, ['Each test.']));
+    },
+    'remove-struct': function (unit, sz) {
+      const d = sz.text;
+      if (/BRIDGE|\(BENT\)|ABUTMENT|APPROACH SLAB|DAMAGED BEAM|DRILL SHAFT|\(RAIL\)|\(PILING\)/.test(d)) return DRAW['bridge-part'](unit, sz);
+      const f = REMOVE_NAMES.filter(function (p) { return p[0].test(d); })[0], nm = f ? f[1] : 'structure';
+      const long = unit === 'LF';
+      const s = soil(190) + (long ? rect(50, 150, 240, 40, 'gone') + cross(50, 150, 240, 40) : rect(100, 110, 120, 80, 'gone') + cross(100, 110, 120, 80)) + t(long ? 170 : 160, 208, nm, 'this', { anchor: 'middle', bold: true }) + truck(290, 188) +
+        noteW(14, 54, ['THIS PRICE', 'removing the ' + nm + (/8"OR LESS/.test(d) ? ' (PVC, 8 in or smaller)' : '') + ',', 'taken apart, hauled off and the site cleaned up'], 64);
+      return frame(unit, 'Removing a structure: ' + nm + '.', 'Removing a structure', s, measure(unit, unitLines(unit, 'removed')));
     }
   });
 
