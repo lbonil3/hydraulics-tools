@@ -932,6 +932,8 @@
         if (f.flag === 'update' && !needsUpdate(st0(f), ref).length) return false;
         if (f.flag === 'ready' && !(r.sh.status === 'Not started' && !blockers(st0(f), ref).length && linksOf(st0(f), ref).in.some((l) => l.kind === 'dep'))) return false;
         if (f.flag === 'linked') { const lo = linksOf(st0(f), ref); if (!lo.in.length && !lo.out.length) return false; }
+        if (f.flag === 'overdue' && !isOverdue(r.sh, today)) return false;
+        if (f.flag === 'soon' && !isUpcoming(r.sh, today, 14)) return false;
       }
       if (q) {
         const roadName = r.sh.gen && r.sh.gen.road ? (r.sub.roads.find((x) => x.id === r.sh.gen.road) || {}).road : '';

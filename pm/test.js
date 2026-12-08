@@ -2066,6 +2066,18 @@ t('pse: stage dates from tracker milestones, sheet counts from tracker sections,
   const sum = P.summary(st, M.orderedSubs(st), '2026-12-08');
   assert.strictEqual(sum[0].started, true); assert.strictEqual(sum[1].started, false);
 });
+t('v3.32 filters: overdue and due-in-14-days flags', () => {
+  const st = M.newState();
+  const sub = M.orderedSubs(st)[0], seg = sub.segments[0];
+  const today = M.todayISO();
+  const mk = (title, due, status) => { const sh = M.addSheet(st, seg.id, { title }); sh.due = due; sh.status = status; return sh; };
+  mk('late', M.addDays(today, -3), 'In progress');
+  mk('late but done', '2000-01-01', 'Done');
+  mk('soon', M.addDays(today, 5), 'Not started');
+  const rows = M.allSheets(st);
+  assert.deepStrictEqual(M.filterRows(rows, { flag: 'overdue', st }).map((r) => r.sh.title), ['late']);
+  assert.deepStrictEqual(M.filterRows(rows, { flag: 'soon', st }).map((r) => r.sh.title), ['soon']);
+});
 t('v3.31 theme: loaded after style.css, screen only, local font with its license', () => {
   const fs = require('fs'), path = require('path');
   const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
