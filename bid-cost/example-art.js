@@ -75,12 +75,12 @@
   /** Horizontal dimension line with end ticks and a centered label above. */
   function hdim(x1, x2, y, label, color) {
     color = color || C.ink;
-    return line('M' + x1 + ' ' + y + ' H' + x2 + ' M' + x1 + ' ' + (y - 4) + ' v8 M' + x2 + ' ' + (y - 4) + ' v8', color, 1.2) +
+    return '<path class="bc-dim" d="M' + x1 + ' ' + (y - 4) + ' v8 M' + x1 + ' ' + y + ' H' + x2 + ' M' + x2 + ' ' + (y - 4) + ' v8" fill="none" stroke="' + color + '" stroke-width="1.2"/>' +
       (label ? t((x1 + x2) / 2, y - 4, label, null, { anchor: 'middle', fill: color, bold: true, size: 10 }) : '');
   }
   function vdim(x, y1, y2, label, color, side) {
     color = color || C.ink;
-    return line('M' + x + ' ' + y1 + ' V' + y2 + ' M' + (x - 4) + ' ' + y1 + ' h8 M' + (x - 4) + ' ' + y2 + ' h8', color, 1.2) +
+    return '<path class="bc-dim" d="M' + (x - 4) + ' ' + y1 + ' h8 M' + x + ' ' + y1 + ' V' + y2 + ' M' + (x - 4) + ' ' + y2 + ' h8" fill="none" stroke="' + color + '" stroke-width="1.2"/>' +
       (label ? t(side === 'left' ? x - 6 : x + 6, (y1 + y2) / 2 + 3.5, label, null, { anchor: side === 'left' ? 'end' : 'start', fill: color, bold: true, size: 10 }) : '');
   }
   /** Soil block with a ground surface line. Main picture spans x 12..370. */
@@ -186,7 +186,7 @@
     return '<rect x="' + MX + '" y="40" width="' + MW + '" height="190" rx="8" fill="' + C.white + '" stroke="#d5dce5"/>' +
       t(MX + 10, 57, 'HOW IT IS MEASURED', null, { bold: true, size: 9.5, fill: C.muted }) +
       t(MX + 10, 74, word, 'this', { bold: true, size: 12.5 }) +
-      pic +
+      '<g class="bc-measure">' + pic + '</g>' +
       wrap(lines || [], 27).map(function (s, i) { return t(MX + 10, 180 + i * 12.5, s, null, { fill: C.ink, size: 9.8 }); }).join('');
   }
 

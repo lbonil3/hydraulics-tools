@@ -295,6 +295,12 @@ console.log('ok');
   assert.ok(unk.indexOf('<svg') === 0);
 
   const html = L.examplePanelHtml(pipe, 'LF', three);
+  // number line for low / typical / high, and the worked total at the typical price
+  assert.ok(/class="bc-nline" style="--p:15\.2%"/.test(html), 'typical price placed on the number line');
+  assert.ok(/class="bc-formula" data-price="120"/.test(html) && /\$12,000\.00/.test(html), 'quantity x typical price = total');
+  assert.strictEqual(three.typical, 120);
+  assert.ok(/class="bc-measure"/.test(html) && /class="bc-dim"/.test(html), 'measured part is marked for tracing');
+  assert.ok(/bc-art-light/.test(html) && /bc-art-dark/.test(html), 'day and night drawings');
   assert.ok(html.indexOf('LF') !== -1);
   assert.ok(html.indexOf('Item 400') !== -1);
   assert.ok(html.indexOf('$70.00') !== -1);

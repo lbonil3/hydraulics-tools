@@ -91,6 +91,35 @@ html.bc-chalk .example-dialog { background: var(--surface); box-shadow: var(--bc
 html.bc-chalk .example-panel svg { border-color: var(--line); background: var(--canvas); }
 html.bc-chalk .example-panel svg text { font-family: var(--ht-font, system-ui); }
 
+/* price range as a number line: low and high at the ends, the typical price as a dot that slides to its place */
+html.bc-chalk .bc-nline { margin: 14px 0 6px; padding: 12px 16px 12px; background: var(--surface-2); border: 1px solid var(--line-soft); border-radius: 8px; }
+html.bc-chalk .bc-nline-cap { margin: 0 0 10px; font-size: 13px; color: var(--muted); }
+html.bc-chalk .bc-nline-top { position: relative; height: 30px; margin: 0 7px; }
+html.bc-chalk .bc-nline-typ { position: absolute; bottom: 4px; left: var(--p); transform: translateX(calc(var(--p) * -1)); white-space: nowrap; font-size: 13px; color: var(--muted); }
+html.bc-chalk .bc-nline-typ strong { font: 400 22px/1 var(--bc-serif); color: var(--caution); margin-left: 4px; }
+html.bc-chalk .bc-nline-axis { position: relative; height: 16px; margin: 0 7px; border-left: 2px solid var(--muted); border-right: 2px solid var(--muted);
+  background: linear-gradient(var(--muted), var(--muted)) 0 50% / 100% 2px no-repeat,
+    repeating-linear-gradient(90deg, color-mix(in srgb, var(--muted) 55%, transparent) 0 1px, transparent 1px 10%) 0 50% / 100% 8px no-repeat;
+  transform-origin: left; }
+html.bc-chalk .bc-nline-dot { position: absolute; top: 50%; left: var(--p); width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: var(--caution); box-shadow: 0 0 0 4px color-mix(in srgb, var(--caution) 22%, transparent); }
+html.bc-chalk .bc-nline-ends { display: flex; justify-content: space-between; gap: 12px; margin-top: 6px; font-size: 13px; color: var(--muted); }
+html.bc-chalk .bc-nline-ends strong { font: 400 16px/1 var(--bc-serif); color: var(--ink); margin-left: 3px; }
+
+/* worked line: quantity x unit price = total, each term in its own color with its name underneath */
+html.bc-chalk .bc-formula { display: grid; grid-template-columns: auto auto auto auto 1fr; align-items: baseline; column-gap: 12px; row-gap: 4px; margin: 14px 0 8px; padding: 14px 16px 10px; border: 1px solid var(--line-soft); border-radius: 8px; font: 400 22px/1.2 var(--bc-serif); }
+html.bc-chalk .bc-f-qty { display: inline-flex; align-items: baseline; gap: 6px; color: var(--brand); }
+html.bc-chalk .bc-f-qty input { width: 5.2ch; box-sizing: content-box; padding: 2px 4px; font: inherit; color: inherit; text-align: right; background: transparent; border: 0; border-bottom: 1.5px dashed color-mix(in srgb, var(--brand) 60%, transparent); border-radius: 0; -moz-appearance: textfield; appearance: textfield; }
+html.bc-chalk .bc-f-qty input::-webkit-outer-spin-button, html.bc-chalk .bc-f-qty input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+html.bc-chalk .bc-f-qty input:focus { outline: 0; border-bottom: 1.5px solid var(--brand); background: color-mix(in srgb, var(--brand) 10%, transparent); }
+html.bc-chalk .bc-f-qty span { font: 500 13px/1 var(--ht-font, system-ui); }
+html.bc-chalk .bc-f-op { color: var(--muted); }
+html.bc-chalk .bc-f-price { color: var(--caution); }
+html.bc-chalk .bc-f-total { font-weight: 400; color: var(--ok); font-variant-numeric: tabular-nums; }
+html.bc-chalk .bc-f-word { font: italic 400 13px/1.2 var(--bc-serif); color: var(--muted); }
+
+/* what the unit measures is drawn in the highlight color */
+html.bc-chalk .example-panel svg .bc-measure .bc-dim { stroke: var(--caution); stroke-width: 2; }
+
 /* motion: the drawing is laid down piece by piece, rows settle in */
 @keyframes bc-rule { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @keyframes bc-lay { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
@@ -105,6 +134,18 @@ html.bc-chalk .example-panel svg > *:nth-child(n+19) { animation-delay: .40s; }
 html.bc-chalk .example-panel svg > *:nth-child(n+25) { animation-delay: .48s; }
 html.bc-chalk .example-panel svg > *:nth-child(n+32) { animation-delay: .56s; }
 html.bc-chalk .example-panel > *:not(svg) { animation: bc-fade .45s ease .3s both; }
+@keyframes bc-trace { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes bc-dot { from { left: 0%; } to { left: var(--p); } }
+@keyframes bc-typ { from { left: 0%; transform: translateX(0); opacity: 0; } to { left: var(--p); transform: translateX(calc(var(--p) * -1)); opacity: 1; } }
+@keyframes bc-axis { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+html.bc-chalk .example-panel svg .bc-trace { stroke-dasharray: 1; animation: bc-trace 1s cubic-bezier(.4,0,.2,1) .55s both; }
+html.bc-chalk .bc-nline-axis { animation: bc-axis .5s cubic-bezier(.2,.7,.2,1) .3s both; }
+html.bc-chalk .bc-nline-dot { animation: bc-dot .8s cubic-bezier(.65,0,.35,1) .7s both; }
+html.bc-chalk .bc-nline-typ { animation: bc-typ .8s cubic-bezier(.65,0,.35,1) .7s both; }
+html.bc-chalk .bc-nline-still .bc-nline-axis { animation: none; }
+/* stepping between codes: the drawing morphs (chalk-motion.js), so nothing fades or redraws */
+html.bc-chalk .example-panel svg.bc-morph > *, html.bc-chalk .example-panel.bc-stepping > * { animation: none; }
+
 html.bc-chalk .item-section.open .item-body tbody tr { animation: bc-fade .3s ease both; }
 html.bc-chalk .item-section.open .item-body tbody tr:nth-child(2) { animation-delay: .03s; }
 html.bc-chalk .item-section.open .item-body tbody tr:nth-child(3) { animation-delay: .06s; }
@@ -112,6 +153,6 @@ html.bc-chalk .item-section.open .item-body tbody tr:nth-child(4) { animation-de
 html.bc-chalk .item-section.open .item-body tbody tr:nth-child(n+5) { animation-delay: .12s; }
 @media (min-width: 1280px) { html.bc-chalk .example-sheet:not([hidden]) .example-dialog { animation: bc-slide .32s cubic-bezier(.2,.7,.2,1) both; } }
 @media (prefers-reduced-motion: reduce) {
-  html.bc-chalk .example-panel svg > *, html.bc-chalk .example-panel > *, html.bc-chalk .item-body tbody tr, html.bc-chalk .example-dialog, html.bc-chalk .bc-find-title::after { animation: none !important; }
+  html.bc-chalk .example-panel svg *, html.bc-chalk .example-panel > *, html.bc-chalk .bc-nline *, html.bc-chalk .item-body tbody tr, html.bc-chalk .example-dialog, html.bc-chalk .bc-find-title::after { animation: none !important; }
 }
 
