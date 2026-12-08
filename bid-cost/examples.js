@@ -37,17 +37,24 @@
 
   function resolveExample(catalog, bidCode, description) {
     if (!catalog || !Array.isArray(catalog.rules)) return null;
-    const m = String(bidCode || '').match(/^(\d{3})-/);
+    const m = String(bidCode || '').match(/^(\d{3,4})-/);
     const item = m ? m[1] : null;
     if (!item) return null;
+    // Four-digit items are special specifications. They are matched by number range and wording, not by Item.
+    const special = item.length === 4, num = Number(item);
     const desc = String(description || '').toUpperCase();
     for (let i = 0; i < catalog.rules.length; i++) {
       const rule = catalog.rules[i];
-      if (String(rule.item) !== item) continue;
+      if (special) {
+        if (rule.item !== 'special') continue;
+        if (rule.range && (num < rule.range[0] || num > rule.range[1])) continue;
+        if (rule.items && rule.items.indexOf(item) === -1) continue;
+      } else if (String(rule.item) !== item) continue;
       if (!ruleOk(rule)) continue;
       if (!hasAll(desc, rule.when)) continue;
       if (rule.when_any && !hasAny(desc, rule.when_any)) continue;
       if (rule.unless && hasAny(desc, rule.unless)) continue;
+      if (rule.when_re && !new RegExp(rule.when_re).test(desc)) continue;
       return {
         id: rule.id || String(rule.item),
         item: item,

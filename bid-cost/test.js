@@ -351,9 +351,9 @@ console.log('ok');
   assert.strictEqual(L.resolveExample(shipped, '730-6001', 'FULL - WIDTH MOWING').diagram, 'roadside-maint');
   assert.strictEqual(ex('400-6025').diagram, 'deep-excav');
   // Four-digit special specs share the first three digits but are not that Item.
-  assert.strictEqual(L.resolveExample(shipped, '4021-6001', 'TIP TESTING(DRILL SHAFT)'), null);
-  assert.strictEqual(L.resolveExample(shipped, '4008-6001', 'TRENCH DRAIN'), null);
-  assert.strictEqual(L.resolveExample(shipped, '5061-7001', 'SUBSURFACE UTIL LOCATE (NON-PAVED AREA)'), null);
+  assert.strictEqual(L.resolveExample(shipped, '4021-6001', 'TIP TESTING(DRILL SHAFT)').diagram, 'special-item');
+  assert.strictEqual(L.resolveExample(shipped, '4008-6001', 'TRENCH DRAIN').diagram, 'special-item');
+  assert.strictEqual(L.resolveExample(shipped, '5061-7001', 'SUBSURFACE UTIL LOCATE (NON-PAVED AREA)').diagram, 'special-item');
 
   // Samples are the CSV min/median/max, Houston first. Not invented bid lines.
   function csvIndex(file) {
@@ -742,4 +742,35 @@ console.log('ok');
   assert.ok(/model QUAD-ELITE, narrow/.test(words('rail-repair', 'EA', 'REMOVE (QUAD - ELITE) NARROW')));
   assert.ok(/layout type 3/.test(words('lane-closure', 'HR', 'LANE CLOSURE(HOURLY ONLY)(TYP 3)')));
   console.log('ok maintenance examples (' + n + ' codes, ' + all + ' standard codes in all)');
+}
+
+// Special-specification examples (four-digit items): every priced code now has an example.
+{
+  const A = require('./example-art.js');
+  const catalog = require('./code-examples.json');
+  const prices = require('./prices.json');
+  const words = function (kind, unit, desc) { return A.exampleSvg(kind, unit, desc).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '); };
+  let n = 0, generic = 0;
+  prices.rows.forEach(function (r) {
+    const e = L.resolveExample(catalog, r.bid_code, r.description);
+    assert.ok(e, 'has an example: ' + r.bid_code + ' ' + r.description);
+    if (!/^\d{4}-/.test(r.bid_code)) return;
+    assert.ok(/^ss-/.test(e.id), 'special specs use the special rules, not a standard Item: ' + r.bid_code + ' ' + e.id);
+    assert.strictEqual(e.unverified, true);
+    assert.ok(!/NaN|undefined/.test(A.exampleSvg(e.diagram, r.unit, r.description)), 'clean drawing: ' + r.bid_code);
+    n++;
+    if (e.diagram === 'special-item') generic++;
+  });
+  assert.ok(n > 5000, 'special-spec codes: ' + n);
+  assert.ok(generic < n * 0.2, 'most special specs get a real drawing, generic: ' + generic);
+  // a three-digit item never picks up a special rule
+  assert.ok(!/^ss-/.test(L.resolveExample(catalog, '464-6001', 'RC PIPE (CL III)(24 IN)').id));
+  assert.ok(/road salt/.test(words('material-supply', 'TON', 'CAT 4A SOD CHLORIDE (DEL)(SITE 1)')) && /site 1/.test(words('material-supply', 'TON', 'CAT 4A SOD CHLORIDE (DEL)(SITE 1)')));
+  assert.ok(/State picks it up/.test(words('material-supply', 'TON', 'AGGR (TY B GR 4) (PICKUP)')));
+  assert.ok(/sanitary sewer/.test(words('utility-line', 'EA', "SWR(MANHOLE 4'DIA)DEPTH 8'-10'")));
+  assert.ok(/dry dock/.test(words('vessel-work', 'EA', 'DRY DOCKING')));
+  assert.ok(/144 glass fibers/.test(words('wire', 'LF', 'FO CBL (144 SMF) (INS ONLY)')));
+  assert.ok(/solid line/.test(words('marking', 'LF', 'MULTIPOLYMER PAV MRK (W)(4")(SLD)')) && /multipolymer/.test(words('marking', 'LF', 'MULTIPOLYMER PAV MRK (W)(4")(SLD)')));
+  assert.ok(/no standard drawing/.test(words('special-item', 'EA', 'CATENARY ASSEMBLY CA-06')));
+  console.log('ok special-spec examples (' + n + ' codes, ' + generic + ' with the general card)');
 }

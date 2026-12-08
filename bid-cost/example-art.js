@@ -1599,7 +1599,7 @@
   }
   function markSymbol(sz) {
     const d = sz.text;
-    const list = [[/RR XING/, 'railroad crossing symbol', 'rr'], [/YLD TRI/, 'yield triangles', 'yield'], [/U-?TU?RN|U-?L|UTRN|U\/LT/, 'U-turn arrow', 'arrow'], [/DBL ARR?O?W?|DBL ARW/, 'double arrow', 'arrow2'], [/TPL ARR/, 'triple arrow', 'arrow2'], [/LN R(E)?D(U)?CT/, 'lane reduction arrow', 'arrow'], [/LNDP/, 'lane drop marking', 'arrow'], [/BIKE/, 'bike lane symbol', 'bike'], [/ARR?O?WS?\)|ARW\)|ARRO?W/, 'arrow', 'arrow'], [/WORDS?\)|LEGEND/, 'word', 'word'], [/NUMBER/, 'number', 'num'], [/SHI?E?I?LD/, 'route shield', 'shield'], [/ACC PRK/, 'accessible parking symbol', 'acc'], [/EVAC/, 'evacuation route symbol', 'sym'], [/SYMBO?L/, 'symbol', 'sym'], [/MED NOSE/, 'median nose', 'area'], [/EXIT GORE|ENTR GORE/, 'gore area', 'area'], [/ISLAND/, 'island', 'area'], [/FIRE LANE/, 'fire lane marking', 'word'], [/\(CURB\)/, 'painted curb', 'area']];
+    const list = [[/RR XING/, 'railroad crossing symbol', 'rr'], [/YLD TRI/, 'yield triangles', 'yield'], [/U-?TU?RN|\bU-?L\b|UTRN|U\/LT/, 'U-turn arrow', 'arrow'], [/DBL ARR?O?W?|DBL ARW/, 'double arrow', 'arrow2'], [/TPL ARR/, 'triple arrow', 'arrow2'], [/LN R(E)?D(U)?CT/, 'lane reduction arrow', 'arrow'], [/LNDP/, 'lane drop marking', 'arrow'], [/BIKE/, 'bike lane symbol', 'bike'], [/ARR?O?WS?\)|ARW\)|ARRO?W/, 'arrow', 'arrow'], [/WORDS?\)|LEGEND/, 'word', 'word'], [/NUMBER/, 'number', 'num'], [/SHI?E?I?LD/, 'route shield', 'shield'], [/ACC PRK/, 'accessible parking symbol', 'acc'], [/EVAC/, 'evacuation route symbol', 'sym'], [/SYMBO?L/, 'symbol', 'sym'], [/MED NOSE/, 'median nose', 'area'], [/EXIT GORE|ENTR GORE/, 'gore area', 'area'], [/ISLAND/, 'island', 'area'], [/FIRE LANE/, 'fire lane marking', 'word'], [/\(CURB\)/, 'painted curb', 'area']];
     for (let i = 0; i < list.length; i++) if (list[i][0].test(d)) return { name: list[i][1], kind: list[i][2] };
     return null;
   }
@@ -1643,7 +1643,7 @@
   Object.assign(DRAW, {
     marking: function (unit, sz) {
       const d = sz.text, wz = /WK ZN/.test(d), prefab = /PREFAB|PRE PM/.test(d), sealer = /SEALER|SLER/.test(d), prof = /PROF/.test(d);
-      const mat = sealer ? 'pavement sealer applied before the marking' : wz ? (/NON-REMOV/.test(d) ? 'work zone marking, paint that stays' : /TRAF BTN|TAB/.test(d) ? 'work zone buttons or tabs' : 'work zone marking, removable tape') : prefab ? 'prefabricated marking tape' + (paren(sz, /TY\s*([A-C])\b/) ? ', Type ' + paren(sz, /TY\s*([A-C])\b/) : '') : /TY II\b/.test(d) ? 'paint marking (Type II)' : prof ? 'raised-profile thermoplastic' : 'thermoplastic marking (Type I)';
+      const mat = sealer ? 'pavement sealer applied before the marking' : wz ? (/NON-REMOV/.test(d) ? 'work zone marking, paint that stays' : /TRAF BTN|TAB/.test(d) ? 'work zone buttons or tabs' : 'work zone marking, removable tape') : prefab ? 'prefabricated marking tape' + (paren(sz, /TY\s*([A-C])\b/) ? ', Type ' + paren(sz, /TY\s*([A-C])\b/) : '') : /MULTIPOLYMER/.test(d) ? 'multipolymer marking (long-life, sprayed)' : /EPOXY/.test(d) ? 'epoxy marking' : /MMA|METHYL/.test(d) ? 'methyl methacrylate marking' : /TY II\b/.test(d) ? 'paint marking (Type II)' : prof ? 'raised-profile thermoplastic' : 'thermoplastic marking (Type I)';
       const mil = paren(sz, /\((\d{2,3})\s*MIL\)/);
       return markingPlan(unit, sz, { title: (wz ? 'Work zone pavement marking' : 'Pavement marking') + ': the stripe or symbol in the description, in its color and width.', heading: wz ? 'Work zone pavement marking' : 'Pavement marking',
         what: function (col, shape) { return [col.name + ' ' + shape + ',', mat, mil ? Number(mil) + ' mil thick' : '', /CNTST|CONTRAST/.test(d) ? 'with a black contrast border' : '']; } });
@@ -1803,6 +1803,8 @@
     if (/CONCRETE POST|CONC POST/.test(d)) return { part: 'rail', head: 'Rail repair', lines: [(/REPLACEMENT/.test(d) ? 'replacing' : 'repairing') + ' a concrete rail post'] };
     if (/STR STEEL|STL BRIDGE MEMBER|NON-BRIDGE/.test(d)) return { part: /RAILS\/POSTS/.test(d) ? 'rail' : 'beam', inset: /RAILS\/POSTS|MISC|PEDESTAL|SHEAR/.test(d) ? '' : 'steel', head: 'Structural steel', lines: ['structural steel' + (paren(sz, /\(([^)]+)\)/) ? ' for: ' + paren(sz, /\(([^)]+)\)/).toLowerCase() : '') + ',', 'made in a shop, delivered and erected'] };
     if (/PAINT EXIST|PNT EXT/.test(d)) return { part: /RAIL/.test(d) ? 'rail' : /PIL/.test(d) ? 'shaft' : 'beam', head: 'Cleaning and painting steel', lines: [(/SPOT/.test(d) ? 'spot ' : '') + 'cleaning and repainting existing ' + (/RAIL/.test(d) ? 'rail' : /PIL/.test(d) ? 'piling' : 'steel') + ',', /SYSTEM\s*([IV]+(?:-[AB])?)/.test(d) ? 'paint System ' + /SYSTEM\s*([IV]+(?:-[AB])?)/.exec(d)[1] : /SPL PROT/.test(d) ? 'special protection system' : '', 'blast clean, contain the old paint, repaint'] };
+    if (/LEAD-CONTAINING/.test(d)) return { part: 'beam', head: 'Lead paint removal', lines: ['removing old lead-based paint from the steel,', 'with containment and safe disposal'] };
+    if (/PAINTING/.test(d)) return { part: 'beam', head: 'Painting steel', lines: ['cleaning and painting the steel in the zones shown on the plans' + (/REF STR #?\s*(\d+)/.test(d) ? ', structure ' + /REF STR #?\s*(\d+)/.exec(d)[1] + ' on the plans' : '')] };
     if (/FINISH|PENETRATING/.test(d)) return { part: 'all', head: 'Concrete surface finish', lines: [d.split('(')[0].trim().toLowerCase() + ',', 'applied to the concrete surfaces shown on the plans'] };
     if (/CONC STR REP|PNEUMATICALLY|CRACK|CFRP|CARBON FIBER|BEAM REP/.test(d)) {
       const part = /DECK/.test(d) ? 'deck' : /BACKWALL|WINGWALL/.test(d) ? 'abut' : /PEDESTAL/.test(d) ? 'bearing' : /BEAM|PAN GIRDER/.test(d) ? 'beam' : 'all';
@@ -2006,13 +2008,13 @@
       return frame(unit, 'Conduit: pipe that protects electrical and communication cables.', multi ? 'ITS multi-duct conduit' : marker ? 'Cable marker' : 'Conduit', s, measure(unit, unit === 'EA' ? ['Each marker.'] : ['Length of conduit, in', 'feet.']));
     },
     wire: function (unit, sz) {
-      const d = sz.text, n = Number((d.match(/\((\d+)\s*CONDR\)/) || [])[1] || 1), awg = d.match(/\((\d+)\s*AWG\)/), no = d.match(/\((?:NO\.\s*)?([\d/]+(?:\s*KCMIL)?)\)/), bare = /BARE/.test(d), strand = /STRAND/.test(d), rem = /^REMOVE/.test(d), sig = /TRF SIG/.test(d), tray = /TRAY/.test(d);
+      const d = sz.text, fiber = /FIBER|FO CBL|\bSMF\b/.test(d), fn = (d.match(/\((\d+)\s*(?:FIBER|SMF|F\b)/) || [])[1], n = Number((d.match(/\((\d+)\s*CONDR\)/) || [])[1] || fn || 1), awg = d.match(/\((\d+)\s*AWG\)/), no = d.match(/\((?:NO\.\s*)?([\d/]+(?:\s*KCMIL)?)\)/), bare = /BARE/.test(d), strand = /STRAND/.test(d), rem = /^REMOVE/.test(d), sig = /TRF SIG/.test(d), tray = /TRAY/.test(d);
       const R = 44, cx = 110, cy = 140, k = Math.min(n, 21), rr = k === 1 ? 20 : Math.max(4, Math.min(13, 60 / Math.sqrt(k) / 1.7));
       let s = (bare || strand ? '' : '<circle cx="' + cx + '" cy="' + cy + '" r="' + R + '" fill="#3a4250" stroke="' + C.thisLine + '" stroke-width="2"/>');
       for (let i = 0; i < k; i++) { const a = i * 2.4, rad = k === 1 ? 0 : (R - rr - 5) * Math.sqrt((i + 0.5) / k); s += '<circle cx="' + (cx + rad * Math.cos(a)).toFixed(1) + '" cy="' + (cy + rad * Math.sin(a)).toFixed(1) + '" r="' + (strand ? 22 : rr) + '" fill="' + (strand ? '#aab2bd' : '#c9832e') + '" stroke="' + C.thisLine + '" stroke-width="1.5"/>'; }
       used.this = true;
       s += t(cx, 206, 'end view, much enlarged', 'ref', { anchor: 'middle', size: 9.5 }) + (rem ? cross(cx - R, cy - R, 2 * R, 2 * R) : '');
-      s += noteW(214, 56, ['THIS PRICE', (rem ? 'removing ' : '') + (strand ? 'galvanized steel strand that holds up overhead cables' + (sz.text.match(/\(([\d/]+)"\)/) ? ', ' + sz.text.match(/\(([\d/]+)"\)/)[1] + ' in' : '') : sig ? 'traffic signal cable' + (paren(sz, /\(TY\s*([A-Z])\)/) ? ', Type ' + paren(sz, /\(TY\s*([A-Z])\)/) : '') : tray ? 'tray cable' : 'electrical wire' + (no ? ', size No. ' + no[1].replace(/KCMIL/, 'kcmil').replace(/^(\d+) kcmil/, '$1 kcmil') : '')) + ',', n > 1 ? n + ' wires inside one jacket' : '', awg ? awg[1] + ' gauge (smaller number is thicker wire)' : '', bare ? 'bare copper, used for grounding' : /INSULATED/.test(d) ? 'insulated' : '', rem ? '' : strand ? 'strung between poles' : 'pulled into conduit or hung, and connected'], 28);
+      s += noteW(214, 56, ['THIS PRICE', (rem ? 'removing ' : '') + (strand ? 'galvanized steel strand that holds up overhead cables' + (sz.text.match(/\(([\d/]+)"\)/) ? ', ' + sz.text.match(/\(([\d/]+)"\)/)[1] + ' in' : '') : sig ? 'traffic signal cable' + (paren(sz, /\(TY\s*([A-Z])\)/) ? ', Type ' + paren(sz, /\(TY\s*([A-Z])\)/) : '') : tray ? 'tray cable' : fiber ? 'fiber optic cable' + (fn ? ', ' + fn + ' glass fibers' : '') + (/SNGLE|SINGLE|SMF/.test(d) ? ', single-mode' : '') + (/INS ONLY|INSTALL ONLY/.test(d) ? ', installing cable the State supplies' : '') : 'electrical wire' + (no ? ', size No. ' + no[1].replace(/KCMIL/, 'kcmil').replace(/^(\d+) kcmil/, '$1 kcmil') : '')) + ',', n > 1 && !fiber ? n + ' wires inside one jacket' : '', awg ? awg[1] + ' gauge (smaller number is thicker wire)' : '', bare ? 'bare copper, used for grounding' : /INSULATED/.test(d) ? 'insulated' : '', rem ? '' : strand ? 'strung between poles' : 'pulled into conduit or hung, and connected'], 28);
       return frame(unit, 'Electrical conductors and cable.', strand ? 'Steel strand' : 'Wire and cable', s, measure(unit, ['Length of wire or', 'cable, in feet.']));
     },
     'ground-box': function (unit, sz) {
@@ -2171,6 +2173,74 @@
       for (let r = 0; r < 3; r++) for (let c = 0; c < 6; c++) s += rect(112 + c * 25, 136 + r * 22, 18, 16, 'ref', 'rx="2"');
       s += noteW(14, 54, ['THIS PRICE', 'contract time: the number of working days the bidder promises' + (m ? ' for milestone ' + m[1] : ' for the whole job') + ',', 'each day is given a dollar value when bids are compared'], 64);
       return frame(unit, 'Working days bid as part of the contract.', 'Working days', s, measure(unit, ['Dollars per day.']));
+    }
+  });
+
+  /* ---------- special-specification items (four-digit item numbers) ---------- */
+  function plainThing(d) {
+    let s = d;
+    [[/\(DEL\)|\(PICK ?UP\)|\(EXP\)|\((?:SITE|ST|S)\s*\d+\)|\bSITE\s*\d+\b/g, ' '], [/\bWTR\b/g, 'water'], [/\bSWR\b/g, 'sewer'], [/\bSAN\b/g, 'sanitary'], [/\bMH\b/g, 'manhole'], [/\bWL\b/g, 'water line'], [/\bWW\b/g, 'wastewater'], [/\bCOMPL\b/g, 'complete'], [/F&I|FURN&INST|FURN & INST/g, 'furnish and install'], [/EX&BF/g, 'excavation and backfill'], [/\bINSTL\b|\bINS\b/g, 'install'], [/REM\/REPL|REMV\/INSTL/g, 'remove and replace'], [/\bREPL\b|\bRPL\b/g, 'replace'], [/\bREM\b|\bRMV\b/g, 'remove'], [/\bABND\b/g, 'abandon'], [/\bDISP\b/g, 'dispose'], [/\bEXIST\b|\bEX\b/g, 'existing'], [/\bPROP\b/g, 'proposed'], [/\bSTL\b/g, 'steel'], [/\bCONC\b/g, 'concrete'], [/\bASSY\b|\bASM\b|\bASSM\b/g, 'assembly'], [/\bSYS\b/g, 'system'], [/\bFO\b/g, 'fiber optic'], [/\bCBL\b/g, 'cable'], [/\bSMF\b/g, 'single-mode fibers'], [/\bMNT\b/g, 'mounted'], [/\bCAB\b/g, 'cabinet'], [/\bTEMP\b/g, 'temporary'], [/\bAGGR\b/g, 'aggregate'], [/\bFL BS\b/g, 'flexible base'], [/\bLRA\b/g, 'limestone rock asphalt'], [/\bSOD CHLORIDE\b/g, 'sodium chloride'], [/\bHYD\b/g, 'hydrant'], [/\bDIA\b/g, 'diameter'], [/\bPNT\b/g, 'paint'], [/\bPREP\b/g, 'prepare'], [/\bSTRMWTR\b/g, 'stormwater'], [/\bTREAT\b/g, 'treatment'], [/\bPAV MRK\b/g, 'pavement marking'], [/\bW\/\s*/g, 'with ']].forEach(function (p) { s = s.replace(p[0], p[1]); });
+    return s.replace(/([A-Za-z0-9"'])\(/g, '$1 (').replace(/\)([A-Za-z0-9])/g, ') $1').toLowerCase().replace(/\b[a-z]{1,4}-\d+[a-z]*\b/g, function (m) { return m.toUpperCase(); }).replace(/\b(pvc|hdpe|di|c900|sdr|cctv|vivds|its|dms|led|awwa|hma|acp|pg|ty|gr|frp|css|ngp|acsr|rvsd|sgt|ctb|lra)\b/g, function (m) { return m.toUpperCase(); }).replace(/\bTY\b/g, 'Type').replace(/\bGR\b/g, 'Grade').replace(/\s+/g, ' ').replace(/\(\s+/g, '(').replace(/\s+\)/g, ')').replace(/\s+,/g, ',').trim();
+  }
+  function siteOf(d) { const m = d.match(/\((?:SITE|ST|S)\s*(\d+)\)|\bSITE\s*(\d+)\b|\(ST(\d+)\)/); return m ? (m[1] || m[2] || m[3]) : ''; }
+
+  Object.assign(DRAW, {
+    'material-supply': function (unit, sz) {
+      const d = sz.text, u = String(unit).toUpperCase(), pick = /PICK ?UP/.test(d), site = siteOf(d), liquid = u === 'GAL' || /BRINE|EMULS|RC-|MC-|CSS|CMS|CRS|HFRS|AC-\d|SS-1|PAINT/.test(d) && u !== 'TON', loose = !liquid && (u === 'TON' || u === 'CY');
+      const nm = /SALT|CHLORIDE/.test(d) && !/BRINE/.test(d) ? 'road salt for snow and ice' : /BRINE/.test(d) ? 'salt brine for snow and ice' : /^AGGR/.test(d) ? 'aggregate (crushed stone)' : /^FL BS/.test(d) ? 'flexible base material' : /^LRA/.test(d) ? 'limestone rock asphalt' : /RIPRAP/.test(d) ? 'stone riprap' : /HMA|ACP|SP MIX|PATCH/.test(d) ? 'asphalt mix' : /CEMENT/.test(d) ? 'cement' : /PAINT|BEADS/.test(d) ? 'traffic paint or beads' : /^(RC|MC|CSS|CMS|CRS|HFRS|AC|SS|AE)-/.test(d) ? 'liquid asphalt' : 'materials';
+      let s = soil(196);
+      if (loose) s += path('M60 196 L120 130 L180 196 Z', 'this') + path('M150 196 L190 152 L230 196 Z', 'this');
+      else if (liquid) s += rect(70, 120, 90, 76, 'this', 'rx="12"') + line('M70 150 H160', C.thisLine, 1.2) + rect(106, 108, 18, 12, 'this');
+      else s += rect(64, 150, 50, 40, 'this') + rect(118, 150, 50, 40, 'this') + rect(90, 110, 50, 40, 'this') + rect(56, 190, 120, 6, 'ref');
+      s += truck(270, 194) + (pick ? arrow(250, 170, 200, 170, C.refLine) + t(300, 160, "State's truck", 'ref', { anchor: 'middle', size: 9.5 }) : arrow(250, 170, 210, 170, C.refLine) + t(300, 160, "supplier's truck", 'ref', { anchor: 'middle', size: 9.5 })) + t(120, 216, pick ? "supplier's plant or yard" : 'State maintenance yard' + (site ? ', site ' + site : ''), 'ref', { anchor: 'middle', size: 9.5 });
+      s += noteW(14, 54, ['THIS PRICE', 'supplying ' + nm + ': ' + plainThing(d) + ',', pick ? 'the State picks it up from the supplier' : 'delivered by the supplier' + (site ? ' to site ' + site + ' on the plans' : ''), 'material only, State crews place it'], 64);
+      return frame(unit, 'Material supply: ' + nm + ', ' + (pick ? 'picked up by the State' : 'delivered') + '.', 'Material supply', s, measure(unit, u === 'TON' ? ['Tons supplied.'] : u === 'GAL' ? ['Gallons supplied.'] : u === 'CY' ? ['Cubic yards supplied.'] : ['Quantity supplied.']));
+    },
+    'utility-line': function (unit, sz) {
+      const d = sz.text, dm = d.match(/(\d+(?:\.\d+)?)\s*(?:"|''|-?\s*IN\b|-INCH)/), dia = dm ? Number(dm[1]) : null, gone = /REMOV|ABND|ABANDON|RMV|DECOMMISSION|CUT\/PLUG|SALVAGE/.test(d), mode = gone ? 'gone' : 'this';
+      const line_ = /GAS|NGP/.test(d) ? 'gas line' : /SWR|SEWER|\bSAN\b|\bWW\b|WASTEWATER|\bSS\b|SSP/.test(d) ? 'sanitary sewer' : /STRM|STORM/.test(d) ? 'storm drainage' : /ACSR|POLE|GUY|CONDUCTOR|CROSSARM|DEADEND|TRANSFORMER|PRIMARY|SECONDARY/.test(d) ? 'electric line' : 'water line';
+      const what = /HYDRANT/.test(d) ? 'hydrant' : /VALVE/.test(d) ? 'valve' : /MANHOLE|\bMH\b/.test(d) ? 'manhole' : /CASING/.test(d) ? 'casing' : /METER|SERVICE/.test(d) ? 'service' : /\bTEE\b|BEND|FITTING|SLEEVE|REDUCER|WET CONN|TIE/.test(d) ? 'fitting' : /TEST|INSPECTION|CCTV|TELEVISION/.test(d) ? 'test' : line_ === 'electric line' ? 'pole' : 'pipe';
+      const r = Math.max(7, Math.min(26, (dia || 8) * 0.9));
+      let s = soil(96, 12, 206) + rect(12, 86, 194, 10, 'ref');
+      if (what === 'pole') s = soil(196, 12, 206) + rect(107, 70, 6, 126, mode) + rect(80, 80, 60, 5, mode) + line('M14 84 Q60 96 80 82 M140 82 Q170 96 204 84', C.refLine, 1.5);
+      else if (what === 'manhole') s += manholeShape(110, 96, 204, mode);
+      else {
+        s += path('M84 96 L92 204 H128 L136 96 Z', 'ref', 'fill-opacity="0.5"') + (what === 'casing' ? circle(110, 176, r + 7, mode) : '') + circle(110, 176, r, what === 'pipe' || what === 'casing' || what === 'test' ? mode : 'ref');
+        if (what === 'valve') s += rect(104, 96, 12, 80 - r, mode) + rect(98, 90, 24, 8, mode);
+        if (what === 'hydrant') s += rect(104, 60, 12, 116 - r, mode) + rect(98, 60, 24, 10, mode, 'rx="4"') + rect(116, 78, 10, 8, mode);
+        if (what === 'service') s += line('M110 ' + (176 - r) + ' V120 H170', C.thisLine, 3) + rect(164, 96, 24, 18, mode);
+        if (what === 'fitting') s += rect(100, 168, 20, 16, mode);
+        if (dia) s += t(110 + r + 12, 180, dia + ' in', null, { fill: C.ink, bold: true, size: 10 });
+      }
+      if (gone && what !== 'pole') s += cross(84, 150, 52, 52);
+      used.this = true;
+      const mat = /PVC/.test(d) ? 'PVC plastic' : /DUCTILE|\bDI\b|\bDIP\b/.test(d) ? 'ductile iron' : /HDPE/.test(d) ? 'HDPE plastic' : /\bFRP\b/.test(d) ? 'fiberglass' : /STEEL|STL/.test(d) ? 'steel' : /CONC|RCP/.test(d) ? 'concrete' : '';
+      s += noteW(214, 56, ['THIS PRICE', line_ + ' work: ' + plainThing(d) + ',', mat && (what === 'pipe' || what === 'casing') ? mat + ' pipe' : '', /BORE|AUG|JACK|TUN/.test(d) ? 'installed by boring, no open trench' : /OPEN CUT/.test(d) ? 'laid in an open trench' : '', 'utility work built as part of the highway job'], 28);
+      return frame(unit, 'Utility work (' + line_ + '): ' + plainThing(d) + '.', 'Utility work: ' + line_, s, measure(unit, unitLines(unit, gone ? 'removed' : 'installed')));
+    },
+    'vessel-work': function (unit, sz) {
+      const d = sz.text, landing = /LDG|LANDING|DOLPHIN|RAMP|BULKHEAD|BREASTING|FENDER|SHEAV|BUS SHELTER/.test(d) && !/DRY DOCK/.test(d), dock = /DRY DOCK/.test(d);
+      let s = '<rect x="12" y="184" width="358" height="46" fill="#cfe1f2"/>' + line('M12 184 H370', C.thisLine, 1.2, '8 5');
+      if (landing) s += rect(12, 170, 90, 60, 'ref') + path('M102 172 L170 182 V188 L102 180 Z', 'this') + rect(190, 130, 12, 100, 'this') + rect(214, 140, 12, 90, 'this') + path('M250 170 H350 L338 196 H262 Z', 'ref') + rect(280, 150, 44, 20, 'ref');
+      else s += path('M70 160 H310 L290 204 H90 Z', 'this') + rect(120, 136, 140, 24, 'this') + rect(170, 114, 44, 22, 'this') + (dock ? rect(60, 206, 260, 8, 'ref') + line('M100 204 V214 M190 204 V214 M280 204 V214', C.refLine, 4) + t(190, 226, 'lifted out of the water on a dry dock', 'ref', { anchor: 'middle', size: 9.5 }) : '');
+      s += noteW(14, 54, ['THIS PRICE', (landing ? 'ferry landing work: ' : 'ferry boat work: ') + plainThing(d) + ',', landing ? 'repairs to the ramps, pilings and equipment where the ferry docks' : dock ? 'hauling the ferry out for inspection and repair' : 'shipyard maintenance on a State ferry'], 64);
+      return frame(unit, (landing ? 'Ferry landing work: ' : 'Ferry boat work: ') + plainThing(d) + '.', landing ? 'Ferry landing' : 'Ferry boat', s, measure(unit, unitLines(unit)));
+    },
+    'its-device': function (unit, sz) {
+      const d = sz.text, verb = elecVerb(sz), mode = verb === 'removing' ? 'gone' : 'this', dms = /DMS|MESSAGE SIGN|\bSIGNS?\b/.test(d), h = d.match(/\((\d+)\s*FT\)/);
+      const hl = /POLE/.test(d) && !/CAB/.test(d) ? 'pole' : /CAB|SWITCH|SERVER|PROSR|PROCESSOR|MODEM|ETHERNET|PANEL|ENCLOSURE|UPS|CONTROLLER/.test(d) ? 'cab' : /CCTV|CAM|VIVDS|VIDEO/.test(d) ? 'cam' : /RADIO|RADAR|RVSD|BLUETOOTH|ANTENNA|SENSOR|READER|DETECT/.test(d) ? 'radio' : dms ? 'dms' : 'all';
+      const m = function (p) { return hl === p || hl === 'all' ? mode : 'ref'; };
+      let s = soil(196, 12, 206) + rect(107, 70, 6, 126, m('pole')) + rect(113, 130, 26, 36, m('cab')) + path('M113 74 h22 l8 6 v8 h-30 Z', m('cam')) + path('M107 92 l-22 -8 v20 Z', m('radio')) + (dms ? rect(60, 44, 100, 30, m('dms')) + t(110, 63, 'MESSAGE', m('dms'), { anchor: 'middle', bold: true, size: 9 }) : '') + (h ? vdim(60, 70, 196, h[1] + ' ft', C.ink, 'left') : '');
+      if (mode === 'gone') s += cross(70, 60, 80, 136);
+      used.this = true;
+      s += noteW(214, 56, ['THIS PRICE', verb + ': ' + plainThing(elecThing(d).toUpperCase()) + ',', 'part of the traffic monitoring and communication system (ITS): cameras, sensors, message signs and their network'], 28);
+      return frame(unit, 'ITS equipment: ' + verb + ' ' + elecThing(d) + '.', 'Traffic technology (ITS)', s, measure(unit, unitLines(unit)));
+    },
+    'special-item': function (unit, sz) {
+      const d = sz.text;
+      let s = rect(30, 110, 110, 112, 'this', 'rx="4"') + line('M44 132 H126 M44 148 H126 M44 164 H126 M44 180 H104', C.thisLine, 2) + path('M118 110 l22 22 h-22 Z', 'ref') + t(85, 208, 'special spec', 'this', { anchor: 'middle', bold: true, size: 9.5 });
+      s += noteW(160, 124, ['THIS PRICE', plainThing(d)], 36) + noteW(14, 54, ['SPECIAL ITEM', 'written for particular projects, so there is no standard drawing. What the price covers is set out in that project\'s special specification.'], 64, 'ref');
+      return frame(unit, 'Special specification item: ' + plainThing(d) + '.', 'Special-specification item', s, measure(unit, unitLines(unit)));
     }
   });
 

@@ -249,6 +249,9 @@
         "800"
       ],
       "note": "Maintenance items (700 to 800). All rules are marked unverified until checked against each Measurement and Payment article."
+    },
+    "special_set": {
+      "note": "Special-specification items (four-digit item numbers) are matched by number range and wording. All rules are marked unverified."
     }
   },
   "rules": [
@@ -4249,6 +4252,304 @@
         "All construction work is paid under other items."
       ],
       "spec": "TxDOT 2024 Standard Specifications, Item 800. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "ss-supply",
+      "item": "special",
+      "range": [
+        8000,
+        8999
+      ],
+      "diagram": "material-supply",
+      "unit_how": "By the unit on this row.",
+      "included": [
+        "Furnishing the material, delivered or made ready for pickup as the description says."
+      ],
+      "separate": [
+        "Placing the material is not part of this price. State crews do that."
+      ],
+      "spec": "TxDOT special specification (four-digit item). Special specifications are written for particular projects, so check that project's own document. Notes here are a general guide and have not been checked against it.",
+      "unverified": true
+    },
+    {
+      "id": "ss-ferry",
+      "item": "special",
+      "items": [
+        "7050",
+        "7055",
+        "7086",
+        "7091"
+      ],
+      "diagram": "vessel-work",
+      "unit_how": "By the unit on this row.",
+      "included": [
+        "Labor, parts and shipyard services for the task in the description."
+      ],
+      "separate": [
+        "Work found after the vessel or landing is opened up is usually paid separately."
+      ],
+      "spec": "TxDOT special specification (four-digit item). Special specifications are written for particular projects, so check that project's own document. Notes here are a general guide and have not been checked against it.",
+      "unverified": true
+    },
+    {
+      "id": "ss-ferry2",
+      "item": "special",
+      "range": [
+        7000,
+        7999
+      ],
+      "when_re": "DRY DOCK|HULL|PILOT HOUSE|RUDDER|BILGE",
+      "diagram": "vessel-work",
+      "unit_how": "By the unit on this row.",
+      "included": [
+        "Labor, parts and shipyard services for the task in the description."
+      ],
+      "separate": [
+        "Work found after the vessel is opened up is usually paid separately."
+      ],
+      "spec": "TxDOT special specification (four-digit item). Special specifications are written for particular projects, so check that project's own document. Notes here are a general guide and have not been checked against it.",
+      "unverified": true
+    },
+    {
+      "id": "ss-its-wire",
+      "item": "special",
+      "range": [
+        6000,
+        6999
+      ],
+      "when_re": "FIBER OPTIC CBL|FO CBL|\\bCBL\\b|CABLE \\(|CONDR",
+      "diagram": "wire",
+      "unit_how": "By the unit on this row.",
+      "included": [
+        "The cable, installed, spliced or tested as the description says."
+      ],
+      "separate": [
+        "Conduit and ground boxes are separate items."
+      ],
+      "spec": "TxDOT special specification (four-digit item). Special specifications are written for particular projects, so check that project's own document. Notes here are a general guide and have not been checked against it.",
+      "unverified": true
+    },
+    {
+      "id": "ss-its-conduit",
+      "item": "special",
+      "range": [
+        6000,
+        6999
+      ],
+      "when_re": "CONDUIT|CONDT|MULTI-DUCT",
+      "diagram": "conduit",
+      "unit_how": "By the unit on this row.",
+      "included": [
+        "The conduit, fittings and installation."
+      ],
+      "separate": [
+        "Cable is a separate item."
+      ],
+      "spec": "TxDOT special specification (four-digit item). Special specifications are written for particular projects, so check that project's own document. Notes here are a general guide and have not been checked against it.",
+      "unverified": true
+    },
+    {
+      "id": "ss-its-box",
+      "item": "special",
+      "range": [
+        6000,
+        6999
+      ],
+      "when_re": "GROUND BOX|GND BOX",
+      "diagram": "ground-box",
+      "unit_how": "Each box.",
+      "included": [
+        "The box, lid and base."
+      ],
+      "separate": [
+        "Conduit is a separate item."
+      ],
+      "spec": "TxDOT special specification (four-digit item). Special specifications are written for particular projects, so check that project's own document. Notes here are a general guide and have not been checked against it.",
+      "unverified": true
+    },
+    {
+      "id": "ss-its-mark",
+      "item": "special",
+      "range": [
+        6000,
+        6999
+      ],
+      "when_re": "PAV MRK",
+      "diagram": "marking",
+      "unit_how": "By the unit on this row.",
+      "included": [
+        "The marking material applied in the color, width and pattern in the description."
+      ],
+      "separate": [
+        "Surface preparation and removing old markings are separate items."
+      ],
+      "spec": "TxDOT special specification (four-digit item). Special specifications are written for particular projects, so check that project's own document. Notes here are a general guide and have not been checked against it.",
+      "unverified": true
+    },
+    {
+      "id": "ss-its-signal",
+      "item": "special",
+      "range": [
+        6000,
+        6999
+      ],
+      "when_re": "SIG SEC|LUMINAIRE|ILLUM|TRF SIG|TRAF SIG|PED SIG|PUSH BUTTON|FUSE|BREAKER|BEACON|PREVENTIVE",
+      "diagram": "elec-work",
+      "unit_how": "By the unit on this row.",
+      "included": [
+        "Labor, equipment and materials for the task in the description."
+      ],
+      "separate": [
+        "Materials the State supplies are not part of this price."
+      ],
+      "spec": "TxDOT special specification (four-digit item). Special specifications are written for particular projects, so check that project's own document. Notes here are a general guide and have not been checked against it.",
+      "unverified": true
+    },
+    {
+      "id": "ss-its",
+      "item": "special",
+      "range": [
+        6000,
+        6999
+      ],
+      "diagram": "its-device",
+      "unit_how": "By the unit on this row.",
+      "included": [
+        "The equipment in the description, installed, connected and tested, or the action named."
+      ],
+      "separate": [
+        "Poles, cabinets, conduit and cable are separate items unless the description includes them."
+      ],
+      "spec": "TxDOT special specification (four-digit item). Special specifications are written for particular projects, so check that project's own document. Notes here are a general guide and have not been checked against it.",
+      "unverified": true
+    },
+    {
+      "id": "ss-util",
+      "item": "special",
+      "range": [
+        7000,
+        7999
+      ],
+      "when_re": "WATER|WTR|\\bWL\\b|\\bWW\\b|SWR|SEWER|\\bSAN\\b|VALVE|HYDRANT|MANHOLE|\\bMH\\b|PIPE|CASING|SERVICE|METER|\\bTEE\\b|BEND|NGP|\\bGAS\\b|TAPPING|FITTING|WET CONN|TIE-IN|TIE IN|SLEEVE|REDUCER|PVC|DUCTILE|C900|HDPE|FORCE MAIN|ABANDON|ABND|BLOW|ACSR|POLE|GUY|CONDUCTOR|TRANSFORMER|CROSSARM|DEADEND",
+      "diagram": "utility-line",
+      "unit_how": "By the unit on this row.",
+      "included": [
+        "The utility work in the description, complete in place."
+      ],
+      "separate": [
+        "Pavement repair over the trench and trench safety are often separate lines."
+      ],
+      "spec": "TxDOT special specification (four-digit item). Special specifications are written for particular projects, so check that project's own document. Notes here are a general guide and have not been checked against it.",
+      "unverified": true
+    },
+    {
+      "id": "ss-maint",
+      "item": "special",
+      "range": [
+        7000,
+        7999
+      ],
+      "when_re": "LITTER|MOW|JANITOR|DEBRIS|SWEEP|HERBICIDE|GRAFFITI|LANDSCAP",
+      "diagram": "roadside-maint",
+      "unit_how": "By the unit on this row.",
+      "included": [
+        "Labor, equipment and materials for the task in the description."
+      ],
+      "separate": [
+        "Disposal fees may be separate."
+      ],
+      "spec": "TxDOT special specification (four-digit item). Special specifications are written for particular projects, so check that project's own document. Notes here are a general guide and have not been checked against it.",
+      "unverified": true
+    },
+    {
+      "id": "ss-mix",
+      "item": "special",
+      "range": [
+        3000,
+        3999
+      ],
+      "when_re": "MIX|HMA|\\bACP\\b|SMA|PFC|TOM",
+      "diagram": "hma",
+      "unit_how": "By the unit on this row.",
+      "included": [
+        "The asphalt mix, hauled, placed and compacted."
+      ],
+      "separate": [
+        "Tack coat and surface preparation are separate lines."
+      ],
+      "spec": "TxDOT special specification (four-digit item). Special specifications are written for particular projects, so check that project's own document. Notes here are a general guide and have not been checked against it.",
+      "unverified": true
+    },
+    {
+      "id": "ss-paint",
+      "item": "special",
+      "range": [
+        4000,
+        5999
+      ],
+      "when_re": "PAINTING|LEAD-CONTAINING",
+      "diagram": "bridge-part",
+      "unit_how": "By the unit on this row.",
+      "included": [
+        "Containment, surface preparation and the coating work in the description."
+      ],
+      "separate": [
+        "Steel repairs found during the work are separate."
+      ],
+      "spec": "TxDOT special specification (four-digit item). Special specifications are written for particular projects, so check that project's own document. Notes here are a general guide and have not been checked against it.",
+      "unverified": true
+    },
+    {
+      "id": "ss-irrig",
+      "item": "special",
+      "range": [
+        1000,
+        1999
+      ],
+      "when_re": "IRRIG",
+      "diagram": "irrigation",
+      "unit_how": "By the unit on this row.",
+      "included": [
+        "The irrigation work in the description."
+      ],
+      "separate": [
+        "Plants and soil are separate items."
+      ],
+      "spec": "TxDOT special specification (four-digit item). Special specifications are written for particular projects, so check that project's own document. Notes here are a general guide and have not been checked against it.",
+      "unverified": true
+    },
+    {
+      "id": "ss-amenity",
+      "item": "special",
+      "range": [
+        1000,
+        1999
+      ],
+      "when_re": "AMENITY",
+      "diagram": "amenity",
+      "unit_how": "By the unit on this row.",
+      "included": [
+        "The landscape feature in the description, installed."
+      ],
+      "separate": [
+        "Foundations may be separate."
+      ],
+      "spec": "TxDOT special specification (four-digit item). Special specifications are written for particular projects, so check that project's own document. Notes here are a general guide and have not been checked against it.",
+      "unverified": true
+    },
+    {
+      "id": "ss-other",
+      "item": "special",
+      "diagram": "special-item",
+      "unit_how": "By the unit on this row.",
+      "included": [
+        "Whatever the project's special specification lists for this item."
+      ],
+      "separate": [
+        "Check the special specification for work that is paid separately."
+      ],
+      "spec": "TxDOT special specification (four-digit item). Special specifications are written for particular projects, so check that project's own document. Notes here are a general guide and have not been checked against it.",
       "unverified": true
     }
   ]
