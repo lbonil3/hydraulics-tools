@@ -94,7 +94,10 @@
       return true;
     }
     const stat = exampleSamples && exampleSamples.by_code ? exampleSamples.by_code[code] : null;
-    examplePanel.innerHTML = L.examplePanelHtml(ex, unit, L.sampleFacts(stat), desc);
+    const html = L.examplePanelHtml(ex, unit, L.sampleFacts(stat), desc);
+    // chalk-motion.js (optional) morphs the old drawing into the new one; without it the panel is just replaced.
+    if (window.BidCostMotion) window.BidCostMotion.swap(examplePanel, html);
+    else examplePanel.innerHTML = html;
     if (exampleTitle) exampleTitle.textContent = 'Example for ' + code;
     return true;
   }

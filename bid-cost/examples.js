@@ -92,7 +92,16 @@
     };
   }
 
+  /** Price facts for the example panel. typical is the price the table shows (the median). */
   function sampleFacts(stat) {
+    const f = factLines(stat);
+    if (f.lines.length) {
+      const med = num(stat.median);
+      f.typical = med != null ? med : num(stat.min);
+    }
+    return f;
+  }
+  function factLines(stat) {
     if (!stat || !(Number(stat.n) > 0)) return { lines: [] };
     const n = Number(stat.n);
     const min = num(stat.min);
@@ -122,8 +131,13 @@
   const ART = root.BidCostExampleArt || (typeof require === 'function' ? require('./example-art.js') : null);
 
   /** Graphic for one bid code. desc (the bid description) lets it show that code's own size, type and material. */
-  function exampleSvg(kind, unit, desc) {
-    return ART.exampleSvg(kind, unit, desc);
+  function exampleSvg(kind, unit, desc, scheme) {
+    return ART.exampleSvg(kind, unit, desc, scheme);
+  }
+  /* Both versions go in the page; chalk.css shows the one that fits the theme, so the switch needs no redraw. */
+  function exampleSvgPair(kind, unit, desc) {
+    return exampleSvg(kind, unit, desc, 'light').replace('<svg ', '<svg class="bc-art-light" ') +
+      exampleSvg(kind, unit, desc, 'dark').replace('<svg ', '<svg class="bc-art-dark" ');
   }
 
   function examplePanelHtml(example, unit, facts, desc) {
@@ -134,23 +148,51 @@
       return (list || []).map(function (s) { return '<li>' + xml(s) + '</li>'; }).join('');
     }
     let cards = '';
-    lines.forEach(function (line) {
-      cards += '<div class="example-price"><span class="example-price-label">' + xml(line.label) + '</span>' +
-        '<strong>' + L.formatMoney(line.price) + '</strong><span class="example-price-unit">per ' + xml(line.unit || unitText) + '</span></div>';
-    });
+    const spread = lines.length === 3 && Number(lines[2].price) > Number(lines[0].price);
+    if (spread) {
+      // Low, typical and high on one number line: where the typical price sits says more than three boxes.
+      const lo = Number(lines[0].price), mid = Number(lines[1].price), hi = Number(lines[2].price);
+      const p = Math.max(0, Math.min(100, (mid - lo) / (hi - lo) * 100));
+      cards = '<div class="bc-nline" style="--p:' + p.toFixed(1) + '%">' +
+        '<p class="bc-nline-cap">Low-bid unit prices, per ' + xml(lines[1].unit || unitText) + '</p>' +
+        '<div class="bc-nline-top"><span class="bc-nline-typ">typical <strong>' + L.formatMoney(mid) + '</strong></span></div>' +
+        '<div class="bc-nline-axis"><i class="bc-nline-dot"></i></div>' +
+        '<div class="bc-nline-ends"><span>lowest <strong>' + L.formatMoney(lo) + '</strong></span><span>highest <strong>' + L.formatMoney(hi) + '</strong></span></div>' +
+      '</div>';
+    } else {
+      lines.forEach(function (line) {
+        cards += '<div class="example-price"><span class="example-price-label">' + xml(line.label) + '</span>' +
+          '<strong>' + L.formatMoney(line.price) + '</strong><span class="example-price-unit">per ' + xml(line.unit || unitText) + '</span></div>';
+      });
+      if (cards) cards = '<div class="example-prices">' + cards + '</div>';
+    }
+    // Worked line: quantity x unit price = total, at the typical price.
+    const typical = facts && facts.typical != null ? Number(facts.typical) : null;
+    let formula = '';
+    if (typical != null && !Number.isNaN(typical)) {
+      const qty = /^(EA|LS|MO|DAY|HR|WK)$/.test(String(unitText).toUpperCase()) ? 1 : 100;
+      formula = '<div class="bc-formula" data-price="' + typical + '">' +
+        '<label class="bc-f-qty"><input type="number" min="0" step="any" inputmode="decimal" value="' + qty + '" aria-label="Quantity in ' + xml(unitText) + '"><span>' + xml(unitText) + '</span></label>' +
+        '<span class="bc-f-op" aria-hidden="true">\u00d7</span>' +
+        '<span class="bc-f-price">' + L.formatMoney(typical) + '</span>' +
+        '<span class="bc-f-op" aria-hidden="true">=</span>' +
+        '<strong class="bc-f-total" aria-live="polite">' + L.formatMoney(qty * typical) + '</strong>' +
+        '<span class="bc-f-word">quantity</span><span></span><span class="bc-f-word">typical unit price</span><span></span><span class="bc-f-word">total</span>' +
+      '</div>';
+    }
     const first = lines[0];
     const source = first
       ? '<p class="example-source">From ' + xml(first.n) + ' ' + xml(first.geography || '') + ' low bid' + (Number(first.n) === 1 ? '' : 's') +
         (first.let_date_min && first.let_date_max ? ', lettings ' + xml(first.let_date_min) + ' to ' + xml(first.let_date_max) : '') +
         '. These are summary prices. Individual projects are not shown.</p>'
       : '<p class="example-source">No low, typical, or high price is stored for this code.</p>';
-    return exampleSvg(example.diagram, unitText, desc) +
+    return exampleSvgPair(example.diagram, unitText, desc) +
       '<p class="example-unit"><strong>Bid unit: ' + xml(unitText) + '.</strong> ' + xml(example.unit_how) + '</p>' +
+      cards + formula + source +
       '<div class="example-cols">' +
         '<div class="example-in"><h3>Included in this price</h3><ul>' + items(example.included) + '</ul></div>' +
         '<div class="example-out"><h3>Paid separately</h3><ul>' + items(example.separate) + '</ul></div>' +
       '</div>' +
-      (cards ? '<div class="example-prices">' + cards + '</div>' : '') + source +
       (example.unverified ? '<p class="example-check">These notes are a general guide. They have not been checked line by line against the spec yet, so use the Spec link before relying on them.</p>' : '') +
       (example.spec ? '<p class="example-spec">' + xml(example.spec) + '</p>' : '');
   }
