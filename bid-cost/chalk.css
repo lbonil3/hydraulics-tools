@@ -155,4 +155,7 @@ html.bc-chalk .item-section.open .item-body tbody tr:nth-child(n+5) { animation-
 @media (prefers-reduced-motion: reduce) {
   html.bc-chalk .example-panel svg *, html.bc-chalk .example-panel > *, html.bc-chalk .bc-nline *, html.bc-chalk .item-body tbody tr, html.bc-chalk .example-dialog, html.bc-chalk .bc-find-title::after { animation: none !important; }
 }
-
+/* Printing always uses the paper colors, whatever the screen theme. */
+@media print {
+  html.bc-chalk:root, html.bc-chalk:root[data-ht-scheme="dark"] { --canvas: #fff; --surface: #fff; --surface-2: #f4f4f4; --ink: #111; --muted: #444; --line: #999; --line-soft: #ccc; color-scheme: light; background: #fff; }
+}

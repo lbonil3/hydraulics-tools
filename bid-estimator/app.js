@@ -229,7 +229,11 @@
       '<div class="bc-nline-axis"><i class="bc-nline-dot"></i></div>' +
       '<div class="bc-nline-ends"><span>low <strong data-tw="low" data-num="' + res.low + '">' + f(res.low) + '</strong><small>total ' + f(res.total.low) + '</small></span>' +
       '<span>high <strong data-tw="high" data-num="' + res.high + '">' + f(res.high) + '</strong><small>total ' + f(res.total.high) + '</small></span></div></div>';
-    // Arithmetic, one line per step. Only steps that really happened are shown, with the numbers the estimator used.
+    return '<div class="be-hero">' + line + '<div class="be-work">' + workRows(res).map(function (r) { return '<div class="be-eq">' + r + '</div>'; }).join('') + '</div></div>';
+  }
+  /** The arithmetic, one line per step. Only steps that really happened are shown, with the numbers the estimator used. */
+  function workRows(res) {
+    const f = E.fmtMoney, u = esc(res.unit);
     const factor = res.escalation ? res.escalation.factor : 1;
     const preEsc = res.adjusted / factor;
     const rows = [];
@@ -243,9 +247,9 @@
     if (res.escalation && Math.abs(factor - 1) > 1e-9) {
       rows.push(term('be-c-price', f(preEsc), 'before escalation') + op('\u00d7') + term('be-c-esc', factor.toFixed(3), 'escalation factor') + op('=') + term('be-c-price', f(res.adjusted), 'at your letting date'));
     }
-    rows.push(term('be-c-qty', E.fmtQty(res.qty) + ' <small>' + u + '</small>', 'quantity') + op('\u00d7') + term('be-c-price', f(res.mid), 'suggested unit price') + op('=') +
+    rows.push(term('be-c-qty', E.fmtQty(res.qty) + ' <small>' + u + '</small>', 'quantity') + op('\u00d7') + term('be-c-price', f(res.mid), Math.abs(res.mid - res.adjusted) > 0.005 ? 'suggested unit price, rounded' : 'suggested unit price') + op('=') +
       term('be-c-total', f(res.total.mid), 'total', 'total', res.total.mid));
-    return '<div class="be-hero">' + line + '<div class="be-work">' + rows.map(function (r) { return '<div class="be-eq">' + r + '</div>'; }).join('') + '</div></div>';
+    return rows;
   }
 
   function cardHtml(it) {
@@ -335,19 +339,61 @@
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
   });
+  /* ---------- printed report ----------
+     Page 1 answers "how much": the total, the likely range of the total, and one line per item.
+     Then one block per item shows how its price was set (the same arithmetic as the card on screen)
+     and the backup sentence to paste into an estimate. Plots follow in the appendix. */
   function printHtml() {
     const withAppx = !$('printAppx') || $('printAppx').checked;
     const rows = lineRows();
-    const total = rows.reduce(function (t, r) { return t + (r.extension || 0); }, 0);
+    const f = E.fmtMoney;
     const m = idx ? idx.meta : {};
-    return '<h2>Bid estimate summary</h2><p class="ps-meta">Printed ' + new Date().toLocaleDateString('en-US') + ' · TxDOT Bid Tabulations lettings ' + esc(m.let_date_min) + ' to ' + esc(m.let_date_max) + ' (accessed ' + esc(m.accessed) + ')' +
-      (settings.letDate ? ' · escalated to ' + esc(settings.letDate) + ' (FHWA NHCCI' + (Number(settings.escPct) ? ', then ' + Number(settings.escPct) + '%/yr user input, assumed' : '') + ')' : '') + ' · Planning-level only.</p>' +
-      '<table class="ps-table"><thead><tr><th>Code</th><th>Description</th><th>Qty</th><th>Unit</th><th>Unit price</th><th>Range</th><th>Extension</th><th>Conf.</th><th>Notes</th></tr></thead><tbody>' +
-      rows.map(function (r) { return '<tr><td>' + esc(r.code) + '</td><td>' + esc(r.desc) + '</td><td class="n">' + E.fmtQty(r.qty) + (r.entered ? '<br><small>(' + esc(r.entered) + ')</small>' : '') + '</td><td>' + esc(r.unit) + '</td><td class="n">' + E.fmtMoney(r.unit_price) + '</td><td class="n">' + (r.low != null ? E.fmtMoney(r.low) + '–' + E.fmtMoney(r.high) : '') + '</td><td class="n">' + E.fmtMoney(r.extension) + '</td><td>' + esc(r.confidence) + '</td><td>' + esc(r.notes) + '</td></tr>'; }).join('') +
-      '</tbody><tfoot><tr><td colspan="6">Total (' + rows.length + ' items)</td><td class="n">' + E.fmtMoney(total) + '</td><td colspan="2"></td></tr></tfoot></table>' +
-      '<h3>Backup</h3><ol class="ps-backup">' + rows.map(function (r) { return '<li><b>' + esc(r.code) + ':</b> ' + esc(r.backup) + '</li>'; }).join('') + '</ol>' +
-      (withAppx ? '<p class="ps-ref"><b>Plots:</b> price-vs-quantity and price-spread plots for each bid item are in <i>Appendix: Bid item plots</i> at the end of this report.</p>' : '') +
-      '<p class="ps-meta">Source: Texas Open Data Portal, TxDOT Bid Tabulations (dataset de7b-7dna), low bidder. Not an official bid; ESBD / EBS remain official. Possibly unbalanced bids are flagged, not removed.</p>' +
+    const okRows = rows.filter(function (r) { return r.extension != null; });
+    const total = okRows.reduce(function (t, r) { return t + r.extension; }, 0);
+    const totLow = okRows.reduce(function (t, r) { return t + r.low * r.qty; }, 0);
+    const totHigh = okRows.reduce(function (t, r) { return t + r.high * r.qty; }, 0);
+    const conf = { High: 0, Medium: 0, Low: 0 };
+    okRows.forEach(function (r) { if (conf[r.confidence] != null) conf[r.confidence]++; });
+    const missing = rows.length - okRows.length;
+    const printed = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+    const escTxt = settings.letDate ? 'Escalated to ' + esc(settings.letDate) + ' with the FHWA National Highway Construction Cost Index' + (Number(settings.escPct) ? ', then ' + Number(settings.escPct) + '%/yr (user input, assumed)' : '') + '.' : 'Not escalated: prices are as bid (no letting date entered).';
+    const fact = function (k, v, sub) { return '<div class="ps-fact"><span class="ps-k">' + k + '</span><span class="ps-v">' + v + '</span>' + (sub ? '<span class="ps-s">' + sub + '</span>' : '') + '</div>'; };
+
+    const head = '<div class="ps-head"><p class="ps-kicker">Planning-level estimate from TxDOT low bids</p><h2>Bid estimate</h2>' +
+      '<p class="ps-meta">Printed ' + printed + ' · ' + rows.length + ' bid item' + (rows.length === 1 ? '' : 's') + '</p></div>' +
+      '<div class="ps-facts">' +
+        fact('Estimated total', f(total), missing ? missing + ' item' + (missing === 1 ? '' : 's') + ' without a price not included' : 'sum of quantity × suggested unit price') +
+        fact('If every item came in at its low or high', f(totLow) + ' – ' + f(totHigh), 'a wide bound: items rarely all land at one end') +
+        fact('Confidence', [['High', conf.High], ['Medium', conf.Medium], ['Low', conf.Low]].filter(function (c) { return c[1]; }).map(function (c) { return c[1] + ' ' + c[0].toLowerCase(); }).join(', ') || '—', 'number of items at each level') +
+      '</div>' +
+      '<p class="ps-basis">Prices from TxDOT Bid Tabulations, lettings ' + esc(m.let_date_min) + ' to ' + esc(m.let_date_max) + ' (data accessed ' + esc(m.accessed) + '). ' + escTxt + '</p>';
+
+    const table = '<table class="ps-table"><thead><tr><th>Bid code</th><th>Description</th><th class="n">Quantity</th><th class="n">Unit price</th><th class="n">Likely range</th><th class="n">Amount</th><th>Confidence</th></tr></thead><tbody>' +
+      rows.map(function (r, i) {
+        return '<tr><td class="ps-code">' + esc(r.code) + '</td><td>' + esc(r.desc) + (r.notes ? '<span class="ps-note">Note: ' + esc(r.notes) + '</span>' : '') + '</td>' +
+          '<td class="n">' + E.fmtQty(r.qty) + ' ' + esc(r.unit) + (r.entered ? '<small>entered as ' + esc(r.entered) + '</small>' : '') + '</td>' +
+          '<td class="n ps-price">' + f(r.unit_price) + '</td>' +
+          '<td class="n ps-range">' + (r.low != null ? f(r.low) + ' – ' + f(r.high) : '—') + '</td>' +
+          '<td class="n ps-amt">' + f(r.extension) + '</td><td>' + esc(r.confidence || '—') + '</td></tr>';
+      }).join('') +
+      '</tbody><tfoot><tr><td colspan="5">Estimated total</td><td class="n ps-amt">' + f(total) + '</td><td></td></tr></tfoot></table>';
+
+    const blocks = items.map(function (it, i) {
+      const res = results[it.id], r = rows[i];
+      if (!res || !res.ok) return '<section class="ps-item"><h4>' + esc(it.code) + '</h4><p>' + esc(res ? res.reason : 'Estimate not available.') + '</p></section>';
+      return '<section class="ps-item"><h4><span class="ps-code">' + esc(res.code) + '</span> ' + esc(res.desc) + '</h4>' +
+        '<p class="ps-sub">' + E.fmtQty(res.qty) + ' ' + esc(res.unit) + ' · ' + esc(res.scopeLabel) + ' bids · ' + res.stats.n + ' low bid' + (res.stats.n === 1 ? '' : 's') + ', ' + res.neighbors + ' of similar size · ' + esc(res.confidence) + ' confidence' + (res.extrapolated ? ' · extrapolated beyond the data' : '') + '</p>' +
+        '<div class="ps-work">' + workRows(res).map(function (w) { return '<div class="be-eq">' + w + '</div>'; }).join('') + '</div>' +
+        '<p class="ps-range-line">Likely range ' + f(res.low) + ' to ' + f(res.high) + ' per ' + esc(res.unit) + ' (' + f(res.total.low) + ' to ' + f(res.total.high) + ' for this quantity).</p>' +
+        (res.warnings.length ? '<ul class="ps-warn">' + res.warnings.map(function (w) { return '<li>' + esc(w) + '</li>'; }).join('') + '</ul>' : '') +
+        '<p class="ps-backup-txt"><b>Backup:</b> ' + esc(r.backup) + '</p>' +
+        (r.notes ? '<p class="ps-backup-txt"><b>Note:</b> ' + esc(r.notes) + '</p>' : '') + '</section>';
+    }).join('');
+
+    return head + table +
+      '<section class="ps-how"><h3>How each price was set</h3><p class="ps-meta">Base price = median low bid of jobs of similar size. It is adjusted for your quantity with a price-vs-quantity slope, escalated if a letting date was entered, and rounded. The likely range comes from the spread of low bids for the code.</p>' + blocks + '</section>' +
+      (withAppx ? '<p class="ps-ref">Price-vs-quantity and price-spread plots for each item are in the appendix.</p>' : '') +
+      '<div class="ps-foot">Source: Texas Open Data Portal, TxDOT Bid Tabulations (dataset de7b-7dna), low bidder; FHWA NHCCI for escalation. Planning-level only and not an official bid; ESBD and the Electronic Bidding System remain official. Possibly unbalanced bids are flagged, never removed. Method: Bid Estimator, Sources &amp; method section.</div>' +
       (withAppx ? appendixHtml() : '');
   }
   // ---------- print appendix: per-item plots (print-friendly, black/white-safe) ----------
@@ -382,7 +428,7 @@
       '<p class="ax-cap">Spread of low-bid unit prices: box = middle half (' + E.fmtMoney(res.p25) + '–' + E.fmtMoney(res.p75) + '), bar = median ' + E.fmtMoney(res.p50) + ', whiskers = 10th–90th percentile, dots = each bid' + (fl ? ', squares = possibly unbalanced' : '') + ', ▲ = suggested ' + E.fmtMoney(res.mid) + ', shaded = suggested range.' + (nobs < 3 ? ' Fewer than 3 bids, so no box is drawn.' : '') + '</p></section>';
   }
   function appendixHtml() {
-    return '<section class="ps-appx"><h2>Appendix: Bid item plots</h2><p class="ps-meta">One block per bid item, in the order of the summary table. Same plots as the item cards on screen, drawn for black-and-white printing.</p>' +
+    return '<section class="ps-appx"><h2>Appendix: bid item plots</h2><p class="ps-meta">One block per bid item, in the order of the summary table. Same plots as the item cards on screen, drawn for black-and-white printing.</p>' +
       items.map(function (it, i) { return appendixBlock(it, i + 1); }).join('') + '</section>';
   }
   $('printBtn').addEventListener('click', function () {

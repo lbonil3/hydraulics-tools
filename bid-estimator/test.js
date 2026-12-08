@@ -241,6 +241,33 @@ t('charts are self-contained SVG', () => {
   assert.strictEqual((s.match(/class="pt flag"/g) || []).length, nf * 2);
 });
 
+// ---- math check fixes (Dec 2026) ----
+t('identical bids are not all outliers', () => {
+  // 618-7056: every bid $40 or $30-45 with identical quartiles; the old fence dropped all 6 and returned no price.
+  const r = E.estimate(entry('618-7056'), 50, ctx, {});
+  assert(r.ok && r.mid === 40 && r.low === 40 && r.high === 40, JSON.stringify([r.mid, r.low, r.high]));
+  assert(!r.warnings.some((w) => /outlier/.test(w)));
+  const fence = E.outlierFence([10, 10, 10, 10, 10, 19]);
+  assert(fence.lo <= 5 && fence.hi >= 20, 'a bid within 2x of the middle half is never a far outlier');
+});
+t('sub-dime prices never round to zero', () => {
+  assert.strictEqual(E.roundPrice(0.001), 0.001);
+  assert.strictEqual(E.fmtMoney(0.001), '$0.001');
+  assert.strictEqual(E.fmtMoney(0.25), '$0.25');
+  const r = E.estimate(entry('7020-7024'), 400, ctx, {});
+  assert(r.ok && r.mid > 0 && r.total.mid > 0);
+});
+t('quantity wording uses the price before escalation', () => {
+  const nh = JSON.parse(fs.readFileSync(path.join(dir, 'data/nhcci.json'), 'utf8'));
+  const e = entry('464-6005');
+  const r = E.estimate(e, 1200, Object.assign({ nhcci: nh }, ctx), { letDate: '2027-06-15', annualPct: 3 });
+  const pre = r.adjusted / r.escalation.factor;
+  const qa = r.comments.find((c) => /^Quantity adjustment: \$/.test(c));
+  assert(qa && qa.indexOf(E.fmtMoney(pre)) !== -1, qa);
+  // a smaller job than typical priced higher is a premium; never call a larger job's higher price a premium
+  assert(/small-quantity premium/.test(r.sentence) && r.qty < r.anchorQty);
+});
+
 // ---- page wiring ----
 const html = fs.readFileSync(path.join(dir, 'index.html'), 'utf8');
 t('page', () => {
