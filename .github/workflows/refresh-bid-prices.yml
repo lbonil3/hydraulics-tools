@@ -135,3 +135,9 @@ jobs:
             echo "Often TxDOT Open Data was down; use Run workflow on the Actions tab to try again."
           } > /tmp/issue.md
           gh api "repos/${{ github.repository }}/issues" -f title="Bid price refresh failed ($(date -u +%B\ %Y))" -F body=@/tmp/issue.md
+
+      - name: Trial run result (pull requests only)
+        if: github.event_name == 'pull_request' && steps.tests.outcome != 'success'
+        run: |
+          echo 'Tests fail on freshly downloaded data; a scheduled run would hold these prices for review.'
+          exit 1
