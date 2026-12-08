@@ -129,6 +129,24 @@
         "585"
       ],
       "note": "Roadside work and traffic control items. All rules are marked unverified until checked against each Measurement and Payment article."
+    },
+    "signs_set": {
+      "items": [
+        "636",
+        "644",
+        "647",
+        "650",
+        "654",
+        "658",
+        "662",
+        "666",
+        "667",
+        "668",
+        "672",
+        "677",
+        "678"
+      ],
+      "note": "Signs and pavement marking items. All rules are marked unverified until checked against each Measurement and Payment article."
     }
   },
   "rules": [
@@ -2689,6 +2707,195 @@
         "The pavement itself is paid under its own item."
       ],
       "spec": "TxDOT 2024 Standard Specifications, Item 585. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "636",
+      "item": "636",
+      "diagram": "sign-panel",
+      "unit_how": "By the unit on this row. Square foot of sign face, or each.",
+      "included": [
+        "The aluminum sign with its sheeting, legend and mounting hardware."
+      ],
+      "separate": [
+        "Small sign posts are Item 644, large sign supports are Item 647 and overhead supports are Item 650."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 636. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "644",
+      "item": "644",
+      "diagram": "small-sign",
+      "unit_how": "Each sign assembly.",
+      "included": [
+        "The post, its anchor or base, the foundation and mounting the sign, for the action in the description."
+      ],
+      "separate": [
+        "The sign face is included only when the description says so. Otherwise aluminum signs are Item 636."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 644. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "647",
+      "item": "647",
+      "diagram": "large-sign",
+      "unit_how": "By the unit on this row. Each assembly, or pound of structural steel.",
+      "included": [
+        "Large sign posts, breakaway bases and foundations, for the action in the description."
+      ],
+      "separate": [
+        "The sign face is Item 636."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 647. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "650",
+      "item": "650",
+      "diagram": "overhead-sign",
+      "unit_how": "Each structure.",
+      "included": [
+        "The overhead sign structure of the kind and span in the description."
+      ],
+      "separate": [
+        "Sign faces are Item 636.",
+        "Foundations may be paid as drilled shafts, Item 416.",
+        "Sign walkways are Item 654."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 650. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "654",
+      "item": "654",
+      "diagram": "sign-walkway",
+      "unit_how": "By the unit on this row. Foot of walkway, or each.",
+      "included": [
+        "The walkway, its brackets and handrail when the description includes one."
+      ],
+      "separate": [
+        "The sign structure is Item 650."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 654. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "658",
+      "item": "658",
+      "diagram": "delineator",
+      "unit_how": "Each assembly.",
+      "included": [
+        "The delineator or object marker, its post and its mounting."
+      ],
+      "separate": [
+        "Raised pavement markers are Item 672."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 658. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "662",
+      "item": "662",
+      "diagram": "marking",
+      "unit_how": "By the unit on this row. Foot of line, or each for words, arrows and symbols.",
+      "included": [
+        "Work zone marking of the color, width and pattern in the description."
+      ],
+      "separate": [
+        "Removing removable markings is part of this item. Eliminating old permanent markings is Item 677.",
+        "Permanent markings are Item 666."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 662. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "666",
+      "item": "666",
+      "diagram": "marking",
+      "unit_how": "By the unit on this row. Foot of line, each for words, arrows and symbols, or square foot.",
+      "included": [
+        "Marking material and glass beads applied in the color, width, pattern and thickness in the description."
+      ],
+      "separate": [
+        "Cleaning the surface first is Item 678.",
+        "Removing old markings is Item 677.",
+        "Raised pavement markers are Item 672."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 666. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "667",
+      "item": "667",
+      "diagram": "survey-van",
+      "unit_how": "Mile measured.",
+      "included": [
+        "Driving the road and recording how reflective the markings are."
+      ],
+      "separate": [
+        "Placing or replacing markings is Item 666."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 667. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "668",
+      "item": "668",
+      "diagram": "marking",
+      "unit_how": "By the unit on this row. Foot of line, or each for words, arrows and symbols.",
+      "included": [
+        "Prefabricated marking material applied in the color, width and pattern in the description."
+      ],
+      "separate": [
+        "Cleaning the surface first is Item 678.",
+        "Removing old markings is Item 677."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 668. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "672",
+      "item": "672",
+      "diagram": "rpm",
+      "unit_how": "Each marker.",
+      "included": [
+        "The marker and the adhesive, placed on the road."
+      ],
+      "separate": [
+        "Removing old markers is Item 677.",
+        "Stripes are Item 666."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 672. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "677",
+      "item": "677",
+      "diagram": "marking-elim",
+      "unit_how": "By the unit on this row. Foot of line, or each for words, arrows and symbols.",
+      "included": [
+        "Removing the existing marking or markers and cleaning up."
+      ],
+      "separate": [
+        "New markings are Item 666 or Item 668."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 677. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "678",
+      "item": "678",
+      "diagram": "marking-prep",
+      "unit_how": "By the unit on this row. Foot of line, or each for words, arrows and symbols.",
+      "included": [
+        "Cleaning the pavement where the new marking will go."
+      ],
+      "separate": [
+        "The marking itself is Item 666 or Item 668."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 678. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
       "unverified": true
     }
   ]

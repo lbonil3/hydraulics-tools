@@ -347,7 +347,8 @@ console.log('ok');
   assert.strictEqual(ex('479-6002').diagram, 'adjust');
   assert.strictEqual(ex('479-6005'), null);
   assert.strictEqual(L.resolveExample(shipped, '100-6001', 'PREPARING ROW').diagram, 'prep-row');
-  assert.strictEqual(L.resolveExample(shipped, '666-6017', 'REFL PAV MRKR TY I-C'), null);
+  assert.strictEqual(L.resolveExample(shipped, '666-6017', 'REFL PAV MRKR TY I-C').diagram, 'marking');
+  assert.strictEqual(L.resolveExample(shipped, '618-6023', 'CONDT (PVC) (SCH 40) (2")'), null);
   assert.strictEqual(ex('400-6025'), null);
   // Four-digit special specs share the first three digits but are not that Item.
   assert.strictEqual(L.resolveExample(shipped, '4021-6001', 'TIP TESTING(DRILL SHAFT)'), null);
@@ -617,4 +618,34 @@ console.log('ok');
   assert.ok(/double mailbox/.test(A.exampleSvg('mailbox', 'EA', 'MAILBOX INSTALL-D (TWG-POST) TY 1')));
   assert.notStrictEqual(A.exampleSvg('curb', 'LF', 'CONC CURB (TY II)'), A.exampleSvg('curb', 'LF', 'CONC CURB & GUTTER (TY I)'));
   console.log('ok roadside examples (' + n + ' codes)');
+}
+
+// Signs and pavement marking examples (items 636 to 678).
+{
+  const A = require('./example-art.js');
+  const catalog = require('./code-examples.json');
+  const prices = require('./prices.json');
+  let n = 0;
+  prices.rows.forEach(function (r) {
+    if (!/^6(36|44|47|50|54|58|62|66|67|68|72|77|78)-/.test(r.bid_code)) return;
+    const e = L.resolveExample(catalog, r.bid_code, r.description);
+    assert.ok(e, 'has an example: ' + r.bid_code + ' ' + r.description);
+    assert.ok(A.kinds.indexOf(e.diagram) !== -1, e.diagram);
+    const svg = A.exampleSvg(e.diagram, r.unit, r.description);
+    assert.ok(!/NaN|undefined/.test(svg), 'clean drawing: ' + r.bid_code);
+    n++;
+  });
+  assert.ok(n > 1200, 'sign and marking codes: ' + n);
+  catalog.meta.signs_set.items.forEach(function (item) {
+    catalog.rules.filter(function (r) { return r.item === item; }).forEach(function (r) { assert.strictEqual(r.unverified, true, r.id); });
+  });
+  // color, width, pattern and material come from the description
+  assert.ok(/yellow 6 in broken line/.test(A.exampleSvg('marking', 'LF', 'REFL PAV MRK TY I (Y)6"(BRK)(100MIL)')));
+  assert.ok(/white arrow/.test(A.exampleSvg('marking', 'EA', 'REFL PAV MRK TY I (W)(ARROW)(100MIL)')));
+  assert.ok(/110 ft span/.test(A.exampleSvg('overhead-sign', 'EA', 'INS OH SN SUP(110 FT BRDG)')));
+  assert.ok(/15 ft arm/.test(A.exampleSvg('overhead-sign', 'EA', 'INS OH SN SUP(15 FT CANT)')));
+  assert.ok(/two/.test(A.exampleSvg('small-sign', 'EA', 'IN SM RD SN SUP&AM TYS80(2)SA(U)')) && /Schedule 80/.test(A.exampleSvg('small-sign', 'EA', 'IN SM RD SN SUP&AM TYS80(2)SA(U)')));
+  assert.ok(/mounted on guard fence/.test(A.exampleSvg('delineator', 'EA', 'INSTL DEL ASSM (D-SW)SZ (BRF)GF1 (BI)')));
+  assert.ok(/removing the old 8 in/.test(A.exampleSvg('marking-elim', 'LF', 'ELIM EXT PAV MRK & MRKS (8")')));
+  console.log('ok signs and markings examples (' + n + ' codes)');
 }

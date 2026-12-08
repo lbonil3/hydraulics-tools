@@ -17,7 +17,7 @@
     refFill: '#e1e5ea', refLine: '#7b8794',
     soil: '#efe6d3', soilLine: '#8b7a5c', pave: '#9aa3ad', water: '#a9d3f2', white: '#ffffff'
   };
-  const UNIT_WORD = { LF: 'linear foot', EA: 'each', CY: 'cubic yard', SY: 'square yard', SF: 'square foot', HR: 'hour', TON: 'ton', LS: 'lump sum', AC: 'acre', MG: '1,000 gallons', TGL: '1,000 gallons', STA: 'station (100 ft)', GAL: 'gallon', MO: 'month', DAY: 'day', CYC: 'cycle', MI: 'mile', DOL: 'dollars' };
+  const UNIT_WORD = { LF: 'linear foot', EA: 'each', CY: 'cubic yard', SY: 'square yard', SF: 'square foot', HR: 'hour', TON: 'ton', LS: 'lump sum', AC: 'acre', MG: '1,000 gallons', TGL: '1,000 gallons', STA: 'station (100 ft)', GAL: 'gallon', MO: 'month', DAY: 'day', CYC: 'cycle', MI: 'mile', DOL: 'dollars', LB: 'pound' };
   let used = null;
 
   function xml(s) {
@@ -1584,6 +1584,142 @@
       const s = soil(180) + rect(30, 160, 322, 20, 'ref') + line('M30 150 q40 -5 80 0 t80 0 t80 0 t82 0', C.thisLine, 2) + t(191, 140, 'measured smoothness of the new surface', 'this', { anchor: 'middle', size: 9.5 }) +
         note(150, 60, ['THIS LINE', 'a bonus or deduction in dollars,', 'based on how smooth the new pavement rides'], 'this'); used.this = true;
       return frame(unit, 'Ride quality pay adjustment: money added or taken off depending on how smooth the finished pavement is.', 'Ride quality adjustment', s, measure(unit, ['Dollars, set by the', 'smoothness test.']));
+    }
+  });
+
+  /* ---------- signs and pavement markings (items 636 to 678) ---------- */
+  const MARK = { W: '#ffffff', Y: '#f2c230', K: '#22282f', B: '#2f6fd0', R: '#c0392b' };
+  function markColor(sz) {
+    const d = sz.text;
+    if (/\(Y\)|\bTY Y\b|YEL/.test(d)) return { key: 'Y', name: 'yellow' };
+    if (/\(BLK\)|\(BLACK\)|SHADOW/.test(d)) return { key: 'K', name: 'black' };
+    if (/BL&WH|BLUE/.test(d)) return { key: 'B', name: 'blue and white' };
+    if (/\(R\)|R&W/.test(d)) return { key: 'R', name: 'red' };
+    return { key: 'W', name: 'white' };
+  }
+  function markSymbol(sz) {
+    const d = sz.text;
+    const list = [[/RR XING/, 'railroad crossing symbol', 'rr'], [/YLD TRI/, 'yield triangles', 'yield'], [/U-?TU?RN|U-?L|UTRN|U\/LT/, 'U-turn arrow', 'arrow'], [/DBL ARR?O?W?|DBL ARW/, 'double arrow', 'arrow2'], [/TPL ARR/, 'triple arrow', 'arrow2'], [/LN R(E)?D(U)?CT/, 'lane reduction arrow', 'arrow'], [/LNDP/, 'lane drop marking', 'arrow'], [/BIKE/, 'bike lane symbol', 'bike'], [/ARR?O?WS?\)|ARW\)|ARRO?W/, 'arrow', 'arrow'], [/WORDS?\)|LEGEND/, 'word', 'word'], [/NUMBER/, 'number', 'num'], [/SHI?E?I?LD/, 'route shield', 'shield'], [/ACC PRK/, 'accessible parking symbol', 'acc'], [/EVAC/, 'evacuation route symbol', 'sym'], [/SYMBO?L/, 'symbol', 'sym'], [/MED NOSE/, 'median nose', 'area'], [/EXIT GORE|ENTR GORE/, 'gore area', 'area'], [/ISLAND/, 'island', 'area'], [/FIRE LANE/, 'fire lane marking', 'word'], [/\(CURB\)/, 'painted curb', 'area']];
+    for (let i = 0; i < list.length; i++) if (list[i][0].test(d)) return { name: list[i][1], kind: list[i][2] };
+    return null;
+  }
+  function markDraw(kind, cx, cy, fill, k) {
+    k = k || 1; const o = 'fill="' + fill + '" stroke="' + C.thisLine + '" stroke-width="1.5"';
+    const arrowP = function (x) { return '<path d="M' + (x - 5 * k) + ' ' + (cy + 30 * k) + ' v' + (-34 * k) + ' h' + (-9 * k) + ' l' + (14 * k) + ' ' + (-24 * k) + ' l' + (14 * k) + ' ' + (24 * k) + ' h' + (-9 * k) + ' v' + (34 * k) + ' Z" ' + o + '/>'; };
+    if (kind === 'arrow') return arrowP(cx);
+    if (kind === 'arrow2') return arrowP(cx - 20 * k) + arrowP(cx + 20 * k);
+    if (kind === 'yield') { let s = ''; for (let i = -2; i <= 2; i++) s += '<path d="M' + (cx + i * 22 * k - 8 * k) + ' ' + (cy - 12 * k) + ' h' + (16 * k) + ' l' + (-8 * k) + ' ' + (22 * k) + ' Z" ' + o + '/>'; return s; }
+    if (kind === 'rr') return '<circle cx="' + cx + '" cy="' + cy + '" r="' + 26 * k + '" fill="none" stroke="' + fill + '" stroke-width="5"/><path d="M' + (cx - 18 * k) + ' ' + (cy - 18 * k) + ' L' + (cx + 18 * k) + ' ' + (cy + 18 * k) + ' M' + (cx + 18 * k) + ' ' + (cy - 18 * k) + ' L' + (cx - 18 * k) + ' ' + (cy + 18 * k) + '" stroke="' + fill + '" stroke-width="5"/>' + t(cx - 15 * k, cy + 4, 'R', null, { anchor: 'middle', bold: true, fill: fill, size: 12 }) + t(cx + 15 * k, cy + 4, 'R', null, { anchor: 'middle', bold: true, fill: fill, size: 12 });
+    if (kind === 'word' || kind === 'num') return t(cx, cy + 10, kind === 'num' ? '45' : 'ONLY', null, { anchor: 'middle', bold: true, fill: fill, size: 30 });
+    if (kind === 'bike') return '<circle cx="' + (cx - 14) + '" cy="' + (cy + 8) + '" r="10" fill="none" stroke="' + fill + '" stroke-width="3"/><circle cx="' + (cx + 14) + '" cy="' + (cy + 8) + '" r="10" fill="none" stroke="' + fill + '" stroke-width="3"/><path d="M' + (cx - 14) + ' ' + (cy + 8) + ' l10 -16 h12 l6 16 M' + (cx - 4) + ' ' + (cy - 8) + ' l8 16" fill="none" stroke="' + fill + '" stroke-width="3"/>';
+    if (kind === 'shield') return '<path d="M' + (cx - 20) + ' ' + (cy - 22) + ' h40 v22 q0 18 -20 26 q-20 -8 -20 -26 Z" ' + o + '/>' + t(cx, cy + 6, '10', null, { anchor: 'middle', bold: true, fill: C.thisLine, size: 14 });
+    if (kind === 'acc') return '<rect x="' + (cx - 22) + '" y="' + (cy - 22) + '" width="44" height="44" rx="4" fill="' + MARK.B + '" stroke="' + C.thisLine + '"/><circle cx="' + (cx - 2) + '" cy="' + (cy - 12) + '" r="4" fill="#fff"/><path d="M' + (cx - 2) + ' ' + (cy - 6) + ' v12 h10 l5 10 M' + (cx - 6) + ' ' + cy + ' a11 11 0 1 0 14 12" fill="none" stroke="#fff" stroke-width="3"/>';
+    if (kind === 'area') { let s = '<path d="M' + (cx - 50) + ' ' + (cy - 22) + ' L' + (cx + 50) + ' ' + cy + ' L' + (cx - 50) + ' ' + (cy + 22) + ' Z" fill="none" stroke="' + fill + '" stroke-width="4"/>'; for (let i = 0; i < 4; i++) s += '<path d="M' + (cx - 40 + i * 20) + ' ' + (cy - 18 + i * 4.4) + ' l-6 ' + (30 - i * 7) + '" stroke="' + fill + '" stroke-width="4"/>'; return s; }
+    return '<rect x="' + (cx - 20) + '" y="' + (cy - 20) + '" width="40" height="40" rx="6" ' + o + '/>';
+  }
+  /** Plan view of a lane with the marking, drawn in its real color. */
+  function markingPlan(unit, sz, o) {
+    const col = markColor(sz), fill = MARK[col.key], sym = markSymbol(sz), d = sz.text;
+    const wm = d.match(/(\d+)\s*"/), wIn = wm ? Number(wm[1]) : (sym ? null : 4), w = wIn ? Math.max(4, Math.min(22, wIn * 0.95)) : 5;
+    const pat = /\(BRK|BKN/.test(d) ? 'broken' : /\(DOT/.test(d) ? 'dotted' : 'solid';
+    let s = '<rect x="12" y="98" width="358" height="124" fill="#6f7780"/>' + t(22, 214, 'top view of the pavement', null, { fill: '#e6eaee', size: 9.5 }); used.ref = true;
+    const ol = 'fill="' + fill + '" stroke="' + C.thisLine + '" stroke-width="1.2"';
+    if (o.rpm) { for (let x = 50; x < 350; x += 60) s += '<rect x="' + x + '" y="' + (160 - 5) + '" width="12" height="10" rx="2" ' + ol + '/>'; }
+    else if (sym) s += markDraw(sym.kind, 191, 160, fill, 1);
+    else if (pat === 'solid') s += '<rect x="24" y="' + (160 - w / 2) + '" width="334" height="' + w + '" ' + ol + '/>';
+    else { const seg = pat === 'broken' ? 56 : 16, gap = pat === 'broken' ? 60 : 30; for (let x = 28; x + seg < 360; x += seg + gap) s += '<rect x="' + x + '" y="' + (160 - w / 2) + '" width="' + seg + '" height="' + w + '" ' + ol + '/>'; }
+    if (/W\/MRKR/.test(d)) for (let x = 60; x < 350; x += 80) s += '<rect x="' + x + '" y="' + (160 + w / 2 + 6) + '" width="10" height="8" rx="2" ' + ol + '/>';
+    if (o.gone) s += cross(110, 122, 162, 76);
+    if (o.prep) s += line('M30 136 H352 M30 184 H352', '#e6eaee', 1.2, '3 4') + t(191, 128, 'surface cleaned where the marking will go', null, { anchor: 'middle', fill: '#e6eaee', size: 9.5 });
+    if (wIn && !sym && !o.rpm) s += vdim(362, 160 - w / 2, 160 + w / 2, '', '#ffffff') + t(354, 148 - w / 2, wIn + ' in wide', null, { anchor: 'end', fill: '#ffffff', bold: true, size: 10 });
+    used.this = true;
+    const what = o.what(col, sym ? sym.name : (wIn ? wIn + ' in ' : '') + pat + ' line', sym);
+    s += note(16, 46, words(['THIS PRICE'].concat(what)), 'this');
+    const u = String(unit).toUpperCase();
+    return frame(unit, o.title, o.heading, s, measure(unit, u === 'LF' ? (pat === 'broken' && !sym ? ['Length of line. Gaps in', 'a broken line are', 'usually not counted.'] : ['Length of line.']) : u === 'EA' ? ['Each ' + (sym ? sym.name.replace(/s$/, '') : 'one') + '.'] : u === 'SF' ? ['Area of marking.'] : unitLines(unit)));
+  }
+  function signFace(x, y, w, h, mode, label) { return rect(x, y, w, h, mode, 'rx="5"') + (label ? t(x + w / 2, y + h / 2 + 4, label, mode, { anchor: 'middle', bold: true, size: 10 }) : ''); }
+
+  Object.assign(DRAW, {
+    marking: function (unit, sz) {
+      const d = sz.text, wz = /WK ZN/.test(d), prefab = /PREFAB|PRE PM/.test(d), sealer = /SEALER|SLER/.test(d), prof = /PROF/.test(d);
+      const mat = sealer ? 'pavement sealer applied before the marking' : wz ? (/NON-REMOV/.test(d) ? 'work zone marking, paint that stays' : /TRAF BTN|TAB/.test(d) ? 'work zone buttons or tabs' : 'work zone marking, removable tape') : prefab ? 'prefabricated marking tape' + (paren(sz, /TY\s*([A-C])\b/) ? ', Type ' + paren(sz, /TY\s*([A-C])\b/) : '') : /TY II\b/.test(d) ? 'paint marking (Type II)' : prof ? 'raised-profile thermoplastic' : 'thermoplastic marking (Type I)';
+      const mil = paren(sz, /\((\d{2,3})\s*MIL\)/);
+      return markingPlan(unit, sz, { title: (wz ? 'Work zone pavement marking' : 'Pavement marking') + ': the stripe or symbol in the description, in its color and width.', heading: wz ? 'Work zone pavement marking' : 'Pavement marking',
+        what: function (col, shape) { return [col.name + ' ' + shape + ',', mat, mil ? Number(mil) + ' mil thick' : '', /CNTST|CONTRAST/.test(d) ? 'with a black contrast border' : '']; } });
+    },
+    'marking-elim': function (unit, sz) {
+      return markingPlan(unit, sz, { gone: true, title: 'Eliminating existing pavement markings: the old stripe or symbol is ground or blasted off.', heading: 'Removing an old marking',
+        what: function (col, shape) { return ['removing the old ' + shape.replace(/^solid line$/, 'line'), 'by grinding or blasting, and cleaning up']; } });
+    },
+    'marking-prep': function (unit, sz) {
+      return markingPlan(unit, sz, { prep: true, title: 'Pavement surface preparation: cleaning the pavement so the new marking sticks.', heading: 'Cleaning the surface for a marking',
+        what: function (col, shape) { return ['cleaning the pavement for a ' + shape + (/BLAS/.test(sz.text) ? ' by blast cleaning' : ''), 'the marking itself is a separate line']; } });
+    },
+    rpm: function (unit, sz) {
+      const d = sz.text, btn = /BUTTON/.test(d), plow = /PLOW/.test(d), rec = /RECESS/.test(d), ty = paren(sz, /TY\s*([IVW]+(?:-[A-Z])*(?:-R)?)/);
+      const s = soil(180) + rect(30, 160, 322, 20, 'ref') + t(300, 174, 'pavement', 'ref', { anchor: 'middle', size: 9.5 }) +
+        (rec ? rect(150, 160, 60, 8, 'ref', 'fill="' + C.bg + '"') : '') + (plow ? path('M130 160 l14 -8 h72 l14 8 Z', 'this') : '') +
+        (btn ? path('M160 ' + 160 + ' q20 -18 40 0 Z', 'this') : path('M158 ' + (rec ? 168 : 160) + ' l8 -12 h28 l8 12 Z', 'this')) + lead(180, 110, 180, rec ? 160 : 150, 'this') +
+        note(120, 60, words(['THIS PRICE', btn ? 'a round traffic button glued to the road' : (plow ? 'snowplow-proof ' : rec ? 'recessed ' : '') + 'reflective pavement marker' + (ty ? ' (Type ' + ty + ')' : '') + ',', btn ? '' : 'glued to the road to mark the lane at night', /CALLOUT/.test(d) ? 'installed on a callout' : '']), 'this');
+      return frame(unit, btn ? 'Traffic button: a small raised button that marks lane lines.' : 'Raised pavement marker: a small reflector glued to the road that shows the lane lines at night.', 'Side view, much enlarged', s, measure(unit, ['Each marker.']));
+    },
+    'sign-panel': function (unit, sz) {
+      const ty = paren(sz, /\(TY\s*([A-Z])\)/), rep = /REPLACE/.test(sz.text);
+      const s = soil(196) + line('M70 196 V120 M150 196 V120', C.refLine, 5) + signFace(30, 70, 160, 70, 'this', 'SIGN FACE') +
+        note(214, 60, words(['THIS PRICE', (rep ? 'new sign face in place of the old one,' : 'the aluminum sign face') + (ty ? ' (Type ' + ty + ')' : ''), 'with its reflective sheeting and hardware']), 'this') + t(110, 214, 'posts are a separate item', 'ref', { anchor: 'middle', size: 9.5 });
+      return frame(unit, 'Aluminum signs: the sign face itself, measured by its area.', 'Sign face', s, measure(unit, String(unit).toUpperCase() === 'SF' ? ['Area of the sign', 'face.'] : ['Each sign.']));
+    },
+    'small-sign': function (unit, sz) {
+      const d = sz.text, act = /^RE?MOV|REMOVE/.test(d) ? 'remove' : /RELOC/.test(d) ? 'move' : /REPLACE/.test(d) ? 'replace' : 'install', mode = act === 'remove' ? 'gone' : 'this';
+      const two = /\(2\)/.test(d), rail = /RAIL|BRIDGE MNT|BRDG/.test(d), only = /SIGN ONLY/.test(d), nosign = /EXCLUD SIGN/.test(d);
+      const post = /10BWG/.test(d) ? 'thin-wall steel tube post' : /S80/.test(d) ? 'Schedule 80 steel pipe post' : /TWT/.test(d) ? 'thin-wall tubing post' : 'post';
+      const base = /\)SA|\)SB/.test(d) ? 'slip base that breaks away when hit' : /\)WP|\)WS|WAP/.test(d) ? 'wedge anchor' : /\)UA|\)UB/.test(d) ? 'universal anchor' : '';
+      const xs = two ? [84, 144] : [114];
+      const s = soil(196) + (rail ? rect(24, 176, 180, 20, 'ref') + t(114, 190, 'bridge rail', 'ref', { anchor: 'middle', size: 9.5 }) : '') +
+        xs.map(function (x) { return rect(x - 3, 110, 6, rail ? 66 : 96, only ? 'ref' : mode) + (rail || only ? '' : rect(x - 9, 190, 18, 12, mode)); }).join('') +
+        signFace(two ? 60 : 74, 66, two ? 108 : 80, 56, nosign ? 'ref' : mode, 'SIGN') + (act === 'remove' ? cross(64, 66, 100, 130) : '') + (act === 'move' ? arrow(160, 150, 200, 150) : '') +
+        note(214, 56, words(['THIS PRICE', only ? 'the sign only, mounted on existing posts' : 'small roadside sign: ' + (two ? 'two ' + post + 's' : 'one ' + post) + ',', only ? '' : rail ? 'mounted on a bridge rail' : base, nosign ? 'sign face not included' : only ? '' : 'foundation, post and mounting the sign', ACTION_WORDS[act === 'move' ? 'move' : act]]), 'this');
+      return frame(unit, 'Small roadside sign assembly: the post, its breakaway base and the mounting for one sign location.', 'Small roadside sign', s, measure(unit, ['Each sign assembly.']));
+    },
+    'large-sign': function (unit, sz) {
+      const d = sz.text, act = /REMOVE AND RESET|RELOCATE/.test(d) ? 'move' : /REMOVE/.test(d) ? 'remove' : /REPLACE/.test(d) ? 'replace' : 'install', mode = act === 'remove' ? 'gone' : 'this', found = /FOUNDATION ONLY/.test(d);
+      const s = soil(196) + rect(60, 110, 10, 86, found ? 'ref' : mode) + rect(160, 110, 10, 86, found ? 'ref' : mode) + signFace(26, 60, 180, 64, found ? 'ref' : (/SIGN ONLY/.test(d) ? mode : 'ref'), 'LARGE GUIDE SIGN') + rect(52, 196, 26, 22, found ? mode : 'ref') + rect(152, 196, 26, 22, found ? mode : 'ref') +
+        (act === 'remove' ? cross(found ? 46 : 26, found ? 192 : 60, found ? 140 : 180, found ? 30 : 140) : '') +
+        note(218, 60, words(['THIS PRICE', found ? 'removing the concrete foundations only' + (depthOf(sz) ? ' (' + depthOf(sz).label + ' across)' : '') : /STRUCT STEEL/.test(d) ? 'the steel posts, paid by their weight' : 'large sign assembly on steel posts,', found ? '' : ACTION_WORDS[act]]), 'this');
+      return frame(unit, 'Large roadside sign supports: the heavy steel posts and foundations that hold a big guide sign.', 'Large roadside sign', s, measure(unit, String(unit).toUpperCase() === 'LB' ? ['Weight of structural', 'steel in the posts.'] : ['Each assembly.']));
+    },
+    'overhead-sign': function (unit, sz) {
+      const d = sz.text, m = d.match(/(\d+)\s*FT\s*(CANT|BRDG|BAL TEE)/), rem = /REMOVE/.test(d), mode = rem ? 'gone' : 'this';
+      const kind = m ? m[2] : /CANT/.test(d) ? 'CANT' : /BRDG|BRIDGE/.test(d) ? 'BRDG' : 'BRDG', span = m ? Number(m[1]) : null, only = /SPAN ONLY/.test(d), signOnly = /SIGN ONLY/.test(d);
+      const x2 = kind === 'CANT' ? 230 : 320, pm = only || signOnly ? 'ref' : mode;
+      let s = soil(200) + rect(12, 192, 358, 8, 'ref') + rect(60, 70, 10, 130, pm) + (kind === 'BRDG' ? rect(310, 70, 10, 130, pm) : '') + (kind === 'BAL TEE' ? rect(20, 74, 40, 8, signOnly ? 'ref' : mode) : '') +
+        rect(60, 74, x2 - 60, 8, signOnly ? 'ref' : mode) + rect(60, 96, x2 - 60, 8, signOnly ? 'ref' : mode) + signFace(kind === 'CANT' ? 120 : 140, 66, 100, 46, signOnly ? mode : 'ref', 'SIGN') +
+        truck(kind === 'CANT' ? 110 : 236, 190) + (span ? hdim(60, x2, 60, span + ' ft ' + (kind === 'CANT' ? 'arm' : 'span')) : '') + (rem ? cross(60, 62, x2 - 60, 60) : '');
+      s += note(kind === 'CANT' ? 244 : 84, kind === 'CANT' ? 100 : 130, words(['THIS PRICE', signOnly ? 'taking down the sign only' : (kind === 'CANT' ? 'cantilever' : kind === 'BAL TEE' ? 'balanced tee' : 'sign bridge') + ' over the road,', only ? 'the horizontal span only' : signOnly ? '' : 'columns, truss and foundations', /CIRC TUBE/.test(d) ? 'round tube design' : '', rem ? 'removed' : 'furnished and erected']), 'this');
+      return frame(unit, 'Overhead sign support: the steel structure that holds signs above the traffic lanes.', 'Overhead sign support', s, measure(unit, ['Each structure.']));
+    },
+    'sign-walkway': function (unit, sz) {
+      const rem = /REMOVE/.test(sz.text), mode = rem ? 'gone' : 'this', w = depthOf(sz), rail = /WITH HNDRL/.test(sz.text);
+      const s = rect(60, 80, 260, 60, 'ref') + t(190, 114, 'overhead sign', 'ref', { anchor: 'middle', size: 9.5 }) + rect(60, 150, 260, 8, mode) + (rail ? line('M60 150 V126 M320 150 V126 M60 126 H320 M125 150 V126 M190 150 V126 M255 150 V126', C.thisLine, 2) : '') + (rem ? cross(60, 120, 260, 44) : '') +
+        note(16, 190, words(['THIS PRICE', 'a walkway on the sign structure for maintenance crews' + (w ? ', ' + w.label + ' wide' : '') + ',', rail ? 'with a handrail' : /NO HNDRL/.test(sz.text) ? 'without a handrail' : '', rem ? 'removed' : '']), 'this');
+      return frame(unit, 'Sign walkway: a metal walkway on an overhead sign so crews can service it.', 'Front view of the sign', s, measure(unit, unitLines(unit, 'of walkway')));
+    },
+    delineator: function (unit, sz) {
+      const d = sz.text, om = /\bOM\b/.test(d), yel = /D-SY|D-DY|YFLX|\)Y\b/.test(d), dbl = /D-D[WY]/.test(d), flex = /FLX/.test(d), ctb = /CTB/.test(d), rem = /REMOVE/.test(d), surf = /SRF/.test(d), gf = /GF/.test(d), rep = /REPLC/.test(d);
+      const col = yel ? MARK.Y : MARK.W, omTy = paren(sz, /\((OM-[0-9A-Z]+)\)/);
+      let s = soil(196), base = 196;
+      if (ctb) { s += barrierShape(170, 196, 'ss', 'ref', 1); base = 138; } else if (gf) { s += rect(120, 150, 100, 12, 'ref') + rect(166, 150, 8, 46, 'ref'); base = 150; } else if (surf) { s += rect(60, 186, 220, 10, 'ref'); base = 186; }
+      const top = ctb ? 104 : 96;
+      s += (ctb ? '' : rect(167, top, 6, base - top, 'this')) + (om ? '<rect x="152" y="' + (top - 34) + '" width="36" height="' + (/OM-3/.test(d) ? 60 : 36) + '" fill="' + MARK.Y + '" stroke="' + C.thisLine + '" stroke-width="2"/>' + (/OM-3/.test(d) ? line('M152 ' + (top - 20) + ' l36 -14 M152 ' + (top - 4) + ' l36 -14 M152 ' + (top + 12) + ' l36 -14', '#22282f', 4) : '') : '<rect x="160" y="' + (ctb ? 118 : top + 4) + '" width="20" height="' + (dbl ? 26 : 14) + '" rx="2" fill="' + col + '" stroke="' + C.thisLine + '" stroke-width="2"/>');
+      used.this = true;
+      s += note(214, 56, words(['THIS PRICE', (rem ? 'removing ' : rep ? 'replacing ' : '') + 'one ' + (rem ? 'delineator or object marker' : om ? 'object marker' + (omTy ? ' (' + omTy + ')' : '') : (dbl ? 'double ' : '') + (yel ? 'yellow' : 'white') + ' delineator') + ',', flex ? 'on a flexible post that bends if hit' : /TWT/.test(d) ? 'on a thin-wall steel post' : '', rem ? 'taken out and hauled off' : ctb ? 'mounted on a concrete barrier' : gf ? 'mounted on guard fence' : surf ? 'fastened to the pavement surface' : 'driven into the ground', /\(BI\)/.test(d) ? 'reflective on both sides' : '']), 'this');
+      return frame(unit, om ? 'Object marker: a reflective panel that warns drivers of something close to the road.' : 'Delineator: a small reflector on a post that outlines the edge of the road at night.', om ? 'Object marker' : 'Delineator', s, measure(unit, ['Each assembly.']));
+    },
+    'survey-van': function (unit) {
+      const s = soil(190) + rect(12, 180, 358, 10, 'ref') + rect(110, 140, 110, 32, 'this', 'rx="6"') + '<circle cx="134" cy="178" r="8" fill="' + C.thisLine + '"/><circle cx="198" cy="178" r="8" fill="' + C.thisLine + '"/>' + sprayFan(104, 166, 30, 14) + line('M40 184 H100', MARK.W, 3) + arrow(232, 156, 270, 156, C.refLine) +
+        note(120, 60, ['THIS PRICE', 'a van that drives the road and measures', 'how brightly the stripes reflect at night'], 'this');
+      return frame(unit, 'Mobile retroreflectivity data collection: measuring how well pavement markings reflect headlights.', 'Measuring the markings', s, measure(unit, ['Miles of marking', 'measured.']));
     }
   });
 
