@@ -1726,6 +1726,7 @@
   /* ---------- bridges and structures (items 400 to 499) ---------- */
   function noteW(x, y, lines, max, mode) {
     const l = [lines[0]].concat(wrap(lines.slice(1), max));
+    l[l.length - 1] = l[l.length - 1].replace(/,$/, '');
     return l.map(function (s, i) { return t(x, y + i * 12.5, s, mode || 'this', { bold: i === 0 }); }).join('');
   }
   function concWords(sz) {
@@ -1907,6 +1908,162 @@
       const s = soil(190) + (long ? rect(50, 150, 240, 40, 'gone') + cross(50, 150, 240, 40) : rect(100, 110, 120, 80, 'gone') + cross(100, 110, 120, 80)) + t(long ? 170 : 160, 208, nm, 'this', { anchor: 'middle', bold: true }) + truck(290, 188) +
         noteW(14, 54, ['THIS PRICE', 'removing the ' + nm + (/8"OR LESS/.test(d) ? ' (PVC, 8 in or smaller)' : '') + ',', 'taken apart, hauled off and the site cleaned up'], 64);
       return frame(unit, 'Removing a structure: ' + nm + '.', 'Removing a structure', s, measure(unit, unitLines(unit, 'removed')));
+    }
+  });
+
+  /* ---------- signals, lighting and electrical (items 610 to 690) ---------- */
+  const LENS = { GRN: '#2e9e4f', YEL: '#f2c230', RED: '#c0392b' };
+  const VERB = { install: 'installing', remove: 'removing', replace: 'replacing', move: 'relocating', repair: 'repairing', adjust: 'adjusting', stockpile: 'removing and saving' };
+  function elecThing(d) {
+    let s = d.replace(/^(INSTALL OF|INSTALL|INSTL|INST|INS OF|INS|REMOVAL OF|REMOVE\/REINSTL|REMOVE|REMOV|REPLACE OF|REPLACE|REPLC|REPL|RELOCATE OF|RELOCATE|RELOCT|REPAIR|MAINTAIN|SALVAGE|RETRO)\s+/, '');
+    [[/RDSD FLSH BEA(CON)?|RDSD FLASH BEACON|RDSD FLSH BCN/g, 'roadside flashing beacon'], [/\bASSM\b|\bASM\b|\bAM\b/g, 'assembly'], [/\bFND\b/g, 'foundation'], [/\bPED\b/g, 'pedestrian'], [/VEH SIG SEC|VH SG SEC/g, 'vehicle signal section'], [/TRAF SIG|TRF SIG/g, 'traffic signal'], [/\bPL\b/g, 'pole'], [/GRND MNT/g, 'ground mounted'], [/POLE MNT/g, 'pole mounted'], [/\bMNT\b/g, 'mount'], [/W\/O/g, 'without'], [/W\//g, 'with '], [/DRIL SHFT/g, 'drilled shaft'], [/\bILLUM\b|\bILLM\b/g, 'illumination'], [/\bRDWY\b/g, 'roadway'], [/\bELEC SERV\b/g, 'electrical service'], [/\bSERV SUPT\b/g, 'service support'], [/\bUNDGR\b/g, 'underground'], [/\bOVHD\b/g, 'overhead'], [/\bEXCLD\b/g, 'not including the'], [/\bTRANS\b/g, 'transformer'], [/\bENCLSE\b/g, 'enclosure'], [/WEATHPROOF/g, 'weatherproof'], [/\bSYS\b/g, 'system'], [/\bDET\b/g, 'detection'], [/\bVID\b/g, 'video'], [/\bARW\b/g, 'arrow'], [/\bGRN\b/g, 'green'], [/\bYEL\b/g, 'yellow'], [/\bFIXTRE\b/g, 'fixture'], [/\bPREV(ENT)?\b/g, 'preventive'], [/\bSCHED(ULE)?\b/g, 'scheduled'], [/\bMAINT\b/g, 'maintenance'], [/\bHI MA?ST\b/g, 'high mast'], [/\bSGN\b|\bSIG\b/g, 'signal'], [/\bCBL\b/g, 'cable']].forEach(function (p) { s = s.replace(p[0], p[1]); });
+    return s.toLowerCase().replace(/\b(led|hps|bbu|pvc|vivds)\b/g, function (m) { return m.toUpperCase(); }).replace(/\s+/g, ' ').replace(/\( /g, '(').trim();
+  }
+  function elecVerb(sz) {
+    const d = sz.text;
+    return /^MAINTAIN|PREV/.test(d) ? 'maintaining' : /^SALVAGE/.test(d) ? 'removing and saving' : /^REMOVE\/REINSTL/.test(d) ? 'taking down and putting back' : /^RELOC/.test(d) ? 'relocating' : /^(REMOV)/.test(d) ? 'removing' : /^(REPL)/.test(d) ? 'replacing' : /^REPAIR|^RE-STRAP/.test(d) ? 'repairing' : /^RETRO/.test(d) ? 'retrofitting' : 'installing';
+  }
+  function head3(x, y, mode) { return rect(x, y, 12, 30, mode, 'rx="2"') + [5, 15, 25].map(function (dy, i) { return '<circle cx="' + (x + 6) + '" cy="' + (y + dy) + '" r="3" fill="' + (mode === 'ref' ? C.refLine : [LENS.RED, LENS.YEL, LENS.GRN][i]) + '"/>'; }).join(''); }
+  const ELEC_AT = {
+    pole: [70, 150, 'signal pole'], arm: [120, 108, 'mast arm'], head: [146, 126, 'signal head'], lum: [109, 94, 'light fixture'], button: [300, 172, 'push button'], sign: [173, 124, 'sign'], cabinet: [250, 164, 'cabinet'],
+    service: [336, 150, 'power service'], box: [216, 196, 'ground box'], conduit: [150, 208, 'conduit'], cable: [150, 208, 'cable'], fnd: [70, 208, 'foundation'], detector: [226, 102, 'detector'], pedpole: [296, 160, 'pedestrian pole'], loop: [150, 190, 'wire loop in the pavement'], walk: [150, 188, 'curb, ramp or sidewalk']
+  };
+  function elecScene(hl, mode, label) {
+    const m = function (p) { return hl === p || hl === 'all' ? mode : 'ref'; };
+    let s = soil(190) + rect(60, 190, 20, 32, m('fnd')) + line('M80 208 H205 M227 208 H256 V190 M270 208 H330 V190', hl === 'conduit' || hl === 'cable' ? C.thisLine : C.refLine, hl === 'conduit' || hl === 'cable' ? 3 : 2, '6 3');
+    s += rect(205, 190, 22, 12, m('box')) + rect(66, 100, 8, 90, m('pole')) + rect(74, 106, 152, 5, m('arm')) + line('M70 100 V94 H104', hl === 'lum' || hl === 'all' ? C.thisLine : C.refLine, 2.5) + rect(100, 92, 18, 5, m('lum'));
+    s += head3(140, 111, m('head')) + head3(196, 111, m('head')) + rect(160, 113, 26, 12, m('sign')) + rect(222, 97, 9, 9, m('detector'));
+    s += rect(250, 150, 26, 40, m('cabinet')) + rect(294, 142, 5, 48, m('pedpole')) + rect(288, 130, 16, 13, m('pedpole')) + rect(299, 168, 5, 8, m('button')) + rect(327, 112, 6, 78, m('service')) + rect(333, 140, 12, 18, m('service'));
+    if (hl === 'loop') s += line('M110 190 H190', C.thisLine, 5);
+    if (hl === 'walk') s += rect(96, 185, 110, 5, mode);
+    const a = ELEC_AT[hl];
+    if (a) { used.this = true; const ly = a[1] > 185 ? 226 : a[1] < 130 ? a[1] + 62 : 226, lx = Math.min(a[0] + 22, 250); s += lead(lx, ly - 10, a[0], a[1], 'this') + t(lx - 6, ly, label || a[2], 'this', { bold: true }); }
+    return s;
+  }
+  function elecPart(d) {
+    return /HIGH MAST|HI MA?ST|WINCH|RAISE AND LOWER|AVIATION/.test(d) ? 'highmast' : /FND|FOUNDATION|DRIL SHFT|SCREW-IN/.test(d) ? 'fnd' : /GROUND BOX/.test(d) ? 'box' : /CONDUIT|ROAD BORE|DUCT/.test(d) ? 'conduit' :
+      /CABLE|CONDUCTOR|WIRE ROPE|MESSENGER|SPAN|GUY|LANYARD|STRAP|SPLICE|GROUND ROD|CORD|CBL/.test(d) ? 'cable' : /CABINET|BBU|CONTROLLER|ENCLSE/.test(d) ? 'cabinet' : /PUSH BUTTON/.test(d) ? 'button' :
+      /SERV|BREAKER|CONTACTOR|METER|SAFETY SWITCH|FUSE|DISCONNECT|PHOTOCELL|TIME CLOCK|TRANS \(|CONTROL CIRCUIT|HAND-OFF|TWIST LOCK/.test(d) ? 'service' : /SIG SEC|SG SEC|SIGNAL HEAD|LAMP UNIT|VISOR|BACKPLATE/.test(d) ? 'head' :
+      /LUMINAIRE MAST ARMS|LUMINAIRE ARMS/.test(d) ? 'lum' : /LUMINAIRE POLE|TRANSFORMER BASE|HAND HOLE|ACCESS HOLE|HARDWARE/.test(d) ? 'pole' : /LUMINAIRE|LAMP|LENS|BALLAST|ILLUM|WALL PACK|FIXTURE|SHIELD|STARTING AID/.test(d) ? 'lum' :
+      /DETECT|VIVDS|RADAR|ANTENNA/.test(d) ? 'detector' : /SIGNS/.test(d) ? 'sign' : /MAST ARM|DAMPING/.test(d) ? 'arm' : /PED POLE|PED PL|PEDESTRIAN POLE|PUSH BUTTON POLE|PUSH BUTTON POST/.test(d) ? 'pedpole' : /POLE/.test(d) ? 'pole' : /CURBS|SIDEWALKS|RAMPS/.test(d) ? 'walk' : 'all';
+  }
+  function highMast(unit, sz, what, lines) {
+    const d = sz.text, h = d.match(/\((\d+)\s*FT\)/), pm = what === 'pole' || what === 'all' ? 'this' : 'ref', rm = what === 'ring' || what === 'all' ? 'this' : 'ref';
+    let s = soil(200, 12, 206) + path('M106 200 L109 66 H115 L118 200 Z', pm) + rect(92, 60, 40, 6, rm) + [86, 100, 114, 128].map(function (x) { return rect(x, 66, 10, 6, rm); }).join('') + truck(140, 198) + (h ? vdim(70, 62, 200, h[1] + ' ft', C.ink, 'left') : '');
+    s += noteW(214, 56, ['THIS PRICE'].concat(lines), 28);
+    return frame(unit, 'High mast lighting: a very tall pole with a ring of lights, used at interchanges.', 'High mast lighting', s, measure(unit, unitLines(unit)));
+  }
+
+  Object.assign(DRAW, {
+    'elec-work': function (unit, sz) {
+      const d = sz.text, part = elecPart(d), verb = elecVerb(sz), thing = elecThing(d), mode = verb === 'removing' || verb === 'removing and saving' ? 'gone' : 'this';
+      if (part === 'highmast') return highMast(unit, sz, /POLE/.test(d) ? 'pole' : 'ring', [verb + ': ' + thing, 'work on a high mast light']);
+      const s = elecScene(part, mode) + noteW(14, 50, ['THIS PRICE', verb + ': ' + thing, /BORING|ROAD BORE/.test(d) ? 'drilled under the road without a trench' : /TRENCHING/.test(d) ? 'laid in a trench' : /JACKING/.test(d) ? 'pushed under the road' : '', 'maintenance work on a signal or lighting system'], 64);
+      return frame(unit, 'Signal and lighting maintenance: ' + verb + ' ' + thing + '.', 'Signal and lighting work', s, measure(unit, unitLines(unit, mode === 'gone' ? 'removed' : 'installed')));
+    },
+    'signal-system': function (unit, sz) {
+      const d = sz.text, rem = /^REMOV/.test(d), temp = /TEMP/.test(d);
+      const part = /PUSH BUTTON POLE|PUSH BUTTON POST|PED POLE|PED PL/.test(d) ? 'pedpole' : /PUSH BUTTON/.test(d) ? 'button' : /LP DETECT/.test(d) ? 'loop' : /DETECTOR CONTROLLER|DETECTOR UNIT/.test(d) ? 'cabinet' : /DETECTOR CBL/.test(d) ? 'cable' : 'all';
+      const lines = part === 'all' ? [(rem ? 'removing the traffic signals at one intersection' : temp ? 'temporary traffic signals used during construction' : /UPGRADE/.test(d) ? 'upgrading an existing traffic signal' : /FLASH BEACON|\(FLA\)/.test(d) ? 'a flashing beacon installation' : 'a complete traffic signal at one intersection') + (/DIAMOND/.test(d) ? ' (diamond interchange)' : '') + ',', /ISOLATED|\(ISO\)/.test(d) ? 'working on its own, not tied to other signals' : /SYSTEM/.test(d) ? 'tied in to work with neighboring signals' : '', /DPT SUP/.test(d) ? 'the State supplies the controller and cabinet' : rem ? '' : 'controller, cabinet, wiring and setup']
+        : part === 'pedpole' ? [elecVerb(sz) + ' a ' + (/PUSH BUTTON/.test(d) ? 'push button post' : 'pedestrian signal pole') + (/ORN/.test(d) ? ', ornamental style' : '') + (feetOf(sz) ? ', ' + feetOf(sz) + ' ft tall' : '') + ',', 'pole, base and hardware']
+        : part === 'button' ? ['pedestrian push button' + (/APS/.test(d) ? ' with sound and vibration for blind users (APS)' : ', standard')] : part === 'loop' ? ['vehicle detector loop: wire laid in a slot sawed into the pavement' + (/14 AWG/.test(d) ? ', 14 gauge wire' : '')] : [elecVerb(sz) + ' ' + elecThing(d)];
+      const s = elecScene(part, rem ? 'gone' : 'this') + noteW(14, 50, ['THIS PRICE'].concat(words(lines)), 64);
+      return frame(unit, 'Traffic signal work: ' + words(lines).join(' ') + '.', part === 'all' ? 'Traffic signal' : 'Traffic signal parts', s, measure(unit, unit === 'LF' ? ['Length of saw cut or', 'cable, in feet.'] : unitLines(unit)));
+    },
+    'light-pole': function (unit, sz) {
+      const d = sz.text, m = d.match(/(\d{2})\s*([TSB])\s*-\s*(\d+)(?:\s*-\s*(\d+))?/), w = d.match(/(\d+)\s*W/), verb = elecVerb(sz), mode = verb === 'removing' ? 'gone' : 'this';
+      const base = m ? m[2] : /SHOE/.test(d) ? 'S' : /TRANS-BASE/.test(d) ? 'T' : /BRIDGE|CTB|BARRIER/.test(d) ? 'B' : '', up = /U\/P|UNDERPASS/.test(d), lumOnly = /LUMINAIRE/.test(d), twin = m && m[4];
+      const ty = paren(sz, /\(TY\s*([A-Z]{2})\)/) || paren(sz, /\(TY([A-Z]{2})\)/), gy = base === 'B' ? 150 : 196, pmode = lumOnly ? 'ref' : mode;
+      let s = soil(196, 12, 206);
+      if (up) s += rect(40, 90, 140, 12, 'ref') + rect(96, 102, 28, 8, mode) + t(110, 84, 'under a bridge', 'ref', { anchor: 'middle', size: 9.5 });
+      else {
+        if (base === 'B') s += barrierShape(110, 196, 'ss', 'ref', 0.8);
+        s += rect(107, 66, 6, gy - 66, pmode) + (base === 'T' ? rect(101, 180, 18, 16, pmode) : base === 'S' ? rect(100, 192, 20, 4, pmode) : '') + line('M110 66 Q112 56 150 56', ink(pmode), 2.5) + rect(146, 54, 22, 6, mode) + (twin ? line('M110 66 Q108 56 70 56', ink(pmode), 2.5) + rect(52, 54, 22, 6, mode) : '');
+        if (m) s += vdim(84, 58, 196, m[1] + ' ft', C.ink, 'left') + t(160, 48, m[3] + ' ft arm', null, { anchor: 'middle', fill: C.ink, bold: true, size: 10 });
+      }
+      s += noteW(214, 56, ['THIS PRICE', (verb === 'installing' ? '' : verb + ' ') + (up ? 'an underpass light' : lumOnly ? 'the light fixture only' : 'a roadway light pole') + (m ? ', light ' + m[1] + ' ft above the road' : '') + ',', ty ? 'Type ' + ty + (/^S/.test(ty) ? ' (steel pole)' : ty === 'AL' ? ' (aluminum pole)' : '') : '', base === 'T' ? 'breakaway transformer base' : base === 'S' ? 'shoe base bolted to its foundation' : base === 'B' ? 'mounted on a barrier or bridge' : '', twin ? 'two arms, ' + m[3] + ' and ' + m[4] + ' ft' : '', w ? w[1] + ' watt equivalent LED fixture' : '', /TEMP/.test(d) ? 'temporary lighting during construction' : ''], 28);
+      return frame(unit, 'Roadway illumination assembly: a street light pole with its arm and fixture.', 'Roadway light', s, measure(unit, unitLines(unit)));
+    },
+    'high-mast': function (unit, sz) {
+      const d = sz.text, pole = /POLE/.test(d), h = d.match(/\((\d+)\s*FT\)/), mph = d.match(/(\d+)\s*MPH/), fx = d.match(/(\d+)\s*FI/);
+      return highMast(unit, sz, pole ? 'pole' : 'ring', pole ? ['high mast light pole' + (h ? ', ' + h[1] + ' ft tall' : '') + ',', mph ? 'designed for ' + mph[1] + ' mph wind' : '', 'pole and lowering gear, set on its foundation'] : [(/^REPL/.test(d) ? 'replacing ' : '') + 'the ring of LED lights at the top' + (fx ? ', ' + fx[1] + ' fixtures' : '') + ',', /ASYM/.test(d) ? 'asymmetric light pattern' : /SYM/.test(d) ? 'symmetric light pattern' : '', paren(sz, /\(TY\s*([A-Z])\)/) ? 'Type ' + paren(sz, /\(TY\s*([A-Z])\)/) : '', /SHLD/.test(d) ? 'with shields' : '']);
+    },
+    conduit: function (unit, sz) {
+      const d = sz.text, sizeM = d.match(/\((\d+(?:\s+\d\/\d)?|\d\/\d)\s*"\)/), bore = /BORE/.test(d), conc = /CONC ENCSE/.test(d), stl = /STL ENCSE/.test(d), multi = /MULTI-DUCT/.test(d), marker = /MARKER/.test(d);
+      const mat = /PVC/.test(d) ? 'PVC plastic' + (/SCH 80|PVC-80/.test(d) ? ', Schedule 80 (heavy wall)' : /SCH 40|PVC-40/.test(d) ? ', Schedule 40 (standard wall)' : '') : /\(RM\)|RMC/.test(d) ? 'rigid metal' : /HDPE/.test(d) ? 'HDPE plastic (flexible)' : '';
+      const r = multi ? 16 : Math.max(5, Math.min(15, (sz.diaIn || 2) * 2.6)), cy = 176;
+      let s = soil(96, 12, 206);
+      if (marker) s += rect(105, 60, 8, 60, 'this') + rect(101, 60, 16, 18, 'this') + line('M40 170 H190', C.refLine, 2, '6 3');
+      else {
+        s += (bore ? rect(12, 86, 194, 10, 'ref') + t(110, 80, 'road stays open, no trench', 'ref', { anchor: 'middle', size: 9.5 }) + arrow(40, cy, 80, cy) : path('M90 96 L96 196 H124 L130 96 Z', 'ref', 'fill-opacity="0.5"'));
+        s += (conc ? rect(110 - r - 10, cy - r - 10, 2 * r + 20, 2 * r + 20, 'this') : '') + (stl ? circle(110, cy, r + 8, 'this') : '') + '<circle cx="110" cy="' + cy + '" r="' + r + '" fill="' + C.bg + '" stroke="' + C.thisLine + '" stroke-width="3"/>' + (multi ? [[-6, -6], [6, -6], [-6, 6], [6, 6]].map(function (p) { return '<circle cx="' + (110 + p[0]) + '" cy="' + (cy + p[1]) + '" r="4.5" fill="none" stroke="' + C.thisLine + '" stroke-width="1.5"/>'; }).join('') : '');
+        used.this = true;
+        if (sizeM) s += t(110 + r + (stl || conc ? 16 : 8), cy + 4, sizeM[1] + ' in', null, { fill: C.ink, bold: true, size: 10 });
+      }
+      s += noteW(214, 56, ['THIS PRICE', marker ? 'a marker post showing where buried fiber optic cable runs' : (multi ? 'ITS multi-duct: one outer pipe holding several inner ducts for fiber' : 'electrical conduit: the pipe that wires are pulled through') + (sizeM ? ', ' + sizeM[1] + ' in' : '') + ',', marker ? '' : mat, bore ? 'bored under the road' + (/ROCK/.test(d) ? ', through rock' : '') : marker ? '' : 'laid in a trench and backfilled', conc ? 'encased in concrete' : stl ? 'inside a steel casing' : ''], 28);
+      return frame(unit, 'Conduit: pipe that protects electrical and communication cables.', multi ? 'ITS multi-duct conduit' : marker ? 'Cable marker' : 'Conduit', s, measure(unit, unit === 'EA' ? ['Each marker.'] : ['Length of conduit, in', 'feet.']));
+    },
+    wire: function (unit, sz) {
+      const d = sz.text, n = Number((d.match(/\((\d+)\s*CONDR\)/) || [])[1] || 1), awg = d.match(/\((\d+)\s*AWG\)/), no = d.match(/\((?:NO\.\s*)?([\d/]+(?:\s*KCMIL)?)\)/), bare = /BARE/.test(d), strand = /STRAND/.test(d), rem = /^REMOVE/.test(d), sig = /TRF SIG/.test(d), tray = /TRAY/.test(d);
+      const R = 44, cx = 110, cy = 140, k = Math.min(n, 21), rr = k === 1 ? 20 : Math.max(4, Math.min(13, 60 / Math.sqrt(k) / 1.7));
+      let s = (bare || strand ? '' : '<circle cx="' + cx + '" cy="' + cy + '" r="' + R + '" fill="#3a4250" stroke="' + C.thisLine + '" stroke-width="2"/>');
+      for (let i = 0; i < k; i++) { const a = i * 2.4, rad = k === 1 ? 0 : (R - rr - 5) * Math.sqrt((i + 0.5) / k); s += '<circle cx="' + (cx + rad * Math.cos(a)).toFixed(1) + '" cy="' + (cy + rad * Math.sin(a)).toFixed(1) + '" r="' + (strand ? 22 : rr) + '" fill="' + (strand ? '#aab2bd' : '#c9832e') + '" stroke="' + C.thisLine + '" stroke-width="1.5"/>'; }
+      used.this = true;
+      s += t(cx, 206, 'end view, much enlarged', 'ref', { anchor: 'middle', size: 9.5 }) + (rem ? cross(cx - R, cy - R, 2 * R, 2 * R) : '');
+      s += noteW(214, 56, ['THIS PRICE', (rem ? 'removing ' : '') + (strand ? 'galvanized steel strand that holds up overhead cables' + (sz.text.match(/\(([\d/]+)"\)/) ? ', ' + sz.text.match(/\(([\d/]+)"\)/)[1] + ' in' : '') : sig ? 'traffic signal cable' + (paren(sz, /\(TY\s*([A-Z])\)/) ? ', Type ' + paren(sz, /\(TY\s*([A-Z])\)/) : '') : tray ? 'tray cable' : 'electrical wire' + (no ? ', size No. ' + no[1].replace(/KCMIL/, 'kcmil').replace(/^(\d+) kcmil/, '$1 kcmil') : '')) + ',', n > 1 ? n + ' wires inside one jacket' : '', awg ? awg[1] + ' gauge (smaller number is thicker wire)' : '', bare ? 'bare copper, used for grounding' : /INSULATED/.test(d) ? 'insulated' : '', rem ? '' : strand ? 'strung between poles' : 'pulled into conduit or hung, and connected'], 28);
+      return frame(unit, 'Electrical conductors and cable.', strand ? 'Steel strand' : 'Wire and cable', s, measure(unit, ['Length of wire or', 'cable, in feet.']));
+    },
+    'ground-box': function (unit, sz) {
+      const d = sz.text, dm = d.match(/\((\d{2})(\d{2})(\d{2})\)/), apron = /APRN|APRON/.test(d), verb = elecVerb(sz), mode = verb === 'removing' ? 'gone' : 'this', its = /ITS/.test(d), ty = paren(sz, /\bTY\s*([A-Z0-9]+)\b/);
+      let s = soil(120, 12, 206) + (apron ? rect(44, 114, 132, 10, mode) : '') + path('M70 120 V196 H78 V128 H142 V196 H150 V120 Z', mode) + rect(68, 112, 84, 8, mode) + stones([[84, 200, 6], [98, 202, 6], [112, 200, 6], [126, 202, 6], [138, 200, 6]], 'ref') + line('M12 170 H70 M150 170 H206', C.refLine, 4) + (mode === 'gone' ? cross(60, 110, 100, 92) : '');
+      s += t(110, 104, 'lid flush with the ground', 'ref', { anchor: 'middle', size: 9.5 });
+      s += noteW(214, 56, ['THIS PRICE', (verb === 'installing' ? '' : verb + ' ') + (its ? 'an ITS ground box' : 'a ground box') + ': a buried box where cables are pulled and spliced,', ty && !/BATTERY/.test(d) ? 'Type ' + ty : /BATTERY/.test(d) ? 'battery type' : '', /PCAST/.test(d) ? 'precast concrete' : /POLY/.test(d) ? 'polymer concrete' : '', dm ? 'about ' + Number(dm[1]) + ' x ' + Number(dm[2]) + ' x ' + Number(dm[3]) + ' in' : '', apron ? 'with a concrete apron around it' : '', /SECURE LID/.test(d) ? 'with a locking lid' : ''], 28);
+      return frame(unit, 'Ground box: a buried pull box for electrical and communication cables.', 'Ground box', s, measure(unit, ['Each box.']));
+    },
+    'timber-pole': function (unit, sz) {
+      const d = sz.text, h = d.match(/(\d+)\s*FT/), cl = d.match(/CL\s*(\d)/);
+      const s = soil(196, 12, 206) + path('M105 222 L107 60 H113 L115 222 Z', 'this') + (h ? vdim(84, 60, 222, h[1] + ' ft pole', C.ink, 'left') : '') + line('M113 70 H190', C.refLine, 1.5) +
+        noteW(214, 56, ['THIS PRICE', 'treated timber pole' + (h ? ', ' + h[1] + ' ft long' : '') + (cl ? ', Class ' + cl[1] : '') + ',', 'set in the ground to carry overhead wires or signals'], 28);
+      return frame(unit, 'Treated timber pole.', 'Timber pole', s, measure(unit, ['Each pole.']));
+    },
+    'elec-service': function (unit, sz) {
+      const d = sz.text, rem = /^REMOVE/.test(d), mode = rem ? 'gone' : 'this', m = d.match(/TY\s*([A-Z])\s*(\d+\/\d+)\s*(\d{3})\s*\((NS|SS)\)\s*(SS|AL|GS)\s*\(([A-Z])\)\s*(PS|SP|TP|GC|SF|EX|TS|OT)\s*\(([UO])\)/);
+      const sup = m ? m[7] : 'SP', oh = m && m[8] === 'O', ped = sup === 'PS';
+      let s = soil(196, 12, 206);
+      if (ped) s += rect(84, 190, 52, 6, 'ref') + rect(90, 120, 40, 70, mode) + circle(110, 140, 8, mode);
+      else s += rect(107, 70, 6, 126, sup === 'EX' ? 'ref' : mode) + rect(113, 120, 30, 40, mode) + circle(100, 132, 8, mode) + (oh ? line('M110 72 Q60 84 14 70', C.refLine, 1.5) : '');
+      if (!oh) s += line('M110 196 V214 H14', C.refLine, 3, '6 3');
+      if (rem) s += cross(80, 70, 70, 126);
+      const SUP = { PS: 'on a pedestal', SP: 'on a steel pole', TP: 'on a timber pole', GC: 'on a granite concrete pole', SF: 'on a steel frame', EX: 'on an existing pole', TS: 'on a traffic signal pole', OT: 'on another support' };
+      s += noteW(214, 56, ['THIS PRICE', rem ? 'removing an electrical service' : /^RELOC/.test(d) ? 'moving an electrical service to a new spot' : 'electrical service: where utility power comes in, with the meter and breakers,', m ? 'Type ' + m[1] + ', ' + m[2] + ' volts' + (m[3] !== '000' ? ', ' + Number(m[3]) + ' amp' : '') : '', m ? (m[4] === 'SS' ? 'with a safety switch' : 'no safety switch') : '', m ? { SS: 'stainless steel', AL: 'aluminum', GS: 'galvanized steel' }[m[5]] + ' enclosure' : '', m ? SUP[sup] : '', m ? (oh ? 'power fed from overhead' : 'power fed from underground') : ''], 28);
+      return frame(unit, 'Electrical service: the meter and breaker point that powers signals or lighting.', 'Electrical service', s, measure(unit, ['Each service.']));
+    },
+    'signal-head': function (unit, sz) {
+      const d = sz.text, plate = /BACK\s*PLATE|BRDR/.test(d), ped = /^PED SIG/.test(d), col = /GRN/.test(d) ? 'GRN' : /YEL/.test(d) ? 'YEL' : /RED/.test(d) ? 'RED' : '', arw = /ARW/.test(d), nsec = Number((d.match(/\((\d)\s*SECT?\)/) || [])[1] || 3), dia = d.match(/\((\d+)"\)/);
+      let s = '';
+      if (plate) { const h = nsec * 30 + 24; s += '<rect x="74" y="' + (140 - h / 2) + '" width="72" height="' + h + '" rx="4" fill="#22282f" stroke="' + (/REFL|REF BRDR/.test(d) ? MARK.Y : C.thisLine) + '" stroke-width="' + (/REFL|REF BRDR/.test(d) ? 5 : 2) + '"/>' + rect(96, 140 - nsec * 15, 28, nsec * 30, 'ref'); for (let i = 0; i < nsec; i++) s += circle(110, 140 - nsec * 15 + 15 + i * 30, 10, 'ref'); used.this = true; }
+      else if (ped) s += rect(78, 100, 64, 64, 'this', 'rx="4"') + '<rect x="84" y="106" width="52" height="52" fill="#22282f"/>' + t(110, 141, /COUNTDOWN/.test(d) ? '12' : 'WALK', null, { anchor: 'middle', bold: true, size: /COUNTDOWN/.test(d) ? 26 : 14, fill: '#f08a24' });
+      else s += rect(78, 100, 64, 72, 'this', 'rx="5"') + '<circle cx="110" cy="136" r="24" fill="' + (LENS[col] || '#8a929c') + '" stroke="' + C.thisLine + '" stroke-width="2"/>' + (arw ? '<path d="M122 136 H102 M108 128 L98 136 L108 144" fill="none" stroke="#22282f" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>' : '') + path('M78 104 Q110 84 142 104', 'this');
+      const CN = { GRN: 'green', YEL: 'yellow', RED: 'red' };
+      s += noteW(214, 56, ['THIS PRICE', plate ? (/RETROFIT/.test(d) ? 'reflective border sheeting added to a backplate' : 'backplate: the dark panel behind a signal head that makes it easier to see') + ',' : ped ? 'pedestrian signal section,' : 'one section of a vehicle signal head,', plate ? 'for a ' + nsec + '-section head' : ped ? (/COUNTDOWN/.test(d) ? 'with countdown timer' : /2 INDICATIONS/.test(d) ? 'hand and walking person' : 'LED') : (dia ? dia[1] + ' in ' : '') + (col ? CN[col] + ' ' : '') + (/U-TURN/.test(d) ? 'U-turn arrow' : arw ? 'arrow' : 'ball') + ', LED', plate && /REFL|REF BRDR/.test(d) ? 'with a reflective yellow border' : '', /VENT/.test(d) ? 'vented to let wind through' : '', /ALUM/.test(d) ? 'aluminum' : '', /LENS ONLY/.test(d) ? 'the LED lens unit only, not the housing' : ''], 28);
+      return frame(unit, 'Signal head parts: sections, pedestrian signals and backplates.', plate ? 'Signal backplate' : ped ? 'Pedestrian signal' : 'Signal section', s, measure(unit, ['Each one.']));
+    },
+    beacon: function (unit, sz) {
+      const d = sz.text, verb = elecVerb(sz), mode = verb === 'removing' ? 'gone' : 'this', solar = /SOLAR/.test(d);
+      const s = soil(196, 12, 206) + rect(107, 70, 6, 126, mode) + path('M110 100 l26 26 l-26 26 l-26 -26 Z', mode) + '<circle cx="110" cy="80" r="10" fill="' + MARK.Y + '" stroke="' + C.thisLine + '" stroke-width="2"/>' + (solar ? path('M118 52 l34 -10 l4 12 l-34 10 Z', mode) : '') + (mode === 'gone' ? cross(80, 50, 70, 146) : '') +
+        noteW(214, 56, ['THIS PRICE', (verb === 'installing' ? '' : verb + ' ') + 'a roadside flashing beacon: a warning sign with a flashing yellow light,', solar ? 'solar powered, no power line needed' : 'wired to an electrical service', verb === 'installing' ? 'post, beacon, controls and foundation' : ''], 28);
+      return frame(unit, 'Roadside flashing beacon assembly.', 'Roadside flashing beacon', s, measure(unit, ['Each assembly.']));
+    },
+    'signal-pole': function (unit, sz) {
+      const d = sz.text, arms = d.match(/\((\d+)(?:\s*-\s*(\d+))?\s*'\)/), lumArm = /LUM ARM/.test(d), strain = /STR\b|STRAIN/.test(d) && !arms, lum = /LUM/.test(d), ilsn = /ILSN/.test(d), verb = elecVerb(sz), mode = verb === 'removing' ? 'gone' : 'this';
+      const a1 = arms && !lumArm ? Number(arms[1]) : 0, a2 = arms && arms[2] ? Number(arms[2]) : 0, px = a2 ? 150 : 70, len = function (f) { return 50 + f * 2.2; };
+      let s = soil(196) + rect(px - 4, 120, 8, 76, mode) + rect(px - 10, 196, 20, 26, 'ref');
+      if (a1) s += rect(px + 4, 126, len(a1), 5, mode) + head3(px + len(a1) - 16, 131, 'ref') + head3(px + len(a1) / 2, 131, 'ref') + hdim(px + 4, px + 4 + len(a1), 116, a1 + ' ft arm') + (ilsn ? rect(px + 14, 133, 40, 12, mode) + t(px + 34, 142, 'street name', 'this', { anchor: 'middle', size: 7.5 }) : '');
+      if (a2) s += rect(px - 4 - len(a2) * 0.7, 126, len(a2) * 0.7, 5, mode) + head3(px - len(a2) * 0.7, 131, 'ref') + t(px - 8, 144, a2 + ' ft arm', null, { anchor: 'end', fill: C.ink, bold: true, size: 10 });
+      if (strain) s += line('M' + (px + 4) + ' 128 Q200 144 330 128', C.refLine, 1.5) + head3(170, 138, 'ref') + head3(240, 138, 'ref') + rect(326, 120, 8, 76, 'ref');
+      if (lum) s += line('M' + px + ' 120 V104 H' + (px - 36), C.thisLine, 2.5) + rect(px - 48, 102, 18, 5, mode);
+      s += noteW(14, 54, ['THIS PRICE', (verb === 'installing' ? '' : verb + ' ') + (lumArm ? 'a light arm on a signal pole' + (arms ? ', ' + arms[1] + ' ft' : '') : 'a steel traffic signal pole' + (strain ? ' for signals hung on a span wire' + (paren(sz, /\(TY\s*([A-Z])\)/) ? ', Type ' + paren(sz, /\(TY\s*([A-Z])\)/) : '') : a2 ? ' with two mast arms, ' + a1 + ' and ' + a2 + ' ft' : a1 ? ' with one mast arm, ' + a1 + ' ft' : '')) + ',', words([lum && !lumArm ? 'with a street light on top' : '', ilsn ? 'with a lighted street name sign' : '']).join(' and '), 'signal heads and the foundation are separate items'], 64);
+      return frame(unit, 'Traffic signal pole assembly: the pole and mast arms that hold the signal heads.', 'Traffic signal pole', s, measure(unit, ['Each pole assembly.']));
     }
   });
 

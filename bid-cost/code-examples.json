@@ -186,6 +186,33 @@
         "499"
       ],
       "note": "Bridge and structure items (400 to 499) not covered by the drainage set. All rules are marked unverified until checked against each Measurement and Payment article."
+    },
+    "electrical_set": {
+      "items": [
+        "610",
+        "613",
+        "614",
+        "617",
+        "618",
+        "619",
+        "620",
+        "621",
+        "623",
+        "624",
+        "625",
+        "627",
+        "628",
+        "680",
+        "681",
+        "682",
+        "684",
+        "685",
+        "686",
+        "687",
+        "688",
+        "690"
+      ],
+      "note": "Signal, lighting and electrical items (610 to 690). All rules are marked unverified until checked against each Measurement and Payment article."
     }
   },
   "rules": [
@@ -3443,6 +3470,315 @@
         "New bearings are Item 434."
       ],
       "spec": "TxDOT 2024 Standard Specifications, Item 499. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "610",
+      "item": "610",
+      "diagram": "light-pole",
+      "unit_how": "Each assembly.",
+      "included": [
+        "The pole, arm, fixture and wiring inside the pole, for the action in the description."
+      ],
+      "separate": [
+        "The foundation is Item 416. Conduit is Item 618 and wire is Item 620."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 610. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "613",
+      "item": "613",
+      "diagram": "high-mast",
+      "unit_how": "Each pole.",
+      "included": [
+        "The pole and its lowering equipment, erected."
+      ],
+      "separate": [
+        "The foundation is Item 416. The light ring and fixtures are Item 614."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 613. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "614",
+      "item": "614",
+      "diagram": "high-mast",
+      "unit_how": "Each assembly.",
+      "included": [
+        "The ring, fixtures and wiring at the top of the pole."
+      ],
+      "separate": [
+        "The pole is Item 613."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 614. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "617",
+      "item": "617",
+      "diagram": "light-pole",
+      "unit_how": "By the unit on this row. Each, or per month.",
+      "included": [
+        "Furnishing, running and removing the temporary lighting."
+      ],
+      "separate": [
+        "Permanent lighting is Item 610."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 617. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "618",
+      "item": "618",
+      "diagram": "conduit",
+      "unit_how": "Foot of conduit.",
+      "included": [
+        "The conduit, fittings, trenching or boring, and backfill."
+      ],
+      "separate": [
+        "Wire is Item 620. Ground boxes are Item 624."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 618. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "619",
+      "item": "619",
+      "diagram": "conduit",
+      "unit_how": "By the unit on this row. Foot of duct, or each marker.",
+      "included": [
+        "The multi-duct, fittings, trenching or boring, and backfill."
+      ],
+      "separate": [
+        "Fiber optic cable is a separate item. ITS ground boxes are Item 623."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 619. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "620",
+      "item": "620",
+      "diagram": "wire",
+      "unit_how": "Foot of wire.",
+      "included": [
+        "The wire, pulled in and connected."
+      ],
+      "separate": [
+        "Conduit is Item 618."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 620. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "621",
+      "item": "621",
+      "diagram": "wire",
+      "unit_how": "Foot of cable.",
+      "included": [
+        "The cable, installed and connected."
+      ],
+      "separate": [
+        "Conduit is Item 618."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 621. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "623",
+      "item": "623",
+      "diagram": "ground-box",
+      "unit_how": "Each box.",
+      "included": [
+        "The box, lid, gravel base and apron when the description includes one."
+      ],
+      "separate": [
+        "Conduit is Item 618 or 619."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 623. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "624",
+      "item": "624",
+      "diagram": "ground-box",
+      "unit_how": "Each box.",
+      "included": [
+        "The box, lid, gravel base and apron when the description includes one."
+      ],
+      "separate": [
+        "Conduit is Item 618."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 624. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "625",
+      "item": "625",
+      "diagram": "wire",
+      "unit_how": "Foot of strand.",
+      "included": [
+        "The steel strand and its hardware, installed."
+      ],
+      "separate": [
+        "Poles are Item 627 or 686."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 625. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "627",
+      "item": "627",
+      "diagram": "timber-pole",
+      "unit_how": "Each pole.",
+      "included": [
+        "The pole, set in the ground."
+      ],
+      "separate": [
+        "Guys, anchors and anything mounted on the pole are separate."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 627. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "628",
+      "item": "628",
+      "diagram": "elec-service",
+      "unit_how": "Each service.",
+      "included": [
+        "The enclosure, breakers, meter base and support of the kind in the description."
+      ],
+      "separate": [
+        "The power company connection fee is not part of this price.",
+        "Conduit and wire beyond the service are Items 618 and 620."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 628. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "680",
+      "item": "680",
+      "diagram": "signal-system",
+      "unit_how": "Each intersection.",
+      "included": [
+        "Putting the signal together and making it work: controller, cabinet, wiring and testing."
+      ],
+      "separate": [
+        "Poles are Item 686, heads are Item 682, cable is Item 684, conduit is Item 618."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 680. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "681",
+      "item": "681",
+      "diagram": "signal-system",
+      "unit_how": "Each intersection.",
+      "included": [
+        "Furnishing, running and removing the temporary signals."
+      ],
+      "separate": [
+        "Permanent signal work is Item 680."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 681. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "682",
+      "item": "682",
+      "diagram": "signal-head",
+      "unit_how": "Each one.",
+      "included": [
+        "The signal section or backplate, mounted and connected."
+      ],
+      "separate": [
+        "Poles and mast arms are Item 686. Cable is Item 684."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 682. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "684",
+      "item": "684",
+      "diagram": "wire",
+      "unit_how": "Foot of cable.",
+      "included": [
+        "The cable, installed and connected."
+      ],
+      "separate": [
+        "Conduit is Item 618."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 684. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "685",
+      "item": "685",
+      "diagram": "beacon",
+      "unit_how": "Each assembly.",
+      "included": [
+        "The post, beacon, controls and foundation, for the action in the description."
+      ],
+      "separate": [
+        "The sign on the post may be Item 636 or 644."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 685. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "686",
+      "item": "686",
+      "diagram": "signal-pole",
+      "unit_how": "Each pole assembly.",
+      "included": [
+        "The pole, mast arms and hardware in the description."
+      ],
+      "separate": [
+        "The foundation is Item 416. Signal heads are Item 682."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 686. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "687",
+      "item": "687",
+      "diagram": "signal-system",
+      "unit_how": "Each one.",
+      "included": [
+        "The pole, base and hardware, for the action in the description."
+      ],
+      "separate": [
+        "Push buttons are Item 688. Pedestrian signal heads are Item 682."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 687. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "688",
+      "item": "688",
+      "diagram": "signal-system",
+      "unit_how": "By the unit on this row. Each, or foot of saw cut.",
+      "included": [
+        "The detector or push button, installed and connected."
+      ],
+      "separate": [
+        "Cable back to the cabinet is Item 684."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 688. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
+      "unverified": true
+    },
+    {
+      "id": "690",
+      "item": "690",
+      "diagram": "elec-work",
+      "unit_how": "By the unit on this row.",
+      "included": [
+        "Labor, equipment and materials for the maintenance task in the description."
+      ],
+      "separate": [
+        "Materials the State supplies are not part of this price."
+      ],
+      "spec": "TxDOT 2024 Standard Specifications, Item 690. Notes here are a general guide and have not yet been checked against the Measurement and Payment articles.",
       "unverified": true
     }
   ]

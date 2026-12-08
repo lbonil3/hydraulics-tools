@@ -348,7 +348,7 @@ console.log('ok');
   assert.strictEqual(ex('479-6005').diagram, 'adjust');
   assert.strictEqual(L.resolveExample(shipped, '100-6001', 'PREPARING ROW').diagram, 'prep-row');
   assert.strictEqual(L.resolveExample(shipped, '666-6017', 'REFL PAV MRKR TY I-C').diagram, 'marking');
-  assert.strictEqual(L.resolveExample(shipped, '618-6023', 'CONDT (PVC) (SCH 40) (2")'), null);
+  assert.strictEqual(L.resolveExample(shipped, '730-6001', 'FULL - WIDTH MOWING'), null);
   assert.strictEqual(ex('400-6025').diagram, 'deep-excav');
   // Four-digit special specs share the first three digits but are not that Item.
   assert.strictEqual(L.resolveExample(shipped, '4021-6001', 'TIP TESTING(DRILL SHAFT)'), null);
@@ -400,7 +400,7 @@ console.log('ok');
       assert.strictEqual(line.county, null);
     });
   });
-  assert.strictEqual(samples.by_code['618-6023'], undefined);
+  assert.strictEqual(samples.by_code['730-6001'], undefined);
   assert.ok(samples.by_code['496-6009'], 'bridge removal codes now have stored prices for their example');
   assert.ok(samples.by_code['100-6001'], 'earthwork codes now have stored prices for their example');
 
@@ -682,4 +682,35 @@ console.log('ok');
   assert.ok(/for a headwall/.test(A.exampleSvg('conc-pour', 'CY', 'CL C CONC (HEADWALL)')));
   assert.notStrictEqual(A.exampleSvg('bridge-part', 'CY', 'CL C CONC (ABUT)'), A.exampleSvg('bridge-part', 'CY', 'CL C CONC (COLUMN)'));
   console.log('ok structure examples (' + n + ' codes)');
+}
+
+// Signal, lighting and electrical examples (items 610 to 690).
+{
+  const A = require('./example-art.js');
+  const catalog = require('./code-examples.json');
+  const prices = require('./prices.json');
+  const words = function (kind, unit, desc) { return A.exampleSvg(kind, unit, desc).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '); };
+  let n = 0;
+  prices.rows.forEach(function (r) {
+    if (!/^6\d\d-/.test(r.bid_code)) return;
+    const e = L.resolveExample(catalog, r.bid_code, r.description);
+    assert.ok(e, 'has an example: ' + r.bid_code + ' ' + r.description);
+    assert.ok(A.kinds.indexOf(e.diagram) !== -1, e.diagram);
+    assert.ok(!/NaN|undefined/.test(A.exampleSvg(e.diagram, r.unit, r.description)), 'clean drawing: ' + r.bid_code);
+    n++;
+  });
+  assert.ok(n > 2300, 'codes in the 600 items: ' + n);
+  catalog.meta.electrical_set.items.forEach(function (item) {
+    catalog.rules.filter(function (r) { return r.item === item; }).forEach(function (r) { assert.strictEqual(r.unverified, true, r.id); });
+  });
+  assert.ok(/40 ft above the road/.test(words('light-pole', 'EA', 'IN RD IL (TY SA) 40T-8 (250W EQ) LED')) && /transformer base/.test(words('light-pole', 'EA', 'IN RD IL (TY SA) 40T-8 (250W EQ) LED')));
+  assert.ok(/150 ft tall/.test(words('high-mast', 'EA', 'HI MST IL POLE (150 FT)( 80 MPH)')));
+  assert.ok(/Schedule 40/.test(words('conduit', 'LF', 'CONDT (PVC) (SCH 40) (2") (BORE)')) && /bored under the road/.test(words('conduit', 'LF', 'CONDT (PVC) (SCH 40) (2") (BORE)')));
+  assert.ok(/5 wires inside one jacket/.test(words('wire', 'LF', 'TRF SIG CBL (TY A)(12 AWG)(5 CONDR)')));
+  assert.ok(/24 x 36 x 36 in/.test(words('ground-box', 'EA', 'ITS GND BOX(PCAST) TY 1 (243636)')));
+  assert.ok(/240\/480 volts, 100 amp/.test(words('elec-service', 'EA', 'ELC SRV TY A 240/480 100(SS)SS(E)GC(U)')));
+  assert.ok(/two mast arms, 50 and 44 ft/.test(words('signal-pole', 'EA', "INS TRF SIG PL AM(S)2 ARM(50-44')LUM")));
+  assert.ok(/green arrow/.test(words('signal-head', 'EA', 'VEH SIG SEC (12")LED(GRN ARW)')));
+  assert.ok(/replacing: luminaire fixture \(LED\)/.test(words('elec-work', 'EA', 'REPLACE LUMINAIRE FIXTURE (LED)')));
+  console.log('ok signal and lighting examples (' + n + ' codes)');
 }
