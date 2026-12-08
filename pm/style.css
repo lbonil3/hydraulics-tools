@@ -1033,3 +1033,13 @@ html[data-rptfont] .pie text,html[data-rptfont] .gantt text{font-family:var(--rp
 .treewrap:has(.minimap:not([hidden])) .zoombar{max-width:calc(100% - 230px)}
 @media (max-width:760px){.minimap,.crumbs{display:none}.treehud{max-width:calc(100% - 28px)}}
 @media print{.treehud,.minimap{display:none}}
+/* v3.33 status from the tree: the status on a sheet node is a button that opens a 4-status menu */
+.stbtn{display:inline;border:0;background:none;padding:1px 3px 1px 2px;margin:-1px 0 -1px -2px;font:inherit;color:inherit;border-radius:5px;cursor:pointer;white-space:nowrap}
+.stbtn::after{content:" ▾";font-size:.8em;opacity:0}
+.stbtn:hover,.stbtn:focus-visible{color:var(--text);background:var(--surface2);outline:none}
+.stbtn:hover::after,.stbtn:focus-visible::after{opacity:.7}
+.stbtn:focus-visible{box-shadow:0 0 0 2px var(--brand)}
+.ctxsep{font-size:11px;color:var(--muted);padding:6px 10px 2px;border-top:1px solid var(--line);margin-top:3px}
+.ctxitem.stitem .dot{margin-right:0}
+.ctxitem.on{font-weight:600}
+.ctxon{color:var(--brand)}
