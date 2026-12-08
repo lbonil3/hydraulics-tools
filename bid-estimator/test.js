@@ -59,7 +59,8 @@ t('FTB install 12,000 LF', () => {
   assert(ftbI.comments.some((c) => /grouped price-vs-quantity slope .* this code .* Item 5002 \(LF\) family .* all TxDOT items/.test(c)));
   assert(ftbI.warnings.some((w) => /Extrapolated beyond data/.test(w)));
   assert(/580 LF, Smith County/.test(ftbI.sentence) && /extrapolated/.test(ftbI.sentence));
-  assert(/^Unit price based on 2024–2026 TxDOT bid tabulations/.test(ftbI.sentence));
+  // Year span comes from this code's own bids (2024–2026 in the Oct 2026 pull); any span passes so the monthly refresh does not break it.
+  assert(/^Unit price based on \d{4}(–\d{4})? TxDOT bid tabulations/.test(ftbI.sentence));
 });
 t('FTB remove 12,000 LF', () => {
   assert(ftbR.extrapolated && ftbR.confidence === 'Low');

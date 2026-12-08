@@ -780,3 +780,40 @@ console.log('ok');
   assert.ok(/no standard drawing/.test(words('special-item', 'EA', 'CATENARY ASSEMBLY CA-06')));
   console.log('ok special-spec examples (' + n + ' codes, ' + generic + ' with the general card)');
 }
+
+// Monthly refresh: build-csv.js turns raw low-bid lines into the Bid Cost price tables.
+{
+  const B = require('./build-csv.js');
+  const fs = require('fs'), path = require('path'), os = require('os');
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'bidcsv-'));
+  const raw = path.join(tmp, 'lowbid.ndjson');
+  const line = (code, desc, qty, price, district) => JSON.stringify({ bid_code: code, bid_item_description: desc, measurement_unit: 'LF',
+    bid_item_quantity: String(qty), bid_item_unit_price_amount: String(price), project_actual_let_date: '2026-11-05T00:00:00.000', district_division: district });
+  fs.writeFileSync(raw, [
+    line('464-7001', 'RC PIPE (CL III)(18 IN)', 100, 80, 'Houston'),
+    line('464-7001', 'RC PIPE (CL III)(18 IN)', 300, 100, 'Austin'),
+    line('464-7001', 'RC PIPE (CL III)(18 IN)', 100, 120, 'Houston'),
+    line('464-7001', 'RC PIPE (CL III)(18 IN)', 50, 0, 'Houston'),    // $0 bid: left out
+    line('464-7001', 'RC PIPE (CL III)(18 IN)', 0, 90, 'Houston'),    // no quantity: left out
+    line('432-7001', 'RIPRAP (CONC)(5 IN), "TY A"', 10, 700, 'Dallas')
+  ].join('\n') + '\n');
+  const r = B.readRaw(raw);
+  assert.strictEqual(r.total, 6);
+  assert.strictEqual(r.rows.length, 4);
+  const sw = B.aggregate(r.rows);
+  const pipe = sw.find(function (a) { return a.bid_code === '464-7001'; });
+  assert.strictEqual(pipe.n_observations, 3);
+  assert.strictEqual(pipe.median_unit_price, 100);
+  assert.strictEqual(pipe.min_unit_price, 80);
+  assert.strictEqual(pipe.max_unit_price, 120);
+  assert.strictEqual(pipe.total_qty, 500);
+  assert.strictEqual(pipe.weighted_avg_unit_price, 100);
+  const hou = B.aggregate(r.rows.filter(function (x) { return x.district === 'Houston'; }));
+  assert.strictEqual(hou.length, 1);
+  assert.strictEqual(hou[0].median_unit_price, 100);
+  const csv = B.toCsv(sw);
+  assert.ok(csv.indexOf('"RIPRAP (CONC)(5 IN), ""TY A"""') > 0, 'quotes descriptions with commas');
+  assert.strictEqual(csv.split('\n')[0], B.HEADER.join(','));
+  fs.rmSync(tmp, { recursive: true, force: true });
+  console.log('ok monthly refresh price tables');
+}

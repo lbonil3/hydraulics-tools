@@ -1,0 +1,136 @@
+# Monthly refresh of the TxDOT bid prices behind Bid Cost and Bid Estimator.
+#
+# Pulls the low-bidder lines from TxDOT Open Data (Bid Tabulations, data.texas.gov
+# de7b-7dna), rebuilds both tools' price files, checks them, and then:
+#   - checks and tests pass  -> commits the new prices to main (the live site updates by itself)
+#   - tests fail             -> saves the new prices on a bid-price-refresh/<date> branch and
+#                               opens an issue so someone can look before they go live
+#   - the pull looks broken  -> changes nothing and opens an issue
+# Run it by hand any time from the Actions tab: "Monthly bid price refresh" -> "Run workflow".
+# Optional repository secret SOCRATA_APP_TOKEN makes the download faster (not required).
+name: Monthly bid price refresh
+
+on:
+  schedule:
+    - cron: '0 11 3 * *' # 3rd of every month, 11:00 UTC (5 or 6 AM in Houston)
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/refresh-bid-prices.yml
+      - bid-cost/build-csv.js
+      - bid-cost/build-prices.js
+      - bid-cost/build-example-samples.js
+      - bid-estimator/scripts/**
+      - scripts/check-bid-refresh.js
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: refresh-bid-prices
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Download TxDOT bid tabulations
+        env:
+          SOCRATA_APP_TOKEN: ${{ secrets.SOCRATA_APP_TOKEN }}
+        run: node bid-estimator/scripts/fetch-bids.js /tmp/bid-raw/lowbid.ndjson
+
+      - name: Download construction cost index (optional)
+        continue-on-error: true
+        run: node bid-estimator/scripts/fetch-nhcci.js
+
+      - name: Rebuild price files
+        run: |
+          node bid-estimator/scripts/build-data.js /tmp/bid-raw/lowbid.ndjson
+          node bid-cost/build-csv.js /tmp/bid-raw/lowbid.ndjson
+          node bid-cost/build-prices.js
+          node bid-cost/build-example-samples.js
+
+      - name: Safety check against last month
+        id: check
+        run: |
+          set +e
+          node scripts/check-bid-refresh.js > /tmp/summary.md
+          code=$?
+          cat /tmp/summary.md | tee -a "$GITHUB_STEP_SUMMARY"
+          exit $code
+
+      - name: Run Bid Cost and Bid Estimator tests
+        id: tests
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          { node bid-cost/test.js && node bid-estimator/test.js; } 2>&1 | tee /tmp/tests.txt
+
+      - name: Show what changed
+        run: git status --short | head -40
+
+      - name: Publish new prices
+        if: github.event_name != 'pull_request' && steps.tests.outcome == 'success'
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898732+github-actions[bot]@users.noreply.github.com'
+          git add bid-cost bid-estimator/data
+          if git diff --cached --quiet; then echo 'No new bids since last refresh.'; exit 0; fi
+          { echo "Bid prices: monthly refresh from TxDOT Open Data"; echo; cat /tmp/summary.md; } > /tmp/msg.txt
+          git commit -q -F /tmp/msg.txt
+          for i in 1 2 3 4; do
+            git pull -q --rebase origin "${GITHUB_REF_NAME}" && git push -q origin "HEAD:${GITHUB_REF_NAME}" && exit 0
+            sleep $((i * 15))
+          done
+          exit 1
+
+      - name: Hold new prices for review (tests failed)
+        if: github.event_name != 'pull_request' && steps.tests.outcome != 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          branch="bid-price-refresh/$(date -u +%Y-%m-%d)"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898732+github-actions[bot]@users.noreply.github.com'
+          git checkout -q -b "$branch"
+          git add bid-cost bid-estimator/data
+          git commit -q -m "Bid prices: monthly refresh (held for review)" || true
+          git push -q -f origin "$branch"
+          {
+            echo "The monthly bid price refresh downloaded new TxDOT prices, but some Bid Cost or Bid Estimator checks failed, so the new prices were **not** put on the live site."
+            echo
+            echo "New prices are saved on branch \`$branch\`: ${{ github.server_url }}/${{ github.repository }}/compare/${GITHUB_REF_NAME}...$branch"
+            echo
+            cat /tmp/summary.md
+            echo
+            echo "Failed checks (last 40 lines):"
+            echo '```'
+            tail -40 /tmp/tests.txt
+            echo '```'
+            echo
+            echo "Run log: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          } > /tmp/issue.md
+          gh api "repos/${{ github.repository }}/issues" -f title="Bid price refresh needs a look ($(date -u +%B\ %Y))" -F body=@/tmp/issue.md
+          exit 1
+
+      - name: Report a broken download
+        if: failure() && github.event_name != 'pull_request' && steps.tests.outcome != 'success' && steps.tests.outcome != 'failure'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            echo "The monthly bid price refresh stopped before publishing, so the live prices did not change."
+            echo
+            [ -s /tmp/summary.md ] && cat /tmp/summary.md && echo
+            echo "Run log: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+            echo
+            echo "Often TxDOT Open Data was down; use Run workflow on the Actions tab to try again."
+          } > /tmp/issue.md
+          gh api "repos/${{ github.repository }}/issues" -f title="Bid price refresh failed ($(date -u +%B\ %Y))" -F body=@/tmp/issue.md
