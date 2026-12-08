@@ -206,9 +206,8 @@ details.more summary{cursor:pointer;color:var(--brand,#1f4e79);font-weight:600;f
   .ps-num{font-size:8.5pt;font-weight:700;color:#fff;background:#5b6b7c;padding:0 4pt;border-radius:2pt}
   .ps-item h4 .ps-code,.ax-item h4 .ps-code{color:#1c758a;font-weight:700}
   .ps-sub{font-size:8.5pt;color:#455466;margin:1pt 0 5pt}
-  /* derivation on engineering grid paper */
-  .ps-work{display:flex;flex-direction:column;gap:5pt;margin:0 0 5pt;padding:6pt 10pt;border:0.75pt solid #9fb6c6;
-    background-color:#fbfdfe;background-image:linear-gradient(to bottom,#d9e6ee 1px,transparent 1px),linear-gradient(to right,#d9e6ee 1px,transparent 1px);background-size:12px 12px}
+  /* derivation: plain light panel with a blue rule */
+  .ps-work{display:flex;flex-direction:column;gap:5pt;margin:0 0 5pt;padding:7pt 12pt;background:#f7fafc;border:0;border-left:2.5pt solid #1c758a}
   .ps-work .be-eq{display:flex;flex-wrap:wrap;align-items:flex-start;gap:2pt 9pt;font-size:12pt;line-height:1.1}
   .ps-work .be-t{display:inline-flex;flex-direction:column;gap:1pt}
   .print-summary .ps-work .be-t b{font-weight:400;white-space:nowrap;color:#1d2733 !important}
@@ -216,7 +215,7 @@ details.more summary{cursor:pointer;color:var(--brand,#1f4e79);font-weight:600;f
   .print-summary .ps-work .be-c-qty b{color:#1c758a !important}
   .print-summary .ps-work .be-c-price b{color:#a36a00 !important}
   .print-summary .ps-work .be-c-total b{color:#3f7a2a !important;font-weight:600 !important}
-  .print-summary .ps-work .be-eq + .be-eq{border-top:0.5pt dashed #9fb6c6;padding-top:5pt}
+  .print-summary .ps-work .be-eq + .be-eq{border-top:0.5pt solid #dbe4ea;padding-top:5pt}
   .ps-work .be-t b small{font-size:8pt}
   .ps-work .be-t b sup{font-size:.62em}
   .ps-work .be-t i{font-size:7.5pt;color:#5b6b7c}
