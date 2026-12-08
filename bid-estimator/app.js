@@ -416,7 +416,7 @@
     return tb + summary + table +
       '<section class="ps-how"><h3><span class="sec">3</span>Price derivation</h3><p class="ps-meta">Base price = median low bid of jobs of similar size (within 3× of your quantity). It is adjusted for your quantity with a price-vs-quantity slope, escalated if a letting date was entered, and rounded. The likely range comes from the spread of low bids for the code.</p>' + blocks + '</section>' +
       escNote() +
-      '<div class="ps-foot">Source: Texas Open Data Portal, TxDOT Bid Tabulations (dataset de7b-7dna), low bidder; FHWA NHCCI for escalation. Planning-level only and not an official bid; ESBD and the Electronic Bidding System remain official. Possibly unbalanced bids are flagged, never removed. Method: Bid Estimator, Sources &amp; method section.</div>' +
+      '<div class="ps-foot">Source: Texas Open Data Portal, TxDOT Bid Tabulations (dataset de7b-7dna), low bidder; FHWA NHCCI for escalation. ' + esc(stageLabel(settings.estStage)) + ', not an official bid; ESBD and the Electronic Bidding System remain official. Possibly unbalanced bids are flagged, never removed. Method: Bid Estimator, Sources &amp; method section.</div>' +
       (withAppx ? appendixHtml() : '');
   }
   // ---------- print appendix: per-item plots, in color ----------
