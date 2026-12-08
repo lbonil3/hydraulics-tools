@@ -24,7 +24,9 @@
   var saveT = null;
   function save() { clearTimeout(saveT); var sv = $('#saved'); sv.textContent = 'Saving…'; sv.className = 'saved busy'; saveT = setTimeout(function () { try { localStorage.setItem(M.KEY, JSON.stringify(st)); sv.textContent = '✓ Saved on this device ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); sv.className = 'saved done'; } catch (e) { toast('Could not save on this device (storage full or private mode).'); } }, 150); }
   function toast(t) { var el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(function () { el.hidden = true; }, 3200); }
-  function applyTheme() { document.documentElement.dataset.theme = ui.theme; $('#themeBtn').textContent = ui.theme === 'dark' ? 'Light theme' : 'Dark theme'; var m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = ui.theme === 'dark' ? '#0f172a' : '#f8fafc'; }
+  /* day / night follows the suite theme switch (ui/shell.js); the menu item flips it */
+  function scheme() { return document.documentElement.getAttribute('data-ht-scheme') === 'dark' ? 'dark' : 'light'; }
+  function applyTheme() { $('#themeBtn').textContent = scheme() === 'dark' ? 'Day mode (light)' : 'Night mode (dark)'; }
 
   /* ---------- small widgets ---------- */
   function field(label, obj, key, opts) {
@@ -116,6 +118,11 @@
     if (!String(P.peState || '').trim()) P.peState = 'TX';
     save(); render(); toast('Issuing agency set to TBPELS. Add your license number yourself.');
   }
+  function reqDoneCount() {
+    var P = st.profile, n = ['first', 'last', 'firm', 'firmSeq', 'employment'].filter(function (k) { return String(P[k] || '').trim(); }).length + (st.targets.length ? 1 : 0);
+    return { done: n, total: 6 };
+  }
+  function reqRing(it) { var r = PCV.ring(it.done, it.total, it.done + '/' + it.total, null, it.done + ' of ' + it.total + ' required items filled'); r.id = 'reqRing'; return r; }
   function reqItems() {
     var P = st.profile, rows = [['first', 'First name', 'f-first-p'], ['last', 'Last name', 'f-last-p'], ['firm', 'Firm name', 'f-firm-p'], ['firmSeq', 'Firm sequence number', 'f-firmSeq-p'], ['employment', 'Employment status', 'f-employment-p']];
     var list = rows.map(function (r) {
@@ -152,7 +159,7 @@
           h('p', { class: 'muted' }, 'Training certificates must be uploaded in CCIS for work categories ' + M.TRAINING_UPLOAD.join(', ') + ' — each as a separate PDF named Last.First.category.YYYY-MM-DD.PDF. This tool does not store files; keep the PDFs on your device.'))),
       h('aside', { class: 'card stick side', id: 'profileSide' }, exampleCard(),
         h('h2', {}, 'Required on the form'),
-        h('p', { class: 'muted' }, 'The TxDOT form stays incomplete until these are filled. Choose one to jump to the field.'),
+        h('div', { class: 'pc-reqhead' }, reqRing(reqDoneCount()), h('p', { class: 'muted' }, 'The TxDOT form stays incomplete until these are filled. Choose one to jump to the field.')),
         h('ul', { class: 'reqlist', id: 'reqList' }, reqItems())));
   }
   function certFields(c) {
@@ -241,7 +248,9 @@
         p.cats.length ? p.cats.map(function (e) { return entryEditor(p, e); }) : h('p', { class: 'muted' }, 'No work categories yet.'),
         catSelect('addCat-' + p.id, function (code) { M.addEntry(st, p.id, code, C); save(); render(); }, true));
     });
-    return [h('div', { class: 'bar' }, h('p', { class: 'muted' }, 'Add each project you will enter in CCIS, then the work categories and a description of what you did. Overlapping project periods are not counted twice.'),
+    var tl = st.projects.length ? PCV.timeline(st.projects.map(function (p, i) { return { id: p.id, name: p.name || 'Project ' + (i + 1), begin: p.begin, end: p.end, light: projLight(p).light }; }), { width: 1180, label: 'Your projects on a timeline', onPick: function (id) { ui.openProj = id; saveUI(); render(); var d = document.querySelector('details.proj[data-project="' + id + '"]'); if (d) d.scrollIntoView({ block: 'start', behavior: 'smooth' }); } }) : null;
+    var tlCard = tl ? h('section', { class: 'card pc-tlcard', id: 'projTimeline' }, h('h2', {}, 'Your projects over time'), tl, h('p', { class: 'pc-tlnote' }, 'Bar color is the write-up check: green looks detailed, yellow needs detail, red is not ready. Click a bar to open that project.')) : null;
+    return [tlCard, h('div', { class: 'bar' }, h('p', { class: 'muted' }, 'Add each project you will enter in CCIS, then the work categories and a description of what you did. Overlapping project periods are not counted twice.'),
       h('button', { type: 'button', class: 'btn', id: 'addProject', onclick: function () { ui.openProj = M.addProject(st).id; saveUI(); save(); render(); } }, '+ Add project')), list.length ? list : h('div', { class: 'card' }, h('p', { class: 'empty' }, 'No projects yet. Add the projects that show your experience in the categories you want.'), !M.isExampleState(st) && !M.hasRealData(st) ? h('p', { class: 'muted' }, 'Or load the filled-in example on My profile to see a finished set first.') : null)];
   }
 
@@ -312,10 +321,20 @@
     if (!R.length) return h('div', { class: 'card' }, h('h2', {}, 'Nothing to check yet'), h('p', { class: 'empty' }, 'Choose the work categories you want (Work categories tab, "+ Apply for this category") to see your readiness.'), h('button', { type: 'button', class: 'btn', onclick: function () { goTo('cats', { focus: 'catQ' }); } }, 'Choose work categories'));
     var gaps = [];
     R.forEach(function (r) { r.gaps.forEach(function (g) { gaps.push({ code: r.cat.code, text: g }); }); });
+    var nReady = R.filter(function (r) { return r.ready; }).length, rq = R.reduce(function (a, r) { return [a[0] + r.reqDone, a[1] + r.reqTotal]; }, [0, 0]);
+    var board = h('div', { class: 'pc-board', id: 'readyBoard' },
+      h('div', { class: 'pc-stat ' + (nReady === R.length ? 'g' : 'y') }, h('b', {}, h('span', { 'data-glide': nReady }, String(nReady)), h('small', {}, ' of ' + R.length)), h('span', {}, 'categories ready to submit')),
+      h('div', { class: 'pc-stat ' + (rq[0] === rq[1] ? 'g' : 'y') }, h('b', {}, h('span', { 'data-glide': rq[0] }, String(rq[0])), h('small', {}, ' of ' + rq[1])), h('span', {}, 'requirements addressed in a write-up')),
+      h('div', { class: 'pc-stat ' + (gaps.length ? 'r' : 'g') }, h('b', {}, h('span', { 'data-glide': gaps.length }, String(gaps.length))), h('span', {}, gaps.length === 1 ? 'thing to fix (list on the right)' : 'things to fix (list on the right)')));
+    var viz = function (r) {
+      var y = r.yearsCheck, tl = PCV.timeline(y.projects.filter(function (p) { return p.dated; }), { merge: true, width: 620, required: y.required, found: y.found, label: r.cat.code + ' experience: ' + y.found + ' years found' + (y.required ? ', ' + y.required + ' needed' : '') });
+      return h('div', { class: 'pc-viz' }, h('div', { class: 'pc-ringbox' }, PCV.ring(r.reqDone, r.reqTotal, r.reqDone + '/' + r.reqTotal, 'done'), 'requirements addressed in a write-up'),
+        tl ? h('div', { class: 'pc-tlbox' }, h('p', { class: 'pc-tlhead' }, 'Experience from project dates'), tl) : h('p', { class: 'muted' }, 'Add begin and end dates to the projects in this category to see your years of experience here.'));
+    };
     return h('div', { class: 'split' },
-      h('div', {}, h('p', { class: 'muted' }, 'Category → requirements → projects that support them. Red items are gaps to close before you submit in CCIS.'),
+      h('div', {}, board, h('p', { class: 'muted' }, 'For each category: the requirements you addressed, your years of experience, then requirement by requirement with the projects that support it. Red items are gaps to close before you submit in CCIS.'),
       h('ul', { class: 'tree', id: 'readyTree' }, R.map(function (r) {
-        return h('li', { class: 'tcat ' + (r.ready ? 'ok' : 'gap') }, h('div', { class: 'node' }, h('b', {}, r.cat.code + ' ' + r.cat.name), h('span', { class: 'sp' }), bar(r.pct), h('span', { class: 'tag ' + (r.ready ? 'okt' : 'badt') }, r.ready ? 'Ready' : r.gaps.length + ' gap' + (r.gaps.length === 1 ? '' : 's'))),
+        return h('li', { class: 'tcat ' + (r.ready ? 'ok' : 'gap') }, h('div', { class: 'node' }, h('b', {}, r.cat.code + ' ' + r.cat.name), h('span', { class: 'sp' }), bar(r.pct), h('span', { class: 'tag ' + (r.ready ? 'okt' : 'badt') }, r.ready ? 'Ready' : r.gaps.length + ' gap' + (r.gaps.length === 1 ? '' : 's'))), viz(r),
           h('ul', {}, r.rows.filter(function (x) { return x.item.kind === 'req'; }).map(function (x) {
             return h('li', { class: x.by.length ? 'ok' : 'gap' }, h('div', { class: 'node' }, (x.by.length ? '✓ ' : '✗ ') + x.item.text),
               x.by.length ? h('ul', {}, x.by.map(function (y) { return h('li', { class: 'proj' }, h('div', { class: 'node pnode' }, '▣ ' + (y.p.name || 'Untitled project') + (y.p.begin ? ' (' + y.p.begin.slice(0, 4) + '–' + (y.p.end || 'now').slice(0, 4) + ')' : ''))); })) : null);
@@ -351,7 +370,7 @@
   function fillPrint() {
     $('#printOut').classList.remove('form');
     var R = M.readiness(st, C), P = st.profile;
-    $('#printOut').replaceChildren(M.isExampleState(st) ? h('p', { class: 'pwm' }, M.EXAMPLE_HEAD) : null, h('h1', {}, 'TxDOT precertification worksheet'), h('p', { class: 'pm' }, [P.first, P.middle, P.last].filter(Boolean).join(' ') + (P.firm ? ' · ' + P.firm : '') + ' · generated ' + M.today() + ' · v1.5 · personal helper, not an official TxDOT form. Copy each project into CCIS. This page is not submitted.'),
+    $('#printOut').replaceChildren(M.isExampleState(st) ? h('p', { class: 'pwm' }, M.EXAMPLE_HEAD) : null, h('h1', {}, 'TxDOT precertification worksheet'), h('p', { class: 'pm' }, [P.first, P.middle, P.last].filter(Boolean).join(' ') + (P.firm ? ' · ' + P.firm : '') + ' · generated ' + M.today() + ' · v1.6 · personal helper, not an official TxDOT form. Copy each project into CCIS. This page is not submitted.'),
       R.length ? h('h2', {}, 'Readiness') : null,
       R.length ? h('table', {}, h('thead', {}, h('tr', {}, ['Category', 'Requirements', 'Projects', 'Status'].map(function (x) { return h('th', {}, x); }))), h('tbody', {}, R.map(function (r) { return h('tr', {}, h('td', {}, r.cat.code + ' ' + r.cat.name), h('td', {}, r.reqDone + ' / ' + r.reqTotal), h('td', {}, String(r.entries.length)), h('td', {}, r.ready ? 'Ready' : r.gaps.length + ' gap(s)')); }))) : null,
       h('h2', {}, 'Text to copy into CCIS'),
@@ -462,7 +481,7 @@
     return h('section', { class: 'card' }, h('h2', {}, 'Sources'), refBar(), h('p', {}, C.note), h('ul', { class: 'src' }, S.map(function (s) { return h('li', {}, h('a', { href: s[1], target: '_blank', rel: 'noopener noreferrer' }, s[0])); })),
       h('h2', {}, 'Disclaimer'), h('p', {}, 'This is an informational helper, not an official TxDOT system, and not affiliated with TxDOT. Requirements can change; verify everything against TxDOT\'s current pages before you submit in CCIS. The tool handles no sign-in or credentials. Your data stays in this browser\'s local storage; nothing is sent anywhere.'),
       h('p', { class: 'muted' }, 'If a requirement is unclear or missing here, confirm on TxDOT\'s page. Contact: peps_ccis_precert@txdot.gov · 512-960-5271.'),
-      h('p', { class: 'muted' }, 'Helper version 1.5. The desktop layout, checklist, and keyboard shortcuts are new; the calculations and the saved data are the same as v1.4.'));
+      h('p', { class: 'muted' }, 'Helper version 1.6. New look (day and night, drawn charts for readiness and project dates); the checks and the saved data are the same as v1.5.'));
   }
 
   /* "Next step" guide line + jump to where it is fixed */
@@ -500,7 +519,9 @@
   }
   function paintStatus() {
     var marks = tabMarks();
-    document.querySelectorAll('.tabs .tdot').forEach(function (d) { var m = marks[d.parentNode.dataset.tab] || ''; d.className = 'tdot' + (m ? ' ' + m : ''); });
+    document.querySelectorAll('.tabs .tdot').forEach(function (d) { var m = marks[d.parentNode.dataset.tab] || ''; d.className = 'tdot' + (m ? ' ' + m : ''); d.parentNode.setAttribute('data-mark', m); var lab = { done: ' (done)', mid: ' (started)' }[m] || ''; d.parentNode.setAttribute('aria-description', lab ? lab.slice(2, -1) : 'not started'); });
+    var ring = document.getElementById('reqRing');
+    if (ring) { var it = reqDoneCount(); ring.replaceWith(reqRing(it)); }
     document.querySelectorAll('#reqList [data-req]').forEach(function (li) {
       var ok = !!String(st.profile[li.dataset.req] || '').trim();
       li.className = ok ? 'ok' : 'gap';
@@ -515,6 +536,7 @@
         h('li', {}, h('kbd', {}, 'Esc'), ' close this list, the menu, or the full-screen editor'),
         h('li', {}, h('kbd', {}, '?'), ' show or hide this list')])));
   }
+  var lastTab = null, enterT = null;
   function render() {
     if (!R[ui.tab]) ui.tab = 'profile';
     document.querySelectorAll('.tabs [data-tab]').forEach(function (b) {
@@ -523,13 +545,16 @@
       if (n >= 0) b.title = 'Alt+' + (n + 1);
     });
     $('#moreBtn').classList.toggle('on', !document.querySelector('.tabs [data-tab="' + ui.tab + '"]').classList.contains('pri'));
-    var main = $('#main'), y = window.scrollY; main.replaceChildren.apply(main, [keysCard(), tourCard(), nextBar(), R[ui.tab]()].flat(4).filter(Boolean)); main.dataset.tab = ui.tab;
+    var main = $('#main'), y = window.scrollY, entering = lastTab !== ui.tab; lastTab = ui.tab;
+    main.replaceChildren.apply(main, [keysCard(), tourCard(), nextBar(), R[ui.tab]()].flat(4).filter(Boolean)); main.dataset.tab = ui.tab;
+    if (entering) { main.classList.remove('pc-enter'); void main.offsetWidth; main.classList.add('pc-enter'); clearTimeout(enterT); enterT = setTimeout(function () { main.classList.remove('pc-enter'); }, 3600); PCV.glide(main); }
     window.scrollTo(0, y); if (ui.tab === 'form') fillFormPrint(); else fillPrint(); exampleChrome(); paintStatus();
   }
   document.querySelectorAll('.tabs [data-tab]').forEach(function (b) { b.addEventListener('click', function () { ui.tab = b.dataset.tab; saveUI(); more(false); render(); window.scrollTo(0, 0); }); });
   function more(open) { var n = $('.tabs'); if (open == null) open = !n.classList.contains('moreopen'); n.classList.toggle('moreopen', open); $('#moreBtn').setAttribute('aria-expanded', open ? 'true' : 'false'); }
   $('#moreBtn').addEventListener('click', function () { more(); });
-  $('#themeBtn').addEventListener('click', function () { ui.theme = ui.theme === 'dark' ? 'light' : 'dark'; saveUI(); applyTheme(); });
+  $('#themeBtn').addEventListener('click', function () { if (window.HTSetTheme) window.HTSetTheme(scheme() === 'dark' ? 'light' : 'dark'); applyTheme(); });
+  window.addEventListener('ht-theme', applyTheme);
   function menu(open) { var m = $('#menu'), b = $('#menuBtn'); if (open == null) open = m.hidden; m.hidden = !open; b.setAttribute('aria-expanded', open ? 'true' : 'false'); if (open) { var f = m.querySelector('.mi'); if (f) f.focus(); } }
   $('#tourBtn').addEventListener('click', function () { ui.tour = 0; saveUI(); render(); window.scrollTo(0, 0); });
   $('#keysBtn').addEventListener('click', function () { ui.keys = true; saveUI(); render(); window.scrollTo(0, 0); });

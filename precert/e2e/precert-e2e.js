@@ -31,7 +31,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await pg.goto(BASE, { waitUntil: 'networkidle0' });
   await pg.evaluate(() => localStorage.clear()); await pg.reload({ waitUntil: 'networkidle0' }); await pg.waitForSelector('#main > *'); await sleep(100);
   ok(/'self'/.test(await pg.$eval('meta[http-equiv="Content-Security-Policy"]', (e) => e.content)), 'CSP self');
-  ok(await pg.evaluate(() => document.documentElement.dataset.theme === 'light'), 'light theme by default');
+  ok(await pg.evaluate(() => document.documentElement.getAttribute('data-ht-scheme') === 'light'), 'day mode by default (suite theme)');
   ok(/not an official TxDOT system/.test(await txt('.disc')), 'disclaimer visible');
   /* 1. profile + SSN warning */
   await pg.waitForSelector('#f-first-p');

@@ -62,6 +62,12 @@
     toast({ auto: 'Theme follows your device', light: 'Light theme', dark: 'Dark theme' }[next]);
   }
   applyTheme(saved());
+  /* lets a tool's own menu set the shared theme ('auto', 'light' or 'dark') */
+  window.HTSetTheme = function (mode) {
+    if (ownTheme) return;
+    try { if (mode === 'auto') localStorage.removeItem(KEY); else localStorage.setItem(KEY, mode); } catch (e) {}
+    applyTheme(mode);
+  };
   if (window.matchMedia) {
     var mq = matchMedia('(prefers-color-scheme: dark)');
     var onChange = function () { if (saved() === 'auto') applyTheme('auto'); };

@@ -1,0 +1,288 @@
+/* TxDOT Precertification: the suite's "chalk" look (3Blue1Brown-inspired), same hand as
+   Bid Cost, Bid Estimator and the drainage studios. Paper by day, slate at night,
+   serif for titles and numbers, one color per idea:
+     blue   = what you are looking at / the main action
+     yellow = the answer (your next step, the years you have)
+     green  = done / passes
+     red    = a gap to close
+   Day/night follows the suite theme switch (ui/shell.js sets data-ht-scheme).
+   Only looks change here; no check or saved data works differently. */
+
+/* ---------- palette (maps the tool's own variables onto the chalk palette) ---------- */
+html.pc-chalk:root {
+  --bg: #f5f4ef; --card: #fffefb; --card2: #eeece4; --ink: #24272c; --muted: #666257;
+  --line: #e5e2d8; --line2: #d5d1c4;
+  --acc: #1c758a; --acc2: #155a6b; --accs: #e3f0f2; --on-acc: #ffffff;
+  --ok: #3f7a2a; --oks: #e6f2dd; --okl: #9cc487;
+  --bad: #c23a2e; --bads: #fbe4e1; --badl: #e8a39b;
+  --y: #8a6100; --ys: #fbf1cc; --yl: #d9b848; --yfill: #e2b93b;
+  --inp: #fffefb; --slate: #1c1e22; --on-slate: #ece6d8;
+  --pc-serif: "Latin Modern Roman", "CMU Serif", "Computer Modern Serif", "STIX Two Text", "Cambria", "Charter", "Georgia", serif;
+  --font: var(--ht-font, "Barlow", system-ui, sans-serif);
+  --ht-font-display: var(--pc-serif);
+  color-scheme: light;
+}
+html.pc-chalk:root[data-ht-scheme="dark"] {
+  --bg: #1c1e22; --card: #23262b; --card2: #2a2d33; --ink: #ece6d8; --muted: #a8a294;
+  --line: #2f3338; --line2: #3a3e45;
+  --acc: #58c4dd; --acc2: #9cdceb; --accs: #1c3740; --on-acc: #101316;
+  --ok: #83c167; --oks: #1e2b19; --okl: #4a7038;
+  --bad: #fc6255; --bads: #3a1a17; --badl: #7a2f28;
+  --y: #f4d345; --ys: #2e2a15; --yl: #7d6c1f; --yfill: #f4d345;
+  --inp: #17181b; --slate: #141518;
+  color-scheme: dark;
+}
+html.pc-chalk body { background: var(--bg); color: var(--ink); font: 15px/1.5 var(--font); }
+html.pc-chalk a { color: var(--acc2); }
+
+/* ---------- header: slate in both modes, the name in serif ---------- */
+html.pc-chalk .top { background: var(--slate); color: var(--on-slate); border-bottom: 1px solid #2c2f35; }
+html.pc-chalk .top .brand h1 { font: 400 26px/1.1 var(--pc-serif); letter-spacing: 0; color: var(--on-slate); }
+html.pc-chalk .top .saved { color: #a8a294; }
+html.pc-chalk .top .saved.done { color: #83c167; }
+html.pc-chalk .top .ver { color: #a8a294; border-color: #3a3e45; font-family: var(--pc-serif); font-style: italic; font-weight: 400; }
+html.pc-chalk .top .home, html.pc-chalk .top .ibtn { background: transparent; color: var(--on-slate); border-color: #3a3e45; transition: border-color .18s ease, background-color .18s ease; }
+html.pc-chalk .top .home:hover, html.pc-chalk .top .ibtn:hover { border-color: #58c4dd; background: rgba(88,196,221,.08); }
+html.pc-chalk .top .ht-btn { background: transparent; color: var(--on-slate); border-color: #3a3e45; }
+html.pc-chalk .top .ht-btn:hover { border-color: #58c4dd; }
+html.pc-chalk .top .ht-btn kbd { background: #23262b; color: #a8a294; border-color: #3a3e45; }
+html.pc-chalk .menu { background: var(--card); border-color: var(--line2); color: var(--ink); }
+html.pc-chalk .mi { color: var(--ink); font-family: var(--font); }
+html.pc-chalk .mi:hover, html.pc-chalk .mi:focus-visible { background: var(--accs); }
+
+/* one quiet line for the disclaimer; yellow is kept for answers */
+html.pc-chalk .notice { border-bottom: 1px solid var(--line); background: var(--card); }
+html.pc-chalk .disc { background: transparent; color: var(--muted); padding: 5px 20px; font-size: 12.5px; }
+html.pc-chalk .disc b { color: var(--ink); font-weight: 600; }
+html.pc-chalk .exbanner { background: var(--ys); color: var(--ink); border-bottom: 1px dashed var(--yl); padding: 6px 20px; }
+html.pc-chalk .exbanner b { font: italic 400 16px/1.2 var(--pc-serif); color: var(--y); }
+html.pc-chalk .exbanner .muted { color: var(--muted); }
+html.pc-chalk .extag { background: var(--ys); color: var(--y); border: 1px dashed var(--yl); }
+html.pc-chalk .excard { border: 1px dashed var(--yl); background: var(--ys); }
+
+/* ---------- the path: five numbered steps joined by a chalk line, then the extras ---------- */
+html.pc-chalk .tabs { background: var(--bg); border-bottom: 1px solid var(--line); }
+html.pc-chalk .tabs button { font-family: var(--font); background: var(--card); border-color: var(--line2); color: var(--ink); }
+html.pc-chalk .tabs button.on { background: var(--acc); border-color: var(--acc); color: var(--on-acc); }
+@media (min-width: 900px) {
+  html.pc-chalk .tabs { top: 64px; padding: 10px 24px; gap: 0; align-items: center; }
+  html.pc-chalk .tabs button:not(.morebtn) { flex: 1 1 0; min-width: max-content; justify-content: flex-start; gap: 9px; padding: 6px 0; border: 0; border-radius: 0; background: transparent; color: var(--muted); font: 500 14.5px/1.2 var(--font); }
+  html.pc-chalk .tabs button:is([data-tab=profile],[data-tab=cats],[data-tab=projects],[data-tab=ready])::after { content: ""; flex: 1 1 auto; min-width: 16px; height: 2px; margin: 0 14px 0 6px; border-radius: 1px; background: var(--line2); transition: background-color .4s ease; }
+  html.pc-chalk .tabs button[data-mark="done"]::after { background: var(--okl); }
+  html.pc-chalk .tabs .tn { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 28px; height: 28px; margin: 0; border-radius: 50%; border: 1.5px solid var(--line2); background: var(--card); color: var(--muted); font: italic 400 15px/1 var(--pc-serif); transition: background-color .3s ease, border-color .3s ease, color .3s ease, box-shadow .3s ease; }
+  html.pc-chalk .tabs button[data-mark="mid"] .tn { border-color: var(--yl); color: var(--y); }
+  html.pc-chalk .tabs button[data-mark="done"] .tn { background: var(--ok); border-color: var(--ok); color: var(--on-acc); }
+  html.pc-chalk .tabs button:hover { color: var(--ink); }
+  html.pc-chalk .tabs button:hover .tn { border-color: var(--acc); }
+  html.pc-chalk .tabs button.on { background: transparent; color: var(--ink); font-weight: 600; border: 0; }
+  html.pc-chalk .tabs button.on .tn { border: 2px solid var(--acc); box-shadow: 0 0 0 4px color-mix(in srgb, var(--acc) 22%, transparent); color: var(--acc2); }
+  html.pc-chalk .tabs button.on[data-mark="done"] .tn { color: var(--on-acc); }
+  html.pc-chalk .tabs .tdot { display: none; }
+  /* the extras: plain words after a divider */
+  html.pc-chalk .tabs button:is([data-tab=export],[data-tab=ccis],[data-tab=sources]) { flex: none; padding: 6px 12px; border-radius: 16px; font-size: 13.5px; }
+  html.pc-chalk .tabs button[data-tab="export"] { margin-left: 18px; position: relative; }
+  html.pc-chalk .tabs button[data-tab="export"]::before { content: ""; position: absolute; left: -10px; top: 6px; bottom: 6px; width: 1px; background: var(--line2); }
+  html.pc-chalk .tabs button:is([data-tab=export],[data-tab=ccis],[data-tab=sources]).on { background: var(--accs); color: var(--acc2); }
+  html.pc-chalk .tabs button[data-tab="export"] .tn { display: none; }
+}
+@media (max-width: 640px) {
+  html.pc-chalk .top .brand h1 { font-size: 20px; }
+  html.pc-chalk .top .ver { display: none; }
+  html.pc-chalk .tabs { background: var(--card); }
+  html.pc-chalk .tabs button { background: transparent; color: var(--muted); }
+  html.pc-chalk .tabs button.on { background: var(--accs); color: var(--acc2); }
+}
+
+/* ---------- cards and type ---------- */
+html.pc-chalk main { max-width: 1360px; }
+html.pc-chalk .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; box-shadow: none; padding: 16px 18px; }
+html.pc-chalk .card h2 { font: 400 23px/1.2 var(--pc-serif); letter-spacing: 0; margin: 0 0 10px; color: var(--ink); }
+html.pc-chalk .card > h2::after, html.pc-chalk .card > .ehead > h2::after { content: ""; display: block; width: 48px; height: 2px; margin-top: 7px; background: var(--acc); opacity: .85; transform-origin: left; }
+html.pc-chalk .card h3 { font: 600 12px/1.3 var(--font); letter-spacing: .06em; color: var(--muted); }
+html.pc-chalk .lead { font-size: 14.5px; }
+html.pc-chalk .muted { color: var(--muted); }
+html.pc-chalk .f span { color: var(--muted); font-weight: 600; font-family: var(--font); }
+html.pc-chalk input, html.pc-chalk select, html.pc-chalk textarea { background: var(--inp); border: 1px solid var(--line2); border-radius: 8px; color: var(--ink); font-family: var(--font); transition: border-color .15s ease, box-shadow .15s ease; }
+html.pc-chalk input:focus, html.pc-chalk select:focus, html.pc-chalk textarea:focus { outline: 0; border-color: var(--acc); box-shadow: 0 0 0 3px color-mix(in srgb, var(--acc) 24%, transparent); }
+html.pc-chalk textarea.wtext { font: 400 16px/1.55 var(--pc-serif); }
+html.pc-chalk input[type=checkbox] { accent-color: var(--acc); }
+html.pc-chalk input.need, html.pc-chalk textarea.need, html.pc-chalk select.need { border-color: var(--bad); box-shadow: 0 0 0 1px var(--bad); }
+html.pc-chalk :focus-visible { outline: 3px solid var(--acc); outline-offset: 2px; }
+html.pc-chalk[data-ht-scheme="dark"] :focus-visible { outline-color: var(--y); }
+html.pc-chalk .flash { outline: 3px solid var(--y) !important; }
+
+/* buttons: filled blue for the main action, chalk outline for the rest */
+html.pc-chalk .btn { background: var(--acc); border: 1px solid var(--acc); color: var(--on-acc); border-radius: 18px; font: 600 14px/1.1 var(--font); transition: background-color .18s ease, border-color .18s ease, color .18s ease, transform .12s ease; }
+html.pc-chalk .btn:hover { background: var(--acc2); border-color: var(--acc2); }
+html.pc-chalk .btn:active { transform: translateY(1px); }
+html.pc-chalk .btn.ghost { background: transparent; color: var(--acc2); border-color: color-mix(in srgb, var(--acc) 50%, var(--line2)); }
+html.pc-chalk .btn.ghost:hover { background: color-mix(in srgb, var(--acc) 12%, transparent); border-color: var(--acc); }
+html.pc-chalk[data-ht-scheme="dark"] .btn { color: var(--on-acc); }
+html.pc-chalk[data-ht-scheme="dark"] .btn.ghost { color: var(--acc2); }
+html.pc-chalk .linkish:hover, html.pc-chalk .linkish:focus-visible, html.pc-chalk .cbtn:hover, html.pc-chalk .cbtn:focus-visible { background: var(--accs); }
+
+/* status colors */
+html.pc-chalk .warn { background: var(--bads); color: var(--bad); border-left: 3px solid var(--bad); border-radius: 6px; }
+html.pc-chalk .warn.soft { background: var(--ys); color: var(--ink); border-left-color: var(--yl); }
+html.pc-chalk .tag { font-family: var(--font); letter-spacing: .02em; }
+html.pc-chalk .warnt { background: var(--ys); color: var(--y); }
+html.pc-chalk .okt { background: var(--oks); color: var(--ok); }
+html.pc-chalk .badt { background: var(--bads); color: var(--bad); }
+html.pc-chalk .light.green { background: var(--ok); }
+html.pc-chalk .light.amber { background: var(--yfill); }
+html.pc-chalk .light.red { background: var(--bad); }
+html.pc-chalk .qflags li.red, html.pc-chalk .qreqs li.gap { color: var(--bad); }
+html.pc-chalk .qflags li.amber { color: var(--y); }
+html.pc-chalk .qreqs li.ok { color: var(--ok); }
+html.pc-chalk .meter { background: var(--line); height: 8px; border-radius: 4px; }
+html.pc-chalk .meter i { background: var(--ok); border-radius: 4px; }
+html.pc-chalk .covl .gap, html.pc-chalk .gaps { color: var(--bad); }
+html.pc-chalk .covl .ok { color: var(--ok); }
+html.pc-chalk .cbtn code, html.pc-chalk .pcats code { color: var(--acc2); font-family: var(--pc-serif); font-style: italic; font-weight: 400; font-size: 15px; }
+html.pc-chalk .toast { background: var(--slate); color: var(--on-slate); border: 1px solid #3a3e45; border-radius: 10px; }
+html.pc-chalk kbd { background: var(--card2); color: var(--ink); border-color: var(--line2); }
+html.pc-chalk details.panel { border-color: var(--line); border-radius: 8px; background: var(--card); }
+html.pc-chalk .refline { background: var(--card2); }
+html.pc-chalk .refline.stale { background: var(--ys); border-color: var(--yl); }
+html.pc-chalk .refline.stale .age { color: var(--y); }
+html.pc-chalk pre.preview { background: var(--card2); border-color: var(--line); font: 14px/1.55 var(--pc-serif); }
+
+/* ---------- next step: the answer you came for, in yellow ---------- */
+html.pc-chalk .nextstep { position: relative; gap: 8px 14px; padding: 10px 14px 10px 18px; border: 1px solid var(--yl); border-left: 4px solid var(--y); border-radius: 10px; background: var(--ys); font-size: 15px; }
+html.pc-chalk .nextstep > b { font: italic 400 19px/1.2 var(--pc-serif); color: var(--y); white-space: nowrap; }
+html.pc-chalk .nextstep #nextText { color: var(--ink); }
+html.pc-chalk .nextstep.done { border-color: var(--okl); border-left-color: var(--ok); background: var(--oks); }
+html.pc-chalk .nextstep.done > b { color: var(--ok); }
+
+/* ---------- project cards ---------- */
+html.pc-chalk details.proj > summary.psum .pt b { font: 400 19px/1.25 var(--pc-serif); }
+html.pc-chalk .entry { background: var(--bg); border: 1px solid var(--line); border-left: 3px solid var(--acc); border-radius: 10px; }
+html.pc-chalk .entry .ehead > b { font: 400 17px/1.2 var(--pc-serif); }
+html.pc-chalk .item { border-color: var(--line2); border-radius: 10px; }
+html.pc-chalk .pn { font: italic 400 17px/1.2 var(--pc-serif); }
+
+/* ---------- readiness tree ---------- */
+html.pc-chalk .tree ul { border-left-color: var(--line2); }
+html.pc-chalk .tree ul > li::before { border-top-color: var(--line2); }
+html.pc-chalk .node { background: var(--card); border-color: var(--line); border-radius: 8px; }
+html.pc-chalk .tcat > .node b { font: 400 18px/1.2 var(--pc-serif); }
+html.pc-chalk .tcat.ok > .node { border-color: var(--okl); }
+html.pc-chalk .tcat.gap > .node { border-color: var(--badl); }
+html.pc-chalk li.ok > .node { background: var(--oks); }
+html.pc-chalk li.gap > .node { background: var(--bads); }
+html.pc-chalk .tcat > .node { background: var(--card) !important; }
+html.pc-chalk .pnode { background: var(--bg) !important; }
+html.pc-chalk .tree li.unk > .node { color: var(--y); }
+
+/* ---------- form preview ---------- */
+html.pc-chalk .formview .ft { font: 400 28px/1.15 var(--pc-serif); }
+html.pc-chalk .formview .fh { font: italic 400 20px/1.2 var(--pc-serif); color: var(--acc2); border-bottom: 1px solid var(--line); padding-bottom: 3px; }
+html.pc-chalk[data-ht-scheme="dark"] .formview .fh { color: var(--acc2); }
+html.pc-chalk .fr { border-bottom-color: var(--line); }
+html.pc-chalk .fr.miss { background: var(--bads); }
+html.pc-chalk .fd, html.pc-chalk .ftab td, html.pc-chalk .ftab th { border-color: var(--line2); }
+html.pc-chalk .fcheck { background: var(--card); border-color: var(--line2); }
+html.pc-chalk .fcheck.ok { border-color: var(--okl); border-left: 4px solid var(--ok); }
+html.pc-chalk .fcheck.bad { border-color: var(--badl); border-left: 4px solid var(--bad); }
+html.pc-chalk .pwm.fwm { color: var(--bad); border-color: var(--bad); }
+
+/* ---------- drawings: score board, rings, experience timeline ---------- */
+.pc-board { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin: 0 0 14px; }
+.pc-stat { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
+.pc-stat > b { display: block; font: 400 34px/1.05 var(--pc-serif); color: var(--ink); font-variant-numeric: tabular-nums; }
+.pc-stat > b small { font-size: .55em; color: var(--muted); }
+.pc-stat > span { display: block; margin-top: 4px; font-size: 13px; color: var(--muted); }
+.pc-stat.y > b { color: var(--y); }
+.pc-stat.g > b { color: var(--ok); }
+.pc-stat.r > b { color: var(--bad); }
+
+.pc-cat { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 4px 22px; align-items: center; padding: 14px 18px; margin: 0 0 12px; }
+.pc-cat > header { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; }
+.pc-cat > header h2 { margin: 0 !important; }
+.pc-cat > header h2::after { display: none !important; }
+.pc-cat > header .tag { margin-left: auto; font-size: 12px; padding: 2px 10px; }
+.pc-cat .pc-ringbox { display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; font-size: 12.5px; color: var(--muted); }
+.pc-cat .pc-why { grid-column: 1 / -1; margin: 6px 0 0; font-size: 14px; }
+.pc-cat .pc-why li { margin: 2px 0; }
+@media (max-width: 720px) { .pc-cat { grid-template-columns: 1fr; } }
+
+svg.pc-ring { width: 112px; height: 112px; display: block; }
+svg.pc-ring .trk { fill: none; stroke: var(--line); stroke-width: 9; }
+svg.pc-ring .arc { fill: none; stroke: var(--ok); stroke-width: 9; stroke-linecap: round; }
+svg.pc-ring.part .arc { stroke: var(--yfill); }
+svg.pc-ring.none .arc { stroke: var(--bad); }
+svg.pc-ring text { font-family: var(--pc-serif); fill: var(--ink); }
+svg.pc-ring .big { font-size: 26px; }
+svg.pc-ring .sm { font-size: 12px; fill: var(--muted); font-style: italic; }
+
+svg.pc-tl { max-width: 100%; height: auto; display: block; overflow: visible; }
+svg.pc-tl text { font-family: var(--font); fill: var(--ink); font-size: 12px; }
+svg.pc-tl .yr { font-family: var(--pc-serif); font-style: italic; fill: var(--muted); font-size: 12.5px; }
+svg.pc-tl .axis { stroke: var(--line2); stroke-width: 1.5; }
+svg.pc-tl .tick { stroke: var(--line); stroke-width: 1; stroke-dasharray: 2 4; }
+svg.pc-tl .lane { fill: color-mix(in srgb, var(--acc) 30%, transparent); stroke: var(--acc); stroke-width: 1.5; }
+svg.pc-tl .lane.green { fill: color-mix(in srgb, var(--ok) 28%, transparent); stroke: var(--ok); }
+svg.pc-tl .lane.amber { fill: color-mix(in srgb, var(--yfill) 30%, transparent); stroke: var(--yfill); }
+svg.pc-tl .lane.red { fill: color-mix(in srgb, var(--bad) 22%, transparent); stroke: var(--bad); }
+svg.pc-tl .lab { font-size: 12.5px; }
+svg.pc-tl .cap { font-family: var(--pc-serif); font-style: italic; fill: var(--muted); font-size: 13px; }
+svg.pc-tl .uni { fill: var(--yfill); }
+svg.pc-tl .tot { fill: var(--yfill); }
+svg.pc-tl .need { stroke: var(--ok); stroke-width: 2.5; }
+svg.pc-tl .need.short { stroke: var(--bad); }
+svg.pc-tl .needlab { font-family: var(--pc-serif); font-size: 13.5px; fill: var(--ok); }
+svg.pc-tl .needlab.short { fill: var(--bad); }
+svg.pc-tl .totlab { font-family: var(--pc-serif); font-size: 15px; fill: var(--y); }
+svg.pc-tl .hit { cursor: pointer; }
+svg.pc-tl .hit:hover .lane, svg.pc-tl .hit:focus .lane { stroke-width: 2.5; }
+svg.pc-tl .hit:focus { outline: none; }
+svg.pc-tl .hit:focus-visible .lane { stroke: var(--y); stroke-width: 3; }
+.pc-tlcard { padding: 14px 18px 10px; }
+.pc-tlcard h2 { font-size: 20px !important; }
+.pc-tlnote { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+
+/* readiness: ring and experience drawing under each category's title */
+.pc-viz { display: grid; grid-template-columns: 128px minmax(0, 1fr); gap: 8px 20px; align-items: start; margin: 8px 0 4px; padding: 12px 14px 10px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; }
+.tree .pc-viz { margin-left: 0; }
+.pc-ringbox { display: flex; flex-direction: column; align-items: center; gap: 0; text-align: center; font-size: 12.5px; color: var(--muted); }
+.pc-tlhead { margin: 0 0 2px; font: italic 400 15px/1.2 var(--pc-serif); color: var(--muted); }
+@media (max-width: 720px) { .pc-viz { grid-template-columns: 1fr; } }
+
+/* profile: how much of the form is filled */
+.pc-reqhead { display: flex; align-items: center; gap: 14px; margin: 0 0 6px; }
+.pc-reqhead svg.pc-ring { width: 84px; height: 84px; flex: none; }
+.pc-reqhead p { margin: 0; }
+
+/* ---------- motion: things are drawn in when you open a step, never while you type ---------- */
+@keyframes pc-lay { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes pc-rule { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes pc-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes pc-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pc-arc { from { stroke-dashoffset: var(--len); } }
+@keyframes pc-meter { from { width: 0; } }
+@keyframes pc-pack { from { transform: translate(var(--dx), var(--dy)); } to { transform: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  main.pc-enter > * { animation: pc-lay .45s cubic-bezier(.2,.7,.2,1) both; }
+  main.pc-enter > *:nth-child(2) { animation-delay: .06s; }
+  main.pc-enter > *:nth-child(3) { animation-delay: .12s; }
+  main.pc-enter > *:nth-child(4) { animation-delay: .18s; }
+  main.pc-enter > *:nth-child(n+5) { animation-delay: .24s; }
+  main.pc-enter .card > h2::after, main.pc-enter .card > .ehead > h2::after { animation: pc-rule .7s .25s cubic-bezier(.2,.7,.2,1) both; }
+  main.pc-enter .meter i { animation: pc-meter .9s .3s cubic-bezier(.2,.7,.2,1) both; }
+  main.pc-enter svg.pc-ring .arc { animation: pc-arc 1.1s .25s cubic-bezier(.3,.6,.2,1) both; }
+  main.pc-enter svg.pc-tl .lane { transform-box: fill-box; transform-origin: left center; animation: pc-grow .8s cubic-bezier(.3,.6,.2,1) both; animation-delay: calc(.2s + var(--i, 0) * .12s); }
+  main.pc-enter svg.pc-tl .lab { animation: pc-fade .5s both; animation-delay: calc(.35s + var(--i, 0) * .12s); }
+  main.pc-enter svg.pc-tl .uni { animation: pc-fade .4s 1s both; }
+  main.pc-enter svg.pc-tl .tot { animation: pc-pack .9s 1.45s cubic-bezier(.5,0,.2,1) both; }
+  main.pc-enter svg.pc-tl .late { animation: pc-fade .5s 2.3s both; }
+  main.pc-enter .nextstep { animation: pc-lay .45s both; }
+  html.pc-chalk .tabs button::after { transition: background-color .6s ease; }
+}
+
+@media print {
+  html.pc-chalk:root, html.pc-chalk:root[data-ht-scheme="dark"] { --bg: #fff; --card: #fff; --ink: #000; --muted: #333; --line: #999; --line2: #999; color-scheme: light; }
+}
+
+/* form and export: the left column stays put while the preview scrolls */
+@media (min-width: 900px) { html.pc-chalk .split.preview > .stick { top: 136px; } }
+html.pc-chalk .qual .tag[data-score] { font: italic 400 14px/1.2 var(--pc-serif); background: transparent; color: var(--muted); }
