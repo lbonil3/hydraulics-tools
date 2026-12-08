@@ -1,4 +1,4 @@
-/* Project Tracker v3.33 (testing mode: plain JSON in localStorage, no login).
+/* Project Tracker v3.34 (testing mode: plain JSON in localStorage, no login).
    Storage keys: pm.data.v3 (project JSON), pm.ui.v3 (view prefs, including the report font).
    v2 data (pm.data.v2) is never modified: on first v3 start it is copied to pm.data.v2.pre-v3-backup and migrated into pm.data.v3.
    Old encrypted v1 vault (pm.vault.v1) is only read for one-time migration. */
@@ -306,7 +306,47 @@
   function rptOpts() { ui.rpt = ui.rpt && typeof ui.rpt === 'object' ? ui.rpt : {}; for (const k in RPT_DEF) if (!(k in ui.rpt)) ui.rpt[k] = RPT_DEF[k]; return ui.rpt; }
   const ST_SYM = { 'Not started': '○', 'In progress': '◔', 'In review': '◑', Done: '●' };
   function rchip(s) { return h('span', { class: 'rchip s-' + String(s).toLowerCase().replace(/\s+/g, '-') }, (ST_SYM[s] || '') + ' ' + s); }
-  function rbar(p) { return h('span', { class: 'rbar' }, h('i', { 'data-w': Math.round(p) })); }
+  /* v3.34 bars and charts of the printed status report are SVG, so widths are exact and need no inline styles (CSP) */
+  const SVGN = 'http://www.w3.org/2000/svg';
+  function sv(tag, attrs, ...kids) { const el = document.createElementNS(SVGN, tag); for (const [k, v] of Object.entries(attrs || {})) if (v != null) el.setAttribute(k, v); for (const c of kids.flat(Infinity)) if (c != null && c !== false) el.append(c.nodeType ? c : String(c)); return el; }
+  const clampPct = (p) => Math.max(0, Math.min(100, Number(p) || 0));
+  function rbar(p) { const w = clampPct(p); return h('span', { class: 'rbar' }, sv('svg', { viewBox: '0 0 100 6', preserveAspectRatio: 'none', 'aria-hidden': 'true' },
+    sv('rect', { class: 'rbt', x: 0, y: 0, width: 100, height: 6 }), w ? sv('rect', { class: 'rbf' + (w >= 100 ? ' full' : ''), x: 0, y: 0, width: w, height: 6 }) : null)); }
+  /* overall percent on a number line: 0 to 100 with ticks, the done part drawn over it, and a marker at the value */
+  function rnumline(p) {
+    const W = 190, x0 = 4, x1 = W - 4, y = 10, X = (v) => x0 + (x1 - x0) * v / 100, v = clampPct(p);
+    const ticks = []; for (let t = 0; t <= 100; t += 10) ticks.push(sv('line', { class: t % 50 ? 'rnt' : 'rnt big', x1: X(t), x2: X(t), y1: y - (t % 50 ? 3 : 5), y2: y + (t % 50 ? 3 : 5) }));
+    return sv('svg', { class: 'rnl', viewBox: '0 0 ' + W + ' 24', 'aria-hidden': 'true' },
+      sv('line', { class: 'rnaxis', x1: x0, x2: x1, y1: y, y2: y }), ticks,
+      v ? sv('line', { class: 'rnfill', x1: x0, x2: X(v), y1: y, y2: y }) : null,
+      [0, 50, 100].map((t) => sv('text', { class: 'rnlab', x: X(t), y: y + 13, 'text-anchor': t ? t === 100 ? 'end' : 'middle' : 'start' }, t + '%')),
+      sv('circle', { class: 'rndot', cx: X(v), cy: y, r: 2.8 }));
+  }
+  /* sheets by status as one stacked strip, with a legend under it */
+  function rstrip(counts, total) {
+    let x = 0; const segs = [];
+    for (const k of M.STATUSES) { const w = total ? counts[k] / total * 100 : 0; if (w > 0) segs.push(sv('rect', { class: 'rss s-' + k.toLowerCase().replace(/\s+/g, '-'), x, y: 0, width: w, height: 8 })); x += w; }
+    return h('div', { class: 'rstrip' }, sv('svg', { viewBox: '0 0 100 8', preserveAspectRatio: 'none', 'aria-hidden': 'true' }, total ? segs : sv('rect', { class: 'rbt', x: 0, y: 0, width: 100, height: 8 })),
+      h('div', { class: 'rslegend' }, M.STATUSES.map((k) => h('span', { class: 'rsl s-' + k.toLowerCase().replace(/\s+/g, '-') }, h('i', {}), k + ' ', h('b', {}, String(counts[k])), total ? h('span', { class: 'rm' }, ' · ' + Math.round(counts[k] / total * 100) + '%') : null))));
+  }
+  /* milestones on a time line, with today marked */
+  function rtimeline(ms, today) {
+    const pts = ms.filter((m) => m.m.date && !Number.isNaN(Date.parse(m.m.date)));
+    if (!pts.length) return null;
+    const day = (d) => Date.parse(d + 'T12:00:00Z') / 864e5, td = day(today);
+    let lo = Math.min(td, ...pts.map((m) => day(m.m.date))), hi = Math.max(td, ...pts.map((m) => day(m.m.date)));
+    const pad = Math.max(7, (hi - lo) * 0.04); lo -= pad; hi += pad;
+    const W = 640, x0 = 10, x1 = W - 10, y = 40, X = (d) => x0 + (x1 - x0) * (d - lo) / (hi - lo);
+    const months = []; const c = new Date(lo * 864e5); c.setUTCDate(1); c.setUTCMonth(c.getUTCMonth() + 1);
+    for (; c.getTime() / 864e5 < hi; c.setUTCMonth(c.getUTCMonth() + 1)) { const xm = X(c.getTime() / 864e5); months.push(sv('line', { class: 'rnt', x1: xm, x2: xm, y1: y - 3, y2: y + 3 }), sv('text', { class: 'rnlab', x: xm, y: y + 14, 'text-anchor': 'middle' }, c.toLocaleString('en-US', { month: 'short', timeZone: 'UTC' }) + (c.getUTCMonth() === 0 ? ' ' + c.getUTCFullYear() : ''))); }
+    const tx = X(td);
+    return sv('svg', { class: 'rtl', viewBox: '0 0 ' + W + ' 62', 'aria-hidden': 'true' },
+      sv('line', { class: 'rnaxis', x1: x0, x2: x1, y1: y, y2: y }), months,
+      sv('line', { class: 'rtoday', x1: tx, x2: tx, y1: 6, y2: y + 4 }), sv('text', { class: 'rtodayl', x: tx + 3, y: 12 }, 'today'),
+      pts.map((m, i) => { const xm = X(day(m.m.date)), k = m.pct >= 100 ? 'ok' : m.late ? 'late' : 'up';
+        return [sv('line', { class: 'rmsl', x1: xm, x2: xm, y1: y - (i % 2 ? 26 : 14), y2: y }), sv('circle', { class: 'rms ' + k, cx: xm, cy: y, r: 4 }),
+          sv('text', { class: 'rmst', x: xm, y: y - (i % 2 ? 29 : 17), 'text-anchor': xm < 60 ? 'start' : xm > W - 60 ? 'end' : 'middle' }, m.m.name)]; }));
+  }
   function renderReport() {
     document.documentElement.classList.toggle('engprint', ui.rptType === 'eng');
     if (ui.rptType === 'eng') return renderEngPrint();
@@ -356,15 +396,16 @@
     const kp = (v, l, bad) => h('div', { class: 'rk' + (bad ? ' rbad' : '') }, h('b', {}, String(v)), h('span', {}, l));
     body.push(h('section', { class: 'rsec' }, H2('Executive summary', 'exec'),
       h('div', { class: 'rkpis' },
-        h('div', { class: 'rk rk-main' }, h('b', {}, pct(R.overall.pct)), h('span', {}, 'overall complete (weighted)'), rbar(R.overall.pct)),
+        h('div', { class: 'rk rk-main' }, h('b', {}, pct(R.overall.pct)), h('span', {}, 'overall complete (weighted)'), rnumline(R.overall.pct)),
         kp(R.overall.done + ' / ' + R.overall.total, 'sheets done'),
         kp(R.pp.total, 'PP sheets · DR ' + R.pp.byDisc.Drainage + ' / SW ' + R.pp.byDisc.SWP3),
         kp(R.overdue.length, 'overdue', R.overdue.length), kp(R.blocked.length, 'blocked', R.blocked.length), kp(upd, 'need update', upd), kp(R.due7.length, 'due in 7 days')),
+      rstrip(R.counts, R.overall.total),
       B ? [h('p', { class: 'rlead' }, String(P.N.project).split(/(?<=\.)\s/)[0]),
         h('div', { class: 'rcols' }, h('div', { class: 'rbox' }, h('h3', {}, 'Key takeaways'), ul(B.takeaways)),
           h('div', { class: 'rbox ratt' }, h('h3', {}, '⚠ Attention needed'), B.attention.length ? h('ul', { class: 'rbul' }, B.attention.map((a) => h('li', { class: 'ra-' + a.kind }, h('b', {}, a.text), ul(a.items)))) : h('p', { class: 'rm' }, 'Nothing needs attention: no overdue, due-soon, blocked, needs-update or unassigned items.'))),
         h('h3', {}, 'Next steps'), h('ol', { class: 'rbul rnext' }, B.next.map((x) => h('li', {}, x)))] : h('p', { class: 'rlead' }, P.N.project),
-tbl('rstat', ['Status', 'Sheets', 'Share'], M.STATUSES.map((x) => h('tr', {}, h('td', {}, rchip(x)), h('td', { class: 'rnumc' }, String(R.counts[x])), h('td', {}, rbar(R.overall.total ? R.counts[x] / R.overall.total * 100 : 0), R.overall.total ? pct(R.counts[x] / R.overall.total * 100) : '—')))), nt(P.N.note)));
+nt(P.N.note)));
 
     /* 2 progress by sub-project */
     body.push(h('section', { class: 'rsec' }, H2('Progress by sub-project', 'subs'),
@@ -405,7 +446,7 @@ tbl('rstat', ['Status', 'Sheets', 'Share'], M.STATUSES.map((x) => h('tr', {}, h(
     const dueRow = (r) => h('tr', {}, h('td', {}, M.subTag(r.sub) + ' · ' + DINFO[r.sh.discipline].short), h('td', {}, (M.sheetNumberText(st, r.sh) ? '#' + M.sheetNumberText(st, r.sh) + ' ' : '') + r.sh.title), h('td', { class: 'rnw' }, r.sh.due), h('td', {}, r.sh.owner || '—'), h('td', {}, rchip(r.sh.status)));
     const DH = ['Part', 'Sheet', 'Due', 'Owner', 'Status'];
     body.push(h('section', { class: 'rsec' }, H2('Schedule', 'sched'),
-      h('h3', {}, 'Milestones'), R.milestones.length ? tbl('', ['Milestone', 'Date', 'Sheets done', 'Progress'], R.milestones.map((m) => h('tr', { class: m.late ? 'rbad' : '' }, h('td', {}, m.m.name + (m.late ? ' (late)' : '')), h('td', { class: 'rnw' }, m.m.date || '—'), h('td', { class: 'rnumc' }, m.done + ' / ' + m.total), h('td', { class: 'rnw' }, rbar(m.pct), pct(m.pct))))) : none('No milestones set.'),
+      h('h3', {}, 'Milestones'), rtimeline(R.milestones, R.today), R.milestones.length ? tbl('', ['Milestone', 'Date', 'Sheets done', 'Progress'], R.milestones.map((m) => h('tr', { class: m.late ? 'rbad' : '' }, h('td', {}, m.m.name + (m.late ? ' (late)' : '')), h('td', { class: 'rnw' }, m.m.date || '—'), h('td', { class: 'rnumc' }, m.done + ' / ' + m.total), h('td', { class: 'rnw' }, rbar(m.pct), pct(m.pct))))) : none('No milestones set.'),
       h('h3', {}, 'Overdue (' + R.overdue.length + ')'), R.overdue.length ? tbl('', DH, R.overdue.slice(0, MAX).map(dueRow).concat([more(R.overdue.length, 5)])) : none('Nothing overdue.'),
       h('h3', {}, 'Due in the next 7 days (' + R.due7.length + ')'), R.due7.length ? tbl('', DH, R.due7.slice(0, MAX).map(dueRow).concat([more(R.due7.length, 5)])) : none('Nothing due in the next 7 days.')));
 
@@ -432,12 +473,10 @@ tbl('rstat', ['Status', 'Sheets', 'Share'], M.STATUSES.map((x) => h('tr', {}, h(
     body.push(h('p', { class: 'rend rm' }, 'End of report · generated on this device by Project Tracker, ' + new Date().toLocaleString() + '. Data never leaves the browser.'));
     if (toc.length > 4) tocBox.replaceChildren(h('h2', {}, 'Contents'), h('ol', {}, toc.map(([n, t]) => h('li', { value: String(n) }, t)))); else tocBox.remove();
 
-    $('#report').className = 'report ' + (O.paper === 'a4' ? 'pg-a4' : 'pg-letter');
+    $('#report').className = 'report rstatus ' + (O.paper === 'a4' ? 'pg-a4' : 'pg-letter');
     $('#report').replaceChildren(h('table', { class: 'rpage' },
       h('thead', {}, h('tr', {}, h('td', {}, h('div', { class: 'rrun' }, h('b', {}, R.project.name || 'Project'), h('span', {}, 'Drainage & SWP3 status report · as of ' + R.today))))),
       h('tbody', {}, h('tr', {}, h('td', {}, body)))));
-    /* bar widths via CSS classes (CSP: no inline styles needed) */
-    document.querySelectorAll('#report .rbar i').forEach((i) => { i.className = 'w' + Math.round(Number(i.dataset.w) / 10) * 10; });
   }
 
   /* ----- command palette (Ctrl/Cmd+K) ----- */

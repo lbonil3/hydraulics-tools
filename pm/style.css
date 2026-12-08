@@ -1043,3 +1043,103 @@ html[data-rptfont] .pie text,html[data-rptfont] .gantt text{font-family:var(--rp
 .ctxitem.stitem .dot{margin-right:0}
 .ctxitem.on{font-weight:600}
 .ctxon{color:var(--brand)}
+/* v3.34 printed status report: the app's clean, precise look on white paper.
+   Hairlines instead of boxes, one teal accent, status colours from the light theme, a number line for the
+   overall percent, a status strip and a milestone time line. Every status keeps its symbol (○ ◔ ◑ ●), so the
+   page still reads in black and white. Scoped to .rstatus: the engineering report and work description are unchanged. */
+.report.rstatus{--ink:#14181f;--mut:#5a6472;--hair:#d9dfe6;--hair2:#eef1f4;--acc:#1c758a;--acc-soft:#eaf3f6;--hl:#c79a00;
+  --ns:#8a93a0;--ip:#1f8fb0;--ir:#c48a00;--dn:#3f8f2f;--bad:#d1352a;--warn:#b8650f;color:var(--ink)}
+.report.rstatus .rrun{border-bottom:.5pt solid var(--hair);color:var(--mut);font-size:7.5pt;letter-spacing:.02em;padding-bottom:4pt}
+.report.rstatus .rrun b{color:var(--ink);font-weight:600}
+/* title block */
+.report.rstatus .rcover{border:0;margin:2pt 0 14pt;padding:0}
+.report.rstatus .rband{background:none;color:var(--acc);padding:0 0 6pt;font-size:7.5pt;letter-spacing:.14em;border-bottom:1.5pt solid var(--acc)}
+.report.rstatus .rband span+span{color:var(--mut)}
+html[data-rptfont] .report.rstatus .rcover h1,.report.rstatus .rcover h1{font-family:"CMU Serif","Latin Modern Roman",var(--rpt-head,Georgia),serif;font-weight:500;font-size:24pt;line-height:1.12;padding:12pt 0 10pt;letter-spacing:-.005em}
+.report.rstatus .rmeta{border-top:.5pt solid var(--hair);grid-template-columns:auto 1fr auto 1fr}
+.report.rstatus .rmeta dt,.report.rstatus .rmeta dd{border-bottom:.5pt solid var(--hair);padding:4.5pt 10pt 4.5pt 0}
+.report.rstatus .rmeta dt{background:none;color:var(--mut);font-weight:600;font-size:7pt;letter-spacing:.09em}
+.report.rstatus .rmeta dd{padding-left:4pt}
+.report.rstatus .rmeta dd.rwide,.report.rstatus .rmeta dt.rwide{border-bottom:0}
+.report.rstatus .rblank{color:#9aa3ae}
+/* contents */
+.report.rstatus .rtoc{border:0;border-left:1.5pt solid var(--acc);padding:2pt 0 2pt 10pt;margin:0 0 14pt}
+.report.rstatus .rtoc h2{color:var(--acc);font-size:7.5pt;letter-spacing:.12em;margin:0 0 4pt;padding:0;border:0}
+.report.rstatus .rtoc li{color:var(--ink)}.report.rstatus .rtoc li::marker{color:var(--acc);font-variant-numeric:tabular-nums}
+/* headings */
+.report.rstatus h2{font-size:13pt;font-weight:600;border-bottom:.5pt solid var(--hair);padding-bottom:3pt;margin:18pt 0 8pt}
+.report.rstatus h2 .rnum{color:var(--acc);min-width:18pt}
+.report.rstatus h3{font-size:10pt;font-weight:600;margin:11pt 0 4pt}
+.report.rstatus h4{background:none;border-bottom:1pt solid var(--acc);padding:2pt 0;margin:12pt 0 4pt;font-size:10pt;color:var(--ink)}
+.report.rstatus h5{font-size:9pt;font-weight:600;color:var(--acc);margin:8pt 0 2pt}
+.report.rstatus .rh3m{color:var(--mut);font-weight:400;font-variant-numeric:tabular-nums}
+.report.rstatus .rdh{color:var(--acc);letter-spacing:.1em!important;font-size:10pt!important;border-bottom:1.5pt solid var(--acc);padding-bottom:3pt}
+.report.rstatus .rcode{border:0;background:var(--acc);color:#fff;border-radius:2pt;padding:0 4pt;font-size:8pt;font-weight:700}
+.report.rstatus .rm{color:var(--mut)}
+/* key figures: a row of numbers between hairlines, no boxes */
+.report.rstatus .rkpis{grid-template-columns:2.4fr repeat(6,1fr);gap:0;border-top:.5pt solid var(--hair);border-bottom:.5pt solid var(--hair);margin:4pt 0 10pt}
+.report.rstatus .rk{border:0;border-left:.5pt solid var(--hair);padding:6pt 4pt 5pt;text-align:center}
+.report.rstatus .rk b{font-family:"CMU Serif","Latin Modern Roman",Georgia,serif;font-weight:500;font-size:15pt;line-height:1.15;font-variant-numeric:tabular-nums}
+.report.rstatus .rk span{color:var(--mut);font-size:6.8pt;line-height:1.25;margin-top:1pt}
+.report.rstatus .rk.rbad{border:0;border-left:.5pt solid var(--hair)}.report.rstatus .rk.rbad b{color:var(--bad)}.report.rstatus .rk.rbad span{color:var(--bad)}
+.report.rstatus .rk-main{border:0;padding:4pt 10pt 2pt 0;text-align:left;display:grid;grid-template-columns:auto 1fr;column-gap:8pt;align-items:end}
+.report.rstatus .rk-main b{font-size:26pt;color:var(--acc);line-height:1}
+.report.rstatus .rk-main span{margin:0 0 2pt}
+.report.rstatus .rnl{grid-column:1/-1;width:100%;height:auto;display:block;margin-top:2pt}
+.report.rstatus .rnaxis{stroke:#aab3be;stroke-width:1}.report.rstatus .rnt{stroke:#aab3be;stroke-width:.8}.report.rstatus .rnt.big{stroke:#6b7685;stroke-width:1}
+.report.rstatus .rnfill{stroke:var(--acc);stroke-width:3;stroke-linecap:butt}
+.report.rstatus .rndot{fill:#fff;stroke:var(--acc);stroke-width:1.6}
+.report.rstatus .rnlab{fill:var(--mut);font-size:7.5px;font-family:var(--rpt-num,Arial),sans-serif}
+/* bars: a thin exact track with a teal fill */
+.report.rstatus .rbar{width:46pt;height:4pt;border:0;background:none;vertical-align:middle;margin-right:5pt;line-height:0}
+.report.rstatus .rbar svg{width:100%;height:100%;display:block}
+.report.rstatus .rbt{fill:var(--hair2);stroke:none}.report.rstatus .rbf{fill:var(--acc)}.report.rstatus .rbf.full{fill:var(--dn)}
+/* status strip */
+.report.rstatus .rstrip{margin:0 0 10pt;break-inside:avoid}
+.report.rstatus .rstrip svg{width:100%;height:9pt;display:block}
+.report.rstatus .rss{stroke:#fff;stroke-width:.4;vector-effect:non-scaling-stroke}
+.report.rstatus .rss.s-not-started,.report.rstatus .rsl.s-not-started i{fill:#cfd5dc;background:#cfd5dc}
+.report.rstatus .rss.s-in-progress,.report.rstatus .rsl.s-in-progress i{fill:var(--ip);background:var(--ip)}
+.report.rstatus .rss.s-in-review,.report.rstatus .rsl.s-in-review i{fill:var(--ir);background:var(--ir)}
+.report.rstatus .rss.s-done,.report.rstatus .rsl.s-done i{fill:var(--dn);background:var(--dn)}
+.report.rstatus .rslegend{display:flex;flex-wrap:wrap;gap:2pt 14pt;margin-top:4pt;font-size:8pt}
+.report.rstatus .rsl i{display:inline-block;width:7pt;height:7pt;margin-right:4pt;vertical-align:-.5pt}
+.report.rstatus .rsl b{font-variant-numeric:tabular-nums}
+
+/* status chips: colour and symbol, no outline */
+.report.rstatus .rchip{border:0;border-radius:2pt;padding:0 4pt;font-size:7.5pt;font-weight:600;line-height:1.55;background:var(--hair2);color:#4a5462}
+.report.rstatus .rchip.s-not-started{border:0;color:#6b7581;background:#f1f3f5}
+.report.rstatus .rchip.s-in-progress{background:#e7f2f7;color:#17708c}
+.report.rstatus .rchip.s-in-review{background:#fbf2dc;color:#8a6200;border:0}
+.report.rstatus .rchip.s-done{background:#e8f2e4;color:#2f6e22}
+/* tables: rules top and bottom, hairlines between rows */
+.report.rstatus .rtab{font-size:8.5pt;margin:3pt 0 8pt}
+.report.rstatus .rtab th{background:none;color:var(--mut);font-size:6.8pt;font-weight:600;letter-spacing:.08em;border-top:1pt solid var(--ink);border-bottom:.5pt solid var(--ink);padding:3pt 5pt}
+.report.rstatus .rtab td{border-bottom:.5pt solid var(--hair2);padding:2.6pt 5pt}
+.report.rstatus .rtab tbody tr:last-child td{border-bottom:.75pt solid var(--hair)}
+.report.rstatus .rtab tr.rroad td{background:none;border-bottom:.5pt solid var(--hair);color:var(--acc);padding-top:6pt;font-size:8pt}
+.report.rstatus .rtab tr.rroad td b{color:var(--ink)}
+.report.rstatus .rtab tr.rmore td{color:var(--mut)}
+.report.rstatus .rtab tr.rbad td{color:var(--bad)}
+.report.rstatus .rprog td:first-child b{font-weight:600}
+/* summary boxes */
+.report.rstatus .rbox{border:0;border-top:1pt solid var(--ink);padding:3pt 0 2pt}
+.report.rstatus .rbox h3{margin-top:4pt;font-size:9.5pt}
+.report.rstatus .ratt{border:0;border-top:1pt solid var(--bad);background:#fdf5f4;padding:3pt 8pt 4pt}
+.report.rstatus .ratt h3{color:var(--bad)}
+.report.rstatus .ratt .ra-overdue>b,.report.rstatus .ratt .ra-milestone>b{color:var(--bad)}
+.report.rstatus .ratt .ra-due7>b,.report.rstatus .ratt .ra-update>b,.report.rstatus .ratt .ra-blocked>b{color:var(--warn)}
+.report.rstatus ul.rbul>li::before{color:var(--acc)}
+.report.rstatus ol.rnext{padding-left:16pt}.report.rstatus ol.rnext>li::marker{color:var(--acc);font-weight:600}
+.report.rstatus .rg-done>b{color:var(--dn)}.report.rstatus .rg-in-progress>b{color:#17708c}.report.rstatus .rg-not-started>b{color:#6b7581}.report.rstatus .rg-needs-update>b{color:var(--warn)}
+.report.rstatus .rnotep{border-left:1.5pt solid var(--hl);color:#3a424d;background:#fdfaf0;padding:2pt 6pt}
+.report.rstatus .rd-ok .rdsym{color:var(--dn)}.report.rstatus .rd-wait .rdsym{color:var(--ip)}.report.rstatus .rd-upd .rdsym{color:var(--warn)}
+.report.rstatus .ralign{color:var(--mut)}
+/* milestone time line */
+.report.rstatus .rtl{width:100%;height:auto;display:block;margin:2pt 0 6pt;break-inside:avoid}
+.report.rstatus .rtoday{stroke:var(--hl);stroke-width:1.4;stroke-dasharray:2 2}
+.report.rstatus .rtodayl{fill:#8a6a00;font-size:8px;font-weight:600;font-family:var(--rpt-body,Arial),sans-serif}
+.report.rstatus .rmsl{stroke:#c3cad3;stroke-width:.7}
+.report.rstatus .rms{stroke:#fff;stroke-width:1.2}.report.rstatus .rms.up{fill:var(--acc)}.report.rstatus .rms.ok{fill:var(--dn)}.report.rstatus .rms.late{fill:var(--bad)}
+.report.rstatus .rmst{fill:var(--ink);font-size:8.5px;font-weight:600;font-family:var(--rpt-body,Arial),sans-serif}
+.report.rstatus .rend{border-top:.5pt solid var(--hair);color:var(--mut)}
