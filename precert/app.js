@@ -54,7 +54,7 @@
   function download(name, text, type) { var a = h('a', { download: name }), u = URL.createObjectURL(new Blob([text], { type: type })); a.href = u; document.body.append(a); a.click(); setTimeout(function () { URL.revokeObjectURL(u); a.remove(); }, 1500); }
   function catLabel(code) { var c = IX[code]; return code + (c ? ' ' + c.name : ''); }
   function catSelect(id, onPick, onlyTargets) {
-    var s = h('select', { id: id, 'aria-label': 'Work category' }, h('option', { value: '' }, onlyTargets ? 'Add a work category…' : 'Choose a work category…'));
+    var s = h('select', { id: id, 'aria-label': 'Work category' }, h('option', { value: '' }, onlyTargets ? 'Pick any category…' : 'Choose a work category…'));
     var codes = onlyTargets && st.targets.length ? st.targets : C.categories.map(function (c) { return c.code; });
     if (onlyTargets && st.targets.length) s.append(h('optgroup', { label: 'My categories' }, st.targets.map(function (k) { return h('option', { value: k }, catLabel(k)); })));
     C.groups.forEach(function (g) { var cs = C.categories.filter(function (c) { return c.group === g.group; }); s.append(h('optgroup', { label: 'Group ' + g.group + ' ' + g.name }, cs.map(function (c) { return h('option', { value: c.code }, c.code + ' ' + c.name); }))); });
@@ -67,7 +67,7 @@
       [].forEach.call(s.querySelectorAll('optgroup'), function (g) { g.hidden = ![].some.call(g.querySelectorAll('option'), function (o) { return !o.hidden; }); });
     });
     filter.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === 'ArrowDown') { e.preventDefault(); s.focus(); } });
-    return h('div', { class: 'catpick' }, h('span', { class: 'muted' }, 'Add a work category'), filter, s);
+    return h('div', { class: 'catpick' }, h('span', { class: 'muted' }, onlyTargets && st.targets.length ? 'Or add a category that is not on your list (it is added to your list too)' : 'Add a work category to this project'), filter, s);
   }
 
 
@@ -232,6 +232,13 @@
           h('button', { type: 'button', class: 'btn sm', 'data-sugg': x.code, onclick: function () { M.addEntry(st, p.id, x.code, C); save(); toast(x.code + ' added — confirm it against TxDOT\'s requirements and describe your own work.'); render(); } }, 'Add this category to project'));
       })) : h('p', { class: 'muted' }, 'No suggestions yet — add a project name, description or write-up text (e.g. storm drain, culvert, HEC-RAS, FEMA, widening).'));
   }
+  /* one-click add for the categories on your list that this project does not have yet */
+  function quickAdd(p) {
+    var have = p.cats.map(function (e) { return e.code; }), left = st.targets.filter(function (k) { return IX[k] && have.indexOf(k) < 0; });
+    if (!left.length) return null;
+    return h('div', { class: 'pc-quick' }, h('span', { class: 'muted' }, 'Did this project include work from your list? Add it:'),
+      left.map(function (k) { return h('button', { type: 'button', class: 'btn ghost sm', 'data-quick': k, onclick: function () { M.addEntry(st, p.id, k, C); save(); render(); setTimeout(function () { var t = document.querySelector('details.proj[data-project="' + p.id + '"] .entry[data-code="' + k + '"] .wtext'); if (t) { t.scrollIntoView({ block: 'center' }); t.focus({ preventScroll: true }); } }, 40); } }, '+ ' + k + ' ' + IX[k].name); }));
+  }
   /* ---------- 2. projects ---------- */
   function renderProjects() {
     var list = st.projects.map(function (p, i) {
@@ -246,6 +253,7 @@
         suggPanel(p),
         h('h3', {}, 'Work categories on this project'),
         p.cats.length ? p.cats.map(function (e) { return entryEditor(p, e); }) : h('p', { class: 'muted' }, 'No work categories yet.'),
+        quickAdd(p),
         catSelect('addCat-' + p.id, function (code) { M.addEntry(st, p.id, code, C); save(); render(); }, true));
     });
     var tl = st.projects.length ? PCV.timeline(st.projects.map(function (p, i) { return { id: p.id, name: p.name || 'Project ' + (i + 1), begin: p.begin, end: p.end, light: projLight(p).light }; }), { width: 1180, label: 'Your projects on a timeline', onPick: function (id) { ui.openProj = id; saveUI(); render(); var d = document.querySelector('details.proj[data-project="' + id + '"]'); if (d) d.scrollIntoView({ block: 'start', behavior: 'smooth' }); } }) : null;
@@ -254,56 +262,100 @@
       h('button', { type: 'button', class: 'btn', id: 'addProject', onclick: function () { ui.openProj = M.addProject(st).id; saveUI(); save(); render(); } }, '+ Add project')), list.length ? list : h('div', { class: 'card' }, h('p', { class: 'empty' }, 'No projects yet. Add the projects that show your experience in the categories you want.'), !M.isExampleState(st) && !M.hasRealData(st) ? h('p', { class: 'muted' }, 'Or load the filled-in example on My profile to see a finished set first.') : null)];
   }
 
-  /* ---------- 3. categories + write-up helper ---------- */
+  /* ---------- 3. categories: find, read, add (one click), with your list always in view ---------- */
+  function groupName(g) { return String(g.name).split(/\s+-\s+/)[0]; }
+  function isMine(code) { return st.targets.indexOf(code) >= 0; }
+  function setMine(code, on) {
+    var i = st.targets.indexOf(code);
+    if (on && i < 0) st.targets.push(code);
+    if (!on && i >= 0) {
+      var n = M.entries(st, code).length;
+      if (n && !confirm('Take ' + code + ' off your list? Its ' + n + ' write-up' + (n === 1 ? '' : 's') + ' on your projects stay; only the readiness check and the form stop listing it.')) return false;
+      st.targets.splice(i, 1);
+    }
+    save(); toast(on ? code + ' added to your categories.' : code + ' taken off your list.'); return true;
+  }
   function renderCats() {
-    var q = h('input', { type: 'search', id: 'catQ', placeholder: 'Search categories (e.g. hydraulic, 10.2.1)', value: ui.q, autocomplete: 'off' });
-    var only = h('label', { class: 'chk' }, h('input', { type: 'checkbox', id: 'hydroOnly', checked: ui.hydroOnly }), 'Drainage / hydraulics related only');
+    var hydroN = C.categories.filter(function (c) { return M.isHydro(c); }).length;
+    var q = h('input', { type: 'search', id: 'catQ', placeholder: 'Search by name, code or word (e.g. hydraulic, culvert, 10.2.1)', value: ui.q, autocomplete: 'off', 'aria-describedby': 'catCount' });
+    var seg = h('div', { class: 'pc-seg', role: 'group', 'aria-label': 'Which categories to list' });
+    var chips = h('div', { class: 'pc-mine', id: 'mineChips', 'aria-live': 'polite' });
     var tree = h('div', { class: 'ctree', id: 'catTree' });
-    var count = h('p', { class: 'muted', id: 'catCount' });
-    var draw = function () {
-      var s = ui.q.toLowerCase(), shown = 0;
+    var count = h('p', { class: 'muted pc-count', id: 'catCount' });
+    var side = h('section', { class: 'card helper stick side', id: 'helper' });
+    var drawSeg = function () {
+      seg.replaceChildren(
+        h('button', { type: 'button', class: ui.hydroOnly ? 'on' : '', 'aria-pressed': ui.hydroOnly ? 'true' : 'false', id: 'hydroOnly', onclick: function () { ui.hydroOnly = true; saveUI(); drawSeg(); drawList(); } }, 'Drainage & hydraulics ', h('span', { class: 'n' }, String(hydroN))),
+        h('button', { type: 'button', class: ui.hydroOnly ? '' : 'on', 'aria-pressed': ui.hydroOnly ? 'false' : 'true', id: 'allCats', onclick: function () { ui.hydroOnly = false; saveUI(); drawSeg(); drawList(); } }, 'All categories ', h('span', { class: 'n' }, String(C.categories.length))));
+    };
+    var drawChips = function () {
+      var mine = st.targets.filter(function (k) { return IX[k]; });
+      chips.replaceChildren.apply(chips, [].concat(h('span', { class: 'pc-minelab' }, mine.length ? 'Your list (' + mine.length + ')' : 'Your list'),
+        mine.length ? mine.map(function (k) { return h('span', { class: 'pc-chip' + (ui.cat === k ? ' sel' : '') }, h('button', { type: 'button', class: 'pc-chipname', title: 'Show what TxDOT requires for ' + k, onclick: function () { pick(k); } }, h('code', {}, k), ' ' + IX[k].name),
+          h('button', { type: 'button', class: 'pc-chipx', 'aria-label': 'Take ' + k + ' off your list', title: 'Take off your list', onclick: function () { if (setMine(k, false)) refresh(); } }, '×')); })
+          : h('span', { class: 'muted' }, 'Nothing yet. Press Add next to each category you want to apply for.')));
+    };
+    var row = function (c) {
+      var on = isMine(c.code), sel = ui.cat === c.code;
+      return h('li', { class: (on ? 'on' : '') + (sel ? ' sel' : '') },
+        h('button', { type: 'button', class: 'cbtn', 'data-code': c.code, 'aria-current': sel ? 'true' : null, onclick: function () { pick(c.code); } }, h('code', {}, c.code), ' ' + c.name, M.needsTraining(c.code) ? h('span', { class: 'tag warnt', title: 'A training certificate must be uploaded in CCIS for this category' }, '⚑ training') : null),
+        h('button', { type: 'button', class: 'pc-add' + (on ? ' on' : ''), 'data-add': c.code, 'aria-pressed': on ? 'true' : 'false', title: on ? 'On your list. Click to take it off.' : 'Add to your list', 'aria-label': (on ? 'Take ' : 'Add ') + c.code + ' ' + c.name + (on ? ' off your list' : ' to your list'), onclick: function () { if (setMine(c.code, !on)) { if (!on) ui.cat = c.code; saveUI(); refresh(); } } }, on ? '✓ Added' : '+ Add'));
+    };
+    var drawList = function () {
+      var s = ui.q.trim().toLowerCase(), searching = !!s, shown = 0;
       tree.replaceChildren.apply(tree, C.groups.map(function (g) {
-        var cs = C.categories.filter(function (c) { return c.group === g.group && (!ui.hydroOnly || M.isHydro(c)) && (!s || (c.code + ' ' + c.name + ' ' + c.description).toLowerCase().indexOf(s) >= 0); });
+        var cs = C.categories.filter(function (c) { return c.group === g.group && (searching || !ui.hydroOnly || M.isHydro(c)) && (!s || (c.code + ' ' + c.name + ' ' + c.description).toLowerCase().indexOf(s) >= 0); });
         if (!cs.length) return null;
         shown += cs.length;
-        return h('details', { class: 'grp', open: !!(s || ui.hydroOnly) }, h('summary', {}, h('b', {}, 'Group ' + g.group), ' ' + g.name, h('span', { class: 'cnt' }, String(cs.length))),
-          h('ul', {}, cs.map(function (c) { var on = st.targets.indexOf(c.code) >= 0; return h('li', { class: on ? 'on' : '' }, h('button', { type: 'button', class: 'cbtn', 'data-code': c.code, onclick: function () { ui.cat = c.code; saveUI(); render(); } }, h('code', {}, c.code), ' ' + c.name, M.needsTraining(c.code) ? h('span', { class: 'tag warnt' }, '⚑ training') : null, on ? h('span', { class: 'tag okt' }, '✓ mine') : null)); })));
+        var mineN = cs.filter(function (c) { return isMine(c.code); }).length;
+        return h('details', { class: 'grp', open: !!(searching || ui.hydroOnly || mineN || cs.some(function (c) { return c.code === ui.cat; })) },
+          h('summary', {}, h('b', {}, 'Group ' + g.group), ' ' + groupName(g), mineN ? h('span', { class: 'tag okt' }, mineN + ' on your list') : null, h('span', { class: 'cnt' }, String(cs.length))),
+          h('ul', {}, cs.map(row)));
       }).filter(Boolean));
-      if (!tree.children.length) tree.append(h('p', { class: 'muted' }, 'No category matches.'));
-      count.textContent = 'Showing ' + shown + ' of ' + C.categories.length + (ui.hydroOnly ? '. Drainage and hydraulics only — uncheck to see every category.' : '.');
+      if (!tree.children.length) tree.append(h('p', { class: 'muted pc-none' }, 'No category matches "' + ui.q + '". Try a shorter word, or a code like 10.2.'));
+      count.textContent = 'Showing ' + shown + ' of ' + C.categories.length + (searching ? ' (searching every category)' : ui.hydroOnly ? ' (drainage and hydraulics only)' : '') + '.';
     };
-    q.addEventListener('input', function () { ui.q = q.value; saveUI(); draw(); });
-    only.querySelector('input').addEventListener('change', function (e) { ui.hydroOnly = e.target.checked; saveUI(); draw(); });
-    draw();
-    return [h('div', { class: 'two' }, h('section', { class: 'card' }, h('h2', {}, 'Work categories'), h('p', { class: 'muted' }, C.categories.length + ' categories from TxDOT\'s list dated ' + C.docDate + ' (verified ' + C.verified + ').'), q, only, count, tree),
-      h('section', { class: 'card helper', id: 'helper' }, ui.cat && IX[ui.cat] ? helper(IX[ui.cat]) : catHome()))];
+    var drawSide = function () { side.replaceChildren.apply(side, [ui.cat && IX[ui.cat] ? helper(IX[ui.cat]) : catHome()].flat(4).filter(Boolean)); };
+    var refresh = function () { drawChips(); drawList(); drawSide(); paintStatus(); };
+    var pick = function (code) { ui.cat = code; saveUI(); drawChips(); drawList(); drawSide(); if (window.innerWidth < 900) side.scrollIntoView({ block: 'start', behavior: 'smooth' }); };
+    q.addEventListener('input', function () { ui.q = q.value; saveUI(); drawList(); });
+    drawSeg(); drawChips(); drawList(); drawSide();
+    return [h('div', { class: 'two pc-cats' }, h('section', { class: 'card' }, h('h2', {}, 'Choose your work categories'),
+        h('ol', { class: 'pc-how' }, h('li', {}, 'Find a category: search, or browse the list.'), h('li', {}, 'Click its name to read what TxDOT requires.'), h('li', {}, 'Press ', h('b', {}, '+ Add'), ' for each one you will apply for.')),
+        chips, q, seg, count, tree,
+        h('p', { class: 'muted pc-src' }, C.categories.length + ' categories from TxDOT\'s list dated ' + C.docDate + ' (verified ' + C.verified + ').')),
+      side)];
   }
   function catHome() {
     var mine = st.targets.filter(function (k) { return IX[k]; });
-    return [h('h2', {}, mine.length ? 'Your categories' : 'Pick a category'),
-      h('p', { class: 'muted' }, mine.length ? 'These are the categories you are applying for. Select one on the left for the TxDOT requirements and your coverage.' : 'Select a category on the left. The list starts on drainage and hydraulics. Uncheck that filter to browse the full TxDOT list, then use “+ Apply for this category”.'),
+    return [h('h2', {}, mine.length ? 'Your categories' : 'Pick a category to read about it'),
+      h('p', { class: 'muted' }, mine.length ? 'How far each one is. Click one to see TxDOT\'s requirements and your write-ups.' : 'Click any category name on the left to see what it covers and what TxDOT requires before you add it. The list starts with drainage and hydraulics; choose All categories to see the full TxDOT list.'),
       mine.length ? h('ul', { class: 'covl', id: 'myCats' }, mine.map(function (k) {
         var c = IX[k], cv = M.coverage(st, c);
         return h('li', { class: cv.ready ? 'ok' : 'gap' }, h('button', { type: 'button', class: 'linkish', onclick: function () { ui.cat = k; saveUI(); render(); } }, (cv.ready ? '✓ ' : '○ ') + k + ' ' + c.name + '  ' + cv.reqDone + '/' + cv.reqTotal));
-      })) : null];
+      })) : null,
+      mine.length ? h('button', { type: 'button', class: 'btn', onclick: function () { goTo('projects'); } }, 'Next: describe your work on projects ›') : null];
   }
   function helper(c) {
-    var on = st.targets.indexOf(c.code) >= 0, cv = M.coverage(st, c);
+    var on = isMine(c.code), cv = M.coverage(st, c), yrs = M.minYears(c);
     var pick = h('select', { id: 'entryProj', 'aria-label': 'Project' }, h('option', { value: '' }, 'Add a write-up on project…'), st.projects.map(function (p, i) { return h('option', { value: p.id }, p.name || 'Project ' + (i + 1)); }), h('option', { value: '__new' }, '+ New project'));
     pick.addEventListener('change', function () { var pid = pick.value; if (!pid) return; if (pid === '__new') pid = M.addProject(st).id; M.addEntry(st, pid, c.code, C); save(); render(); });
-    return [h('div', { class: 'ehead' }, h('h2', {}, c.code + ' ' + c.name), h('span', { class: 'sp' }),
-        h('button', { type: 'button', class: 'btn' + (on ? ' ghost' : ''), id: 'targetBtn', onclick: function () { if (on) st.targets.splice(st.targets.indexOf(c.code), 1); else st.targets.push(c.code); save(); render(); } }, on ? '✓ In my categories' : '+ Apply for this category')),
-      h('p', { class: 'muted' }, 'Group ' + c.group + ' · ' + (C.groups.filter(function (g) { return g.group === c.group; })[0] || {}).name),
-      h('p', {}, c.description || 'No description in TxDOT\'s list — confirm on TxDOT\'s page.'),
-      h('h3', {}, 'Qualification requirements (TxDOT text)'),
+    var toggle = function () { if (setMine(c.code, !on)) render(); };
+    return [h('div', { class: 'ehead' }, h('button', { type: 'button', class: 'btn ghost sm', id: 'catBack', onclick: function () { ui.cat = ''; saveUI(); render(); } }, '‹ Your categories')),
+      h('h2', {}, h('span', { class: 'pc-code' }, c.code), ' ' + c.name),
+      h('p', { class: 'muted pc-grp' }, 'Group ' + c.group + ' · ' + groupName(C.groups.filter(function (g) { return g.group === c.group; })[0] || { name: '' })),
+      h('div', { class: 'pc-addbar' + (on ? ' on' : '') }, on ? h('span', {}, h('b', {}, '✓ On your list.'), ' Readiness and the TxDOT form include it.') : h('span', {}, 'Applying for this one? Add it to your list.'),
+        h('button', { type: 'button', class: 'btn' + (on ? ' ghost sm' : ''), id: 'targetBtn', onclick: toggle }, on ? 'Take off my list' : '+ Add to my categories')),
+      h('h3', {}, 'What it covers'), h('p', {}, c.description || 'No description in TxDOT\'s list — confirm on TxDOT\'s page.'),
+      h('h3', {}, 'What TxDOT requires'),
       h('ul', { class: 'reqs' }, c.requirements.map(function (r) { return h('li', { class: r.head ? 'head' : '' }, r.text); })),
-      M.minYears(c) ? h('p', {}, 'Minimum experience stated: ' + M.minYears(c) + ' years · your project dates show ~' + cv.years + ' years (overlaps counted once; estimate).') : null,
+      yrs ? h('p', {}, 'Minimum experience stated: ' + yrs + ' years · your project dates show ~' + cv.years + ' years (overlaps counted once; estimate).') : null,
       M.needsTraining(c.code) ? h('p', { class: 'warn soft' }, '⚑ Training certificate(s) must be uploaded in CCIS for this category, one PDF each, named Last.First.' + c.code + '.YYYY-MM-DD.PDF.') : null,
-      h('h3', {}, 'Coverage'), h('div', { class: 'cov' }, bar(cv.pct), h('b', { id: 'covPct' }, cv.reqDone + ' / ' + cv.reqTotal + ' requirements addressed')),
-      h('ul', { class: 'covl' }, cv.rows.map(function (r) { return h('li', { class: r.by.length ? 'ok' : r.item.kind === 'req' ? 'gap' : 'opt' }, (r.by.length ? '✓ ' : r.item.kind === 'req' ? '✗ ' : '○ ') + r.item.text, r.by.length ? h('span', { class: 'muted' }, ' — ' + r.by.map(function (x) { return x.p.name || 'Untitled project'; }).join(', ')) : null); })),
-      h('h3', {}, 'How to write it (TxDOT tips)'), h('ul', { class: 'tips' }, M.WRITE_TIPS.map(function (t) { return h('li', {}, t); })),
-      h('p', { class: 'muted' }, 'The template only has blanks (____). Describe only work you actually did; the tool never writes experience for you.'),
-      h('h3', {}, 'Your write-ups'), cv.entries.length ? cv.entries.map(function (x) { return h('div', {}, h('p', { class: 'pn' }, x.p.name || 'Untitled project'), entryEditor(x.p, x.e)); }) : h('p', { class: 'muted' }, 'None yet.'), pick];
+      on || cv.entries.length ? [h('h3', {}, 'Coverage'), h('div', { class: 'cov' }, bar(cv.pct), h('b', { id: 'covPct' }, cv.reqDone + ' / ' + cv.reqTotal + ' requirements addressed')),
+        h('ul', { class: 'covl' }, cv.rows.map(function (r) { return h('li', { class: r.by.length ? 'ok' : r.item.kind === 'req' ? 'gap' : 'opt' }, (r.by.length ? '✓ ' : r.item.kind === 'req' ? '✗ ' : '○ ') + r.item.text, r.by.length ? h('span', { class: 'muted' }, ' — ' + r.by.map(function (x) { return x.p.name || 'Untitled project'; }).join(', ')) : null); }))] : null,
+      h('details', { class: 'panel' }, h('summary', {}, 'How to write it (TxDOT tips)'), h('ul', { class: 'tips' }, M.WRITE_TIPS.map(function (t) { return h('li', {}, t); })),
+        h('p', { class: 'muted' }, 'The template only has blanks (____). Describe only work you actually did; the tool never writes experience for you.')),
+      h('h3', {}, 'Your write-ups'), cv.entries.length ? cv.entries.map(function (x) { return h('div', {}, h('p', { class: 'pn' }, x.p.name || 'Untitled project'), entryEditor(x.p, x.e)); }) : h('p', { class: 'muted' }, 'None yet. Pick a project below to start one.'), pick];
   }
 
   /* ---------- 4. readiness tree ---------- */
