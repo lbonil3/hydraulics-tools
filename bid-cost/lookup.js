@@ -198,8 +198,10 @@
     });
   }
 
+  // Standard spec items have 3 digits (464-6003 -> 464). Special specifications have 4
+  // (8032-6001 -> 8032) and are their own item, not part of the 3-digit item they start with.
   function itemFromBidCode(bidCode) {
-    const m = String(bidCode || '').match(/^(\d{3})/);
+    const m = String(bidCode || '').match(/^(\d{3,4})(?=-|$)/);
     return m ? m[1] : null;
   }
 
@@ -258,8 +260,8 @@
   function detailOrSpec(map, bidCode) {
     const d = resolveDetail(map, bidCode);
     if (d) return Object.assign({ kind: 'sheet' }, d);
-    const item = String(bidCode || '').slice(0, 3);
-    if (!/^\d{3}$/.test(item) || !hasSpecPdf(item)) return null;
+    const item = itemFromBidCode(bidCode);
+    if (!item || !hasSpecPdf(item)) return null;
     return {
       kind: 'spec',
       url: specPdfUrl(item),

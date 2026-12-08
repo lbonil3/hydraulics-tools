@@ -55,14 +55,22 @@ function fromData(item) {
   });
   const top = Object.keys(counts).sort((a, b) => counts[b] - counts[a] || (a < b ? -1 : 1)).slice(0, 2);
   if (!top.length) return null;
-  return { title: 'Special/project item (no 2024 standard spec)', summary: 'Bid codes include: ' + top.join('; ') + '.', source: 'bid-data' };
+  const title = item.length === 4 ? 'Special specification ' + item : 'Special/project item (no 2024 standard spec)';
+  return { title: title, summary: 'Bid codes include: ' + top.join('; ') + '.', source: 'bid-data' };
 }
+
+// Spec PDFs can't always be downloaded (offline, blocked network): keep the titles already built from them.
+let previous = {};
+try { previous = JSON.parse(fs.readFileSync(path.join(dir, 'item-info.json'), 'utf8')).items || {}; } catch (err) { previous = {}; }
 
 const out = {};
 let nSpec = 0, nData = 0;
 items.forEach(item => {
   let e = null;
-  if (L.hasSpecPdf(item)) { try { e = fromSpec(item); } catch (err) { e = null; } }
+  if (L.hasSpecPdf(item)) {
+    try { e = fromSpec(item); } catch (err) { e = null; }
+    if (!e && previous[item] && previous[item].source === 'spec-2024') e = previous[item];
+  }
   if (e) nSpec++; else { e = fromData(item); if (e) nData++; }
   if (e) out[item] = e;
 });

@@ -57,6 +57,26 @@ assert.strictEqual(L.formatMoney(null), '—');
 assert.strictEqual(L.itemFromBidCode('464-6001'), '464');
 assert.strictEqual(L.itemFromBidCode('100-6001'), '100');
 assert.strictEqual(L.itemFromBidCode('bad'), null);
+// 4-digit special specifications are their own item, not the 3-digit item they start with
+assert.strictEqual(L.itemFromBidCode('8032-6001'), '8032');
+assert.strictEqual(L.itemFromBidCode('1000-7001'), '1000');
+assert.strictEqual(L.itemFromBidCode('12345-6001'), null);
+assert.strictEqual(L.categoryOf('1000-7001'), 'special');
+assert.strictEqual(L.categoryOf('3076-6001'), 'special');
+assert.strictEqual(L.detailOrSpec({ by_code: {} }, '1000-7001'), null); // no Item 100 spec link
+const grouped4 = L.groupByItem([{ bid_code: '8032-6001' }, { bid_code: '803-6001' }, { bid_code: '100-6001' }, { bid_code: '1000-7001' }]);
+assert.deepStrictEqual(grouped4.map(function (g) { return g.item; }), ['100', '803', '1000', '8032']);
+(function () {
+  const info = require('./item-info.json').items;
+  const rows = require('./prices.json').rows;
+  rows.forEach(function (r) {
+    const it = L.itemFromBidCode(r.bid_code);
+    assert.ok(it, 'every priced code has an item: ' + r.bid_code);
+    assert.strictEqual(r.bid_code.split('-')[0], it, r.bid_code);
+    assert.ok(info[it], 'item-info has an entry for ' + it);
+  });
+  assert.strictEqual(info['8032'].title, 'Special specification 8032');
+})();
 
 const grouped = L.groupByItem([
   { bid_code: '465-6001' },
