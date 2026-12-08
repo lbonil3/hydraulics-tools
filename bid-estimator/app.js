@@ -356,6 +356,17 @@
         'The ' + rate + '%/yr covers only the time after the latest published quarter and is an assumption entered by the estimator. Each item can have a slightly different factor because its bids have a different middle date; the factor is shown in each item\'s price derivation.'
       : 'No letting date was entered, so prices are not escalated and reflect costs at the time of the bids.') + '</p>';
   }
+  function confWords(conf, n) {
+    const parts = [['High', conf.High], ['Medium', conf.Medium], ['Low', conf.Low]].filter(function (c) { return c[1]; });
+    if (!parts.length) return '—';
+    if (parts.length === 1) return parts[0][0] + (n > 1 ? ' on all ' + n + ' items' : '');
+    return parts.map(function (c) { return c[1] + ' ' + c[0].toLowerCase(); }).join(', ');
+  }
+  function lowShare(rows, total) {
+    const low = rows.filter(function (r) { return r.confidence === 'Low'; }).reduce(function (t, r) { return t + r.extension; }, 0);
+    if (!low) return 'no part of the total rests on Low-confidence prices';
+    return E.fmtMoney(low) + ' (' + Math.round(low / total * 100) + '% of the total) rests on Low-confidence prices';
+  }
   function printHtml() {
     const withAppx = !$('printAppx') || $('printAppx').checked;
     const rows = lineRows();
@@ -369,13 +380,13 @@
     okRows.forEach(function (r) { if (conf[r.confidence] != null) conf[r.confidence]++; });
     const missing = rows.length - okRows.length;
     const printed = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
-    const escTxt = settings.letDate ? 'To letting date by FHWA NHCCI' + (Number(settings.escPct) ? ' + ' + Number(settings.escPct) + '%/yr (assumed)' : '') : 'None (prices as bid)';
+    const escTxt = settings.letDate ? 'FHWA NHCCI' + (Number(settings.escPct) ? ' + ' + Number(settings.escPct) + '%/yr (assumed)' : '') : 'None (prices as bid)';
     const cellTb = function (k, v, cls) { return '<div class="tb-c' + (cls ? ' ' + cls : '') + '"><span class="tb-k">' + k + '</span><span class="tb-v">' + v + '</span></div>'; };
     const fact = function (k, v, sub, cls) { return '<div class="ps-fact' + (cls ? ' ' + cls : '') + '"><span class="ps-k">' + k + '</span><span class="ps-v">' + v + '</span>' + (sub ? '<span class="ps-s">' + sub + '</span>' : '') + '</div>'; };
 
     // Title block, laid out like the one on a plan sheet.
     const tb = '<div class="ps-tb">' +
-      '<div class="tb-title"><span class="tb-k">' + esc(stageLabel(settings.estStage)) + ', from TxDOT low bids</span><span class="tb-name">Bid Estimate</span></div>' +
+      '<div class="tb-title"><span class="tb-k">' + esc(stageLabel(settings.estStage)) + '</span><span class="tb-name">Bid Estimate</span></div>' +
       cellTb('Project', esc(settings.projectName || '—'), 'tb-wide') +
       cellTb('Letting date', settings.letDate ? esc(settings.letDate) : 'Not set', 'tb-let') +
       cellTb('Status', 'Not an official bid', 'tb-status') +
@@ -388,7 +399,7 @@
     const summary = '<h3><span class="sec">1</span>Summary</h3><div class="ps-facts">' +
         fact('Estimated total', f(total), missing ? missing + ' item' + (missing === 1 ? '' : 's') + ' without a price not included' : rows.length + ' item' + (rows.length === 1 ? '' : 's') + ', quantity × suggested unit price', 'is-total') +
         fact('If every item came in at its low or high', f(totLow) + ' – ' + f(totHigh), 'a wide bound: items rarely all land at one end') +
-        fact('Confidence', [['High', conf.High], ['Medium', conf.Medium], ['Low', conf.Low]].filter(function (c) { return c[1]; }).map(function (c) { return c[1] + ' ' + c[0].toLowerCase(); }).join(', ') || '—', 'items at each level') +
+        fact('Confidence', confWords(conf, okRows.length), lowShare(okRows, total)) +
       '</div>';
 
     const table = '<h3><span class="sec">2</span>Line items</h3><table class="ps-table"><thead><tr><th>Bid code</th><th>Description</th><th class="n">Quantity</th><th class="n">Unit price</th><th class="n">Likely range</th><th class="n">Amount</th><th>Conf.</th></tr></thead><tbody>' +
@@ -409,7 +420,7 @@
         '<div class="ps-work">' + workRows(res).map(function (w) { return '<div class="be-eq">' + w + '</div>'; }).join('') + '</div>' +
         '<p class="ps-range-line">Likely range ' + f(res.low) + ' to ' + f(res.high) + ' per ' + esc(res.unit) + ' (' + f(res.total.low) + ' to ' + f(res.total.high) + ' for this quantity).</p>' +
         (res.warnings.length ? '<ul class="ps-warn">' + res.warnings.map(function (w) { return '<li>' + esc(w) + '</li>'; }).join('') + '</ul>' : '') +
-        '<p class="ps-backup-txt"><b>Backup:</b> ' + esc(r.backup) + '</p>' +
+        (withAppx ? '' : '<p class="ps-backup-txt"><b>Backup wording:</b> ' + esc(r.backup) + '</p>') +
         (r.notes ? '<p class="ps-backup-txt"><b>Note:</b> ' + esc(r.notes) + '</p>' : '') + '</section>';
     }).join('');
 
@@ -440,19 +451,23 @@
         '<p class="ax-note">No plot: ' + esc(res ? res.reason : 'estimate not available') + '</p></section>';
     }
     const h = head(res.code, res.desc, E.fmtQty(res.qty), res.unit, E.fmtMoney(res.mid));
+    const bk = '<p class="ax-backup"><b>Backup wording:</b> ' + esc(res.sentence) + '</p>';
     const nobs = (res.obs || []).length;
-    if (nobs < 2) return '<section class="ax-item ax-none">' + h + '<p class="ax-note">No plot: only ' + nobs + ' low bid' + (nobs === 1 ? '' : 's') + ' in the data for this code (' + esc(res.scopeLabel) + '); at least 2 are needed for a plot.</p></section>';
+    if (nobs < 2) return '<section class="ax-item ax-none">' + h + bk + '<p class="ax-note">No plot: only ' + nobs + ' low bid' + (nobs === 1 ? '' : 's') + ' in the data for this code (' + esc(res.scopeLabel) + '); at least 2 are needed for a plot.</p></section>';
     const fl = res.flagStats.n;
     const cv = !!C.adjustCurve(res);
-    return '<section class="ax-item">' + h +
-      '<div class="ax-pair"><div>' + C.scatter(res, houstonIdx, { width: 640, height: 220 }) +
-      '<p class="ax-cap"><b>Price vs. quantity.</b> ' + nobs + ' low bids (' + esc(res.scopeLabel) + '), quantity on a log scale.' + (cv ? ' The curve is the price-vs-quantity adjustment used around your quantity.' : '') + ' Shaded = suggested range.</p></div>' +
+    return '<section class="ax-item">' + h + bk +
+      '<div class="ax-pair"><div>' + C.scatter(res, houstonIdx, { width: 640, height: 175 }) +
+      '<p class="ax-cap"><b>Price vs. quantity.</b> ' + nobs + ' low bids (' + esc(res.scopeLabel) + ').' + (cv ? ' Dashed curve = quantity adjustment used.' : '') + ' Shaded = suggested range.</p></div>' +
       '<div>' + C.strip(res, { width: 640, houstonIdx: houstonIdx }) +
       '<p class="ax-cap"><b>Price spread.</b> Every low bid on one price line; half fall between ' + E.fmtMoney(res.p25) + ' and ' + E.fmtMoney(res.p75) + '.' + (fl ? ' ' + fl + ' possibly unbalanced bid' + (fl === 1 ? ' is' : 's are') + ' kept and drawn as red diamonds.' : '') + '</p></div></div>' +
-      '<p class="ax-leg"><span>' + SYM.pt + 'low bid</span><span>' + SYM.hou + 'Houston District</span><span>' + SYM.band + 'suggested range / price</span>' + (cv ? '<span>' + SYM.curve + 'price vs quantity used</span>' : '') + '<span>' + SYM.qty + 'your quantity</span><span>' + SYM.you + 'your estimate</span>' + (fl ? '<span>' + SYM.flag + 'possibly unbalanced (kept)</span>' : '') + '</p></section>';
+      '</section>';
+  }
+  function legendHtml() {
+    return '<p class="ax-leg ax-leg-top"><span>' + SYM.pt + 'low bid</span><span>' + SYM.hou + 'Houston District</span><span>' + SYM.flag + 'possibly unbalanced (kept)</span><span>' + SYM.band + 'suggested range / price</span><span>' + SYM.curve + 'price vs quantity used</span><span>' + SYM.qty + 'your quantity</span><span>' + SYM.you + 'your estimate</span></p>';
   }
   function appendixHtml() {
-    return '<section class="ps-appx"><h3><span class="sec">A</span>Appendix: bid data plots</h3><p class="ps-meta">One block per bid item, in the order of the line items. Same plots as the item cards on screen.</p>' +
+    return '<section class="ps-appx"><h3><span class="sec">A</span>Appendix: bid data plots</h3><p class="ps-meta">One block per bid item, in the order of the line items. Same plots as the item cards on screen.</p>' + legendHtml() +
       items.map(function (it, i) { return appendixBlock(it, i + 1); }).join('') + '</section>';
   }
   $('printBtn').addEventListener('click', function () {

@@ -159,7 +159,7 @@ details.more summary{cursor:pointer;color:var(--brand,#1f4e79);font-weight:600;f
   .ps-tb{display:grid;grid-template-columns:1.7fr 1.15fr 0.8fr 1.15fr 1.3fr;gap:0.6pt;background:#5b6b7c;border:1.5pt solid #1d2733;margin:0 0 12pt}
   .ps-tb>div{background:#fff;padding:4pt 7pt 5pt;display:flex;flex-direction:column;gap:1pt;min-height:30pt;justify-content:center}
   .ps-tb>.tb-title{grid-row:span 2;background:#1c758a;color:#fff}
-  .tb-title .tb-k{color:#d8eef3}
+  .tb-title .tb-k{color:#d8eef3;font-variant:normal;text-transform:none;font-size:8.5pt;letter-spacing:.02em}
   .tb-name{font-size:21pt;font-weight:700;line-height:1}
   .ps-tb .tb-wide{grid-column:span 2}
   .tb-k{font-size:7.5pt;font-weight:600;color:#5b6b7c;font-variant:small-caps;letter-spacing:.06em;text-transform:lowercase}
@@ -214,8 +214,6 @@ details.more summary{cursor:pointer;color:var(--brand,#1f4e79);font-weight:600;f
   .ps-work .be-eq{display:flex;flex-wrap:wrap;align-items:flex-start;gap:1pt 7pt;font-size:9.5pt;line-height:1.1}
   .ps-work .be-t{display:inline-flex;flex-direction:column;gap:1pt}
   .print-summary .ps-work .be-t b{font-weight:400;white-space:nowrap;color:#1d2733 !important}
-  .print-summary .ps-work .be-c-base b{color:#8b5e34 !important}
-  .print-summary .ps-work .be-c-qty b{color:#1c758a !important}
   .print-summary .ps-work .be-c-price b{color:#a36a00 !important}
   .print-summary .ps-work .be-c-total b{color:#3f7a2a !important;font-weight:600 !important}
   .print-summary .ps-work .be-eq + .be-eq{border-top:0.5pt solid #dbe4ea;padding-top:3pt}
@@ -243,6 +241,7 @@ details.more summary{cursor:pointer;color:var(--brand,#1f4e79);font-weight:600;f
   .ax-sub{font-size:8.5pt;margin:1pt 0 4pt;color:#455466}
   .ax-note{font-size:9.5pt;font-style:italic;margin:4pt 0 0}
   .ax-pair{display:grid;grid-template-columns:1fr;gap:4pt}
+  .ax-backup{font-size:8.5pt;color:#2b3846;margin:0 0 5pt;line-height:1.4}
   .ax-cap{font-size:8.5pt;color:#2b3846;margin:2pt 0 4pt}
   .ax-leg{font-size:8.5pt;margin:2pt 0;display:flex;flex-wrap:wrap;gap:2pt 10pt;align-items:center;color:#2b3846}
   .ax-leg span{white-space:nowrap}
@@ -250,7 +249,7 @@ details.more summary{cursor:pointer;color:var(--brand,#1f4e79);font-weight:600;f
 
   /* charts in color, drawn on a light plotting grid */
   .print-summary .chart{width:auto;max-width:6.9in;background:#fff;border:0.75pt solid #5b6b7c;border-radius:0}
-  .ps-appx .chart{width:100%;max-width:5.7in}
+  .ps-appx .chart{width:100%;max-width:5.2in}
   .print-summary .nw{white-space:nowrap}
   .print-summary .chart .grid{stroke:#d6e3ec}
   .print-summary .chart .tick,.print-summary .chart .axis{fill:#455466}
