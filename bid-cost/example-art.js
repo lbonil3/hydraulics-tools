@@ -17,7 +17,7 @@
     refFill: '#e1e5ea', refLine: '#7b8794',
     soil: '#efe6d3', soilLine: '#8b7a5c', pave: '#9aa3ad', water: '#a9d3f2', white: '#ffffff'
   };
-  const UNIT_WORD = { LF: 'linear foot', EA: 'each', CY: 'cubic yard', SY: 'square yard', SF: 'square foot', HR: 'hour', TON: 'ton', LS: 'lump sum', AC: 'acre', MG: '1,000 gallons', TGL: '1,000 gallons', STA: 'station (100 ft)', GAL: 'gallon', MO: 'month', DAY: 'day', CYC: 'cycle', MI: 'mile' };
+  const UNIT_WORD = { LF: 'linear foot', EA: 'each', CY: 'cubic yard', SY: 'square yard', SF: 'square foot', HR: 'hour', TON: 'ton', LS: 'lump sum', AC: 'acre', MG: '1,000 gallons', TGL: '1,000 gallons', STA: 'station (100 ft)', GAL: 'gallon', MO: 'month', DAY: 'day', CYC: 'cycle', MI: 'mile', DOL: 'dollars' };
   let used = null;
 
   function xml(s) {
@@ -1414,6 +1414,176 @@
       const s = soil(190) + path('M40 190 l40 -46 q10 -8 20 0 l44 46 Z', 'this') + t(92, 180, 'stockpile', 'this', { anchor: 'middle', size: 9.5 }) + truck(210, 188) + arrow(160, 160, 200, 160, C.refLine) +
         note(150, 56, words(['THIS PRICE', has(sz, 'MATL') ? 'the aggregate' + (gradeWords(sz) ? ' (' + gradeWords(sz) + ')' : '') + ' and hauling it' : 'loading, hauling and delivering', has(sz, 'MATL') ? '' : 'the aggregate']), 'this');
       return frame(unit, 'Aggregate for surface treatments: the stone, or hauling it to the job.', 'Aggregate stockpile and haul', s, measure(unit, String(unit).toUpperCase() === 'CY' ? ['Volume of aggregate.'] : ['As the unit on this', 'row says.']));
+    }
+  });
+
+  /* ---------- roadside work and traffic control (items 500 to 585) ---------- */
+  function feetOf(sz) { const m = sz.text.match(/(\d+)\s*(?:'|FT\b)(?!\s*X)/); return m ? Number(m[1]) : null; }
+  function actionOf(sz) {
+    const d = sz.text;
+    if (/\bREM\/REPL|REMOVE AND (INSTALL|RELAY|REPLACE)|REM & REPL|REPLACE/.test(d)) return 'replace';
+    if (/\bREMOV|\(REM\)|\bRM\b|\bREMOVE\b/.test(d)) return 'remove';
+    if (/\bMOVE\b|RELOC|RESET/.test(d)) return 'move';
+    if (/STKPL|STOCKPILE/.test(d)) return 'stockpile';
+    if (/REPAIR|RETRO/.test(d)) return 'repair';
+    if (/ADJUST/.test(d)) return 'adjust';
+    return 'install';
+  }
+  const ACTION_WORDS = { install: 'furnished and installed', remove: 'removed and hauled off', move: 'picked up and reset at a new spot', stockpile: 'removed and hauled to a stockpile', repair: 'repaired in place', adjust: 'adjusted to fit', replace: 'old one removed, new one installed' };
+  function am(sz) { return actionOf(sz) === 'remove' || actionOf(sz) === 'stockpile' ? 'gone' : 'this'; }
+  function gone(sz, x, y, w, h) { return am(sz) === 'gone' ? cross(x, y, w, h) : ''; }
+  function unitLines(unit, per) {
+    const u = String(unit).toUpperCase();
+    return u === 'LF' ? ['Length ' + (per || 'installed') + ',', 'in feet.'] : u === 'EA' ? ['Each one.'] : u === 'SY' || u === 'SF' ? ['Surface area.'] : u === 'CY' ? ['Volume.'] : u === 'MO' ? ['Each month it is', 'in use.'] : u === 'DAY' ? ['Each day it is in use.'] : u === 'HR' ? ['Hours in use.'] : u === 'LS' ? ['One price for all of it.'] : ['As the unit on this', 'row says.'];
+  }
+  function barrierShape(cx, gy, kind, mode, k) {
+    k = k || 1;
+    if (kind === 'low') return path('M' + (cx - 16 * k) + ' ' + gy + ' v' + (-22 * k) + ' h' + (32 * k) + ' v' + (22 * k) + ' Z', mode);
+    if (kind === 'f') return path('M' + (cx - 20 * k) + ' ' + gy + ' v' + (-6 * k) + ' l' + (10 * k) + ' ' + (-12 * k) + ' l' + (4 * k) + ' ' + (-40 * k) + ' h' + (12 * k) + ' l' + (4 * k) + ' ' + (40 * k) + ' l' + (10 * k) + ' ' + (12 * k) + ' v' + (6 * k) + ' Z', mode);
+    return path('M' + (cx - 20 * k) + ' ' + gy + ' l' + (13 * k) + ' ' + (-58 * k) + ' h' + (14 * k) + ' l' + (13 * k) + ' ' + (58 * k) + ' Z', mode);
+  }
+  function cone(x, gy) { return path('M' + (x - 9) + ' ' + gy + ' h18 l-6 -4 l-2 -22 h-2 l-2 22 Z', 'this'); }
+  function wBeam(x1, x2, y, mode) { return rect(x1, y, x2 - x1, 12, mode) + line('M' + x1 + ' ' + (y + 6) + ' H' + x2, ink(mode === 'gone' ? 'this' : mode), 1); }
+  function posts(x1, x2, n, y1, y2, mode, w) { let s = ''; for (let i = 0; i < n; i++) { const x = x1 + ((x2 - x1) * i) / (n - 1); s += rect(x - (w || 3), y1, 2 * (w || 3), y2 - y1, mode); } return s; }
+
+  Object.assign(DRAW, {
+    mobilization: function (unit, sz) {
+      const s = soil(190) + truck(40, 188) + rect(120, 150, 70, 24, 'this') + '<circle cx="134" cy="182" r="7" fill="' + C.thisLine + '"/><circle cx="176" cy="182" r="7" fill="' + C.thisLine + '"/>' + path('M190 164 h22 l10 10 v8 h-32 Z', 'this') + '<circle cx="208" cy="182" r="7" fill="' + C.thisLine + '"/>' +
+        rect(250, 150, 90, 40, 'this') + rect(262, 160, 18, 14, 'ref', 'fill="' + C.white + '"') + rect(300, 162, 16, 28, 'ref', 'fill="' + C.white + '"') + t(295, 144, 'field office', 'this', { anchor: 'middle', size: 9.5 }) + t(155, 144, 'equipment hauled in', 'this', { anchor: 'middle', size: 9.5 }) +
+        note(16, 52, words(['THIS PRICE', 'getting people, equipment and', 'offices to the job, and off again', has(sz, 'CALLOUT') ? 'for one callout' : has(sz, 'EMERGENCY') ? 'on an emergency callout' : '']), 'this');
+      return frame(unit, 'Mobilization: the cost of moving crews, equipment and offices to the job and setting up.', 'Setting up on the job', s, measure(unit, String(unit).toUpperCase() === 'EA' ? ['Each callout or', 'mobilization.'] : ['One lump sum for', 'the whole job.']));
+    },
+    'traffic-control': function (unit, sz) {
+      let art, name, what, title;
+      if (has(sz, 'MESSAGE')) { name = 'portable message sign'; art = rect(96, 78, 120, 60, 'this') + t(156, 104, 'ROAD WORK', 'this', { anchor: 'middle', bold: true }) + t(156, 120, 'AHEAD', 'this', { anchor: 'middle', bold: true }) + line('M156 138 V172', C.thisLine, 5) + rect(110, 170, 92, 10, 'this') + '<circle cx="130" cy="184" r="6" fill="' + C.thisLine + '"/><circle cx="182" cy="184" r="6" fill="' + C.thisLine + '"/>'; what = ['a trailer-mounted electronic sign,', 'set up, programmed and kept running']; title = 'Portable changeable message sign: an electronic sign on a trailer that warns drivers.'; }
+      else if (has(sz, 'TMA')) { name = 'truck-mounted attenuator'; const mob = has(sz, 'MOBILE'); art = rect(150, 136, 74, 34, 'ref') + path('M224 146 h18 l10 10 v14 h-28 Z', 'ref') + '<circle cx="168" cy="178" r="9" fill="' + C.refLine + '"/><circle cx="236" cy="178" r="9" fill="' + C.refLine + '"/>' + rect(84, 140, 66, 28, 'this') + line('M100 140 V168 M116 140 V168 M132 140 V168', C.thisLine, 1.2) + t(117, 132, 'crash cushion', 'this', { anchor: 'middle', size: 9.5 }) + (mob ? arrow(262, 150, 296, 150, C.refLine) : ''); what = ['a truck with a crash cushion on the back', 'that shields the work crew,', mob ? 'following a moving operation' : 'parked at a fixed work area', has(sz, 'SNOW') ? 'during snow and ice work' : '']; title = 'Truck-mounted attenuator: a shadow truck with a crash cushion that protects workers from traffic.'; }
+      else if (has(sz, 'DETOUR')) { name = 'detour'; art = rect(24, 150, 130, 14, 'ref') + t(89, 144, 'road closed for work', 'ref', { anchor: 'middle', size: 9.5 }) + cross(60, 146, 50, 22) + rect(170, 152, 160, 12, 'this') + t(250, 146, 'temporary detour pavement', 'this', { anchor: 'middle', size: 9.5 }); what = ['building the temporary road,', 'its base and surface' + (paren(sz, /\((TY\s*\d|EBSS)\)/) ? ' (' + paren(sz, /\((TY\s*\d|EBSS)\)/).replace('TY', 'Type').replace(/Type(\d)/, 'Type $1') + ')' : ''), 'and removing it afterward']; title = 'Constructing detours: a temporary road that carries traffic around the work.'; }
+      else if (has(sz, 'ONE-WAY')) { const sig = has(sz, 'SIG'), pilot = has(sz, 'PILOT'); name = 'one-way traffic control'; art = rect(24, 176, 310, 14, 'ref') + (sig ? line('M150 176 V96', C.thisLine, 4) + rect(138, 70, 24, 54, 'this') + '<circle cx="150" cy="82" r="6" fill="#b3261e"/><circle cx="150" cy="97" r="6" fill="' + C.white + '"/><circle cx="150" cy="112" r="6" fill="' + C.white + '"/>' : pilot ? rect(110, 148, 70, 20, 'this') + path('M124 148 l8 -14 h30 l8 14 Z', 'this') + '<circle cx="126" cy="172" r="7" fill="' + C.thisLine + '"/><circle cx="166" cy="172" r="7" fill="' + C.thisLine + '"/>' + t(145, 126, 'PILOT CAR', 'this', { anchor: 'middle', bold: true, size: 9.5 }) : circle(150, 96, 9, 'this') + line('M150 105 V150 M150 150 l-10 26 M150 150 l10 26 M150 118 l22 -10', C.thisLine, 4) + path('M172 108 v-34 h2 v34 Z M166 62 h14 l6 8 l-6 8 h-14 l-6 -8 Z', 'this')); what = [sig ? 'portable traffic signals that let' : pilot ? 'a pilot car that leads' : 'flaggers who let', 'one direction through at a time']; title = 'One-way traffic control: traffic takes turns using a single open lane.'; }
+      else { name = 'traffic control'; art = line('M70 190 l10 -44 M110 190 l-10 -44', C.thisLine, 4) + rect(60, 128, 60, 12, 'this') + rect(60, 148, 60, 12, 'this') + path('M176 74 l34 34 l-34 34 l-34 -34 Z', 'this') + line('M176 142 V190', C.thisLine, 4) + t(176, 112, 'WORK', 'this', { anchor: 'middle', bold: true, size: 9 }) + cone(246, 190) + cone(276, 190) + cone(306, 190); what = ['all the signs, barricades, cones and', 'flaggers that guide traffic past the work,', 'set up, moved and kept in good order']; title = 'Barricades, signs and traffic handling: everything that guides traffic safely through the work zone.'; }
+      return frame(unit, title, name.charAt(0).toUpperCase() + name.slice(1), soil(190) + art + note(has(sz, 'TMA') || name === 'traffic control' && false ? 16 : 236, 52, words(['THIS PRICE'].concat(what)), 'this'), measure(unit, unitLines(unit)));
+    },
+    barrier: function (unit, sz) {
+      const perm = has(sz, 'PERM'), act = actionOf(sz), mode = am(sz);
+      const kind = has(sz, 'LOW PROF') || has(sz, 'LPCB') ? 'low' : has(sz, 'F-SHAPE') || has(sz, 'SAFETY SH') ? 'f' : 'ss';
+      const kname = { low: 'low-profile', f: 'F-shape', ss: 'single-slope' }[kind];
+      const hm = sz.text.match(/\((\d{2})\s*"?\s*\)/), ty = paren(sz, /\(TY\s*(\d+)\)/);
+      let s = soil(190) + rect(12, 180, 358, 10, 'ref') + barrierShape(110, 180, kind, mode, 1.2) + gone(sz, 84, 106, 52, 76) +
+        (hm && kind !== 'low' ? vdim(150, 180 - 58 * 1.2, 180, hm[1] + ' in tall', C.ink) : '') + (has(sz, 'PINNING') ? '' : t(110, 206, 'end view', 'ref', { anchor: 'middle', size: 9.5 }));
+      if (has(sz, 'PINNING')) s += line('M100 176 V200 M120 176 V200', C.thisLine, 3) + t(110, 222, 'steel pins into the pavement', 'this', { anchor: 'middle', size: 9.5 });
+      if (act === 'move') s += arrow(150, 150, 196, 150);
+      const src = has(sz, 'DES SOURCE') ? 'barrier hauled from a State stockpile and set' : has(sz, 'PINNING') ? 'pinning the barrier to the pavement' : perm ? 'cast or set in place, with its steel' : ACTION_WORDS[act];
+      s += note(214, 56, words(['THIS PRICE', (perm ? 'permanent ' : 'portable ') + 'concrete traffic barrier,', kname + (ty ? ', Type ' + ty : '') + ',', src, has(sz, 'STL') ? 'steel barrier allowed instead' : '']), 'this');
+      return frame(unit, (perm ? 'Permanent' : 'Portable') + ' concrete traffic barrier (' + kname + '): ' + src + '.', (perm ? 'Permanent' : 'Portable') + ' concrete traffic barrier', s, measure(unit, unitLines(unit, act === 'remove' ? 'removed' : act === 'move' ? 'moved' : 'in place')));
+    },
+    curb: function (unit, sz) {
+      const cg = /CURB\s*(&|AND)\s*GUT|C&G/.test(sz.text), gut = !cg && has(sz, 'GUTTER') && !has(sz, 'CURB'), mount = has(sz, 'MOUNT'), ribbon = has(sz, 'RIBBON'), dowel = has(sz, 'DOWEL');
+      const ty = paren(sz, /\(TY\s*([A-Z0-9]+)\)/);
+      const name = ribbon ? 'ribbon curb' : gut ? 'concrete gutter' : cg ? 'curb and gutter' : 'concrete curb';
+      let shape;
+      if (ribbon) shape = rect(120, 150, 26, 22, 'this');
+      else if (cg) shape = path('M96 172 v-12 h54 ' + (mount ? 'l22 -12 h12' : 'q6 -2 8 -18 h18') + ' v' + (mount ? 24 : 30) + ' Z', 'this');
+      else if (gut) shape = path('M96 172 v-12 h70 v12 Z', 'this');
+      else shape = path('M130 ' + (dowel ? 160 : 172) + ' v' + (dowel ? -18 : -30) + ' h18 q6 4 8 ' + (dowel ? 18 : 30) + ' Z', 'this') + (dowel ? line('M138 156 V172 M148 156 V172', C.thisLine, 2.5) : '');
+      const s = soil(172) + rect(12, 160, cg || gut ? 84 : 118, 12, 'ref') + t(54, 154, 'pavement', 'ref', { anchor: 'middle', size: 9.5 }) + shape + grass(200, 366, 172 - (cg ? 6 : 0), 8) +
+        note(214, 56, words(['THIS PRICE', name + (ty ? ', Type ' + ty : '') + ',', mount ? 'mountable (sloped) face' : '', dowel ? 'doweled onto existing pavement' : '', has(sz, 'SLOTTED') ? 'with drain slots' : '', 'formed, poured and finished']), 'this');
+      return frame(unit, name.charAt(0).toUpperCase() + name.slice(1) + ' along the edge of the road, paid by the foot.', 'Section through the ' + name.replace('concrete ', ''), s, measure(unit, ['Length along the face', 'of the curb.']));
+    },
+    flatwork: function (unit, sz) {
+      const dep = depthOf(sz), th = dep ? Math.max(8, Math.min(26, 2 + dep.inches * 2)) : 12;
+      const d = sz.text;
+      let name, top = 'this', extra = '', what;
+      if (/PAVER/.test(d)) { name = 'landscape pavers'; what = [/RELAY/.test(d) ? 'lifting and relaying the pavers' : /REPLACE/.test(d) ? 'replacement pavers set in place' : 'pavers on a sand bed, with edging']; for (let x = 60; x < 300; x += 20) extra += line('M' + x + ' ' + (170 - th) + ' v' + th, C.thisLine, 1); }
+      else if (/COLORED/.test(d)) { name = 'colored textured concrete'; what = ['colored concrete with a stamped', 'or textured finish']; for (let x = 60; x < 300; x += 30) extra += line('M' + x + ' ' + (170 - th) + ' v4', C.thisLine, 1); }
+      else if (/SIDEWALK/.test(d)) { name = 'concrete sidewalk'; what = ['concrete walk, formed, poured,', 'finished and jointed', /RETAINING/.test(d) ? 'with a small retaining wall edge' : '']; }
+      else if (/MEDIAN|ISLAND/.test(d)) { name = /ISLAND/.test(d) ? 'concrete directional island' : 'concrete median'; what = ['raised concrete ' + (/ISLAND/.test(d) ? 'island that steers traffic' : 'median between lanes'), /NOSE/.test(d) ? 'the rounded nose at its end' : '']; }
+      else { const surf = /\(CONC\)/.test(d) ? 'concrete' : /ACP/.test(d) ? 'asphalt' : /SURF TREAT/.test(d) ? 'surface treatment' : /BASE/.test(d) ? 'base only' : 'pavement'; name = /INTERSECTION|INTRSCT/.test(d) && !/DRIVEWAY|DRVWAY/.test(d) ? 'intersection' : /TURNOUT/.test(d) && !/DRIVEWAY|DRVWAY/.test(d) ? 'turnout' : 'driveway'; what = [name + ' paved with ' + surf + ',', 'including its base and grading', /HES/.test(d) ? 'high early strength concrete' : '']; }
+      const raised = /MEDIAN|ISLAND/.test(d);
+      const s = soil(170) + (raised ? rect(12, 164, 358, 6, 'ref') + path('M70 164 q6 -' + (th + 2) + ' 18 -' + (th + 2) + ' h180 q12 0 18 ' + (th + 2) + ' Z', 'this') : rect(50, 170 - th, 260, th, 'this') + extra) +
+        (dep && !raised ? vdim(38, 170 - th, 170, '', C.ink) + t(14, 170 - th - 8, dep.label + ' thick', null, { fill: C.ink, bold: true, size: 10 }) : '') +
+        lead(190, 96, 180, 170 - th / 2, 'this') + note(150, 52, words(['THIS PRICE'].concat(what)), 'this');
+      return frame(unit, name.charAt(0).toUpperCase() + name.slice(1) + ', paid by its surface area.', 'Section through the ' + name, s, measure(unit, unitLines(unit)));
+    },
+    'curb-ramp': function (unit, sz) {
+      const ty = paren(sz, /\(TY\s*(\d+)\)/);
+      const s = soil(180) + rect(12, 168, 110, 12, 'ref') + t(60, 162, 'street', 'ref', { anchor: 'middle', size: 9.5 }) + path('M122 180 v-12 l120 -22 h100 v34 Z', 'this') +
+        rect(132, 164, 44, 4, 'this') + t(150, 142, 'bumpy warning strip', 'this', { anchor: 'middle', size: 9 }) + t(292, 140, 'sidewalk', 'this', { anchor: 'middle', size: 9.5 }) + t(200, 196, 'ramp slopes down to the street', 'ref', { anchor: 'middle', size: 9.5 }) +
+        note(150, 52, words(['THIS PRICE', 'one wheelchair ramp' + (ty ? ' (Type ' + ty + ')' : '') + ',', 'its landing and warning surface', has(sz, 'MOD') ? 'modified design' : '']), 'this');
+      return frame(unit, 'Curb ramp: the sloped piece of sidewalk that lets wheelchairs cross the curb.', 'Section through a curb ramp', s, measure(unit, ['Each ramp.']));
+    },
+    rumble: function (unit, sz) {
+      const fill = has(sz, 'FILL'), conc = has(sz, 'CONC');
+      let g = ''; for (let x = 70; x < 300; x += 22) g += path('M' + x + ' 150 q6 9 12 0 Z', fill ? 'this' : 'gone');
+      const s = soil(176) + rect(30, 150, 322, 26, 'ref') + g + t(191, 170, (conc ? 'concrete' : 'asphalt') + ' shoulder', 'ref', { anchor: 'middle', size: 9.5 }) +
+        note(150, 56, words(['THIS PRICE', fill ? 'filling old rumble strip grooves' : 'grooves cut into the ' + (has(sz, 'SHLD') || has(sz, 'SHOULDER') ? 'shoulder' : has(sz, 'CNTR') || has(sz, 'CENTER') ? 'centerline' : 'pavement'), fill ? 'so the surface is smooth again' : 'that buzz when a tire drifts onto them']), 'this');
+      return frame(unit, fill ? 'Filling milled rumble strips so the surface is smooth again.' : 'Rumble strips: grooves that warn a driver who drifts out of the lane.', 'Section along the rumble strip', s, measure(unit, ['Length of road with', 'rumble strips.']));
+    },
+    'guard-fence': function (unit, sz) {
+      const act = actionOf(sz), mode = am(sz), d = sz.text;
+      const post = /TIM|WOOD|WD POST/.test(d) ? 'timber posts' : /STEEL|STL POST/.test(d) ? 'steel posts' : '';
+      let art, name, what;
+      if (/CABLE/.test(d)) {
+        const term = /TERM/.test(d); name = term ? 'cable barrier end anchor' : 'cable barrier';
+        art = posts(60, 300, term ? 4 : 6, 132, 190, mode, 2.5) + [142, 152, 162, 172].map(function (y) { return line(term ? 'M60 190 L140 ' + y + ' H300' : 'M40 ' + y + ' H320', C.thisLine, 1.8, mode === 'gone' ? '4 3' : ''); }).join('') + (term ? rect(44, 184, 30, 14, mode) : '');
+        what = [term ? 'the anchor where the cables tie into the ground' : 'steel cables on light posts that catch a car', paren(sz, /\((TL-\d)\)/) ? 'crash test level ' + paren(sz, /\((TL-\d)\)/) : '', ACTION_WORDS[act]];
+      } else if (/END TR|TERMINAL|ANCHOR|GET\b/.test(d)) {
+        const down = /DOWNSTREAM|DAT/.test(d); name = down ? 'downstream anchor terminal' : /TERMINAL ANCHOR/.test(d) ? 'terminal anchor section' : 'guardrail end treatment';
+        art = posts(120, 320, 5, 150, 190, 'ref') + wBeam(120, 340, 146, 'ref') + (name === 'guardrail end treatment' ? wBeam(70, 124, 146, mode) + rect(54, 138, 18, 28, mode) + posts(84, 110, 2, 150, 190, mode) : path('M60 190 L124 146 v12 L76 190 Z', mode) + rect(52, 186, 30, 10, mode)) + gone(sz, 50, 134, 80, 60);
+        what = [name === 'guardrail end treatment' ? 'the crash-tested end piece that absorbs a head-on hit' : 'the anchored end where the rail ties to the ground', post, ACTION_WORDS[act]];
+      } else if (/TRANS/.test(d)) {
+        name = 'guard fence transition'; art = rect(250, 120, 90, 70, 'ref') + t(295, 112, 'bridge rail', 'ref', { anchor: 'middle', size: 9.5 }) + posts(70, 240, 7, 150, 190, mode) + rect(60, 142, 190, 18, mode) + line('M60 151 H250', C.thisLine, 1) + gone(sz, 60, 136, 190, 56);
+        what = ['the stiffer rail section that connects', 'guard fence to a bridge rail or barrier', /THRIE/.test(d) ? 'thrie-beam (three ridges)' : '', ACTION_WORDS[act]];
+      } else if (/SHORT RADIUS/.test(d)) {
+        name = 'short radius guard fence'; art = line('M60 190 V150 M110 190 V150', C.thisLine, 6) + path('M50 146 h120 q60 0 60 44 h-12 q0 -32 -48 -32 h-120 Z', mode) + t(150, 206, 'curved around a corner', 'this', { anchor: 'middle', size: 9.5 });
+        what = ['guard fence bent around a tight corner,', 'such as a driveway next to a bridge', ACTION_WORDS[act]];
+      } else {
+        name = 'metal beam guard fence'; art = posts(50, 330, 6, 150, 190, mode) + wBeam(40, 340, 146, mode) + (mode === 'gone' ? '' : hdim(50, 106, 126, 'post spacing')) + gone(sz, 60, 136, 260, 56);
+        what = ['W-shaped steel rail' + (post ? ' on ' + post : ' on posts'), ACTION_WORDS[act]];
+      }
+      return frame(unit, name.charAt(0).toUpperCase() + name.slice(1) + ': ' + ACTION_WORDS[act] + '.', name.charAt(0).toUpperCase() + name.slice(1), soil(190) + art + note(150, 52, words(['THIS PRICE'].concat(what)), 'this'), measure(unit, unitLines(unit, act === 'remove' ? 'removed' : 'of rail')));
+    },
+    'crash-cushion': function (unit, sz) {
+      const act = actionOf(sz), mode = am(sz);
+      let cells = ''; for (let i = 0; i < 6; i++) cells += rect(70 + i * 26, 150, 24, 34, mode, 'rx="3"');
+      const s = soil(190) + cells + rect(228, 136, 110, 54, 'ref') + t(283, 206, 'barrier or bridge end', 'ref', { anchor: 'middle', size: 9.5 }) + arrow(24, 166, 62, 166, C.refLine) + t(42, 156, 'traffic', 'ref', { anchor: 'middle', size: 9.5 }) + gone(sz, 70, 146, 156, 42) +
+        note(150, 52, words(['THIS PRICE', 'one crash cushion that crumples to', 'stop a car before a hard object', paren(sz, /\((TL\s*-?\d)\)/) ? 'crash test level ' + paren(sz, /\((TL\s*-?\d)\)/) : '', /\(N\)/.test(sz.text) ? 'narrow' : /\(W\)/.test(sz.text) ? 'wide' : '', has(sz, 'DES SOURCE') ? 'hauled from a State stockpile and set' : ACTION_WORDS[act]]), 'this');
+      return frame(unit, 'Crash cushion attenuator: a crushable unit in front of a barrier end or other hard object.', 'Crash cushion', s, measure(unit, ['Each crash cushion.']));
+    },
+    fence: function (unit, sz) {
+      const act = actionOf(sz), mode = am(sz), d = sz.text, chain = /CHAIN|CL FENCE/.test(d), gate = /GATE/.test(d), ft = feetOf(sz);
+      const gm = d.match(/(\d+)\s*(?:'|FT)\s*X\s*(\d+)\s*(?:'|FT)/);
+      let art, name, what;
+      const mesh = function (x1, x2, y1, y2) { let m = ''; for (let x = x1; x < x2; x += 12) m += 'M' + x + ' ' + y2 + ' L' + Math.min(x + (y2 - y1), x2) + ' ' + (y2 - Math.min(y2 - y1, x2 - x)) + ' M' + x + ' ' + y1 + ' L' + Math.min(x + (y2 - y1), x2) + ' ' + (y1 + Math.min(y2 - y1, x2 - x)) + ' '; return line(m, C.thisLine, 0.8); };
+      if (/T-POST/.test(d)) { name = 'fence post'; art = rect(146, 110, 8, 92, 'this') + line('M60 126 H240 M60 146 H240 M60 166 H240', C.refLine, 1.2); what = ['pulling a bad metal T-post', 'and driving a new one']; }
+      else if (gate) { const dbl = /DBL|DOUBLE/.test(d); name = (chain ? 'chain link ' : '') + 'gate'; art = line('M70 190 V112 M250 190 V112', C.thisLine, 6) + rect(76, 120, dbl ? 82 : 168, 62, mode, 'fill-opacity="0.25"') + (dbl ? rect(162, 120, 82, 62, mode, 'fill-opacity="0.25"') : '') + (chain ? mesh(76, 244, 120, 182) : line('M76 120 L244 182', C.thisLine, 1.5)) + (gm ? hdim(76, 244, 106, gm[2] + ' ft wide') + vdim(264, 120, 182, gm[1] + ' ft', C.ink) : '') + gone(sz, 76, 116, 168, 70); what = [(dbl ? 'double ' : '') + name + (gm ? ', ' + gm[1] + ' ft tall by ' + gm[2] + ' ft wide' : ft ? ', ' + ft + ' ft tall' : '') + ',', 'posts, hinges and latch', ACTION_WORDS[act]]; }
+      else if (chain) { name = 'chain link fence'; const h = ft ? Math.max(40, Math.min(96, ft * 11)) : 66; art = posts(50, 310, 5, 190 - h, 196, mode) + line('M50 ' + (190 - h) + ' H310', C.thisLine, 3) + mesh(50, 310, 190 - h + 2, 188) + (ft ? vdim(326, 190 - h, 190, ft + ' ft tall', C.ink) : '') + gone(sz, 50, 190 - h, 260, h); what = ['woven steel mesh on steel posts' + (ft ? ', ' + ft + ' ft tall' : '') + ',', /BARB/.test(d) ? 'with barbed wire on top' : '', ACTION_WORDS[act]]; }
+      else { name = 'wire fence'; const ty = paren(sz, /\(TY\s*([A-Z])\)/); art = posts(50, 310, 5, 122, 196, mode, 2.5) + [132, 146, 160, 174].map(function (y) { return line('M40 ' + y + ' H320', C.thisLine, 1.3, mode === 'gone' ? '4 3' : ''); }).join('') + gone(sz, 50, 122, 260, 68) + (/WATER GAP/.test(d) ? path('M130 190 q50 26 100 0 Z', 'ref') + t(180, 214, 'creek crossing', 'ref', { anchor: 'middle', size: 9.5 }) : ''); what = ['wire strands on posts along the right of way' + (ty ? ' (Type ' + ty + ')' : '') + ',', /WATER GAP/.test(d) ? 'the swinging section across a creek' : '', ACTION_WORDS[act]]; }
+      return frame(unit, name.charAt(0).toUpperCase() + name.slice(1) + ': ' + (/T-POST/.test(d) ? 'one post replaced.' : ACTION_WORDS[act] + '.'), name.charAt(0).toUpperCase() + name.slice(1), soil(190) + art + note(16, 52, words(['THIS PRICE'].concat(what)), 'this'), measure(unit, unitLines(unit, act === 'remove' ? 'removed' : 'of fence')));
+    },
+    underdrain: function (unit, sz) {
+      const dep = depthOf(sz), ty = paren(sz, /\(TY\s*(\d+)\)/), r = dep ? Math.max(7, Math.min(14, 3 + dep.inches)) : 9;
+      const s = soil(G) + rect(12, G - 12, 120, 12, 'ref') + t(70, G - 18, 'pavement', 'ref', { anchor: 'middle', size: 9.5 }) + trenchShape(170, G, 190, 64, 50, 'this') +
+        stones([[156, 120], [172, 112], [186, 124], [160, 140], [182, 144], [170, 158], [152, 160], [188, 164]], 'this') + circle(170, 176, r, 'this', 'fill="' + C.white + '" stroke-dasharray="3 2"') +
+        t(170, 208, (dep ? dep.label + ' ' : '') + 'pipe with holes', 'this', { anchor: 'middle', bold: true, size: 10 }) + lead(240, 122, 196, 134, 'this') +
+        note(244, 112, words(['THIS PRICE', 'a slotted pipe in a gravel-filled trench', 'that drains water from under the road' + (ty ? ' (Type ' + ty + ')' : ''), 'trench, filter stone and fabric included']), 'this');
+      return frame(unit, 'Pipe underdrain: a perforated pipe in a gravel trench that carries groundwater away from the pavement.', 'Section across the underdrain', s, measure(unit, ['Length of underdrain', 'pipe.']));
+    },
+    mailbox: function (unit, sz) {
+      const d = sz.text, n = /INSTALL-M/.test(d) ? 3 : /INSTALL-D/.test(d) ? 2 : 1, reloc = /RELOC/.test(d);
+      let boxes = ''; for (let i = 0; i < n; i++) boxes += path('M' + (120 + i * 46) + ' 132 v-14 q0 -12 18 -12 h18 v26 Z', 'this');
+      const post = /TWG|TWW/.test(d) ? 'thin-wall steel post' : /WC/.test(d) ? 'winged channel post' : /RR/.test(d) ? 'recycled rubber post' : 'post';
+      const s = soil(190) + boxes + rect(112, 132, n * 46 + 4, 6, 'this') + line('M' + (114 + (n * 46) / 2) + ' 138 V190', C.thisLine, 5) + rect(12, 184, 80, 6, 'ref') + t(52, 178, 'road edge', 'ref', { anchor: 'middle', size: 9.5 }) +
+        note(232, 60, words(['THIS PRICE', reloc ? 'moving the existing mailbox' : (n === 1 ? 'single' : n === 2 ? 'double' : 'multiple') + ' mailbox on a crash-safe', reloc ? 'to its new spot' : post + (paren(sz, /TY\s*(\d)/) ? ', Type ' + paren(sz, /TY\s*(\d)/) : '')]), 'this');
+      return frame(unit, 'Mailbox assembly: a mailbox on a post that breaks away safely if a car hits it.', n === 1 ? 'One mailbox' : n === 2 ? 'Double mailbox' : 'Multiple mailboxes', s, measure(unit, ['Each assembly.']));
+    },
+    'row-marker': function (unit) {
+      const s = soil(190) + rect(140, 150, 22, 60, 'this') + t(151, 144, 'ROW', 'this', { anchor: 'middle', bold: true, size: 9.5 }) + line('M30 190 H130', C.refLine, 1.2, '6 4') + t(80, 182, 'right of way line', 'ref', { anchor: 'middle', size: 9.5 }) +
+        note(200, 70, ['THIS PRICE', 'a concrete marker set at the edge', 'of the State right of way'], 'this');
+      return frame(unit, 'Right of way marker: a small concrete post that marks the edge of State property.', 'Right of way marker', s, measure(unit, ['Each marker.']));
+    },
+    'pay-adjust': function (unit) {
+      const s = soil(180) + rect(30, 160, 322, 20, 'ref') + line('M30 150 q40 -5 80 0 t80 0 t80 0 t82 0', C.thisLine, 2) + t(191, 140, 'measured smoothness of the new surface', 'this', { anchor: 'middle', size: 9.5 }) +
+        note(150, 60, ['THIS LINE', 'a bonus or deduction in dollars,', 'based on how smooth the new pavement rides'], 'this'); used.this = true;
+      return frame(unit, 'Ride quality pay adjustment: money added or taken off depending on how smooth the finished pavement is.', 'Ride quality adjustment', s, measure(unit, ['Dollars, set by the', 'smoothness test.']));
     }
   });
 

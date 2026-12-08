@@ -590,3 +590,31 @@ console.log('ok');
   assert.notStrictEqual(A.exampleSvg('remove-conc', 'LF', 'REMOVING CONC (CURB)'), A.exampleSvg('remove-conc', 'SY', 'REMOVING CONC (SIDEWALKS)'));
   console.log('ok road examples (' + n + ' codes)');
 }
+
+// Roadside and traffic control examples (items 500 to 585).
+{
+  const A = require('./example-art.js');
+  const catalog = require('./code-examples.json');
+  const prices = require('./prices.json');
+  let n = 0;
+  prices.rows.forEach(function (r) {
+    const m = /^(5\d\d)-/.exec(r.bid_code);
+    if (!m) return;
+    const e = L.resolveExample(catalog, r.bid_code, r.description);
+    assert.ok(e, 'has an example: ' + r.bid_code + ' ' + r.description);
+    assert.ok(A.kinds.indexOf(e.diagram) !== -1, e.diagram);
+    n++;
+  });
+  assert.ok(n > 550, 'codes in the 500 items: ' + n);
+  catalog.meta.roadside_set.items.forEach(function (item) {
+    catalog.rules.filter(function (r) { return r.item === item; }).forEach(function (r) { assert.strictEqual(r.unverified, true, r.id); });
+  });
+  assert.ok(/low-profile/.test(A.exampleSvg('barrier', 'LF', 'PORT CTB (REMOVE)(LOW PROF)(TY 1)')) && /removed and hauled off/.test(A.exampleSvg('barrier', 'LF', 'PORT CTB (REMOVE)(LOW PROF)(TY 1)')));
+  assert.ok(/42 in tall/.test(A.exampleSvg('barrier', 'LF', 'PERM CTB (SGL SLOPE) (TY 1) (42 )')));
+  assert.ok(/6 ft tall/.test(A.exampleSvg('fence', 'LF', "CHAIN LINK FENCE (INSTALL) (6')")));
+  assert.ok(/timber posts/.test(A.exampleSvg('guard-fence', 'LF', 'MTL W-BEAM GD FEN (TIM POST)')));
+  assert.ok(/4 in thick/.test(A.exampleSvg('flatwork', 'SY', 'CONC SIDEWALKS (4")')));
+  assert.ok(/double mailbox/.test(A.exampleSvg('mailbox', 'EA', 'MAILBOX INSTALL-D (TWG-POST) TY 1')));
+  assert.notStrictEqual(A.exampleSvg('curb', 'LF', 'CONC CURB (TY II)'), A.exampleSvg('curb', 'LF', 'CONC CURB & GUTTER (TY I)'));
+  console.log('ok roadside examples (' + n + ' codes)');
+}
