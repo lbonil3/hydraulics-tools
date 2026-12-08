@@ -9,11 +9,6 @@
    "summary": "Prepare the right of way and designated easements for construction operations by removing and disposing of all obstructions when removal of such obstructions is not specifically shown on the plans to be paid by other Items.",
    "source": "spec-2024"
   },
-  "102": {
-   "title": "Special/project item (no 2024 standard spec)",
-   "summary": "Bid codes include: TUNNEL BORING MACHINE.",
-   "source": "bid-data"
-  },
   "103": {
    "title": "Disposal of Wells",
    "summary": "Remove and dispose of contaminated and uncontaminated water, petroleum, or sulfur wells. Remove appurtenances, seal and plug wells, and restore the area.",
@@ -134,11 +129,6 @@
    "summary": "Install the amenity as shown on the plans or as directed.",
    "source": "spec-2024"
   },
-  "200": {
-   "title": "Special/project item (no 2024 standard spec)",
-   "summary": "Bid codes include: ASPHALT-STABILIZED FLEXIBLE BASE; FILTER FABRIC.",
-   "source": "bid-data"
-  },
   "204": {
    "title": "Sprinkling",
    "summary": "Apply water for dust control, earthwork, or base construction.",
@@ -199,40 +189,15 @@
    "summary": "Use ultra-high-pressure (UHP) water cutting treatment equipment to remove excess asphalt to improve the pavement surface texture.",
    "source": "spec-2024"
   },
-  "300": {
-   "title": "Asphalts, Oils, and Emulsions",
-   "summary": "Provide asphalt cements, cutback and emulsified asphalts, performance-graded asphalt binders, and other miscellaneous asphalt materials as shown on the plans.",
-   "source": "spec-2024"
-  },
-  "301": {
-   "title": "Asphalt Antistripping Agents",
-   "summary": "Furnish and incorporate all required asphalt antistripping agents in asphalt concrete paving mixtures and asphalt-stabilized base mixtures to meet moisture resistance testing requirements.",
-   "source": "spec-2024"
-  },
   "302": {
    "title": "Aggregates for Surface Treatments",
    "summary": "Furnish aggregate for surface treatments in conformance with the type, grade, and Surface Aggregate Classification (SAC) shown on the plans.",
    "source": "spec-2024"
   },
-  "303": {
-   "title": "Special/project item (no 2024 standard spec)",
-   "summary": "Bid codes include: ASPH FOR REINF FAB (PG76-28); REINFORCED FAB FOR ASPH PVMNT OVERLAYS.",
-   "source": "bid-data"
-  },
   "305": {
    "title": "Salvaging, Hauling, and Stockpiling Reclaimable Asphalt Pavement",
    "summary": "Salvage, haul, and stockpile existing asphalt material.",
    "source": "spec-2024"
-  },
-  "307": {
-   "title": "Special/project item (no 2024 standard spec)",
-   "summary": "Bid codes include: TACK COAT; D-GR HMA TY-B PG64-22.",
-   "source": "bid-data"
-  },
-  "308": {
-   "title": "Special/project item (no 2024 standard spec)",
-   "summary": "Bid codes include: ASPHALT BINDER (PG 64-22); BONDING COURSE.",
-   "source": "bid-data"
   },
   "310": {
    "title": "Prime Coat",
@@ -349,19 +314,9 @@
    "summary": "Furnish and install temporary shoring to hold the surrounding earth, water, or both out of the work area.",
    "source": "spec-2024"
   },
-  "404": {
-   "title": "Driving Piling",
-   "summary": "Drive piling.",
-   "source": "spec-2024"
-  },
   "405": {
    "title": "Foundation Load Test",
    "summary": "Load-test piling or drilled shafts.",
-   "source": "spec-2024"
-  },
-  "406": {
-   "title": "Timber Piling",
-   "summary": "Furnish and place treated or untreated timber piling.",
    "source": "spec-2024"
   },
   "407": {
@@ -384,20 +339,10 @@
    "summary": "Construct reinforced rock nail anchors.",
    "source": "spec-2024"
   },
-  "412": {
-   "title": "Special/project item (no 2024 standard spec)",
-   "summary": "Bid codes include: THERMO PIPE(18\")(PP)(TY S)(TY II); THERMO PIPE(24\")(PP)(TY S)(TY II).",
-   "source": "bid-data"
-  },
   "416": {
    "title": "Drilled Shaft Foundations",
    "summary": "Construct foundations consisting of reinforced or non-reinforced concrete drilled shafts.",
    "source": "spec-2024"
-  },
-  "417": {
-   "title": "Special/project item (no 2024 standard spec)",
-   "summary": "Bid codes include: INSTALL BRIDGE IDENTIFICATION NUMBERS.",
-   "source": "bid-data"
   },
   "419": {
    "title": "Concrete Sound (Noise) Walls",
@@ -407,11 +352,6 @@
   "420": {
    "title": "Concrete Substructures",
    "summary": "Construct concrete substructures including footings, columns, caps, abutments, piers, culverts, other bridge substructure elements, and other concrete structures as indicated.",
-   "source": "spec-2024"
-  },
-  "421": {
-   "title": "Hydraulic Cement Concrete",
-   "summary": "Furnish hydraulic cement concrete for concrete pavements, concrete structures, and other concrete construction.",
    "source": "spec-2024"
   },
   "422": {
@@ -614,11 +554,6 @@
    "summary": "Establish and remove offices, plants, and facilities. Move personnel, equipment, and supplies to and from the project or the vicinity of the project site to begin work or complete work on Contract Items.",
    "source": "spec-2024"
   },
-  "501": {
-   "title": "Special/project item (no 2024 standard spec)",
-   "summary": "Bid codes include: CONST PERIM FENCE WITH SCREEN (INSTALL); CONST PERIM FENCE WITH SCREEN (MOVE).",
-   "source": "bid-data"
-  },
   "502": {
    "title": "Barricades, Signs, and Traffic Handling",
    "summary": "Provide, install, move, replace, maintain, clean, and remove all traffic control devices shown on the plans and as directed.",
@@ -627,11 +562,6 @@
   "503": {
    "title": "Portable Changeable Message Sign",
    "summary": "Furnish, operate, and maintain trailer-mounted portable changeable message sign (PCMS) units.",
-   "source": "spec-2024"
-  },
-  "504": {
-   "title": "Field Office and Laboratory",
-   "summary": "Provide field offices and laboratories for exclusive use of the Engineer and inspection staff of the type shown on the plans.",
    "source": "spec-2024"
   },
   "505": {
@@ -643,11 +573,6 @@
    "title": "Temporary Erosion, Sedimentation, and Environmental Controls",
    "summary": "Install, maintain, and remove erosion, sedimentation, and environmental control measures to prevent or reduce the discharge of pollutants and protect environmental resources in accordance with the Stormwater Pollution Prevention Plan…",
    "source": "spec-2024"
-  },
-  "507": {
-   "title": "Special/project item (no 2024 standard spec)",
-   "summary": "Bid codes include: 12\" GATE VALVE; 12\" PVC RST JT. WATER LINE, JACK & BORE.",
-   "source": "bid-data"
   },
   "508": {
    "title": "Constructing Detours",
@@ -664,25 +589,10 @@
    "summary": "Furnish, install, move, and remove portable traffic barrier.",
    "source": "spec-2024"
   },
-  "513": {
-   "title": "Special/project item (no 2024 standard spec)",
-   "summary": "Bid codes include: LEAD CONTAINING COATING MANAGEMENT.",
-   "source": "bid-data"
-  },
   "514": {
    "title": "Permanent Concrete Traffic Barrier",
    "summary": "Construct permanent concrete traffic barrier.",
    "source": "spec-2024"
-  },
-  "516": {
-   "title": "Special/project item (no 2024 standard spec)",
-   "summary": "Bid codes include: CONST PERIM FENCE W/SCN (INST) (ALT 1A); CONST PERIM FENCE W/SCN (MOVE) (ALT 1A).",
-   "source": "bid-data"
-  },
-  "519": {
-   "title": "Special/project item (no 2024 standard spec)",
-   "summary": "Bid codes include: #11 RH POTO 136# WD, SW STD IN (MAT); #11 RH POTO 136# WD, SW STD OUT(MAT).",
-   "source": "bid-data"
   },
   "527": {
    "title": "Colored Textured Concrete",
@@ -774,70 +684,10 @@
    "summary": "Measure and evaluate the ride quality of pavement surfaces.",
    "source": "spec-2024"
   },
-  "600": {
-   "title": "Special/project item (no 2024 standard spec)",
-   "summary": "Bid codes include: FIBER OPTIC PATCH PANEL (12 POSITION); FIBER OPTIC PATCH PANEL (6 POSITION).",
-   "source": "bid-data"
-  },
-  "601": {
-   "title": "Special/project item (no 2024 standard spec)",
-   "summary": "Bid codes include: CCTV FIELD EQUIPMENT (DIGITAL); CCTV MOUNT (POLE).",
-   "source": "bid-data"
-  },
-  "602": {
-   "title": "Special/project item (no 2024 standard spec)",
-   "summary": "Bid codes include: PREVENTIVE MAINTENANCE; RELOCATE FIBER OPTIC CABLE.",
-   "source": "bid-data"
-  },
-  "603": {
-   "title": "Special/project item (no 2024 standard spec)",
-   "summary": "Bid codes include: AUTO PORT SMART TRAFFIC MONITORING SYS; COFW EMR VEH (EV) PREEMPT (INST ONLY).",
-   "source": "bid-data"
-  },
-  "604": {
-   "title": "Special/project item (no 2024 standard spec)",
-   "summary": "Bid codes include: ANTENNA (UNI-DIRECTIONAL); ANTENNA(OMNI-DIRECTIONAL).",
-   "source": "bid-data"
-  },
-  "605": {
-   "title": "Special/project item (no 2024 standard spec)",
-   "summary": "Bid codes include: AIR TEMP/RELATIVE HUMIDITY SENSOR; ALL-IN-ONE ATMOSPHERIC SENSOR.",
-   "source": "bid-data"
-  },
-  "606": {
-   "title": "Special/project item (no 2024 standard spec)",
-   "summary": "Bid codes include: AUTOMATED PEDESTRIAN DETECTION SYSTEM; BLUETOOTH DETECTION SYSTEM.",
-   "source": "bid-data"
-  },
-  "607": {
-   "title": "Special/project item (no 2024 standard spec)",
-   "summary": "Bid codes include: ALUMINUM ELECTRICAL COND (#2 XHHW); ALUMINUM ELECTRICAL COND (#4 XHHW).",
-   "source": "bid-data"
-  },
-  "608": {
-   "title": "Special/project item (no 2024 standard spec)",
-   "summary": "Bid codes include: CAT 5 ETHERNET CABLE; DECORATIVE ILLUM ASSEMBLY (PILASTER).",
-   "source": "bid-data"
-  },
-  "609": {
-   "title": "Special/project item (no 2024 standard spec)",
-   "summary": "Bid codes include: CCTV ON HIGH MAST ILLUMIN. ASSEM.; LCS SIGNAL UNIT.",
-   "source": "bid-data"
-  },
   "610": {
    "title": "Roadway Illumination Assemblies",
    "summary": "1. Installation.",
    "source": "spec-2024"
-  },
-  "611": {
-   "title": "Special/project item (no 2024 standard spec)",
-   "summary": "Bid codes include: ELECTRIC UNDERGROUND VAULT; FIRE DETECTION CCTV SYSTEM.",
-   "source": "bid-data"
-  },
-  "612": {
-   "title": "Special/project item (no 2024 standard spec)",
-   "summary": "Bid codes include: CONCRETE ENCASED DUCT BANK; ETHERNET SWITCH (INSTALL ONLY).",
-   "source": "bid-data"
   },
   "613": {
    "title": "High Mast Illumination Poles",
@@ -847,16 +697,6 @@
   "614": {
    "title": "High Mast Illumination Assemblies",
    "summary": "1. Installation.",
-   "source": "spec-2024"
-  },
-  "615": {
-   "title": "Special/project item (no 2024 standard spec)",
-   "summary": "Bid codes include: AUTOMATIC TRANSFER SWITCH; DECORATIVE MEDALLION W/ LED BACKLIGHT.",
-   "source": "bid-data"
-  },
-  "616": {
-   "title": "Performance Testing of Lighting Systems",
-   "summary": "Test the performance of roadway and high mast lighting systems.",
    "source": "spec-2024"
   },
   "617": {
@@ -884,11 +724,6 @@
    "summary": "Furnish and install tray cable.",
    "source": "spec-2024"
   },
-  "622": {
-   "title": "Special/project item (no 2024 standard spec)",
-   "summary": "Bid codes include: SOLAR POWERED LED WARNING SIGN.",
-   "source": "bid-data"
-  },
   "623": {
    "title": "Intelligent Transportation System (ITS) Ground Boxes",
    "summary": "Construct, furnish, install, or remove Intelligent Transportation System (ITS) ground boxes for fiber optic communication infrastructure complete with lids.",
@@ -914,55 +749,10 @@
    "summary": " Installation. Furnish and install electrical services.",
    "source": "spec-2024"
   },
-  "629": {
-   "title": "Special/project item (no 2024 standard spec)",
-   "summary": "Bid codes include: RVDS(ADVANCE DET ONLY)(INSTALL ONLY); RVDS(ADVANCE DETECTION ONLY).",
-   "source": "bid-data"
-  },
-  "630": {
-   "title": "Special/project item (no 2024 standard spec)",
-   "summary": "Bid codes include: ITS RVSD (DATA COLLECT & WWA) SYS; ITS RVSD (DATA COLLECT ONLY) SYS.",
-   "source": "bid-data"
-  },
-  "632": {
-   "title": "Special/project item (no 2024 standard spec)",
-   "summary": "Bid codes include: INSTALL OF FIELD HARD ETHERNET SWITCH; INSTALL OF HARD ETHERNET SWITCH.",
-   "source": "bid-data"
-  },
-  "635": {
-   "title": "Special/project item (no 2024 standard spec)",
-   "summary": "Bid codes include: LEAD LED CHEVRON; LED CHEVRON.",
-   "source": "bid-data"
-  },
   "636": {
    "title": "Signs",
    "summary": " Installation. Furnish, fabricate, and erect aluminum signs.",
    "source": "spec-2024"
-  },
-  "638": {
-   "title": "Special/project item (no 2024 standard spec)",
-   "summary": "Bid codes include: INSTALLATION OF CELLULAR MODEM.",
-   "source": "bid-data"
-  },
-  "639": {
-   "title": "Special/project item (no 2024 standard spec)",
-   "summary": "Bid codes include: 3\" ITS FIBERGLASS CONDUIT; CELLULAR ROUTER.",
-   "source": "bid-data"
-  },
-  "641": {
-   "title": "Special/project item (no 2024 standard spec)",
-   "summary": "Bid codes include: PORTABLE ROADWAY ILLUMINATION.",
-   "source": "bid-data"
-  },
-  "642": {
-   "title": "Special/project item (no 2024 standard spec)",
-   "summary": "Bid codes include: REMOVE DYNAMIC MESSAGE SIGN SYSTEM.",
-   "source": "bid-data"
-  },
-  "643": {
-   "title": "Special/project item (no 2024 standard spec)",
-   "summary": "Bid codes include: INST OF FIELD HARDENED ETHERNET SWITCH; INSTALLATION OF CELLULAR MODEM.",
-   "source": "bid-data"
   },
   "644": {
    "title": "Small Roadside Sign Assemblies",
@@ -978,16 +768,6 @@
    "title": "Overhead Sign Supports",
    "summary": " Installation. Furnish, fabricate, and erect overhead sign supports.",
    "source": "spec-2024"
-  },
-  "652": {
-   "title": "Special/project item (no 2024 standard spec)",
-   "summary": "Bid codes include: AIR TEMP/RELATIVE HUMIDITY SENSOR; ALL-IN-ONE ATMOSPHERIC SENSOR.",
-   "source": "bid-data"
-  },
-  "653": {
-   "title": "Special/project item (no 2024 standard spec)",
-   "summary": "Bid codes include: HIGH MAST ASSEMBLY FOR ITS; IN RD IL(TY SA)40T-8\"(.25KW EQW)LED.",
-   "source": "bid-data"
   },
   "654": {
    "title": "Sign Walkways",
@@ -1084,56 +864,6 @@
    "summary": "Repair potholes, spalled areas, depressions, and raveled or damaged pavement edges in roadway surfaces.",
    "source": "spec-2024"
   },
-  "701": {
-   "title": "Special/project item (no 2024 standard spec)",
-   "summary": "Bid codes include: CURB INLET SEDIMENT PROTECTION; JANITORIAL MAINTENANCE.",
-   "source": "bid-data"
-  },
-  "702": {
-   "title": "Special/project item (no 2024 standard spec)",
-   "summary": "Bid codes include: 16IN STEEL CASING (OPEN CUT); 2\" TEMPORARY WATER SERVICES (MISC ONLY).",
-   "source": "bid-data"
-  },
-  "703": {
-   "title": "Special/project item (no 2024 standard spec)",
-   "summary": "Bid codes include: TEMP POWER POLE BRACING; ACCESS CONTROL SYSTEM SOFTWARE/FIRMWARE.",
-   "source": "bid-data"
-  },
-  "704": {
-   "title": "Special/project item (no 2024 standard spec)",
-   "summary": "Bid codes include: DUCTILE IRON FITTINGS; FIRE HYDRANT ASSEMBLY.",
-   "source": "bid-data"
-  },
-  "705": {
-   "title": "Special/project item (no 2024 standard spec)",
-   "summary": "Bid codes include: 13'9\" DONUT FNDR UPPR UNT REPL ANY LDG; 24 IN STEEL CASING (OPEN CUT).",
-   "source": "bid-data"
-  },
-  "706": {
-   "title": "Special/project item (no 2024 standard spec)",
-   "summary": "Bid codes include: 1N NARROW PROF DOUBLE SUPP CONSTR; 8\" GATE VALVE.",
-   "source": "bid-data"
-  },
-  "707": {
-   "title": "Special/project item (no 2024 standard spec)",
-   "summary": "Bid codes include: #9700 AUTO FLUSH DEVICE; 12\" C900 PVC WTR LINE.",
-   "source": "bid-data"
-  },
-  "708": {
-   "title": "Special/project item (no 2024 standard spec)",
-   "summary": "Bid codes include: FIRE HYDRANT ASSEMBLY; HYDROSTATIC PRESSURE TEST.",
-   "source": "bid-data"
-  },
-  "709": {
-   "title": "Special/project item (no 2024 standard spec)",
-   "summary": "Bid codes include: REM/REPL 3 IN. BUTTERFLY VALVES; 10\" STORM WATER (INSUL & HEAT TRACE).",
-   "source": "bid-data"
-  },
-  "710": {
-   "title": "Special/project item (no 2024 standard spec)",
-   "summary": "Bid codes include: AIR RELEASE VALVE 2 IN; COMPLETE ABG REPLACEMENTS.",
-   "source": "bid-data"
-  },
   "712": {
    "title": "Cleaning and Sealing Joints and Cracks (Asphalt Concrete)",
    "summary": "Clean and seal joints and cracks in asphalt concrete roadway surfaces.",
@@ -1154,16 +884,6 @@
    "summary": "Repair spalled areas, potholes, and joints on concrete and asphalt pavements using a fiber reinforced polymer patching material, bulking aggregates, and finishing aggregates as specified below.",
    "source": "spec-2024"
   },
-  "725": {
-   "title": "Special/project item (no 2024 standard spec)",
-   "summary": "Bid codes include: Subsurface Util Locate (Outside Rdbed); Subsurface Util Locate (Within Rdbed).",
-   "source": "bid-data"
-  },
-  "726": {
-   "title": "Special/project item (no 2024 standard spec)",
-   "summary": "Bid codes include: ABND/RMV/DISP EXIST 2.25\"WL, ALL DEPTH; ABND/RMV/DISP EXIST 6\"WL, ALL DEPTH.",
-   "source": "bid-data"
-  },
   "730": {
    "title": "Roadside Mowing",
    "summary": "Mow roadside vegetation.",
@@ -1183,16 +903,6 @@
    "title": "Debris Removal",
    "summary": "Remove and dispose of debris discarded or deposited on or adjacent to the pavement. Debris includes all objects not part of the highway facility, such as dead animals, tires, tire fragments, wood, furniture, mattresses, household…",
    "source": "spec-2024"
-  },
-  "736": {
-   "title": "Special/project item (no 2024 standard spec)",
-   "summary": "Bid codes include: 10\" PVC PRESSURE RATED WASTEWATER PIPE; 12\" DUCTILE IRON PIPE.",
-   "source": "bid-data"
-  },
-  "737": {
-   "title": "Special/project item (no 2024 standard spec)",
-   "summary": "Bid codes include: ABG ASSEMBLY (VERT) (TY V).",
-   "source": "bid-data"
   },
   "738": {
    "title": "Cleaning and Sweeping Highways",
@@ -1301,27 +1011,2357 @@
   },
   "800": {
    "title": "Special/project item (no 2024 standard spec)",
+   "summary": "Bid codes include: NO. OF DAYS MILESTONE 1; NO. OF WORKING DAYS.",
+   "source": "bid-data"
+  },
+  "1000": {
+   "title": "Special specification 1000",
+   "summary": "Bid codes include: PRSSR IRRIG PVC PIPE (12\"); PRSSR IRRIG PVC PIPE (15\").",
+   "source": "bid-data"
+  },
+  "1001": {
+   "title": "Special specification 1001",
+   "summary": "Bid codes include: LANDSCAPE AMENITY (INTERPRETIVE SIGN).",
+   "source": "bid-data"
+  },
+  "1002": {
+   "title": "Special specification 1002",
+   "summary": "Bid codes include: LANDSCAPE AMENITY (BENCH); LANDSCAPE AMENITY (DOUBLE-BANNER POLE).",
+   "source": "bid-data"
+  },
+  "1004": {
+   "title": "Special specification 1004",
+   "summary": "Bid codes include: 36\" IRRIGATION WELL; IRRIGATION FARM OUTLET & VALVE.",
+   "source": "bid-data"
+  },
+  "1005": {
+   "title": "Special specification 1005",
+   "summary": "Bid codes include: LOOSE AGGR FOR GROUNDCOVER (TYPE I).",
+   "source": "bid-data"
+  },
+  "1006": {
+   "title": "Special specification 1006",
+   "summary": "Bid codes include: LANDSCAPE SOIL AMENDMENT (TYPE I).",
+   "source": "bid-data"
+  },
+  "1007": {
+   "title": "Special specification 1007",
+   "summary": "Bid codes include: IRRIGATION GATE (18\"); IRRIGATION GATE (24\").",
+   "source": "bid-data"
+  },
+  "1008": {
+   "title": "Special specification 1008",
+   "summary": "Bid codes include: PRSSR IRRIG PVC PIPE (18\"); PRSSR IRRIG PVC PIPE (24\").",
+   "source": "bid-data"
+  },
+  "1027": {
+   "title": "Special specification 1027",
+   "summary": "Bid codes include: TUNNEL BORING MACHINE.",
+   "source": "bid-data"
+  },
+  "2001": {
+   "title": "Special specification 2001",
+   "summary": "Bid codes include: SNOW AND ICE CONTROL (LOADER); SNOW AND ICE CONTROL (SEASON).",
+   "source": "bid-data"
+  },
+  "2002": {
+   "title": "Special specification 2002",
+   "summary": "Bid codes include: ASPHALT-STABILIZED FLEXIBLE BASE.",
+   "source": "bid-data"
+  },
+  "2004": {
+   "title": "Special specification 2004",
+   "summary": "Bid codes include: FILTER FABRIC.",
+   "source": "bid-data"
+  },
+  "2005": {
+   "title": "Special specification 2005",
+   "summary": "Bid codes include: TIED-CONCRETE BLOCK EROSION CONTROL MAT.",
+   "source": "bid-data"
+  },
+  "3000": {
+   "title": "Special specification 3000",
+   "summary": "Bid codes include: CAM PG76-22 SAC-B.",
+   "source": "bid-data"
+  },
+  "3001": {
+   "title": "Special specification 3001",
+   "summary": "Bid codes include: FRICTIONAL ASPH SURF PRESERV TRTMT.",
+   "source": "bid-data"
+  },
+  "3002": {
+   "title": "Special specification 3002",
+   "summary": "Bid codes include: ASPH FOR REINF FAB (PG70-28); ASPH FOR REINF FAB (PG76-28).",
+   "source": "bid-data"
+  },
+  "3003": {
+   "title": "Special specification 3003",
+   "summary": "Bid codes include: WIDE FLANGE PAVEMENT TERMINALS.",
+   "source": "bid-data"
+  },
+  "3005": {
+   "title": "Special specification 3005",
+   "summary": "Bid codes include: MEMBRANE UNDERSEAL.",
+   "source": "bid-data"
+  },
+  "3006": {
+   "title": "Special specification 3006",
+   "summary": "Bid codes include: UNDERSEAL COURSE.",
+   "source": "bid-data"
+  },
+  "3007": {
+   "title": "Special specification 3007",
+   "summary": "Bid codes include: BONDING COURSE.",
+   "source": "bid-data"
+  },
+  "3008": {
+   "title": "Special specification 3008",
+   "summary": "Bid codes include: SOIL DENS & RAISING CONC SLABS (HDPF).",
+   "source": "bid-data"
+  },
+  "3009": {
+   "title": "Special specification 3009",
+   "summary": "Bid codes include: HIGH FRICTION SURFACE TREATMENT.",
+   "source": "bid-data"
+  },
+  "3010": {
+   "title": "Special specification 3010",
+   "summary": "Bid codes include: RAIS AND UNDERSEAL CONC SLBS W FOAM SYS.",
+   "source": "bid-data"
+  },
+  "3011": {
+   "title": "Special specification 3011",
+   "summary": "Bid codes include: REINFORMT GRID FOR ASPH PVMT (TY II); REINFORMT GRID FOR ASPHALT PVMT OVERLA.",
+   "source": "bid-data"
+  },
+  "3012": {
+   "title": "Special specification 3012",
+   "summary": "Bid codes include: DOWEL BAR RETROFIT.",
+   "source": "bid-data"
+  },
+  "3014": {
+   "title": "Special specification 3014",
+   "summary": "Bid codes include: SOIL DENS & RAISING ASPH PAV (HDPF).",
+   "source": "bid-data"
+  },
+  "3015": {
+   "title": "Special specification 3015",
+   "summary": "Bid codes include: NGCS GRINDING OF CONCRETE PAVEMENT.",
+   "source": "bid-data"
+  },
+  "3016": {
+   "title": "Special specification 3016",
+   "summary": "Bid codes include: PAVEMENT TEXTURING.",
+   "source": "bid-data"
+  },
+  "3017": {
+   "title": "Special specification 3017",
+   "summary": "Bid codes include: CONTINUOUS GRINDING-CONCRETE PAVEMENT; CONTINUOUS GROOVING-CONCRETE PAVEMENT.",
+   "source": "bid-data"
+  },
+  "3018": {
+   "title": "Special specification 3018",
+   "summary": "Bid codes include: GEOGRID BASE REINFORCEMENT.",
+   "source": "bid-data"
+  },
+  "3019": {
+   "title": "Special specification 3019",
+   "summary": "Bid codes include: COMPOSITE GEOGRID FOR ASPHALT OVERLAY; TACK COAT.",
+   "source": "bid-data"
+  },
+  "3023": {
+   "title": "Special specification 3023",
+   "summary": "Bid codes include: COLD-IN-PLACE RECYCLE (4\"); LIME (HYDRATED LIME (DRY)).",
+   "source": "bid-data"
+  },
+  "3024": {
+   "title": "Special specification 3024",
+   "summary": "Bid codes include: SP-BMD SP-C SAC-A PG 70-22; SP-BMD SP-C SAC-A PG 76-22.",
+   "source": "bid-data"
+  },
+  "3032": {
+   "title": "Special specification 3032",
+   "summary": "Bid codes include: ASPH FOR REINF FAB (PG76-28); REINFORCED FAB FOR ASPH PVMNT OVERLAYS.",
+   "source": "bid-data"
+  },
+  "3076": {
+   "title": "Special specification 3076",
+   "summary": "Bid codes include: D-GR HMA TY-B PG64-22; D-GR HMA TY-B PG64-22 (EXEMPT).",
+   "source": "bid-data"
+  },
+  "3077": {
+   "title": "Special specification 3077",
+   "summary": "Bid codes include: SP MIXES SP-B PG64-22; SP MIXES SP-B SAC-B PG64-22.",
+   "source": "bid-data"
+  },
+  "3080": {
+   "title": "Special specification 3080",
+   "summary": "Bid codes include: STONE-MTRX-ASPH SMA-C SAC-A PG76-22; STONE-MTRX-ASPH SMA-D SAC-A PG76-22.",
+   "source": "bid-data"
+  },
+  "3081": {
+   "title": "Special specification 3081",
+   "summary": "Bid codes include: TOM-C PG76-22 SAC-B.",
+   "source": "bid-data"
+  },
+  "3084": {
+   "title": "Special specification 3084",
+   "summary": "Bid codes include: BONDING COURSE.",
+   "source": "bid-data"
+  },
+  "3088": {
+   "title": "Special specification 3088",
+   "summary": "Bid codes include: ASPHALT BINDER (PG 64-22); CEMENT.",
+   "source": "bid-data"
+  },
+  "4001": {
+   "title": "Special specification 4001",
+   "summary": "Bid codes include: INTRLCK ART CONC BKS W/CABLE (8.5\" MIN); INTRLCK ART CONC BLKS.",
+   "source": "bid-data"
+  },
+  "4002": {
+   "title": "Special specification 4002",
+   "summary": "Bid codes include: REPLACE ELASTOMERIC BEARING PADS; REPLACE ELASTOMERIC BEARING PADS (LARGE.",
+   "source": "bid-data"
+  },
+  "4003": {
+   "title": "Special specification 4003",
+   "summary": "Bid codes include: TIP TESTING(DRILL SHAFT).",
+   "source": "bid-data"
+  },
+  "4004": {
+   "title": "Special specification 4004",
+   "summary": "Bid codes include: INSTALL PREF PED STEEL TRUSS BRG SPAN; PREFAB PED STL TRUSS BRG SPAN (155 FT).",
+   "source": "bid-data"
+  },
+  "4005": {
+   "title": "Special specification 4005",
+   "summary": "Bid codes include: RELOCATE EXISTING TRUSS BRIDGE.",
+   "source": "bid-data"
+  },
+  "4006": {
+   "title": "Special specification 4006",
+   "summary": "Bid codes include: SOUND WALL (12 FT); SOUND WALL (14 FT).",
+   "source": "bid-data"
+  },
+  "4008": {
+   "title": "Special specification 4008",
+   "summary": "Bid codes include: TRENCH DRAIN.",
+   "source": "bid-data"
+  },
+  "4009": {
+   "title": "Special specification 4009",
+   "summary": "Bid codes include: CATTLE GUARD (26'); CATTLE GUARD(24').",
+   "source": "bid-data"
+  },
+  "4010": {
+   "title": "Special specification 4010",
+   "summary": "Bid codes include: STEEL BRIDGE ZONE PAINTING; STEEL BRIDGE ZONE PAINTING REF STR #1.",
+   "source": "bid-data"
+  },
+  "4012": {
+   "title": "Special specification 4012",
+   "summary": "Bid codes include: TEMPORARY DETOUR BRIDGE.",
+   "source": "bid-data"
+  },
+  "4013": {
+   "title": "Special specification 4013",
+   "summary": "Bid codes include: SPECIAL SURFACE FILLER.",
+   "source": "bid-data"
+  },
+  "4014": {
+   "title": "Special specification 4014",
+   "summary": "Bid codes include: SPECIAL PROTECTIVE COAT.",
+   "source": "bid-data"
+  },
+  "4015": {
+   "title": "Special specification 4015",
+   "summary": "Bid codes include: PED SHADE CANOPY.",
+   "source": "bid-data"
+  },
+  "4016": {
+   "title": "Special specification 4016",
+   "summary": "Bid codes include: ORNAMENTAL STEEL FENCE.",
+   "source": "bid-data"
+  },
+  "4017": {
+   "title": "Special specification 4017",
+   "summary": "Bid codes include: REMOVE AND RE-LAY EXISTING STONE RIPRAP.",
+   "source": "bid-data"
+  },
+  "4019": {
+   "title": "Special specification 4019",
+   "summary": "Bid codes include: INSTALL BRIDGE IDENTIFICATION NUMBERS.",
+   "source": "bid-data"
+  },
+  "4021": {
+   "title": "Special specification 4021",
+   "summary": "Bid codes include: PERMEABLE CONCRETE EDGE DRAIN; TIP TESTING(DRILL SHAFT).",
+   "source": "bid-data"
+  },
+  "4022": {
+   "title": "Special specification 4022",
+   "summary": "Bid codes include: WALL WITH METAL FENCE AND PANELS.",
+   "source": "bid-data"
+  },
+  "4023": {
+   "title": "Special specification 4023",
+   "summary": "Bid codes include: CIPP (DRAINAGE STRUCTURES) (ID=36\"); CIPP (DRAINAGE STRUCTURES) (ID=72\").",
+   "source": "bid-data"
+  },
+  "4024": {
+   "title": "Special specification 4024",
+   "summary": "Bid codes include: RC LOW HEAD PRSSR PIPE (CL III)(48\"); RC LOW HEAD PRSSR PIPE (CL III)(60\").",
+   "source": "bid-data"
+  },
+  "4026": {
+   "title": "Special specification 4026",
+   "summary": "Bid codes include: SPECIAL SURFACE FILLER.",
+   "source": "bid-data"
+  },
+  "4027": {
+   "title": "Special specification 4027",
+   "summary": "Bid codes include: SPECIAL PROTECTIVE COAT.",
+   "source": "bid-data"
+  },
+  "4028": {
+   "title": "Special specification 4028",
+   "summary": "Bid codes include: ASPHALT PLUG EXPANSION JOINT.",
+   "source": "bid-data"
+  },
+  "4029": {
+   "title": "Special specification 4029",
+   "summary": "Bid codes include: FENDER SYSTEM.",
+   "source": "bid-data"
+  },
+  "4031": {
+   "title": "Special specification 4031",
+   "summary": "Bid codes include: 54\" RCLHPP (CLASS III); 60\" RCLHPP (CLASS III).",
+   "source": "bid-data"
+  },
+  "4032": {
+   "title": "Special specification 4032",
+   "summary": "Bid codes include: EXTERNAL TENDON; INTERNAL TENDON.",
+   "source": "bid-data"
+  },
+  "4034": {
+   "title": "Special specification 4034",
+   "summary": "Bid codes include: REMOV STR (SLUICE GATE); STAINLESS STEEL SLUICE GATE.",
+   "source": "bid-data"
+  },
+  "4036": {
+   "title": "Special specification 4036",
+   "summary": "Bid codes include: SWAQ-100 BYPASS.",
+   "source": "bid-data"
+  },
+  "4037": {
+   "title": "Special specification 4037",
+   "summary": "Bid codes include: STR PL PIPE ARCH (CORR STL)(455INX104IN.",
+   "source": "bid-data"
+  },
+  "4038": {
+   "title": "Special specification 4038",
+   "summary": "Bid codes include: FENDER REPAIR.",
+   "source": "bid-data"
+  },
+  "4039": {
+   "title": "Special specification 4039",
+   "summary": "Bid codes include: STORM WATER OIL OR WATER SEPARATOR BOX.",
+   "source": "bid-data"
+  },
+  "4041": {
+   "title": "Special specification 4041",
+   "summary": "Bid codes include: CONCRETE MASONRY UNIT WALL.",
+   "source": "bid-data"
+  },
+  "4042": {
+   "title": "Special specification 4042",
+   "summary": "Bid codes include: SLIDING METAL FIRE DOOR.",
+   "source": "bid-data"
+  },
+  "4043": {
+   "title": "Special specification 4043",
+   "summary": "Bid codes include: ELECTRICAL SERVICE BUILDING.",
+   "source": "bid-data"
+  },
+  "4044": {
+   "title": "Special specification 4044",
+   "summary": "Bid codes include: NSM TITANIUM STRENGTHENING (130)(0.75).",
+   "source": "bid-data"
+  },
+  "4046": {
+   "title": "Special specification 4046",
+   "summary": "Bid codes include: SAPL (DRAINAGE STRUCTURES)(ID= 72\").",
+   "source": "bid-data"
+  },
+  "4048": {
+   "title": "Special specification 4048",
+   "summary": "Bid codes include: INWATER COLUMN ENCAPSULATION; INWATER PILING ENCAPSULATION.",
+   "source": "bid-data"
+  },
+  "4049": {
+   "title": "Special specification 4049",
+   "summary": "Bid codes include: INSTALL FENDER PILE ANODES.",
+   "source": "bid-data"
+  },
+  "4052": {
+   "title": "Special specification 4052",
+   "summary": "Bid codes include: STONE COLUMNS (30 IN).",
+   "source": "bid-data"
+  },
+  "4053": {
+   "title": "Special specification 4053",
+   "summary": "Bid codes include: PRESTRESSED GROUND ANCHORS.",
+   "source": "bid-data"
+  },
+  "4054": {
+   "title": "Special specification 4054",
+   "summary": "Bid codes include: RAPID SETTING FIBER REINF CONC (RSFRC).",
+   "source": "bid-data"
+  },
+  "4056": {
+   "title": "Special specification 4056",
+   "summary": "Bid codes include: GEOFOAM FILL.",
+   "source": "bid-data"
+  },
+  "4059": {
+   "title": "Special specification 4059",
+   "summary": "Bid codes include: WATERPROOFING SYSTEM.",
+   "source": "bid-data"
+  },
+  "4060": {
+   "title": "Special specification 4060",
+   "summary": "Bid codes include: DECK DRAIN SYSTEM DLE.",
+   "source": "bid-data"
+  },
+  "4061": {
+   "title": "Special specification 4061",
+   "summary": "Bid codes include: 8\" LAMINATED FENDER WRAP.",
+   "source": "bid-data"
+  },
+  "4062": {
+   "title": "Special specification 4062",
+   "summary": "Bid codes include: ORNAMENTAL FENCE; ORNAMENTAL FENCE (GATE).",
+   "source": "bid-data"
+  },
+  "4063": {
+   "title": "Special specification 4063",
+   "summary": "Bid codes include: 108\" DONUT FENDER; 72IN DONUT FENDER.",
+   "source": "bid-data"
+  },
+  "4064": {
+   "title": "Special specification 4064",
+   "summary": "Bid codes include: SHADE STRUCTURE.",
+   "source": "bid-data"
+  },
+  "4065": {
+   "title": "Special specification 4065",
+   "summary": "Bid codes include: TRANSFER RAMPS.",
+   "source": "bid-data"
+  },
+  "4066": {
+   "title": "Special specification 4066",
+   "summary": "Bid codes include: PRECAST C-SPAN CULVERTS.",
+   "source": "bid-data"
+  },
+  "4067": {
+   "title": "Special specification 4067",
+   "summary": "Bid codes include: STR STEEL (PRESS BRAKE).",
+   "source": "bid-data"
+  },
+  "4068": {
+   "title": "Special specification 4068",
+   "summary": "Bid codes include: DECK DRAINS.",
+   "source": "bid-data"
+  },
+  "4072": {
+   "title": "Special specification 4072",
+   "summary": "Bid codes include: PREFAB CANTILEVER PED SYSTEM.",
+   "source": "bid-data"
+  },
+  "4073": {
+   "title": "Special specification 4073",
+   "summary": "Bid codes include: AESTHETIC SECURITY FENCE.",
+   "source": "bid-data"
+  },
+  "4074": {
+   "title": "Special specification 4074",
+   "summary": "Bid codes include: PRECAST PREST CONC HOLLOW-CORE SLAB.",
+   "source": "bid-data"
+  },
+  "4075": {
+   "title": "Special specification 4075",
+   "summary": "Bid codes include: ORNAMENTAL STEEL STRUCTURE; WICK DRAINS.",
+   "source": "bid-data"
+  },
+  "4076": {
+   "title": "Special specification 4076",
+   "summary": "Bid codes include: CONCRETE ARMOR UNIT (48\").",
+   "source": "bid-data"
+  },
+  "4090": {
+   "title": "Special specification 4090",
+   "summary": "Bid codes include: NOISE WALL.",
+   "source": "bid-data"
+  },
+  "4106": {
+   "title": "Special specification 4106",
+   "summary": "Bid codes include: POLYESTER POLYMER CONC OVERLAY (2\"); POLYESTER POLYMER CONC OVERLAY (3\").",
+   "source": "bid-data"
+  },
+  "4122": {
+   "title": "Special specification 4122",
+   "summary": "Bid codes include: THERMO PIPE(18\")(PP)(TY S)(TY II); THERMO PIPE(24\")(PP)(TY S)(TY II).",
+   "source": "bid-data"
+  },
+  "4171": {
+   "title": "Special specification 4171",
+   "summary": "Bid codes include: INSTALL BRIDGE IDENTIFICATION NUMBERS.",
+   "source": "bid-data"
+  },
+  "4192": {
+   "title": "Special specification 4192",
+   "summary": "Bid codes include: PVC DECK DRAIN (4\" DIA).",
+   "source": "bid-data"
+  },
+  "4196": {
+   "title": "Special specification 4196",
+   "summary": "Bid codes include: PED STL TRUSS BRG SPAN (104.5 FT); PED STL TRUSS BRG SPAN (50 FT).",
+   "source": "bid-data"
+  },
+  "4216": {
+   "title": "Special specification 4216",
+   "summary": "Bid codes include: THERMOPLASTIC PIPE (HDPE) (18\").",
+   "source": "bid-data"
+  },
+  "4233": {
+   "title": "Special specification 4233",
+   "summary": "Bid codes include: ADDITIONAL SHOTCRETE 2\" THICK; ADDITIONAL SHOTCRETE 2\" THICK (ALT 1A).",
+   "source": "bid-data"
+  },
+  "5000": {
+   "title": "Special specification 5000",
+   "summary": "Bid codes include: GEOGRID REINFORCE EMBANKMENTS (TY A); GEOGRID REINFORCE EMBANKMENTS (TY B).",
+   "source": "bid-data"
+  },
+  "5001": {
+   "title": "Special specification 5001",
+   "summary": "Bid codes include: GEOGRID BASE REINFORCEMENT (TY II); INSTALL BAT HOUSE MEDIUM.",
+   "source": "bid-data"
+  },
+  "5002": {
+   "title": "Special specification 5002",
+   "summary": "Bid codes include: 12\" GATE VALVE & BOX; INSTALL FTB.",
+   "source": "bid-data"
+  },
+  "5003": {
+   "title": "Special specification 5003",
+   "summary": "Bid codes include: AMPHIBIAN/REPTILE EXCLUSION FENCE INST; AMPHIBIAN/REPTILE EXCLUSION FENCE REM.",
+   "source": "bid-data"
+  },
+  "5005": {
+   "title": "Special specification 5005",
+   "summary": "Bid codes include: FIXED BOLLARDS; REMOVABLE BOLLARD.",
+   "source": "bid-data"
+  },
+  "5007": {
+   "title": "Special specification 5007",
+   "summary": "Bid codes include: STEEL FENCE (INSTALL); STEEL FENCE (REMOVE).",
+   "source": "bid-data"
+  },
+  "5008": {
+   "title": "Special specification 5008",
+   "summary": "Bid codes include: BIRD DETERRENT; WHEEL STOPS.",
+   "source": "bid-data"
+  },
+  "5009": {
+   "title": "Special specification 5009",
+   "summary": "Bid codes include: ABATE ASBESTOS (COATINGS); ABATE ASBESTOS (CONDUIT).",
+   "source": "bid-data"
+  },
+  "5010": {
+   "title": "Special specification 5010",
+   "summary": "Bid codes include: PEDESTRIAN BARRIER (FURN & INSTALL); PEDESTRIAN BARRIER (REMOVE & REINSTALL).",
+   "source": "bid-data"
+  },
+  "5011": {
+   "title": "Special specification 5011",
+   "summary": "Bid codes include: REM LEAD-COATING (6 IN STRIP); REM LEAD-CONTAINING COATING (4\" STRIP).",
+   "source": "bid-data"
+  },
+  "5013": {
+   "title": "Special specification 5013",
+   "summary": "Bid codes include: REMOVE AND RELOCATE STEEL FENCE; STONE MASONRY REPAIR.",
+   "source": "bid-data"
+  },
+  "5015": {
+   "title": "Special specification 5015",
+   "summary": "Bid codes include: CONST PERIM FENCE WITH SCREEN (INSTALL); CONST PERIM FENCE WITH SCREEN (MOVE).",
+   "source": "bid-data"
+  },
+  "5017": {
+   "title": "Special specification 5017",
+   "summary": "Bid codes include: STONE MASONRY (ROCK WALL).",
+   "source": "bid-data"
+  },
+  "5029": {
+   "title": "Special specification 5029",
+   "summary": "Bid codes include: BIRD EXCLUSION METHOD.",
+   "source": "bid-data"
+  },
+  "5030": {
+   "title": "Special specification 5030",
+   "summary": "Bid codes include: IMPERMEABLE LINER.",
+   "source": "bid-data"
+  },
+  "5031": {
+   "title": "Special specification 5031",
+   "summary": "Bid codes include: RETROFIT DET WARN SURF (SURF APPLIED).",
+   "source": "bid-data"
+  },
+  "5032": {
+   "title": "Special specification 5032",
+   "summary": "Bid codes include: CONCRETE SCUPPER.",
+   "source": "bid-data"
+  },
+  "5033": {
+   "title": "Special specification 5033",
+   "summary": "Bid codes include: FURNISH AND INSTALL FTB; REMOVE FTB.",
+   "source": "bid-data"
+  },
+  "5034": {
+   "title": "Special specification 5034",
+   "summary": "Bid codes include: BARRIER GATE.",
+   "source": "bid-data"
+  },
+  "5035": {
+   "title": "Special specification 5035",
+   "summary": "Bid codes include: REMOVE AND REPLACE WOOD FENCE.",
+   "source": "bid-data"
+  },
+  "5036": {
+   "title": "Special specification 5036",
+   "summary": "Bid codes include: MTB (CRASH CUSH ATTEN).",
+   "source": "bid-data"
+  },
+  "5037": {
+   "title": "Special specification 5037",
+   "summary": "Bid codes include: VEH ARRESTING BAR (FURN AND INSTALL); VEHICLE ARRESTING BARRIER (REMOVE).",
+   "source": "bid-data"
+  },
+  "5038": {
+   "title": "Special specification 5038",
+   "summary": "Bid codes include: REM REPLACE CURB; REM/REPLACE CURB GUIDANCE SYSTEM.",
+   "source": "bid-data"
+  },
+  "5044": {
+   "title": "Special specification 5044",
+   "summary": "Bid codes include: HEADWALL (STONE MASONRY).",
+   "source": "bid-data"
+  },
+  "5047": {
+   "title": "Special specification 5047",
+   "summary": "Bid codes include: RELOCATE FIRE HYDRANT.",
+   "source": "bid-data"
+  },
+  "5048": {
+   "title": "Special specification 5048",
+   "summary": "Bid codes include: DRAGNET TRUCK ARRESTING SYSTEM.",
+   "source": "bid-data"
+  },
+  "5050": {
+   "title": "Special specification 5050",
+   "summary": "Bid codes include: DEWATERING REPORTS.",
+   "source": "bid-data"
+  },
+  "5053": {
+   "title": "Special specification 5053",
+   "summary": "Bid codes include: PRECAST CONCRETE WHEEL STOPS; REMOVE PRECAST CONCRETE WHEEL STOPS.",
+   "source": "bid-data"
+  },
+  "5054": {
+   "title": "Special specification 5054",
+   "summary": "Bid codes include: FIXED BOLLARD.",
+   "source": "bid-data"
+  },
+  "5055": {
+   "title": "Special specification 5055",
+   "summary": "Bid codes include: WATER FILLED BARRIER.",
+   "source": "bid-data"
+  },
+  "5056": {
+   "title": "Special specification 5056",
+   "summary": "Bid codes include: IMPERMEABLE LINER.",
+   "source": "bid-data"
+  },
+  "5059": {
+   "title": "Special specification 5059",
+   "summary": "Bid codes include: FIREPROOFING.",
+   "source": "bid-data"
+  },
+  "5061": {
+   "title": "Special specification 5061",
+   "summary": "Bid codes include: SUBSURFACE UTIL LOCATE (NON-PAVED AREA).",
+   "source": "bid-data"
+  },
+  "5062": {
+   "title": "Special specification 5062",
+   "summary": "Bid codes include: FIRE STANDPIPE; HOSE VALVE STATIONS.",
+   "source": "bid-data"
+  },
+  "5065": {
+   "title": "Special specification 5065",
+   "summary": "Bid codes include: INSTALL VERTICAL AXIAL OR MX FLOW PUMP.",
+   "source": "bid-data"
+  },
+  "5066": {
+   "title": "Special specification 5066",
+   "summary": "Bid codes include: INSTALL STAINLESS STEEL SLIDE GATES.",
+   "source": "bid-data"
+  },
+  "5067": {
+   "title": "Special specification 5067",
+   "summary": "Bid codes include: COMPRESSED AIR MONITORING SYSTEM.",
+   "source": "bid-data"
+  },
+  "5071": {
+   "title": "Special specification 5071",
+   "summary": "Bid codes include: REMOVE AND REPLACE LANDSCAPE FENCE.",
+   "source": "bid-data"
+  },
+  "5072": {
+   "title": "Special specification 5072",
+   "summary": "Bid codes include: SAFETY REST AREA.",
+   "source": "bid-data"
+  },
+  "5075": {
+   "title": "Special specification 5075",
+   "summary": "Bid codes include: GROUT AND ABANDON 18\" WATER MAIN; GROUT AND ABANDON 20\" STEEL CASING.",
+   "source": "bid-data"
+  },
+  "5076": {
+   "title": "Special specification 5076",
+   "summary": "Bid codes include: SALT SHED.",
+   "source": "bid-data"
+  },
+  "5077": {
+   "title": "Special specification 5077",
+   "summary": "Bid codes include: 12\" GATE VALVE; 12\" PVC RST JT. WATER LINE, JACK & BORE.",
+   "source": "bid-data"
+  },
+  "5082": {
+   "title": "Special specification 5082",
+   "summary": "Bid codes include: STORMWATER PUMP STATION.",
+   "source": "bid-data"
+  },
+  "5084": {
+   "title": "Special specification 5084",
+   "summary": "Bid codes include: INSTALL REMOVABLE BOLLARD.",
+   "source": "bid-data"
+  },
+  "5085": {
+   "title": "Special specification 5085",
+   "summary": "Bid codes include: RAILROAD TRACK CONSTRUCTION.",
+   "source": "bid-data"
+  },
+  "5087": {
+   "title": "Special specification 5087",
+   "summary": "Bid codes include: PVC COATED NON-SCALABLE FENCE PANELS.",
+   "source": "bid-data"
+  },
+  "5132": {
+   "title": "Special specification 5132",
+   "summary": "Bid codes include: LEAD CONTAINING COATING MANAGEMENT.",
+   "source": "bid-data"
+  },
+  "5144": {
+   "title": "Special specification 5144",
+   "summary": "Bid codes include: SETTLEMENT GAUGE.",
+   "source": "bid-data"
+  },
+  "5161": {
+   "title": "Special specification 5161",
+   "summary": "Bid codes include: CONST PERIM FENCE W/SCN (INST) (ALT 1A); CONST PERIM FENCE W/SCN (MOVE) (ALT 1A).",
+   "source": "bid-data"
+  },
+  "5162": {
+   "title": "Special specification 5162",
+   "summary": "Bid codes include: ORTHOPHOTO.",
+   "source": "bid-data"
+  },
+  "5190": {
+   "title": "Special specification 5190",
+   "summary": "Bid codes include: FIXED BOLLARD.",
+   "source": "bid-data"
+  },
+  "5193": {
+   "title": "Special specification 5193",
+   "summary": "Bid codes include: 10X12 SIGNAL HOUSE; 2-4\" CONDUIT CONNECTIONS(3W DB TO AHCW).",
+   "source": "bid-data"
+  },
+  "5194": {
+   "title": "Special specification 5194",
+   "summary": "Bid codes include: METAL BUILDING.",
+   "source": "bid-data"
+  },
+  "5195": {
+   "title": "Special specification 5195",
+   "summary": "Bid codes include: #11 RH POTO 136# WD, SW STD IN (MAT); #11 RH POTO 136# WD, SW STD OUT(MAT).",
+   "source": "bid-data"
+  },
+  "6000": {
+   "title": "Special specification 6000",
+   "summary": "Bid codes include: DCT CBL (3 NO.8) (2 INSULATED 1 BARE); INSTALL ABOVE-GROUND CONDUIT.",
+   "source": "bid-data"
+  },
+  "6001": {
+   "title": "Special specification 6001",
+   "summary": "Bid codes include: PORTABLE CHANGEABLE MESSAGE SIGN; ILSN (10D).",
+   "source": "bid-data"
+  },
+  "6002": {
+   "title": "Special specification 6002",
+   "summary": "Bid codes include: SOLAR POWERED LED ROADSIDE SIGN; SOLAR POWERED LED WARNING SIGN.",
+   "source": "bid-data"
+  },
+  "6003": {
+   "title": "Special specification 6003",
+   "summary": "Bid codes include: ITS SYSTEM SUPPORT EQUIPMENT; LEAD LED CURVE SIGN.",
+   "source": "bid-data"
+  },
+  "6004": {
+   "title": "Special specification 6004",
+   "summary": "Bid codes include: INSTALL DMS (FOUNDATION MTD CABINET); INSTALL DMS (POLE MTD CABINET).",
+   "source": "bid-data"
+  },
+  "6005": {
+   "title": "Special specification 6005",
+   "summary": "Bid codes include: COMM CABLE (AERIAL)(22 AWG)(25 PAIR); COMM CABLE (AERIAL)(22 AWG)(6 PAIR).",
+   "source": "bid-data"
+  },
+  "6006": {
+   "title": "Special specification 6006",
+   "summary": "Bid codes include: VIVDS CNTRL SOFTWARE; VIVDS PROSR SYS.",
+   "source": "bid-data"
+  },
+  "6007": {
+   "title": "Special specification 6007",
+   "summary": "Bid codes include: FIBER OPTIC PATCH PANEL (12 POSITION); FIBER OPTIC PATCH PANEL (6 POSITION).",
+   "source": "bid-data"
+  },
+  "6008": {
+   "title": "Special specification 6008",
+   "summary": "Bid codes include: ITS GRND MNT CAB (TY 4) (CONF 1); ITS GRND MNT CAB (TY 4) (CONF 2).",
+   "source": "bid-data"
+  },
+  "6009": {
+   "title": "Special specification 6009",
+   "summary": "Bid codes include: SYSTEM INTEGRATION.",
+   "source": "bid-data"
+  },
+  "6010": {
+   "title": "Special specification 6010",
+   "summary": "Bid codes include: CCTV FIELD CONTROLLER; CCTV FIELD EQUIP (DIGITAL) (INSTL ONLY).",
+   "source": "bid-data"
+  },
+  "6011": {
+   "title": "Special specification 6011",
+   "summary": "Bid codes include: ITS POLE (20 FT) (90 MPH); ITS POLE (20 FT) (REM).",
+   "source": "bid-data"
+  },
+  "6012": {
+   "title": "Special specification 6012",
+   "summary": "Bid codes include: DEAD END ROADWAY BARRICADE.",
+   "source": "bid-data"
+  },
+  "6013": {
+   "title": "Special specification 6013",
+   "summary": "Bid codes include: COVER (ADJUST); COVER (REPLACE).",
+   "source": "bid-data"
+  },
+  "6014": {
+   "title": "Special specification 6014",
+   "summary": "Bid codes include: INSTALL ITS RADIO; ITS RADIO (DUAL) (5 GHZ/5 GHZ)-I-U.",
+   "source": "bid-data"
+  },
+  "6015": {
+   "title": "Special specification 6015",
+   "summary": "Bid codes include: INSTALLATION OF CELLULAR MODEM.",
+   "source": "bid-data"
+  },
+  "6016": {
+   "title": "Special specification 6016",
+   "summary": "Bid codes include: FIBER OPTIC CABLE ROAD MARKER; ITS MULTI-DUCT CND (PVC-40).",
+   "source": "bid-data"
+  },
+  "6017": {
+   "title": "Special specification 6017",
+   "summary": "Bid codes include: HVDS W/FXD LNS; HVDS W/VAR LNS.",
+   "source": "bid-data"
+  },
+  "6018": {
+   "title": "Special specification 6018",
+   "summary": "Bid codes include: CCTV FIELD EQUIPMENT (DIGITAL); CCTV MOUNT (POLE).",
+   "source": "bid-data"
+  },
+  "6019": {
+   "title": "Special specification 6019",
+   "summary": "Bid codes include: RELOCATE HIGH MAST LIGHTING ASSEMBLY; REMOVE HIGH MAST LIGHTING ASSEMBLY.",
+   "source": "bid-data"
+  },
+  "6020": {
+   "title": "Special specification 6020",
+   "summary": "Bid codes include: REC REFL PAV MRKR TY I-A; REC REFL PAV MRKR TY I-C.",
+   "source": "bid-data"
+  },
+  "6021": {
+   "title": "Special specification 6021",
+   "summary": "Bid codes include: ADJUST CONDUITS AND CABLES (TELE); ADJUST FRAME AND COVER (TELE).",
+   "source": "bid-data"
+  },
+  "6022": {
+   "title": "Special specification 6022",
+   "summary": "Bid codes include: RDWY LIGHTING ASSY (30 FT)(TY 1); RDWY LIGHTING ASSY (30 FT)(TY 2).",
+   "source": "bid-data"
+  },
+  "6023": {
+   "title": "Special specification 6023",
+   "summary": "Bid codes include: ETHERNET SWITCH (INSTALL ONLY); FIELD HARDENED ETHERNET SWITCH RELOCATE.",
+   "source": "bid-data"
+  },
+  "6024": {
+   "title": "Special specification 6024",
+   "summary": "Bid codes include: PREFORMED IN-LANE (TRANS) RUMBLE STRIP.",
+   "source": "bid-data"
+  },
+  "6025": {
+   "title": "Special specification 6025",
+   "summary": "Bid codes include: TMSP RADAR SPEED CONTROL MONITOR; TRAIL MNT SOL PRD RAD SPEED CNT MONITOR.",
+   "source": "bid-data"
+  },
+  "6026": {
+   "title": "Special specification 6026",
+   "summary": "Bid codes include: INSTALL RSFB RELATED SIGN ASSEM; INSTALL TUNNEL VISOR.",
+   "source": "bid-data"
+  },
+  "6027": {
+   "title": "Special specification 6027",
+   "summary": "Bid codes include: RELOCATE FIBER OPTIC CABLE; CABLE RACK ASSEMBLY (INSTALL).",
+   "source": "bid-data"
+  },
+  "6028": {
+   "title": "Special specification 6028",
+   "summary": "Bid codes include: INSTALL DMS (FOUNDATION MTD CABINET); INSTALL DMS (POLE MTD CABINET).",
+   "source": "bid-data"
+  },
+  "6029": {
+   "title": "Special specification 6029",
+   "summary": "Bid codes include: BACK PLATE (12\") (1 SEC); BACK PLATE (12\") (3 SEC).",
+   "source": "bid-data"
+  },
+  "6030": {
+   "title": "Special specification 6030",
+   "summary": "Bid codes include: RELOCATE BACKLIT LED RDSD SGN; REMOVE BACKLIT LED RDSD SGN.",
+   "source": "bid-data"
+  },
+  "6031": {
+   "title": "Special specification 6031",
+   "summary": "Bid codes include: COFW EMR VEH (EV) PREEMPT (INST ONLY).",
+   "source": "bid-data"
+  },
+  "6032": {
+   "title": "Special specification 6032",
+   "summary": "Bid codes include: AUTO PORT SMART TRAFFIC MONITORING SYS; ITS SYSTEM INTEGRATION.",
+   "source": "bid-data"
+  },
+  "6033": {
+   "title": "Special specification 6033",
+   "summary": "Bid codes include: PORTABLE CHANGEABLE MESSAGE SIGN.",
+   "source": "bid-data"
+  },
+  "6035": {
+   "title": "Special specification 6035",
+   "summary": "Bid codes include: MODULAR GLARE SCREENS (FURN & INSTALL).",
+   "source": "bid-data"
+  },
+  "6036": {
+   "title": "Special specification 6036",
+   "summary": "Bid codes include: ETHERNET SWITCH (INSTALL ONLY).",
+   "source": "bid-data"
+  },
+  "6037": {
+   "title": "Special specification 6037",
+   "summary": "Bid codes include: ITS SYSTEM SUPPORT EQUIPMENT.",
+   "source": "bid-data"
+  },
+  "6038": {
+   "title": "Special specification 6038",
+   "summary": "Bid codes include: INSTALL WRONG WAY DRIVER DETECTION SYS; MULTIPOLYMER PAV MRK (BLK)(6\")(BRK).",
+   "source": "bid-data"
+  },
+  "6039": {
+   "title": "Special specification 6039",
+   "summary": "Bid codes include: LONG CHANNEL MOUNT CURB SYS (INSTALL); LONG CHANNEL MOUNT CURB SYS (REMOVE).",
+   "source": "bid-data"
+  },
+  "6040": {
+   "title": "Special specification 6040",
+   "summary": "Bid codes include: HIGHWAY TRAFFIC SIGNALS (COFW).",
+   "source": "bid-data"
+  },
+  "6041": {
+   "title": "Special specification 6041",
+   "summary": "Bid codes include: LOOP INSTALLATION; SENSOR INSTALLATION.",
+   "source": "bid-data"
+  },
+  "6042": {
+   "title": "Special specification 6042",
+   "summary": "Bid codes include: INSTALLATION OF BLUETOOTH READER.",
+   "source": "bid-data"
+  },
+  "6043": {
+   "title": "Special specification 6043",
+   "summary": "Bid codes include: ANTENNA (UNI-DIRECTIONAL); ANTENNA(OMNI-DIRECTIONAL).",
+   "source": "bid-data"
+  },
+  "6045": {
+   "title": "Special specification 6045",
+   "summary": "Bid codes include: INSTALL SLDMS; REMOVE SLDMS.",
+   "source": "bid-data"
+  },
+  "6046": {
+   "title": "Special specification 6046",
+   "summary": "Bid codes include: INSTALLATION OF TERMINAL SERVER.",
+   "source": "bid-data"
+  },
+  "6048": {
+   "title": "Special specification 6048",
+   "summary": "Bid codes include: REMOVE HUB BUILDING.",
+   "source": "bid-data"
+  },
+  "6049": {
+   "title": "Special specification 6049",
+   "summary": "Bid codes include: COFW CELLULAR ROUTER (INST ONLY).",
+   "source": "bid-data"
+  },
+  "6050": {
+   "title": "Special specification 6050",
+   "summary": "Bid codes include: INSTALL GND MT COMM CABINET FOUNDATION; ITS GRND MNT CAB (TY 4) (CONF 1).",
+   "source": "bid-data"
+  },
+  "6051": {
+   "title": "Special specification 6051",
+   "summary": "Bid codes include: REMOVE AND RELOCATE SLDMS SYSTEM.",
+   "source": "bid-data"
+  },
+  "6052": {
+   "title": "Special specification 6052",
+   "summary": "Bid codes include: INSTALLATION OF CELLULAR ROUTER; INSTALLATION OF ETHERNET SWITCH.",
+   "source": "bid-data"
+  },
+  "6053": {
+   "title": "Special specification 6053",
+   "summary": "Bid codes include: COMMUNICATIONS HUB BUILDING; REMOVE OVERHEAD SIGN PANELS.",
+   "source": "bid-data"
+  },
+  "6054": {
+   "title": "Special specification 6054",
+   "summary": "Bid codes include: ANTENNA (UNI-DIRECTIONAL); COAXIAL CABLE.",
+   "source": "bid-data"
+  },
+  "6055": {
+   "title": "Special specification 6055",
+   "summary": "Bid codes include: CAT 5 ETHERNET CABLE.",
+   "source": "bid-data"
+  },
+  "6056": {
+   "title": "Special specification 6056",
+   "summary": "Bid codes include: PREFORMED CENTERLINE RUMBLE STRIP; PREFORMED IN-LANE(TRANS) RUMBLE STRIP.",
+   "source": "bid-data"
+  },
+  "6057": {
+   "title": "Special specification 6057",
+   "summary": "Bid codes include: INCIDENT MANAGEMENT (TYPE A); INCIDENT MANAGEMENT (TYPE B).",
+   "source": "bid-data"
+  },
+  "6058": {
+   "title": "Special specification 6058",
+   "summary": "Bid codes include: AIR TEMP/RELATIVE HUMIDITY SENSOR; ALL-IN-ONE ATMOSPHERIC SENSOR.",
+   "source": "bid-data"
+  },
+  "6061": {
+   "title": "Special specification 6061",
+   "summary": "Bid codes include: BLUETOOTH DETECTION SYSTEM.",
+   "source": "bid-data"
+  },
+  "6062": {
+   "title": "Special specification 6062",
+   "summary": "Bid codes include: CAMERA POLE STRUCT (PRECAST CONC)(50'); ITS RADIO (DUAL)(5 GHZ/5 GHZ)-C-P.",
+   "source": "bid-data"
+  },
+  "6063": {
+   "title": "Special specification 6063",
+   "summary": "Bid codes include: DRIVEWAY ASSISTANCE DEVICE (DAD) SYSTEM.",
+   "source": "bid-data"
+  },
+  "6064": {
+   "title": "Special specification 6064",
+   "summary": "Bid codes include: ITS POLE (20 FT)(90 MPH); ITS POLE (30 FT)(130 MPH).",
+   "source": "bid-data"
+  },
+  "6065": {
+   "title": "Special specification 6065",
+   "summary": "Bid codes include: MLTPLY PV MK W/WTY (W) (6\") (BRK); MLTPLY PV MK W/WTY (W) (6\") (DOT).",
+   "source": "bid-data"
+  },
+  "6066": {
+   "title": "Special specification 6066",
+   "summary": "Bid codes include: LED BLANK-OUT SIGN ASSEMBLY; LED ROADSIDE SIGN.",
+   "source": "bid-data"
+  },
+  "6067": {
+   "title": "Special specification 6067",
+   "summary": "Bid codes include: AUTOMATED PEDESTRIAN DETECTION SYSTEM.",
+   "source": "bid-data"
+  },
+  "6068": {
+   "title": "Special specification 6068",
+   "summary": "Bid codes include: LEAD LED CHEVRON; LEAD LED CHEVRON W/ MONITOR SYS.",
+   "source": "bid-data"
+  },
+  "6069": {
+   "title": "Special specification 6069",
+   "summary": "Bid codes include: TEMP Q-DETECT (TY1) (2 SYS); TEMP Q-DETECT (TY2) (1 SYS).",
+   "source": "bid-data"
+  },
+  "6070": {
+   "title": "Special specification 6070",
+   "summary": "Bid codes include: REFURBISH RAISED REFLECT PVMT MRKRS.",
+   "source": "bid-data"
+  },
+  "6071": {
+   "title": "Special specification 6071",
+   "summary": "Bid codes include: ALUMINUM ELECTRICAL COND (#2 XHHW); ALUMINUM ELECTRICAL COND (#4 XHHW).",
+   "source": "bid-data"
+  },
+  "6072": {
+   "title": "Special specification 6072",
+   "summary": "Bid codes include: REMOVE EXISTING CABLES (COMMUNICATION); REMOVE EXISTING CABLES (POWER).",
+   "source": "bid-data"
+  },
+  "6073": {
+   "title": "Special specification 6073",
+   "summary": "Bid codes include: REC RAPID FLASH BEACON (2-WAY SOLAR); SOLAR-POWERED RRFB (ONE-WAY HARDWIRED).",
+   "source": "bid-data"
+  },
+  "6074": {
+   "title": "Special specification 6074",
+   "summary": "Bid codes include: RELOCATE LARGE RDSD SIGN SUPT & ASSEM; REMOVE LARGE RDSD SIGN SUPT & ASSEM.",
+   "source": "bid-data"
+  },
+  "6075": {
+   "title": "Special specification 6075",
+   "summary": "Bid codes include: INSTALL DRIVER FDBK SPEED SIGN ASSM; INSTALL SOLAR-POWERED DFSSA.",
+   "source": "bid-data"
+  },
+  "6076": {
+   "title": "Special specification 6076",
+   "summary": "Bid codes include: RELOCATE SMALL RDSD SIGN SUPT & ASSEM; REMOVE SMALL RDSD SIGN SUPT & ASSEM.",
+   "source": "bid-data"
+  },
+  "6077": {
+   "title": "Special specification 6077",
+   "summary": "Bid codes include: ETHERNET/FIBER MEDIA CONVERTER (SM); GIGABIT ETHERNET/FIBER MEDIA CONV (SM).",
+   "source": "bid-data"
+  },
+  "6078": {
+   "title": "Special specification 6078",
+   "summary": "Bid codes include: RAILROAD PREEMPTION SYSTEM.",
+   "source": "bid-data"
+  },
+  "6080": {
+   "title": "Special specification 6080",
+   "summary": "Bid codes include: RELOCATE COMMUNICATION CABINET; RELOCATE EXIST FIB OPT DMS SYS(TY-2).",
+   "source": "bid-data"
+  },
+  "6081": {
+   "title": "Special specification 6081",
+   "summary": "Bid codes include: DECORATIVE ILLUM ASSEMBLY (PILASTER).",
+   "source": "bid-data"
+  },
+  "6082": {
+   "title": "Special specification 6082",
+   "summary": "Bid codes include: DECORATIVE ILLUMINATION ASSEMBLY.",
+   "source": "bid-data"
+  },
+  "6083": {
+   "title": "Special specification 6083",
+   "summary": "Bid codes include: LED HM(100 FT)(100MPH)(6FIXT)(TY B); LED HM(100 FT)(100MPH)(6FIXT)(TY B)SHLD.",
+   "source": "bid-data"
+  },
+  "6085": {
+   "title": "Special specification 6085",
+   "summary": "Bid codes include: LIGHTNING PROTECTION SYSTEM.",
+   "source": "bid-data"
+  },
+  "6087": {
+   "title": "Special specification 6087",
+   "summary": "Bid codes include: LED WWDS.",
+   "source": "bid-data"
+  },
+  "6089": {
+   "title": "Special specification 6089",
+   "summary": "Bid codes include: CAT 5 ETHERNET CABLE; ETHERNET CABLE AND CONNECTORS.",
+   "source": "bid-data"
+  },
+  "6090": {
+   "title": "Special specification 6090",
+   "summary": "Bid codes include: TEMP CONSTR EQUIP ALERT SYS (RELOCATE); TEMP CONSTR EQUIPMENT ALERT (2 SYS).",
+   "source": "bid-data"
+  },
+  "6093": {
+   "title": "Special specification 6093",
+   "summary": "Bid codes include: REMOVE EXIST FIB OPT DMS SYS(TY-2); REMOVE EXIST FIBER HUB.",
+   "source": "bid-data"
+  },
+  "6094": {
+   "title": "Special specification 6094",
+   "summary": "Bid codes include: CCTV ON HIGH MAST ILLUMIN. ASSEM..",
+   "source": "bid-data"
+  },
+  "6095": {
+   "title": "Special specification 6095",
+   "summary": "Bid codes include: LCS SIGNAL UNIT; LCS SIGNAL UNIT (REMOVE).",
+   "source": "bid-data"
+  },
+  "6097": {
+   "title": "Special specification 6097",
+   "summary": "Bid codes include: TEMP INCIDENT DETECT & SURVEIL SYSTEM.",
+   "source": "bid-data"
+  },
+  "6099": {
+   "title": "Special specification 6099",
+   "summary": "Bid codes include: PEDESTRAIN ILLUMINATION ASSEMBLY.",
+   "source": "bid-data"
+  },
+  "6100": {
+   "title": "Special specification 6100",
+   "summary": "Bid codes include: FED ETHERNET REPEATER; FEDS COMM CABLE (ETHERNET - CAT5E).",
+   "source": "bid-data"
+  },
+  "6101": {
+   "title": "Special specification 6101",
+   "summary": "Bid codes include: LED AESTHETIC LIGHT ASSEMBLY.",
+   "source": "bid-data"
+  },
+  "6102": {
+   "title": "Special specification 6102",
+   "summary": "Bid codes include: ATSC (TY 3).",
+   "source": "bid-data"
+  },
+  "6103": {
+   "title": "Special specification 6103",
+   "summary": "Bid codes include: MODIFY EXISTING ELECTRICAL SERVICE.",
+   "source": "bid-data"
+  },
+  "6104": {
+   "title": "Special specification 6104",
+   "summary": "Bid codes include: RELOCATE EXISTING ITS HUB EQUIPMENT.",
+   "source": "bid-data"
+  },
+  "6105": {
+   "title": "Special specification 6105",
+   "summary": "Bid codes include: TEMP TRAVEL TIME SYSTEM (2 SYS).",
+   "source": "bid-data"
+  },
+  "6106": {
+   "title": "Special specification 6106",
+   "summary": "Bid codes include: REMOVE EXISTING CABLES (POWER).",
+   "source": "bid-data"
+  },
+  "6107": {
+   "title": "Special specification 6107",
+   "summary": "Bid codes include: LED WW SGN W/BASIC SOL PWR KIT.",
+   "source": "bid-data"
+  },
+  "6108": {
+   "title": "Special specification 6108",
+   "summary": "Bid codes include: RRFB (ONE-WAY HARDWIRED); RRFB (ONE-WAY WIRELESS).",
+   "source": "bid-data"
+  },
+  "6109": {
+   "title": "Special specification 6109",
+   "summary": "Bid codes include: INSTAL OF PULL BOXES; JACKING AND BORING.",
+   "source": "bid-data"
+  },
+  "6112": {
+   "title": "Special specification 6112",
+   "summary": "Bid codes include: LED BLANK-OUT SIGN.",
+   "source": "bid-data"
+  },
+  "6114": {
+   "title": "Special specification 6114",
+   "summary": "Bid codes include: LINEAR HEAT DETECTION CONTROL UNIT; LINEAR HEAT SENSING CABLE.",
+   "source": "bid-data"
+  },
+  "6115": {
+   "title": "Special specification 6115",
+   "summary": "Bid codes include: LIGHTING CONTROL PANEL.",
+   "source": "bid-data"
+  },
+  "6116": {
+   "title": "Special specification 6116",
+   "summary": "Bid codes include: ELECTRIC UNDERGROUND VAULT.",
+   "source": "bid-data"
+  },
+  "6117": {
+   "title": "Special specification 6117",
+   "summary": "Bid codes include: WALL MOUNTED ILLUMINATION FIXTURE.",
+   "source": "bid-data"
+  },
+  "6118": {
+   "title": "Special specification 6118",
+   "summary": "Bid codes include: FIRE DETECTION CCTV SYSTEM.",
+   "source": "bid-data"
+  },
+  "6123": {
+   "title": "Special specification 6123",
+   "summary": "Bid codes include: ETHERNET SWITCH (INSTALL ONLY); FULL COLOR MATRIX DMS (POLE MOUNTED).",
+   "source": "bid-data"
+  },
+  "6124": {
+   "title": "Special specification 6124",
+   "summary": "Bid codes include: SWITCHBOARD.",
+   "source": "bid-data"
+  },
+  "6125": {
+   "title": "Special specification 6125",
+   "summary": "Bid codes include: FIBER HUB (IP); TERMINAL SERVER (INSTALL ONLY).",
+   "source": "bid-data"
+  },
+  "6128": {
+   "title": "Special specification 6128",
+   "summary": "Bid codes include: FR CABLE & CONDUIT (MC #12 2/C); FR CABLE & CONDUIT (RTRC 1\").",
+   "source": "bid-data"
+  },
+  "6129": {
+   "title": "Special specification 6129",
+   "summary": "Bid codes include: CONCRETE ENCASED DUCT BANK; UNINTERRUPTIBLE POWER SUPPLY.",
+   "source": "bid-data"
+  },
+  "6130": {
+   "title": "Special specification 6130",
+   "summary": "Bid codes include: MCC WITH VFD MOTOR CONTROLLERS; UNDERGROUND CABLE VAULT.",
+   "source": "bid-data"
+  },
+  "6131": {
+   "title": "Special specification 6131",
+   "summary": "Bid codes include: PACKAGED ENGINE GENERATOR.",
+   "source": "bid-data"
+  },
+  "6135": {
+   "title": "Special specification 6135",
+   "summary": "Bid codes include: CV PWR CBL (3-PR SHLD TW PR); CV PWR CBL (3C #14 PTFE RTD EXT).",
+   "source": "bid-data"
+  },
+  "6137": {
+   "title": "Special specification 6137",
+   "summary": "Bid codes include: CONCRETE ENCASED DUCT BANK.",
+   "source": "bid-data"
+  },
+  "6138": {
+   "title": "Special specification 6138",
+   "summary": "Bid codes include: FIRE ALARM SYSTEM.",
+   "source": "bid-data"
+  },
+  "6139": {
+   "title": "Special specification 6139",
+   "summary": "Bid codes include: PANELBOARDS.",
+   "source": "bid-data"
+  },
+  "6140": {
+   "title": "Special specification 6140",
+   "summary": "Bid codes include: CROSS PASSAGE SIGNS; ILLUMINATED EXIT DIRECTIONAL SIGNS.",
+   "source": "bid-data"
+  },
+  "6141": {
+   "title": "Special specification 6141",
+   "summary": "Bid codes include: JET FAN ASSEMBLIES.",
+   "source": "bid-data"
+  },
+  "6142": {
+   "title": "Special specification 6142",
+   "summary": "Bid codes include: PROCESS CONTROL SYSTEMS.",
+   "source": "bid-data"
+  },
+  "6143": {
+   "title": "Special specification 6143",
+   "summary": "Bid codes include: TUNNEL VENTILATION & COMMISSIONING.",
+   "source": "bid-data"
+  },
+  "6145": {
+   "title": "Special specification 6145",
+   "summary": "Bid codes include: TEMP SOLAR RD IL (FUR & INST); TEMP SOLAR RD IL (MOVE).",
+   "source": "bid-data"
+  },
+  "6146": {
+   "title": "Special specification 6146",
+   "summary": "Bid codes include: METAL SILHOUETTE W/ LED.",
+   "source": "bid-data"
+  },
+  "6147": {
+   "title": "Special specification 6147",
+   "summary": "Bid codes include: TUNNEL AIR QUALITY MONITORING SYSTEM.",
+   "source": "bid-data"
+  },
+  "6152": {
+   "title": "Special specification 6152",
+   "summary": "Bid codes include: AUTOMATIC TRANSFER SWITCH.",
+   "source": "bid-data"
+  },
+  "6153": {
+   "title": "Special specification 6153",
+   "summary": "Bid codes include: LOW VOLTAGE DISTRIBUTION TRANSFORMER.",
+   "source": "bid-data"
+  },
+  "6154": {
+   "title": "Special specification 6154",
+   "summary": "Bid codes include: INSTALL VANDALISM PROTECTION PANELS.",
+   "source": "bid-data"
+  },
+  "6155": {
+   "title": "Special specification 6155",
+   "summary": "Bid codes include: DECORATIVE MEDALLION W/ LED BACKLIGHT.",
+   "source": "bid-data"
+  },
+  "6156": {
+   "title": "Special specification 6156",
+   "summary": "Bid codes include: LED HI MST IL ASM (6 FIXT)(ASYM)(TY A).",
+   "source": "bid-data"
+  },
+  "6159": {
+   "title": "Special specification 6159",
+   "summary": "Bid codes include: DUCT BANK (CONC ENCASE) (TRENCH); DUCT BANK (STL ENCASE) (BORE).",
+   "source": "bid-data"
+  },
+  "6160": {
+   "title": "Special specification 6160",
+   "summary": "Bid codes include: RDWY LIGHTING ASSY (TY 1).",
+   "source": "bid-data"
+  },
+  "6161": {
+   "title": "Special specification 6161",
+   "summary": "Bid codes include: UNINTERRUPTIBLE POWER SUPPLY.",
+   "source": "bid-data"
+  },
+  "6163": {
+   "title": "Special specification 6163",
+   "summary": "Bid codes include: BUILDING INTERIOR LIGHTING; REMOVE EXISTING CABLES (COMMUNICATION).",
+   "source": "bid-data"
+  },
+  "6164": {
+   "title": "Special specification 6164",
+   "summary": "Bid codes include: AIR CONDITIONER WALL MOUNTED UNITS.",
+   "source": "bid-data"
+  },
+  "6165": {
+   "title": "Special specification 6165",
+   "summary": "Bid codes include: BRIDGE MOUNTED ILLUMINATION; PARKING LOT ILLUMINATION.",
+   "source": "bid-data"
+  },
+  "6166": {
+   "title": "Special specification 6166",
+   "summary": "Bid codes include: IN RD IL (TY SA) 30B-1 (250W EQ) LED; IN RD IL (TY SA) 30T-1 (250W EQ) LED.",
+   "source": "bid-data"
+  },
+  "6174": {
+   "title": "Special specification 6174",
+   "summary": "Bid codes include: STREET LIGHT MONITORING UNIT.",
+   "source": "bid-data"
+  },
+  "6175": {
+   "title": "Special specification 6175",
+   "summary": "Bid codes include: PERIMETER LED (R5-1A) WW SIGN; WWD CABINET.",
+   "source": "bid-data"
+  },
+  "6176": {
+   "title": "Special specification 6176",
+   "summary": "Bid codes include: SATELLITE BUILDING.",
+   "source": "bid-data"
+  },
+  "6177": {
+   "title": "Special specification 6177",
+   "summary": "Bid codes include: C-V2X ROADSIDE UNIT.",
+   "source": "bid-data"
+  },
+  "6179": {
+   "title": "Special specification 6179",
+   "summary": "Bid codes include: AUTOMATIC GATE SYST (20FT-29FT); AUTOMATIC GATE SYST (30 FT OR GREATER).",
+   "source": "bid-data"
+  },
+  "6180": {
+   "title": "Special specification 6180",
+   "summary": "Bid codes include: SOLAR-POWERED LED RDWY LUM ASSEMBLIES.",
+   "source": "bid-data"
+  },
+  "6182": {
+   "title": "Special specification 6182",
+   "summary": "Bid codes include: IVA DIGITAL CCTV FIELD EQUIPMENT (FIXED; IVA DIGITAL CCTV FIELD EQUIPMENT (PTZ).",
+   "source": "bid-data"
+  },
+  "6185": {
+   "title": "Special specification 6185",
+   "summary": "Bid codes include: TMA (MOBILE OPERATION); TMA (STATIONARY).",
+   "source": "bid-data"
+  },
+  "6186": {
+   "title": "Special specification 6186",
+   "summary": "Bid codes include: ITS GND BOX (POLY) TY 1 (243624)W/APRN; ITS GND BOX (POLY) TY 2 (366036)W/APRN.",
+   "source": "bid-data"
+  },
+  "6188": {
+   "title": "Special specification 6188",
+   "summary": "Bid codes include: WIM LOOP INSTALLATION/REPLACEMENT; WIM SENSOR INSTALLATION/REPLACEMENT.",
+   "source": "bid-data"
+  },
+  "6227": {
+   "title": "Special specification 6227",
+   "summary": "Bid codes include: SOLAR POWERED LED WARNING SIGN.",
+   "source": "bid-data"
+  },
+  "6248": {
+   "title": "Special specification 6248",
+   "summary": "Bid codes include: SYSTEM LOOP DETECTOR.",
+   "source": "bid-data"
+  },
+  "6280": {
+   "title": "Special specification 6280",
+   "summary": "Bid codes include: HIGH MAST ASSEMBLY FOR ITS.",
+   "source": "bid-data"
+  },
+  "6289": {
+   "title": "Special specification 6289",
+   "summary": "Bid codes include: ETHERNET SWITCH (FURNISH & INSTALL).",
+   "source": "bid-data"
+  },
+  "6292": {
+   "title": "Special specification 6292",
+   "summary": "Bid codes include: RVDS(ADVANCE DET ONLY)(INSTALL ONLY); RVDS(ADVANCE DETECTION ONLY).",
+   "source": "bid-data"
+  },
+  "6302": {
+   "title": "Special specification 6302",
+   "summary": "Bid codes include: TEMP Q-DETECT (TY1) (2 SYS).",
+   "source": "bid-data"
+  },
+  "6304": {
+   "title": "Special specification 6304",
+   "summary": "Bid codes include: ITS RVSD (DATA COLLECT & WWA) SYS; ITS RVSD (DATA COLLECT ONLY) SYS.",
+   "source": "bid-data"
+  },
+  "6305": {
+   "title": "Special specification 6305",
+   "summary": "Bid codes include: LCS SIGNAL UNIT (REMOVE).",
+   "source": "bid-data"
+  },
+  "6306": {
+   "title": "Special specification 6306",
+   "summary": "Bid codes include: VIVDS CABLING; VIVDS CAM ASSY (RELOCATE).",
+   "source": "bid-data"
+  },
+  "6307": {
+   "title": "Special specification 6307",
+   "summary": "Bid codes include: TEMP SPEED MONITOR SYS.",
+   "source": "bid-data"
+  },
+  "6320": {
+   "title": "Special specification 6320",
+   "summary": "Bid codes include: INSTALL OF FIELD HARD ETHERNET SWITCH; INSTALLATION OF TERMINAL SERVER.",
+   "source": "bid-data"
+  },
+  "6327": {
+   "title": "Special specification 6327",
+   "summary": "Bid codes include: INSTALL OF HARD ETHERNET SWITCH.",
+   "source": "bid-data"
+  },
+  "6350": {
+   "title": "Special specification 6350",
+   "summary": "Bid codes include: LEAD LED CHEVRON; LED CHEVRON.",
+   "source": "bid-data"
+  },
+  "6386": {
+   "title": "Special specification 6386",
+   "summary": "Bid codes include: INSTALLATION OF CELLULAR MODEM.",
+   "source": "bid-data"
+  },
+  "6390": {
+   "title": "Special specification 6390",
+   "summary": "Bid codes include: 3\" ITS FIBERGLASS CONDUIT.",
+   "source": "bid-data"
+  },
+  "6399": {
+   "title": "Special specification 6399",
+   "summary": "Bid codes include: CELLULAR ROUTER.",
+   "source": "bid-data"
+  },
+  "6412": {
+   "title": "Special specification 6412",
+   "summary": "Bid codes include: PORTABLE ROADWAY ILLUMINATION.",
+   "source": "bid-data"
+  },
+  "6426": {
+   "title": "Special specification 6426",
+   "summary": "Bid codes include: REMOVE DYNAMIC MESSAGE SIGN SYSTEM.",
+   "source": "bid-data"
+  },
+  "6435": {
+   "title": "Special specification 6435",
+   "summary": "Bid codes include: INST OF FIELD HARDENED ETHERNET SWITCH; INSTALLATION OF CELLULAR MODEM.",
+   "source": "bid-data"
+  },
+  "6470": {
+   "title": "Special specification 6470",
+   "summary": "Bid codes include: ADJUST FRAME AND COVERS (TELE).",
+   "source": "bid-data"
+  },
+  "6476": {
+   "title": "Special specification 6476",
+   "summary": "Bid codes include: Remove High Mast Lighting Assembly.",
+   "source": "bid-data"
+  },
+  "6505": {
+   "title": "Special specification 6505",
+   "summary": "Bid codes include: ILSN(LED)(6S); ILSN(LED)(8S).",
+   "source": "bid-data"
+  },
+  "6521": {
+   "title": "Special specification 6521",
+   "summary": "Bid codes include: AIR TEMP/RELATIVE HUMIDITY SENSOR; ALL-IN-ONE ATMOSPHERIC SENSOR.",
+   "source": "bid-data"
+  },
+  "6533": {
+   "title": "Special specification 6533",
+   "summary": "Bid codes include: TEMPORARY ELECTRIC GENERATOR.",
+   "source": "bid-data"
+  },
+  "6535": {
+   "title": "Special specification 6535",
+   "summary": "Bid codes include: SYSTEM INTEGRATION.",
+   "source": "bid-data"
+  },
+  "6536": {
+   "title": "Special specification 6536",
+   "summary": "Bid codes include: IN RD IL(TY SA)40T-8\"(.25KW EQW)LED; IN RD IL(TY SA)40T-8\"-8\"(.40KW EQ)LED.",
+   "source": "bid-data"
+  },
+  "6538": {
+   "title": "Special specification 6538",
+   "summary": "Bid codes include: VAB (FURNISH AND INSTALL).",
+   "source": "bid-data"
+  },
+  "6539": {
+   "title": "Special specification 6539",
+   "summary": "Bid codes include: HIGH MAST ASSEMBLY FOR ITS.",
+   "source": "bid-data"
+  },
+  "6540": {
+   "title": "Special specification 6540",
+   "summary": "Bid codes include: THREE-PHASE ELECTRICAL SERVICE.",
+   "source": "bid-data"
+  },
+  "6541": {
+   "title": "Special specification 6541",
+   "summary": "Bid codes include: TEMP OHE (#4 ACSR)(TRIPLEX).",
+   "source": "bid-data"
+  },
+  "7000": {
+   "title": "Special specification 7000",
+   "summary": "Bid codes include: STORM SEWER (TELEVISION INSPECTION).",
+   "source": "bid-data"
+  },
+  "7001": {
+   "title": "Special specification 7001",
+   "summary": "Bid codes include: BENT CAP/ABUTMENT CAP CLEANING; BRIDGE BEAM END CLEANING.",
+   "source": "bid-data"
+  },
+  "7002": {
+   "title": "Special specification 7002",
+   "summary": "Bid codes include: WICK DRAINS.",
+   "source": "bid-data"
+  },
+  "7003": {
+   "title": "Special specification 7003",
+   "summary": "Bid codes include: WELDED STL CASING PIPE (OPEN CUT)(24\"); WELDED STL CASING PIPE (OPEN CUT)(30\").",
+   "source": "bid-data"
+  },
+  "7004": {
+   "title": "Special specification 7004",
+   "summary": "Bid codes include: AIR RELEASE/VAC RELEASE VALVE (2IN); BACKFLOW PREVENTER (DOUBLE CHECK)(4 IN).",
+   "source": "bid-data"
+  },
+  "7006": {
+   "title": "Special specification 7006",
+   "summary": "Bid codes include: ABAND/FILL EXIST SAN SWR PIPE (3 IN); BYPASS PUMPING.",
+   "source": "bid-data"
+  },
+  "7007": {
+   "title": "Special specification 7007",
+   "summary": "Bid codes include: FLAGGER CONTROL METHOD (DAY); FLAGGER CONTROL METHOD (HR).",
+   "source": "bid-data"
+  },
+  "7008": {
+   "title": "Special specification 7008",
+   "summary": "Bid codes include: 12\" PLUG VALVE W/BOX&COVER(RESTRAINED); 8\"X4\" DUAL PRV STATION W/ 10'X12' VAULT.",
+   "source": "bid-data"
+  },
+  "7009": {
+   "title": "Special specification 7009",
+   "summary": "Bid codes include: INSTALL CONDT - 2-5\" SCH 40 PVC; INSTALL CONDT - 6-3\" (HDPE) SDR17.",
+   "source": "bid-data"
+  },
+  "7010": {
+   "title": "Special specification 7010",
+   "summary": "Bid codes include: MAINTENANCE SPEED LIMIT SIGNING.",
+   "source": "bid-data"
+  },
+  "7011": {
+   "title": "Special specification 7011",
+   "summary": "Bid codes include: JANITORIAL MAINTENANCE; JANITORIAL MAINTENANCE - SITE 2.",
+   "source": "bid-data"
+  },
+  "7012": {
+   "title": "Special specification 7012",
+   "summary": "Bid codes include: TREE REMOVAL (18\" - 24\" DIA); TREE TRIMMING.",
+   "source": "bid-data"
+  },
+  "7014": {
+   "title": "Special specification 7014",
+   "summary": "Bid codes include: CURB INLET SEDIMENT PROTECTION.",
+   "source": "bid-data"
+  },
+  "7016": {
+   "title": "Special specification 7016",
+   "summary": "Bid codes include: FIRE HYDRANT (REMOVE & SALVAGE); REMOVE EXIST WATER PIPE (12\").",
+   "source": "bid-data"
+  },
+  "7017": {
+   "title": "Special specification 7017",
+   "summary": "Bid codes include: MANHOLE (SAN SEWER) ( 4' DIA); REMOVE EXISTING MANHOLE(SANITARY SEWER).",
+   "source": "bid-data"
+  },
+  "7018": {
+   "title": "Special specification 7018",
+   "summary": "Bid codes include: BUILD 70-CAR FERRY.",
+   "source": "bid-data"
+  },
+  "7019": {
+   "title": "Special specification 7019",
+   "summary": "Bid codes include: SUBSURFACE UTIL LOCATE (OUTSIDE RDBED); SUBSURFACE UTIL LOCATE (WITHIN RDBED).",
+   "source": "bid-data"
+  },
+  "7020": {
+   "title": "Special specification 7020",
+   "summary": "Bid codes include: ANIMAL CARCASSES OVER 300 LB; BOAT REMOVAL 30 FT OR LESS.",
+   "source": "bid-data"
+  },
+  "7021": {
+   "title": "Special specification 7021",
+   "summary": "Bid codes include: REP ULTRA-THIN AND THIN WHITE TOPPING.",
+   "source": "bid-data"
+  },
+  "7023": {
+   "title": "Special specification 7023",
+   "summary": "Bid codes include: ABAND/FILL EXIST WATER PIPE (12\"); REMOVE FIRE HYDRANT.",
+   "source": "bid-data"
+  },
+  "7025": {
+   "title": "Special specification 7025",
+   "summary": "Bid codes include: 16IN STEEL CASING (OPEN CUT); 24IN STEEL CASING (OPEN CUT).",
+   "source": "bid-data"
+  },
+  "7026": {
+   "title": "Special specification 7026",
+   "summary": "Bid codes include: 2\" TEMPORARY WATER SERVICES (MISC ONLY); 24\" CONC. AWWA C303 WTRPIPE,CSS BKFILL.",
+   "source": "bid-data"
+  },
+  "7027": {
+   "title": "Special specification 7027",
+   "summary": "Bid codes include: DREDGING.",
+   "source": "bid-data"
+  },
+  "7028": {
+   "title": "Special specification 7028",
+   "summary": "Bid codes include: TRAVEL INFORMATION CENTER.",
+   "source": "bid-data"
+  },
+  "7029": {
+   "title": "Special specification 7029",
+   "summary": "Bid codes include: BYPASS PUMPING; MANHOLE (SAN SWR)(4 FT DIA).",
+   "source": "bid-data"
+  },
+  "7031": {
+   "title": "Special specification 7031",
+   "summary": "Bid codes include: BATCH DETENTION SYSTEM.",
+   "source": "bid-data"
+  },
+  "7032": {
+   "title": "Special specification 7032",
+   "summary": "Bid codes include: PREPACKAGED CONCRETE (DEL)(ST1); PREPACKAGED CONCRETE (DEL)(ST2).",
+   "source": "bid-data"
+  },
+  "7033": {
+   "title": "Special specification 7033",
+   "summary": "Bid codes include: ADJUSTING WATER VALVE BOX TO GRADE; CUT & CAP SEWER LINE.",
+   "source": "bid-data"
+  },
+  "7034": {
+   "title": "Special specification 7034",
+   "summary": "Bid codes include: DELINEATOR/OBJECT MARKER CLEANING; MAILBOX REPAIR (D).",
+   "source": "bid-data"
+  },
+  "7035": {
+   "title": "Special specification 7035",
+   "summary": "Bid codes include: SNOW AND ICE CONTROL (SHADOW VEHICLE); SNOW AND ICE CONTROL (SPRAY RIG).",
+   "source": "bid-data"
+  },
+  "7036": {
+   "title": "Special specification 7036",
+   "summary": "Bid codes include: MOWING AND TRIMMING; REPLACE BATTERY.",
+   "source": "bid-data"
+  },
+  "7037": {
+   "title": "Special specification 7037",
+   "summary": "Bid codes include: ACCESS CONTROL SYSTEM SOFTWARE/FIRMWARE.",
+   "source": "bid-data"
+  },
+  "7038": {
+   "title": "Special specification 7038",
+   "summary": "Bid codes include: AUTOMATED BARRICADE GATE ASSEMBLY; RELO AUTOMATED BARRICADE GATE ASSEMBLY.",
+   "source": "bid-data"
+  },
+  "7039": {
+   "title": "Special specification 7039",
+   "summary": "Bid codes include: TEMPORARY EMERGENCY GENERATOR.",
+   "source": "bid-data"
+  },
+  "7040": {
+   "title": "Special specification 7040",
+   "summary": "Bid codes include: DUCTILE IRON FITTINGS; 24\" DUCTILE IRON PIPE.",
+   "source": "bid-data"
+  },
+  "7041": {
+   "title": "Special specification 7041",
+   "summary": "Bid codes include: BY-PASS PUMPING (SMALL DIA)(SAN SWRS); CARRIER PIPE (15\")(PVC).",
+   "source": "bid-data"
+  },
+  "7044": {
+   "title": "Special specification 7044",
+   "summary": "Bid codes include: 16\" STEEL CASING; 24\" STEEL CASING.",
+   "source": "bid-data"
+  },
+  "7045": {
+   "title": "Special specification 7045",
+   "summary": "Bid codes include: CASING (STEEL)(18 IN)(OPEN CUT); CONNECT TO EXISTING WATER LINE (2 IN).",
+   "source": "bid-data"
+  },
+  "7046": {
+   "title": "Special specification 7046",
+   "summary": "Bid codes include: 30\" FLAT BOTTOM CHECK VALVE.",
+   "source": "bid-data"
+  },
+  "7048": {
+   "title": "Special specification 7048",
+   "summary": "Bid codes include: 4PA (TRENCH); NGP (BORING) (4\" PLASTIC).",
+   "source": "bid-data"
+  },
+  "7049": {
+   "title": "Special specification 7049",
+   "summary": "Bid codes include: 12\" GATE VALVE; 12\" HORIZONTAL BEND.",
+   "source": "bid-data"
+  },
+  "7050": {
+   "title": "Special specification 7050",
+   "summary": "Bid codes include: 13'9\" DONUT FNDR UPPR UNT REPL ANY LDG; BOTTOM SURVEY.",
+   "source": "bid-data"
+  },
+  "7051": {
+   "title": "Special specification 7051",
+   "summary": "Bid codes include: RELOCATE MARINE REPAIR EQUIPMENT.",
+   "source": "bid-data"
+  },
+  "7052": {
+   "title": "Special specification 7052",
+   "summary": "Bid codes include: FERRY LANDING AND FACILITIES UPGRADE.",
+   "source": "bid-data"
+  },
+  "7053": {
+   "title": "Special specification 7053",
+   "summary": "Bid codes include: MARINE MOBILIZATION.",
+   "source": "bid-data"
+  },
+  "7054": {
+   "title": "Special specification 7054",
+   "summary": "Bid codes include: SAFETY REST AREA.",
+   "source": "bid-data"
+  },
+  "7055": {
+   "title": "Special specification 7055",
+   "summary": "Bid codes include: BALANCE PROP; BLAST AND PAINT BARRICADE.",
+   "source": "bid-data"
+  },
+  "7056": {
+   "title": "Special specification 7056",
+   "summary": "Bid codes include: WTR (RESTRAINED JOINT) (DI) 12\".",
+   "source": "bid-data"
+  },
+  "7059": {
+   "title": "Special specification 7059",
+   "summary": "Bid codes include: 24 IN STEEL CASING (OPEN CUT); REMOVE EXIST SWR PIPE (15 IN).",
+   "source": "bid-data"
+  },
+  "7060": {
+   "title": "Special specification 7060",
+   "summary": "Bid codes include: JANITORIAL SERVICES - CARPET CLEAN; JANITORIAL SERVICES - MONTHLY.",
+   "source": "bid-data"
+  },
+  "7061": {
+   "title": "Special specification 7061",
+   "summary": "Bid codes include: 1N NARROW PROF DOUBLE SUPP CONSTR; AAC CONDUCTOR.",
+   "source": "bid-data"
+  },
+  "7062": {
+   "title": "Special specification 7062",
+   "summary": "Bid codes include: 8\" GATE VALVE; CONNECT TO EXISTING.",
+   "source": "bid-data"
+  },
+  "7063": {
+   "title": "Special specification 7063",
+   "summary": "Bid codes include: ABANDON EXISTING WL (6\" & UNDER)(PG); ABANDON EXISTING WL (8\")(PG).",
+   "source": "bid-data"
+  },
+  "7064": {
+   "title": "Special specification 7064",
+   "summary": "Bid codes include: WELDED STL CASING PIPE (OPEN CUT)(24\"); WELDED STL CASING PIPE (OPEN CUT)(30\").",
+   "source": "bid-data"
+  },
+  "7065": {
+   "title": "Special specification 7065",
+   "summary": "Bid codes include: NGP (REMOVE ABANDONED MAIN).",
+   "source": "bid-data"
+  },
+  "7067": {
+   "title": "Special specification 7067",
+   "summary": "Bid codes include: FIRE DEPARTMENT CONNECTION.",
+   "source": "bid-data"
+  },
+  "7068": {
+   "title": "Special specification 7068",
+   "summary": "Bid codes include: TEMPORARY WATER MAIN (12\"); TEMPORARY WATER MAIN (30\").",
+   "source": "bid-data"
+  },
+  "7069": {
+   "title": "Special specification 7069",
+   "summary": "Bid codes include: BYPASS PUMPING; CASTING (STEEL)(SAN SEWER)(14 IN).",
+   "source": "bid-data"
+  },
+  "7072": {
+   "title": "Special specification 7072",
+   "summary": "Bid codes include: STEEL SPLIT CASING.",
+   "source": "bid-data"
+  },
+  "7073": {
+   "title": "Special specification 7073",
+   "summary": "Bid codes include: STRMWTR TREAT UNIT (8'X12')(17 CRTRDG); STRMWTR TREAT UNIT (8'X12')(24 CRTRDG).",
+   "source": "bid-data"
+  },
+  "7074": {
+   "title": "Special specification 7074",
+   "summary": "Bid codes include: SLIP LINING CULVERT PIPE 30\".",
+   "source": "bid-data"
+  },
+  "7075": {
+   "title": "Special specification 7075",
+   "summary": "Bid codes include: 18\" DUCTILE IRON 45 DEGREE FITTING; 18\" DUCTILE IRON PIPE.",
+   "source": "bid-data"
+  },
+  "7076": {
+   "title": "Special specification 7076",
+   "summary": "Bid codes include: 3\" COMBINATION AIR RELEASE VALVE; 30\" HDPE PIPE (PE4710 DIPS DR11).",
+   "source": "bid-data"
+  },
+  "7077": {
+   "title": "Special specification 7077",
+   "summary": "Bid codes include: 4' DIA WTRTIGHT WW MANH(12'-14'); 4' DIA WW MANH (10'-12').",
+   "source": "bid-data"
+  },
+  "7078": {
+   "title": "Special specification 7078",
+   "summary": "Bid codes include: #9700 AUTO FLUSH DEVICE; 12\" C900 PVC WTR LINE.",
+   "source": "bid-data"
+  },
+  "7080": {
+   "title": "Special specification 7080",
+   "summary": "Bid codes include: NATURAL GAS PIPELINE.",
+   "source": "bid-data"
+  },
+  "7082": {
+   "title": "Special specification 7082",
+   "summary": "Bid codes include: 12\" STEEL CASING; 12\"X6\" CUT-IN-TEE.",
+   "source": "bid-data"
+  },
+  "7083": {
+   "title": "Special specification 7083",
+   "summary": "Bid codes include: 18\" STEEL ENCASEMENT; ADJUST STRUCTURE, FIRE HYDRANT.",
+   "source": "bid-data"
+  },
+  "7084": {
+   "title": "Special specification 7084",
+   "summary": "Bid codes include: EXISTING MANHOLE ADJUSTMENT; FORCE MAIN (PVC)(16\").",
+   "source": "bid-data"
+  },
+  "7085": {
+   "title": "Special specification 7085",
+   "summary": "Bid codes include: HIGH PRESSURE WATER BLASTING SYSTEM 6\".",
+   "source": "bid-data"
+  },
+  "7086": {
+   "title": "Special specification 7086",
+   "summary": "Bid codes include: AINT SYS C VOID/SHAFT ABOVE DECK; AIR RECEIVERS.",
+   "source": "bid-data"
+  },
+  "7087": {
+   "title": "Special specification 7087",
+   "summary": "Bid codes include: 2\" BLOW OFF VALVE; CARRIER PIPE (12\") BORE OR TUNNEL.",
+   "source": "bid-data"
+  },
+  "7088": {
+   "title": "Special specification 7088",
+   "summary": "Bid codes include: HYDRAULIC PWR SYS.",
+   "source": "bid-data"
+  },
+  "7089": {
+   "title": "Special specification 7089",
+   "summary": "Bid codes include: FERRY ELEC SYS REHAB.",
+   "source": "bid-data"
+  },
+  "7090": {
+   "title": "Special specification 7090",
+   "summary": "Bid codes include: MOBILE FUEL CELL TRANSFER SYSTEM.",
+   "source": "bid-data"
+  },
+  "7091": {
+   "title": "Special specification 7091",
+   "summary": "Bid codes include: REM/REPL 3 IN. BUTTERFLY VALVES; AIR RECEIVER INSPECTION.",
+   "source": "bid-data"
+  },
+  "7093": {
+   "title": "Special specification 7093",
+   "summary": "Bid codes include: 5' DIA. T-BASE FRP MANHOLE; 5' DIA. VENTED DROP FRP MANHOLE.",
+   "source": "bid-data"
+  },
+  "7094": {
+   "title": "Special specification 7094",
+   "summary": "Bid codes include: 10\" STORM WATER (INSUL & HEAT TRACE); 2.5\" ELECTRIC CONDUIT.",
+   "source": "bid-data"
+  },
+  "7096": {
+   "title": "Special specification 7096",
+   "summary": "Bid codes include: STORM WATER PUMP STATION # 1; STORM WATER PUMP STATION # 2.",
+   "source": "bid-data"
+  },
+  "7097": {
+   "title": "Special specification 7097",
+   "summary": "Bid codes include: 2\" COMB. ARV ASMBY ADJ - MNR; 2\"-3\" COMB ARV ASM PIPE MOD FOR WTR.",
+   "source": "bid-data"
+  },
+  "7098": {
+   "title": "Special specification 7098",
+   "summary": "Bid codes include: BLADING OF SNOW AND ICE.",
+   "source": "bid-data"
+  },
+  "7099": {
+   "title": "Special specification 7099",
+   "summary": "Bid codes include: SCHOOL ZN CLOCK.",
+   "source": "bid-data"
+  },
+  "7100": {
+   "title": "Special specification 7100",
+   "summary": "Bid codes include: ROUTINE MAINTENANCE SERVICES; SNOW AND ICE CONTROL (LOADER).",
+   "source": "bid-data"
+  },
+  "7101": {
+   "title": "Special specification 7101",
+   "summary": "Bid codes include: EXTRA DEPTH SS MANHOLE>6'DEPTH 4' DIA; MANHOLE ABANDONMENT.",
+   "source": "bid-data"
+  },
+  "7103": {
+   "title": "Special specification 7103",
+   "summary": "Bid codes include: AIR RELEASE VALVE 2 IN; DI WL ABAND INC GROUT 6 IN.",
+   "source": "bid-data"
+  },
+  "7104": {
+   "title": "Special specification 7104",
+   "summary": "Bid codes include: STORM WATER PUMP STATION UPGRADES.",
+   "source": "bid-data"
+  },
+  "7105": {
+   "title": "Special specification 7105",
+   "summary": "Bid codes include: COMPLETE ABG REPLACEMENTS; PARTIAL ABG REPLACEMENTS.",
+   "source": "bid-data"
+  },
+  "7106": {
+   "title": "Special specification 7106",
+   "summary": "Bid codes include: STORMWATER PUMP STA UPGRADES AT IH45.",
+   "source": "bid-data"
+  },
+  "7107": {
+   "title": "Special specification 7107",
+   "summary": "Bid codes include: STORMWATER PUMP STATION UPGRADES FM1093.",
+   "source": "bid-data"
+  },
+  "7202": {
+   "title": "Special specification 7202",
+   "summary": "Bid codes include: STRMWTR TREAT UNIT (4'X4')(2 CART); STRMWTR TREAT UNIT (4'X4')(3 CART).",
+   "source": "bid-data"
+  },
+  "7251": {
+   "title": "Special specification 7251",
+   "summary": "Bid codes include: Subsurface Util Locate (Outside Rdbed); Subsurface Util Locate (Within Rdbed).",
+   "source": "bid-data"
+  },
+  "7266": {
+   "title": "Special specification 7266",
+   "summary": "Bid codes include: ABND/RMV/DISP EXIST 2.25\"WL, ALL DEPTH; ABND/RMV/DISP EXIST 6\"WL, ALL DEPTH.",
+   "source": "bid-data"
+  },
+  "7346": {
+   "title": "Special specification 7346",
+   "summary": "Bid codes include: BYPASS PUMPING WWL A; BYPASS PUMPING WWL B 1.",
+   "source": "bid-data"
+  },
+  "7358": {
+   "title": "Special specification 7358",
+   "summary": "Bid codes include: WELDED STEEL CASING PIPE (24\"); WELDED STEEL CASING PIPE (36\").",
+   "source": "bid-data"
+  },
+  "7360": {
+   "title": "Special specification 7360",
+   "summary": "Bid codes include: AUTOMATIC PUMP STATION - UA90.",
+   "source": "bid-data"
+  },
+  "7361": {
+   "title": "Special specification 7361",
+   "summary": "Bid codes include: AUTOMATIC PUMPING STATION - SL 8.",
+   "source": "bid-data"
+  },
+  "7363": {
+   "title": "Special specification 7363",
+   "summary": "Bid codes include: AUTOMATIC PUMPING STATION - IH 45.",
+   "source": "bid-data"
+  },
+  "7364": {
+   "title": "Special specification 7364",
+   "summary": "Bid codes include: AUTOMATIC PUMPING STATION - SH 6.",
+   "source": "bid-data"
+  },
+  "7365": {
+   "title": "Special specification 7365",
+   "summary": "Bid codes include: VENTILATION PIPE (STEEL) (30\"); VENTILATION PIPE (STEEL) (42\").",
+   "source": "bid-data"
+  },
+  "7366": {
+   "title": "Special specification 7366",
+   "summary": "Bid codes include: 10\" PVC PRESSURE RATED WASTEWATER PIPE; 12\" DUCTILE IRON PIPE.",
+   "source": "bid-data"
+  },
+  "7368": {
+   "title": "Special specification 7368",
+   "summary": "Bid codes include: ABG (COMMAND UNIT); ABG ASSEMBLY (HORZ) (TY A).",
+   "source": "bid-data"
+  },
+  "7369": {
+   "title": "Special specification 7369",
+   "summary": "Bid codes include: ACS SOFTWARE AND FIRMWARE.",
+   "source": "bid-data"
+  },
+  "7370": {
+   "title": "Special specification 7370",
+   "summary": "Bid codes include: ABG ASSEMBLY (VERT) (TY V).",
+   "source": "bid-data"
+  },
+  "8000": {
+   "title": "Special specification 8000",
+   "summary": "Bid codes include: AGGR (TY B GR 3) (DEL) (ST1); AGGR (TY B GR 3) (DEL) (ST11).",
+   "source": "bid-data"
+  },
+  "8001": {
+   "title": "Special specification 8001",
+   "summary": "Bid codes include: LRA (TY I GR A) (DEL) (ST1); LRA (TY I GR A) (DEL) (ST10).",
+   "source": "bid-data"
+  },
+  "8002": {
+   "title": "Special specification 8002",
    "summary": "Bid codes include: COMPLEX CHLORIDE(SLD)(DEL)(SITE 1); COMPLEX CHLORIDE(SLD)(DEL)(SITE 1)(EXP).",
    "source": "bid-data"
   },
-  "801": {
-   "title": "Special/project item (no 2024 standard spec)",
+  "8003": {
+   "title": "Special specification 8003",
+   "summary": "Bid codes include: CRS-2 (DEL)(SITE 1); CRS-2 (DEL)(SITE 2).",
+   "source": "bid-data"
+  },
+  "8004": {
+   "title": "Special specification 8004",
+   "summary": "Bid codes include: RIPRAP(STONE PROT)(12 IN)(DEL)(ST1); RIPRAP(STONE PROT)(12 IN)(DEL)(ST2).",
+   "source": "bid-data"
+  },
+  "8005": {
+   "title": "Special specification 8005",
+   "summary": "Bid codes include: CONCRETE SAND(DELIVERY)(SITE 1); CONCRETE SAND(DELIVERY)(SITE 2).",
+   "source": "bid-data"
+  },
+  "8006": {
+   "title": "Special specification 8006",
+   "summary": "Bid codes include: FLOWABLE FILL (DELIVERY)(SITE 1); FLOWABLE FILL (DELIVERY)(SITE 10).",
+   "source": "bid-data"
+  },
+  "8007": {
+   "title": "Special specification 8007",
+   "summary": "Bid codes include: GLASS BEADS (TY II)(ST1); GLASS BEADS (TY II)(ST2).",
+   "source": "bid-data"
+  },
+  "8008": {
+   "title": "Special specification 8008",
+   "summary": "Bid codes include: LIME(HYD)(DRY)(ST1); LIME(HYD)(DRY)(ST2).",
+   "source": "bid-data"
+  },
+  "8009": {
+   "title": "Special specification 8009",
+   "summary": "Bid codes include: HYDRAULIC CEMENT(TY I)(DEL)(ST 1); HYDRAULIC CEMENT(TY I)(DEL)(ST 2).",
+   "source": "bid-data"
+  },
+  "8010": {
+   "title": "Special specification 8010",
+   "summary": "Bid codes include: FL BS(TY A GR 1-2)(DEL)(ST1); FL BS(TY A GR 1-2)(DEL)(ST2).",
+   "source": "bid-data"
+  },
+  "8011": {
+   "title": "Special specification 8011",
+   "summary": "Bid codes include: D-GR HMA TY B PG 64-22 (DEL) SITE 1; D-GR HMA TY B PG 64-22 (DEL) SITE 10.",
+   "source": "bid-data"
+  },
+  "8012": {
+   "title": "Special specification 8012",
+   "summary": "Bid codes include: ASPH CONC PAT MAT(ASPPM)(DEL)(ST1); ASPH CONC PAT MAT(ASPPM)(DEL)(ST2).",
+   "source": "bid-data"
+  },
+  "8013": {
+   "title": "Special specification 8013",
+   "summary": "Bid codes include: HMCL ACP TYPE B (DEL)(SITE 1); HMCL ACP TYPE B (DEL)(SITE 10).",
+   "source": "bid-data"
+  },
+  "8014": {
+   "title": "Special specification 8014",
    "summary": "Bid codes include: CAT 4A SODIUM CHLORIDE (DEL)(SITE 1); CAT 8A-B BRINE SALT (DEL)(SITE 1).",
    "source": "bid-data"
   },
-  "802": {
-   "title": "Special/project item (no 2024 standard spec)",
+  "8015": {
+   "title": "Special specification 8015",
+   "summary": "Bid codes include: Sheet Pilings (PZC-18).",
+   "source": "bid-data"
+  },
+  "8016": {
+   "title": "Special specification 8016",
+   "summary": "Bid codes include: CL A CONC (DELIVERY)(SITE 4); CL A CONC (DELIVERY)(SITE1).",
+   "source": "bid-data"
+  },
+  "8017": {
+   "title": "Special specification 8017",
+   "summary": "Bid codes include: SP MIXTURES SP-C PF64-22 (PICKUP); SP MIXTURES SP-C PG70-22 (DEL)(SITE 1).",
+   "source": "bid-data"
+  },
+  "8018": {
+   "title": "Special specification 8018",
+   "summary": "Bid codes include: ASPH TRTMNT(PLANT-MIN)(DEL)(GR 4)(ST 5); ASPH TRTMNT(PLANT-MIX)(DEL)(GR 4)(ST 1).",
+   "source": "bid-data"
+  },
+  "8019": {
+   "title": "Special specification 8019",
+   "summary": "Bid codes include: BBU SYSTEM (BATT MNTR DEVICE)(DEL)(ST1); BBU SYSTEM (BBU BATTERY) (DEL)(ST1).",
+   "source": "bid-data"
+  },
+  "8020": {
+   "title": "Special specification 8020",
+   "summary": "Bid codes include: RVDS (ADVANCED DET)(SENSOR) (DEL) (ST1); RVDS (DETECTORS PIGTAILS) (DEL) (ST1).",
+   "source": "bid-data"
+  },
+  "8023": {
+   "title": "Special specification 8023",
+   "summary": "Bid codes include: AEROSOL WASP HORNET KILLER; AQUATIC HERBICIDE.",
+   "source": "bid-data"
+  },
+  "8027": {
+   "title": "Special specification 8027",
+   "summary": "Bid codes include: INSTALL PRE-ENGINEERED METAL CANOPY.",
+   "source": "bid-data"
+  },
+  "8028": {
+   "title": "Special specification 8028",
    "summary": "Bid codes include: 1.75M KISTLER QRTZ PIEZO SNSR W/130' LD; 1.75M KISTLER QRTZ PIEZO SNSR W/328' LD.",
    "source": "bid-data"
   },
-  "803": {
-   "title": "Special/project item (no 2024 standard spec)",
+  "8029": {
+   "title": "Special specification 8029",
+   "summary": "Bid codes include: CAB1, DELIN, REFL (S1); CAB1, DELIN, REFL (S2).",
+   "source": "bid-data"
+  },
+  "8030": {
+   "title": "Special specification 8030",
+   "summary": "Bid codes include: BKET,\"U\"USE W/2-7/8\",39\"X67-3/4\"NOM(S1); BKET,\"U\"USE W/2-7/8\",39\"X67-3/4\"NOM(S2).",
+   "source": "bid-data"
+  },
+  "8031": {
+   "title": "Special specification 8031",
+   "summary": "Bid codes include: PST, WBSTIFFENER, SGN, 20’, S3X5.7 (S1); PST, WBSTIFFENER, SGN, 20’, S3X5.7 (S2).",
+   "source": "bid-data"
+  },
+  "8032": {
+   "title": "Special specification 8032",
    "summary": "Bid codes include: CAT 4A SOD CHLORIDE (DEL)(SITE 1); CAT 4A SOD CHLORIDE (DEL)(SITE 1)(EXP).",
    "source": "bid-data"
   },
-  "805": {
-   "title": "Special/project item (no 2024 standard spec)",
-   "summary": "Bid codes include: 6\" SANITARY SEWER CLEANOUT; CONCRETE PAVEMENT STITCHING.",
+  "8033": {
+   "title": "Special specification 8033",
+   "summary": "Bid codes include: TRF SIG PL AM (S)1 ARM(24'); TRF SIG PL AM (S)1 ARM(28').",
+   "source": "bid-data"
+  },
+  "8034": {
+   "title": "Special specification 8034",
+   "summary": "Bid codes include: VIVDS CABLING (DEL)(ST1); VIVDS CAM ASSY (ADV DET)(DEL)(ST1).",
+   "source": "bid-data"
+  },
+  "8050": {
+   "title": "Special specification 8050",
+   "summary": "Bid codes include: 6\" SANITARY SEWER CLEANOUT; SANITARY SEWER (PVC)(6\")(SDR-26).",
+   "source": "bid-data"
+  },
+  "8051": {
+   "title": "Special specification 8051",
+   "summary": "Bid codes include: LED GSA ILL ASSEMBLY(1 FIXTURE); LED GSA ILL ASSEMBLY(1 FIXTURE)(REMOVE).",
+   "source": "bid-data"
+  },
+  "8052": {
+   "title": "Special specification 8052",
+   "summary": "Bid codes include: PRE-ENGINEERED BUILDING(BOOTHS); PRE-ENGINEERED BUILDING(CANOPY REPAIR).",
+   "source": "bid-data"
+  },
+  "8053": {
+   "title": "Special specification 8053",
+   "summary": "Bid codes include: CONCRETE PAVEMENT STITCHING.",
+   "source": "bid-data"
+  },
+  "8054": {
+   "title": "Special specification 8054",
+   "summary": "Bid codes include: DUCTILE IRON WATER FITTINGS W/RESTRAINT; HYDROSTATIC TESTING.",
    "source": "bid-data"
   }
  }
