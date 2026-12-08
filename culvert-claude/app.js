@@ -127,14 +127,15 @@ function render() {
   const rr = CC.riprap(x.b, x.b.Q);
   current = { x, ck, Qover, rr };
   verdict(x, ck);
+  CCAnim.Tour.stop(); if (sweeping) sweep();
   scrubQ = null; setupScrub();
-  drawProfile(x);
   $('story').innerHTML = CCExplain.narrative(d, x, { checks: ck, Qover, riprap: rr });
   $('steps').innerHTML = CCExplain.steps(d, x);
   $('gloss').innerHTML = CCExplain.glossary();
   const q0 = Math.max(0.5, +d.Qmin || 0), q1 = Math.max(+d.Qmax || Q * 1.5, Q * 1.05, q0 + 1);
   const perf = CC.performance(d, q0, q1, 40), st = storms().map(s => Object.assign(CC.crossing(d, s.Q), { name: s.name }));
   current.perf = perf; current.storms = st;
+  if (!CCAnim.Stage.shown) CCAnim.Stage.intro(d, x); else CCAnim.Stage.to(x, 650);
   CCDraw.chart($('chart'), perf, d, x, { storms: st });
   table(q0, q1, st);
   CCDraw.section($('secIn'), d, x, 'inlet'); CCDraw.section($('secOut'), d, x, 'outlet');
@@ -150,30 +151,27 @@ function verdict(x, ck) {
   $('verdict').innerHTML = `<div class="big">Headwater El<b>${f2(x.el)}</b><small>${CCExplain.barrelName(x.p)}${x.p.N > 1 ? ' × ' + x.p.N : ''} · <span class="pill ${b.control}">${b.control.toUpperCase()} CONTROL</span></small></div>
   <div class="kpis">${k('Result', fail ? 'Fails' : 'Passes', fail ? 'bad' : 'ok')}${k('HW depth', f2(x.HW) + ' ft')}${k('HW / D', f2(b.HWD), c('hwd'))}${k('Margin to allowable', f2(+d.allowEl - x.el) + ' ft', c('hwel'))}${k('Outlet V', f2(b.Vout) + ' ft/s', c('vout'))}${x.road ? k('Road', x.overtop ? f1(x.Qr) + ' cfs over' : 'No overtopping', c('over')) : ''}${k('Flow type', b.profType.code + (b.usgs ? ' · USGS ' + b.usgs : ''))}</div>`;
 }
-function drawProfile(x) {
-  CCDraw.Profile.draw($('profile'), d, x, { animate: $('tgAnim').checked, velColor: $('tgVel').checked, egl: $('tgEgl').checked, lines: $('tgLines').checked });
-  $('vhi').textContent = f1(CCDraw.Profile.state.vmax) + ' ft/s'; $('vlo').textContent = '0';
-}
+/* the profile is painted by the motion layer (anim.js): every change glides into place */
+function profileOpts() { return { animate: $('tgAnim').checked, velColor: $('tgVel').checked, egl: $('tgEgl').checked, lines: $('tgLines').checked, mini: $('tgMini').checked, budget: $('tgBudget').checked }; }
+CCAnim.Stage.init($('profile'), profileOpts, () => ({ d, perf: current && current.perf }), () => { $('vhi').textContent = f1(CCDraw.Profile.state.vmax) + ' ft/s'; $('vlo').textContent = '0'; });
+function drawProfile(x, dur) { CCAnim.Stage.to(x, dur || 0); }
 function setupScrub() {
   const s = $('qscrub'), top = Math.max(+d.Qmax || 0, +d.Q * 1.6);
   s.max = Math.ceil(top); s.step = top > 200 ? 1 : 0.1; s.value = +d.Q; $('qscrubv').textContent = f1(+d.Q) + ' cfs (design)';
 }
+function scrubLabel(q, x) { $('qscrubv').textContent = f1(q) + ' cfs' + (Math.abs(q - d.Q) < 1e-6 ? ' (design)' : '') + ` · HW El ${f2(x.el)} · ${x.b.control}`; }
+let scrubRaf = 0;
 function scrubTo(q) {
-  scrubQ = q; const x = CC.crossing(d, Math.max(q, 0.01));
-  $('qscrubv').textContent = f1(q) + ' cfs' + (Math.abs(q - d.Q) < 1e-6 ? ' (design)' : '') + ` · HW El ${f2(x.el)} · ${x.b.control}`;
-  drawProfile(x);
+  scrubQ = q; CCAnim.Tour.stop();
+  cancelAnimationFrame(scrubRaf); // solve at most once per frame while dragging
+  scrubRaf = requestAnimationFrame(() => { const x = CC.crossing(d, Math.max(q, 0.01)); scrubLabel(q, x); drawProfile(x, 260); });
 }
-let sweeping = 0;
+let sweeping = false;
 function sweep() {
-  if (sweeping) { cancelAnimationFrame(sweeping); sweeping = 0; $('btnSweep').textContent = '▶ Sweep'; return; }
-  const s = $('qscrub'), max = +s.max, t0 = performance.now(), dur = 9000; $('btnSweep').textContent = '■ Stop';
-  let lastDraw = 0;
-  const step = now => {
-    const u = ((now - t0) % dur) / dur, q = Math.max(max * 0.02, max * u);
-    if (now - lastDraw > 90) { s.value = q; scrubTo(q); lastDraw = now; }
-    sweeping = requestAnimationFrame(step);
-  };
-  sweeping = requestAnimationFrame(step);
+  if (sweeping) { CCAnim.Sweep.stop(); return; }
+  CCAnim.Tour.stop(); sweeping = true; $('btnSweep').textContent = '■ Stop';
+  const s = $('qscrub');
+  CCAnim.Sweep.start(Object.assign({}, d), +s.max, (q, x) => { s.value = q; scrubQ = q; scrubLabel(q, x); }, () => { sweeping = false; $('btnSweep').textContent = '▶ Sweep'; });
 }
 function table(q0, q1, st) {
   const rows = [];
@@ -234,14 +232,23 @@ document.querySelectorAll('.tabs button').forEach(btn => btn.addEventListener('c
   document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b === btn));
   document.querySelectorAll('.panel').forEach(p => p.classList.toggle('on', p.id === 'p-' + btn.dataset.tab));
 }));
-['tgAnim', 'tgVel', 'tgEgl', 'tgLines'].forEach(id => $(id).addEventListener('change', () => { if (current) drawProfile(scrubQ != null ? CC.crossing(d, scrubQ) : current.x); }));
+['tgAnim', 'tgVel', 'tgEgl', 'tgLines', 'tgMini'].forEach(id => $(id).addEventListener('change', () => { if (current && CCAnim.Stage.shown && !CCAnim.Tour.on) CCAnim.Stage.paint(CCAnim.Stage.shown); }));
+$('tgBudget').addEventListener('change', () => { if (!current || !CCAnim.Stage.shown || CCAnim.Tour.on) return; CCAnim.Stage.paint(CCAnim.Stage.shown); if ($('tgBudget').checked) { CCAnim.Stage.svg.querySelectorAll('.budget').forEach(n => n.remove()); CCAnim.Budget.draw(CCAnim.Stage.svg, d, CCAnim.Stage.shown, {}); } });
 $('qscrub').addEventListener('input', e => scrubTo(+e.target.value));
 $('btnSweep').onclick = sweep;
-$('btnDesignQ').onclick = () => { if (sweeping) sweep(); $('qscrub').value = d.Q; scrubQ = null; $('qscrubv').textContent = f1(+d.Q) + ' cfs (design)'; drawProfile(current.x); };
+$('btnDesignQ').onclick = () => { if (sweeping) sweep(); CCAnim.Tour.stop(); $('qscrub').value = d.Q; scrubQ = null; $('qscrubv').textContent = f1(+d.Q) + ' cfs (design)'; drawProfile(current.x, 800); };
+CCAnim.Tour.mount($('stage'));
+CCAnim.Tour.onStop = () => { $('btnTour').textContent = '▶ Walk me through it'; };
+$('btnTour').onclick = () => {
+  if (CCAnim.Tour.on) { CCAnim.Tour.stop(); return; }
+  if (sweeping) sweep();
+  const go = () => { $('btnTour').textContent = '■ End walk-through'; CCAnim.Tour.start(() => ({ d, x: current.x, checks: current.ck })); };
+  if (scrubQ != null) { $('btnDesignQ').onclick(); setTimeout(go, 850); } else go();
+};
 $('btnSize').onclick = size; $('btnSave').onclick = save; $('btnCsv').onclick = csv;
 $('btnPrint').onclick = () => window.print();
 $('btnReset').onclick = () => { if (!confirm('Replace the current inputs with the example crossing? Saved designs are kept.')) return; d = Object.assign({}, DEFAULTS); persist(); buildForm(); render(); };
-document.addEventListener('visibilitychange', () => { if (document.hidden) CCDraw.Profile.stop(); else if (current && $('tgAnim').checked) CCDraw.Profile.run(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { CCDraw.Profile.stop(); if (sweeping) sweep(); } else if (current && $('tgAnim').checked) CCDraw.Profile.run(); });
 buildForm(); render();
 window.CCApp = { get d() { return d; }, get current() { return current; }, render };
 })();

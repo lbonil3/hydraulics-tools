@@ -19,6 +19,7 @@ A separate culvert crossing tool that sits next to Culvert Studio. It does not s
 |---|---|
 | `engine.js` | All hydraulics, no DOM. Runs in node and the browser. |
 | `draw.js` | Profile with animated flow, sections, performance chart, flow-type gallery, apron. |
+| `anim.js` | Motion layer for the profile: changes glide between solved states, smooth Q sweep, mini HW–Q curve, energy-budget braces, guided walk-through. |
 | `explain.js` | The plain-language narrative and the worked calculation. |
 | `app.js` | Inputs, tabs, saving (localStorage), CSV, sizing, compare. |
 | `test.js` | Published HDS-5/TxDOT/HY-8 values, plus a cross-check against `culvert/calc.js`. |
