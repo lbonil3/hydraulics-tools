@@ -15,37 +15,69 @@
 <header>
   <a class="homebtn" href="../" aria-label="Back to Hydraulics Tools home">← Home</a>
   <h1>Bid Cost</h1>
-  <span>Typical TxDOT low-bid unit prices by bid code, Houston District first. Planning-level only.</span>
+  <span>Typical TxDOT low-bid unit prices, Houston District first.</span>
 </header>
+<main class="bc-main">
+<section class="bc-find" id="finder" aria-label="Find a bid price">
+  <div class="bc-find-in">
+    <h2 class="bc-find-title">What does this bid item usually cost?</h2>
+    <p class="bc-find-sub">Type a bid code, or describe the work in plain words. You get the typical low bid, the range, and how much data is behind it.</p>
+    <div class="toolbar">
+      <label class="search-label"><span class="bc-sr">Search</span>
+        <svg class="bc-search-icon" viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m13 13 4.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="search" type="search" inputmode="search" autocomplete="off" spellcheck="false"
+               placeholder="464, RCP 24 in, curb inlet, silt fence" aria-label="Search bid code or description">
+        <kbd class="bc-key" title="Press / to jump to search">/</kbd>
+      </label>
+      <span class="count" id="count" aria-live="polite"></span>
+    </div>
+    <div class="bc-quick" id="quick">
+      <span class="bc-quick-label">Common lookups</span>
+      <button type="button" data-q="RCP 24 in">RCP 24 in</button>
+      <button type="button" data-q="curb inlet">Curb inlet</button>
+      <button type="button" data-q="box culvert">Box culvert</button>
+      <button type="button" data-q="headwall">Headwall</button>
+      <button type="button" data-q="safety end treatment">Safety end treatment</button>
+      <button type="button" data-q="riprap">Riprap</button>
+      <button type="button" data-q="silt fence">Silt fence</button>
+      <button type="button" data-q="seeding">Seeding</button>
+      <button type="button" data-q="mobilization">Mobilization</button>
+    </div>
+    <div class="bc-chips" id="catChips" role="group" aria-label="Show one type of work"></div>
+  </div>
+</section>
 <p class="disclaimer" id="disclaimer" role="note">
-  Planning-level prices from TxDOT Bid Tabulations (low bidder). Not an official bid. ESBD / Electronic Bidding System remain official.
+  <span class="bc-note-text">Planning-level prices, not an official bid.</span>
+  <span class="meta" id="metaLine"></span>
+  <button type="button" class="bc-about" id="aboutBtn" aria-expanded="false" aria-controls="sources">About the data</button>
 </p>
-<p class="meta" id="metaLine"></p>
-<div class="toolbar">
-  <label class="search-label">Search
-    <input id="search" type="search" inputmode="search" autocomplete="off"
-           placeholder="Bid code or description" aria-label="Search bid code or description">
-  </label>
-  <span class="count" id="count" aria-live="polite"></span>
-</div>
+<p class="cite" id="sources" hidden>
+  Prices come from Texas Open Data Bid Tabulations (dataset de7b-7dna), low bidder only. The typical price is the middle (median) low bid; Houston District bids are used first, statewide bids when Houston has none.
+  ESBD and the Electronic Bidding System remain the official record.
+  Spec buttons open the TxDOT 2024 Standard Specifications item PDF (ftp.txdot.gov).
+  Standard detail buttons open Houston District standards first, otherwise Design Division statewide sheets when mapped.
+  Examples are drawings of what the bid unit covers, based on the 2024 spec item. They are not photos or plan sheets.
+</p>
+<section class="bc-guide" id="guide" aria-label="How to read a price">
+  <div><h3>Typical price</h3><p>The middle low bid. Half the bids came in under it and half over, so one odd bid does not move it.</p></div>
+  <div><h3>Low to high</h3><p>The lowest and highest low bid on record. The mark on the bar shows where the typical price sits.</p>
+    <span class="range-track bc-guide-track" aria-hidden="true"><i style="left:32%"></i></span></div>
+  <div><h3>Confidence</h3><p><span class="conf conf-strong">Strong</span> 10 or more bids. <span class="conf conf-fair">Fair</span> 3 to 9. <span class="conf conf-thin">Thin</span> 1 or 2, so check it against a recent project.</p></div>
+</section>
+<h2 class="bc-list-title" id="listTitle">All spec items</h2>
 <div class="wrap" id="sections" aria-live="polite"></div>
+</main>
 <div id="exampleSheet" class="example-sheet" hidden>
   <button type="button" class="example-backdrop" tabindex="-1" aria-label="Close example"></button>
   <div id="exampleSheetDialog" class="example-dialog" role="dialog" aria-modal="true" aria-labelledby="exampleSheetTitle">
     <div class="example-dialog-bar">
       <h2 id="exampleSheetTitle">Example</h2>
+      <span class="example-nav-hint">↑ ↓ to step through codes</span>
       <button type="button" class="example-close">Close</button>
     </div>
     <div class="example-panel" id="examplePanel"></div>
   </div>
 </div>
-<p class="cite" id="sources">
-  Sources: Texas Open Data Bid Tabulations (dataset de7b-7dna), low bidder rank = 1.
-  Spec links: TxDOT 2024 Standard Specifications item PDFs (ftp.txdot.gov).
-  Standard Detail links: Houston District standards (prefer), else Design Division statewide sheets when mapped.
-  Drainage examples are inline diagrams of what the bid unit covers, from the 2024 spec item. They are not photos or plan sheets.
-  Planning-level only; ESBD / EBS remain official.
-</p>
 <script src="lookup.js"></script>
 <script src="example-art.js"></script>
 <script src="examples.js"></script>
