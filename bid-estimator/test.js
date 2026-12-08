@@ -248,6 +248,10 @@ t('page', () => {
   ['codeSearch', 'qty', 'scope', 'addBtn', 'copyTable', 'downloadCsv', 'methodTitle'].forEach((id) => assert(html.includes('id="' + id + '"'), id));
   assert(/Sources &amp; method/.test(html) && /Planning-level/.test(html));
   assert(!/<script[^>]+src="https?:/.test(html));
+  // chalkboard look shared with Bid Cost, plus the estimator's own styles and motion
+  assert(/class="bc-chalk be-chalk"/.test(html) && /\.\.\/bid-cost\/chalk\.css/.test(html) && /href="chalk\.css"/.test(html) && /src="motion\.js"/.test(html));
+  const appSrc = fs.readFileSync(path.join(dir, 'app.js'), 'utf8');
+  assert(/function heroHtml/.test(appSrc) && /BidEstimatorMotion/.test(appSrc));
 });
 t('data size', () => {
   const files = fs.readdirSync(path.join(dir, 'data/items'));
