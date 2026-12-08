@@ -127,3 +127,8 @@ The calculations, form fill, and saved records are unchanged. This version makes
 Undo (keeps v1.4): `git revert --no-edit 1582c5f` then push (no force),
 or `git checkout precert-v1.4-final -- precert` once that tag exists, and commit.
 UI only. `precert.ui.v1` may gain `keys` (whether the shortcut list is open). Older versions ignore it. No new fields in `precert.data.v1`.
+
+## v1.6 chalk look (day/night, readiness drawings)
+
+Files: precert/chalk.css, precert/viz.js, precert/test-viz.js (new); precert/index.html, app.js, style.css, e2e; ui/shell.js (adds window.HTSetTheme).
+To undo, revert the v1.6 merge commit (`git revert <sha>`). Saved data (precert.data.v1) is unchanged by v1.6, so going back loses nothing.
