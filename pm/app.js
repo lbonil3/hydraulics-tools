@@ -1,4 +1,4 @@
-/* Project Tracker v3.29 (testing mode: plain JSON in localStorage, no login).
+/* Project Tracker v3.30 (testing mode: plain JSON in localStorage, no login).
    Storage keys: pm.data.v3 (project JSON), pm.ui.v3 (view prefs, including the report font).
    v2 data (pm.data.v2) is never modified: on first v3 start it is copied to pm.data.v2.pre-v3-backup and migrated into pm.data.v3.
    Old encrypted v1 vault (pm.vault.v1) is only read for one-time migration. */
@@ -60,6 +60,7 @@
     const svg = s('svg', { class: 'ring', width: size, height: size, viewBox: '0 0 ' + size + ' ' + size, role: 'img', 'aria-label': Math.round(pct) + '% complete' });
     svg.append(s('circle', { cx: size / 2, cy: size / 2, r, class: 'ring-bg' }));
     const fg = s('circle', { cx: size / 2, cy: size / 2, r, class: 'ring-fg', 'stroke-dasharray': c, 'stroke-dashoffset': c * (1 - pct / 100), transform: 'rotate(-90 ' + size / 2 + ' ' + size / 2 + ')' });
+    fg.style.setProperty('--c', String(c)); /* theme: the arc draws in from empty on first load */
     svg.append(fg);
     const tx = s('text', { x: '50%', y: '50%', 'dominant-baseline': 'central', 'text-anchor': 'middle', class: 'ring-tx' });
     tx.textContent = Math.round(pct) + '%';
@@ -167,7 +168,7 @@
 
   /* ---------- theme ---------- */
   function applyTheme() {
-    const dark = ui.theme ? ui.theme === 'dark' : window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches;
+    const dark = ui.theme ? ui.theme === 'dark' : true; /* v3.30: dark is the default look; the button switches to light */
     document.documentElement.dataset.theme = dark ? 'dark' : 'light';
     $('#themeBtn').setAttribute('aria-pressed', String(dark));
   }
@@ -1359,7 +1360,11 @@ tbl('rstat', ['Status', 'Sheets', 'Share'], M.STATUSES.map((x) => h('tr', {}, h(
     el.style.left = n.x + 'px'; el.style.top = n.y + 'px'; el.style.width = n.w + 'px'; el.style.height = n.h + 'px';
     return el;
   }
-  function applyView() { $('#stage').style.transform = 'translate(' + view.x + 'px,' + view.y + 'px) scale(' + view.k + ')'; }
+  function applyView() {
+    $('#stage').style.transform = 'translate(' + view.x + 'px,' + view.y + 'px) scale(' + view.k + ')';
+    const vs = $('#viewport').style; /* theme: the background grid moves and scales with the tree */
+    vs.setProperty('--gx', view.x + 'px'); vs.setProperty('--gy', view.y + 'px'); vs.setProperty('--gk', String(view.k));
+  }
   /* Fit: whole tree on screen. readable=true (first view): fit width only, never below 0.55 zoom, top aligned. */
   function fit(readable) {
     autoFit = false; /* an explicit fit wins over the automatic one */
@@ -1451,18 +1456,18 @@ tbl('rstat', ['Status', 'Sheets', 'Share'], M.STATUSES.map((x) => h('tr', {}, h(
   /* ----- list (dense table) ----- */
   const secIndex = (r) => r.sub.segments.indexOf(r.seg);
   const COLS = [
+    /* v3.30: what you scan first (number, sheet, status, owner, due) comes first; where it lives follows */
     { k: 'sub', l: 'Sub', get: (r) => M.subTag(r.sub) },
-    { k: 'discipline', l: 'Disc.', get: (r) => r.sh.discipline, edit: 'disc' },
-    { k: 'section', l: 'Section', get: (r) => DISCS.indexOf(r.seg.discipline) * 1000 + secIndex(r), show: (r) => r.seg.title, edit: 'sec' },
-    { k: 'road', l: 'Road', get: (r) => rowRoad(r), edit: 'road' },
     { k: 'number', l: 'No.', get: (r) => { const v = M.numVal(r.sh.number); return v == null ? (r.sh.number || '') : v; }, edit: 'text' },
     { k: 'title', l: 'Sheet', get: (r) => r.sh.title, edit: 'text', wide: true },
-    { k: 'series', l: 'Series', get: (r) => r.sh.series },
-    { k: 'range', l: 'Station range', get: (r) => { const g = M.sheetRange(r.sh); return g ? g.start : -1; }, show: (r) => { const g = M.sheetRange(r.sh); return g ? M.formatStation(g.start) + '–' + M.formatStation(g.end) + (g.manual ? ' ✎' : '') : ''; } },
     { k: 'status', l: 'Status', get: (r) => M.STATUSES.indexOf(r.sh.status), edit: 'status' },
     { k: 'pct', l: '%', get: (r) => Number(r.sh.pct) || 0, edit: 'num' },
     { k: 'owner', l: 'Owner', get: (r) => r.sh.owner, edit: 'owner' },
     { k: 'due', l: 'Due', get: (r) => r.sh.due, edit: 'date' },
+    { k: 'discipline', l: 'Disc.', get: (r) => r.sh.discipline, edit: 'disc' },
+    { k: 'section', l: 'Section', get: (r) => DISCS.indexOf(r.seg.discipline) * 1000 + secIndex(r), show: (r) => r.seg.title, edit: 'sec' },
+    { k: 'road', l: 'Road', get: (r) => rowRoad(r), edit: 'road' },
+    { k: 'range', l: 'Station range', get: (r) => { const g = M.sheetRange(r.sh); return g ? g.start : -1; }, show: (r) => { const g = M.sheetRange(r.sh); return g ? M.formatStation(g.start) + '–' + M.formatStation(g.end) + (g.manual ? ' ✎' : '') : ''; } },
     { k: 'milestone', l: 'Milestone', get: (r) => { const m = st.milestones.find((x) => x.id === r.sh.milestone); return m ? m.name : ''; }, edit: 'ms' },
     { k: 'hoursBudget', l: 'Hrs bud', get: (r) => Number(r.sh.hoursBudget) || 0, edit: 'num' },
     { k: 'hoursActual', l: 'Hrs act', get: (r) => Number(r.sh.hoursActual) || 0, edit: 'num' },
@@ -1470,6 +1475,7 @@ tbl('rstat', ['Status', 'Sheets', 'Share'], M.STATUSES.map((x) => h('tr', {}, h(
     { k: 'deps', l: 'Links', get: (r) => M.blockedBy(st, r.sh).length * 100 + M.needsUpdate(st, { t: 'sheet', id: r.sh.id }).length, show: (r) => {
       const ref = { t: 'sheet', id: r.sh.id }, lo = M.linksOf(st, ref), b = r.sh.status === 'Done' ? 0 : M.blockers(st, ref).length, u = M.needsUpdate(st, ref).length;
       return [b ? '⛓ ' + b : '', u ? '⟳ update' : '', lo.in.length + lo.out.length && !b && !u ? '↔ ' + (lo.in.length + lo.out.length) : ''].filter(Boolean).join(' '); } },
+    { k: 'series', l: 'Series', get: (r) => r.sh.series },
     { k: 'notes', l: 'Notes', get: (r) => r.sh.notes, edit: 'text' },
   ];
   const DEFAULT_COLS = ['sub', 'discipline', 'section', 'road', 'number', 'title', 'range', 'status', 'pct', 'owner', 'due', 'milestone', 'hoursBudget', 'hoursActual', 'qc', 'deps'];
@@ -2860,7 +2866,7 @@ tbl('rstat', ['Status', 'Sheets', 'Share'], M.STATUSES.map((x) => h('tr', {}, h(
   $('#zIn').addEventListener('click', () => { const v = $('#viewport'); zoomAt(1.25, v.clientWidth / 2, v.clientHeight / 2); });
   $('#zOut').addEventListener('click', () => { const v = $('#viewport'); zoomAt(0.8, v.clientWidth / 2, v.clientHeight / 2); });
   $('#zFit').addEventListener('click', () => fit());
-  $('#xAll').addEventListener('click', () => { ui.collapsed = M.collapseLevel(st, 5); saveUI(); renderTree(); fit(); });
+  $('#xAll').addEventListener('click', () => { ui.collapsed = M.collapseLevel(st, 5); saveUI(); renderTree(); fit(true); });
   $('#cAll').addEventListener('click', () => setLevel(2));
   $('#lvlSel').addEventListener('change', (e) => { if (e.target.value !== '') setLevel(Number(e.target.value)); e.target.value = ''; });
   $('#railBtn').addEventListener('click', () => { const open = !document.body.classList.contains('rail-open'); document.body.classList.toggle('rail-open', open); $('#railBtn').setAttribute('aria-expanded', String(open)); });
@@ -2927,6 +2933,7 @@ tbl('rstat', ['Status', 'Sheets', 'Share'], M.STATUSES.map((x) => h('tr', {}, h(
   window.addEventListener('storage', (e) => { if (e.key === KEY && e.newValue) { st = M.migrate(JSON.parse(e.newValue)); hist.cur = e.newValue; renderAll(); } });
 
   /* ---------- start ---------- */
+  document.documentElement.classList.add('intro'); setTimeout(() => document.documentElement.classList.remove('intro'), 1600);
   applyTheme();
   applyReportFont();
   st = load();

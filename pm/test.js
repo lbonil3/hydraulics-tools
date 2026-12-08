@@ -1979,6 +1979,25 @@ t('v3.21 prefixes, per-package ranges, overflow, and stable renumbering', () => 
   const hit = plan.items.find((it) => it.f && it.f.title === 'Bee');
   assert.ok(hit && hit.f.number === 'B-80');
 });
+t('v3.30 theme: loaded after style.css, screen only, local font with its license', () => {
+  const fs = require('fs'), path = require('path');
+  const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, 'theme', 'theme.css'), 'utf8');
+  assert.ok(html.indexOf('href="style.css"') < html.indexOf('href="theme/theme.css"'), 'theme after style.css');
+  assert.ok(html.indexOf('href="../ui/tool.css"') < html.indexOf('href="theme/theme.css"'), 'theme after the shared tool.css');
+  /* everything but @font-face sits inside @media screen, so printed reports keep their paper styles */
+  const rest = css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/@font-face\s*\{[^}]+\}/g, '').trim();
+  assert.ok(rest.startsWith('@media screen{') && rest.endsWith('}'), 'screen only');
+  const urls = [...css.matchAll(/url\("fonts\/([^"]+\.woff2)"\)/g)].map((m) => m[1]);
+  const files = fs.readdirSync(path.join(__dirname, 'theme', 'fonts')).filter((f) => f.endsWith('.woff2')).sort();
+  assert.deepStrictEqual(files, [...new Set(urls)].sort());
+  assert.ok(/SIL Open Font License/.test(fs.readFileSync(path.join(__dirname, 'theme', 'fonts', 'OFL-cmu-serif.txt'), 'utf8')));
+  assert.ok(!/https?:|fontsource|fonts\.(google|gstatic)/i.test(css));
+  for (const sel of [':root[data-theme=dark]', ':root[data-theme=light]']) assert.ok(css.includes(sel), sel);
+  /* the carry-on finder moved into the Plan menu and kept its id */
+  const plan = html.slice(html.indexOf('id="planMenu"'), html.indexOf('id="peopleMenu"'));
+  assert.ok(plan.includes('id="carryFindBtn"') && (html.match(/id="carryFindBtn"/g) || []).length === 1);
+});
 (async () => {
   let passed = 0;
   for (const [name, fn] of tests) {

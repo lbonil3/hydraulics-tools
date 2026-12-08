@@ -11,7 +11,7 @@
   <link rel="icon" type="image/png" href="../icon-192.png">
   <title>Project Tracker</title>
   <link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="../ui/tokens.css"><link rel="stylesheet" href="../ui/tool.css"><script src="../ui/shell.js"></script><script src="../ui/sense.js" defer></script>
+<link rel="stylesheet" href="../ui/tokens.css"><link rel="stylesheet" href="../ui/tool.css"><link rel="stylesheet" href="theme/theme.css"><script src="../ui/shell.js"></script><script src="../ui/sense.js" defer></script>
 </head>
 <body>
 <div class="testbar" role="note"><b>Testing mode:</b> data is NOT encrypted on this device. It stays only in this browser &mdash; export a backup regularly.</div>
@@ -40,16 +40,16 @@
     <button type="button" id="vReport" aria-pressed="false" title="Written project report with your notes">Report</button>
   </div>
   <div class="tools">
-    <button type="button" class="ibtn" id="carryFindBtn" title="Find sheets a later package repeats from an earlier package">Find carry-ons</button>
     <button type="button" class="ibtn" id="cmdkBtn" title="Jump to anything (Ctrl/Cmd+K)" aria-label="Command palette">&#8984;K</button>
     <button type="button" class="ibtn" id="undoBtn" title="Undo (Ctrl/Cmd+Z)" aria-label="Undo" disabled>&#8630;</button>
     <button type="button" class="ibtn" id="redoBtn" title="Redo (Ctrl/Cmd+Shift+Z)" aria-label="Redo" disabled>&#8631;</button>
     <details class="menu" id="planMenu">
-      <summary class="ibtn" title="Sheet index, PP calculator, milestones, CSV import">Plan<span class="caret" aria-hidden="true">&#9662;</span></summary>
+      <summary class="ibtn" title="Sheet index, PP calculator, milestones, carry-ons, CSV import">Plan<span class="caret" aria-hidden="true">&#9662;</span></summary>
       <div class="menupop" role="menu">
         <button type="button" class="mitem" role="menuitem" id="idxBtn" title="Project sheet index">Sheet index</button>
         <button type="button" class="mitem" role="menuitem" id="ppBtn" title="PP sheet calculator">PP calc</button>
         <button type="button" class="mitem" role="menuitem" id="msBtn" title="Milestones">Milestones</button>
+        <button type="button" class="mitem" role="menuitem" id="carryFindBtn" title="Find sheets a later package repeats from an earlier package">Find carry-ons</button>
         <button type="button" class="mitem" role="menuitem" id="csvBtn" title="Import roads and sheets from a CSV or pasted Excel rows (or drop a .csv anywhere)">Import CSV</button>
       </div>
     </details>
