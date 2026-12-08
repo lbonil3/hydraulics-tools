@@ -1992,13 +1992,14 @@
   }
 
   /* v3.3 printable report data: header meta, executive metrics, per-branch tree with roads / station ranges, dependencies, workload, recent changes */
-  const REPORT_META = ['preparedFor', 'preparedBy', 'scope', 'reportNo'];
+  const REPORT_META = ['preparedFor', 'preparedBy', 'scope', 'reportNo', 'since'];
   function setReportMeta(st, k, v) {
     if (REPORT_META.indexOf(k) < 0) throw new Error('Bad report field');
     const t = String(v == null ? '' : v).trim().slice(0, 200);
+    if (k === 'since' && t && !/^\d{4}-\d{2}-\d{2}$/.test(t)) throw new Error('Use a date like 2026-11-24.');
     st.project.report = Object.assign({}, st.project.report); if (t) st.project.report[k] = t; else delete st.project.report[k];
   }
-  function reportMeta(st) { const m = (st.project && st.project.report) || {}; return { preparedFor: m.preparedFor || '', preparedBy: m.preparedBy || '', scope: m.scope || '', reportNo: m.reportNo || '' }; }
+  function reportMeta(st) { const m = (st.project && st.project.report) || {}; return { preparedFor: m.preparedFor || '', preparedBy: m.preparedBy || '', scope: m.scope || '', reportNo: m.reportNo || '', since: m.since || '' }; }
   function printReport(st, today) {
     today = today || todayISO();
     const R = report(st, today), F = flags(st), all = allSheets(st);
@@ -2082,6 +2083,52 @@
     const work = P.workload.map((w) => { const mine = all.filter((x) => (x.sh.owner || 'Unassigned') === w.owner && x.sh.status !== 'Done');
       return { owner: w.owner, open: w.open, bullets: [w.open + ' open of ' + w.total, w.overdue ? pl(w.overdue, 'overdue') : null, w.due7 ? w.due7 + ' due in 7 days' : null, nextDue(mine)[0] ? 'Next: ' + nextDue(mine)[0] : null].filter(Boolean) }; });
     return { today, takeaways, attention, next, branches, deps, work, GROUPS };
+  }
+  /* v3.35 report digest: what changed in the reporting period, the pace needed for the next milestone, and the biggest risk.
+     Read from the change log (st.log keeps the last 500 entries), so it is derived only and never changes the data.
+     A bulk edit logs one line without sheet names: it is counted, not listed. */
+  function reportDigest(st, today, since) {
+    today = today || todayISO();
+    since = /^\d{4}-\d{2}-\d{2}$/.test(String(since || '')) && since < today ? since : addDays(today, -14);
+    const days = Math.max(1, Math.round((Date.parse(today + 'T12:00:00Z') - Date.parse(since + 'T12:00:00Z')) / 864e5));
+    const all = allSheets(st), byId = new Map(all.map((r) => [r.sh.id, r]));
+    const lab = (r) => { const no = sheetNumberText(st, r.sh); return subTag(r.sub) + ' / ' + (no ? '#' + no + ' ' : '') + r.sh.title; };
+    const latest = new Map(); let bulk = { Done: 0, 'In review': 0, 'In progress': 0 }, added = 0;
+    let firstLog = null;
+    for (const l of st.log || []) {
+      const d = l.t ? todayISO(new Date(l.t)) : ''; if (!d) continue;
+      if (!firstLog || d < firstLog) firstLog = d;
+      if (d < since || d > today) continue;
+      const m = /\bstatus → (Done|In review|In progress)\b/.exec(l.msg || '');
+      if (m && l.ref && l.ref.t === 'sheet') { const r = byId.get(l.ref.id); if (r && !latest.has(r.sh.id)) latest.set(r.sh.id, { r, t: l.t, to: m[1] }); continue; }
+      const b = /^Bulk edit (\d+) sheets: .*\bstatus → (Done|In review|In progress)\b/.exec(l.msg || '');
+      if (b) { bulk[b[2]] += Number(b[1]); continue; }
+      const a = /^Added (?:sheet\b|(\d+) (?:standard )?sheets?\b)/.exec(l.msg || ''); if (a) added += a[1] ? Number(a[1]) : 1;
+    }
+    /* the log is newest first, so each sheet keeps only its latest move in the period, and only while it still has that status */
+    const list = (k) => [...latest.values()].filter((x) => x.to === k && x.r.sh.status === k).sort((a, b) => a.t < b.t ? 1 : -1).map((x) => ({ label: lab(x.r), owner: x.r.sh.owner || '', t: x.t }));
+    const done = list('Done'), review = list('In review'), started = list('In progress');
+    const nDone = done.length + bulk.Done;
+    const perWeek = Math.round(nDone / days * 7 * 10) / 10;
+    /* next milestone with a date after today */
+    const R = report(st, today);
+    const nm = R.milestones.filter((m) => m.m.date && m.m.date >= today && m.pct < 100).sort((a, b) => a.m.date < b.m.date ? -1 : 1)[0] || null;
+    let pace = null;
+    if (nm) {
+      const tied = all.filter((r) => r.sh.milestone === nm.m.id);
+      const open = (tied.length ? tied : all).filter((r) => r.sh.status !== 'Done').length;
+      const left = Math.max(0, Math.round((Date.parse(nm.m.date + 'T12:00:00Z') - Date.parse(today + 'T12:00:00Z')) / 864e5));
+      const need = left ? Math.round(open / (left / 7) * 10) / 10 : open;
+      pace = { name: nm.m.name, date: nm.m.date, days: left, open, scope: tied.length ? 'milestone' : 'all', need, have: perWeek, onTrack: open === 0 || perWeek >= need };
+    }
+    /* biggest risk: the owner holding the most overdue sheets, else the most due soon */
+    const od = {}; for (const r of R.overdue) { const k = r.sh.owner || 'Unassigned'; od[k] = (od[k] || 0) + 1; }
+    const top = Object.entries(od).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0];
+    const lateMs = R.milestones.filter((m) => m.late);
+    const risk = lateMs.length ? { kind: 'milestone', text: lateMs[0].m.name + ' (' + lateMs[0].m.date + ') has passed ' + (lateMs[0].total ? 'with ' + lateMs[0].done + ' of ' + lateMs[0].total + ' of its sheets done' : 'and has no sheets assigned to it') }
+      : R.overdue.length ? { kind: 'overdue', text: R.overdue.length + ' overdue ' + (R.overdue.length === 1 ? 'sheet' : 'sheets') + (top ? ', ' + top[1] + ' with ' + top[0] : '') }
+      : pace && !pace.onTrack ? { kind: 'pace', text: 'Pace is below what ' + pace.name + ' needs' } : null;
+    return { since, today, days, done, review, started, bulk, added, nDone, perWeek, pace, risk, logFrom: firstLog, partial: !!firstLog && firstLog > since };
   }
   function narrativeText(st, today) {
     const N = narrative(st, today), L = [(st.project.name || 'Project') + ' — status summary as of ' + N.today, '', N.project];
@@ -3204,7 +3251,7 @@
       if (!Object.keys(e).length) delete st.props[k];
     }
   }
-  return { isTrunkSec, trunkSources, planCopyTrunk, copyTrunkLines, isStdSec, standardsForSection, addStandardSheets, STANDARD_SHEETS, isLatSec, isPondSec, isBoxSec, isOptCountSec, isPlainCountSec, isSheetCountSec, countManaged, unitKind, unitSlots, unitSheets, unitGroups, unitLoose, viewUnitGroups, viewRoadGroups, viewDamGroups, sheetsInOrder, packageBuckets, carryDisplayGroup, bySheetNumber, unitTitle, unitNoun, planUnitCount, setUnitCount, setPondCount, setBoxCount, setPondName, syncUnits, isCarryOn, carryOrigin, carriersOf, carryChain, carryCandidates, addCarryOn, removeCarryOn, findCarryOns, linkAsCarryOn, linkExactCarryOns, ignoreCarryPair, resetCarryIgnore, normSheetTitle, planSheetCount, setSheetCount, sheetCountSheets, isHydSec, hydTitle, hydSheets, planHydCount, setHydCount, syncHyd, damBranches, damBranchOf, damBranchSheets, damLoose, findDamBranch, damBranchLinked, ensureDamBranch, syncDamBranches, unlinkDamBranch, deleteDamBranch, damSection, damTitle, damRanges, damCopiesOf, damSources, planDam, applyDam, damOutOfSync, resyncDam, unlinkDam, roadAlign, roadWithAlign, groupAligns, sheetAlign, PROP_FIELDS, propTarget, getProps, setProps, rollup, pruneProps, reportOutline, setReportMeta, reportMeta, printReport, rgSlug, rgKey, roadGroups, sheetRange, rangeText, sheetGroupSlug, sheetsOfGroup, otherSheets, sheetScale, computedRange, setSheetRange, resetSheetRange, rangeWarnings, syncPP, upgrade32, subName, subTag, subLabel, subCustom, checkSubName, renameSub, SCHEMA, CSV_FIELDS, CSV_HEAD, parseCSV, detectMapping, parseDate, normStatus, normDisc, normScale, findSecDef, planCSV, applyCSV, exportImportCSV, csvTemplate, narrative, narrativeText, setReportNote, recentChanges, bulkUpdate, bulkDelete, paletteSearch,
+  return { isTrunkSec, trunkSources, planCopyTrunk, copyTrunkLines, isStdSec, standardsForSection, addStandardSheets, STANDARD_SHEETS, isLatSec, isPondSec, isBoxSec, isOptCountSec, isPlainCountSec, isSheetCountSec, countManaged, unitKind, unitSlots, unitSheets, unitGroups, unitLoose, viewUnitGroups, viewRoadGroups, viewDamGroups, sheetsInOrder, packageBuckets, carryDisplayGroup, bySheetNumber, unitTitle, unitNoun, planUnitCount, setUnitCount, setPondCount, setBoxCount, setPondName, syncUnits, isCarryOn, carryOrigin, carriersOf, carryChain, carryCandidates, addCarryOn, removeCarryOn, findCarryOns, linkAsCarryOn, linkExactCarryOns, ignoreCarryPair, resetCarryIgnore, normSheetTitle, planSheetCount, setSheetCount, sheetCountSheets, isHydSec, hydTitle, hydSheets, planHydCount, setHydCount, syncHyd, damBranches, damBranchOf, damBranchSheets, damLoose, findDamBranch, damBranchLinked, ensureDamBranch, syncDamBranches, unlinkDamBranch, deleteDamBranch, damSection, damTitle, damRanges, damCopiesOf, damSources, planDam, applyDam, damOutOfSync, resyncDam, unlinkDam, roadAlign, roadWithAlign, groupAligns, sheetAlign, PROP_FIELDS, propTarget, getProps, setProps, rollup, pruneProps, reportOutline, reportDigest, setReportMeta, reportMeta, printReport, rgSlug, rgKey, roadGroups, sheetRange, rangeText, sheetGroupSlug, sheetsOfGroup, otherSheets, sheetScale, computedRange, setSheetRange, resetSheetRange, rangeWarnings, syncPP, upgrade32, subName, subTag, subLabel, subCustom, checkSubName, renameSub, SCHEMA, CSV_FIELDS, CSV_HEAD, parseCSV, detectMapping, parseDate, normStatus, normDisc, normScale, findSecDef, planCSV, applyCSV, exportImportCSV, csvTemplate, narrative, narrativeText, setReportNote, recentChanges, bulkUpdate, bulkDelete, paletteSearch,
     linkCheck, copySegment, copyRoad: copySegment, splitSegment, splitRoad: splitSegment, touching, mergeSegments, mergeRoads: mergeSegments, allSegs, allRoads: allSegs, previewStations, setStations, shiftStations, applyStationRows, parseTSV,
     TREE_LEVELS, collapseLevel, focusBranch, report, history, weekView, DEFAULT_NUMBERING, rangeFor, suggestNumber, numberIssues, allNumberIssues, autoNumber, renumberPreview, applyRenumber, orderedRows, setRange, addRange, removeRange, rangeOverlaps, setPackagePrefix, setNumbering, numberingMode, fillGaps, sheetPrefix, sheetNumberText, numVal, storeNumber, cleanPrefix,
     addIndexItem, updateIndexItem, removeIndexItem, moveIndexItem, planIndex, applyIndex, indexToTemplates, segLabel, roads, guessDiscipline, branchStats, discStats,

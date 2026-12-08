@@ -1,4 +1,4 @@
-/* Project Tracker v3.34 (testing mode: plain JSON in localStorage, no login).
+/* Project Tracker v3.35 (testing mode: plain JSON in localStorage, no login).
    Storage keys: pm.data.v3 (project JSON), pm.ui.v3 (view prefs, including the report font).
    v2 data (pm.data.v2) is never modified: on first v3 start it is copied to pm.data.v2.pre-v3-backup and migrated into pm.data.v3.
    Old encrypted v1 vault (pm.vault.v1) is only read for one-time migration. */
@@ -347,11 +347,32 @@
         return [sv('line', { class: 'rmsl', x1: xm, x2: xm, y1: y - (i % 2 ? 26 : 14), y2: y }), sv('circle', { class: 'rms ' + k, cx: xm, cy: y, r: 4 }),
           sv('text', { class: 'rmst', x: xm, y: y - (i % 2 ? 29 : 17), 'text-anchor': xm < 60 ? 'start' : xm > W - 60 ? 'end' : 'middle' }, m.m.name)]; }));
   }
+  const stCls = (k) => 's-' + String(k).toLowerCase().replace(/\s+/g, '-');
+  /* a road drawn as a station line: each plan & profile sheet is a block coloured by its status, labelled with its sheet number */
+  function rstations(r) {
+    const segs = r.sheets.map((x) => { const m = String(x.range).replace(/\s*\*$/, '').split(' – '); return { x, a: M.parseStation(m[0]), b: M.parseStation(m[1]) }; }).filter((q) => Number.isFinite(q.a) && Number.isFinite(q.b) && q.b > q.a);
+    if (!segs.length) return null;
+    const lo = Math.min(...segs.map((q) => q.a)), hi = Math.max(...segs.map((q) => q.b));
+    const W = 640, x0 = 4, x1 = W - 4, X = (v) => x0 + (x1 - x0) * (v - lo) / (hi - lo || 1);
+    const ticks = [...new Set(segs.flatMap((q) => [q.a, q.b]))].sort((a, b) => a - b);
+    const shown = []; for (const t of ticks) if (t === lo || t === hi || (X(t) - X(shown.length ? shown[shown.length - 1] : -1e9) > 46 && X(hi) - X(t) > 46)) shown.push(t);
+    return sv('svg', { class: 'rsta', viewBox: '0 0 ' + W + ' 36', 'aria-hidden': 'true' },
+      segs.map((q) => { const w = X(q.b) - X(q.a), lab = q.x.number ? '#' + q.x.number : q.x.label.replace(/^PP /, '');
+        return [sv('rect', { class: 'rss ' + stCls(q.x.status), x: X(q.a), y: 3, width: Math.max(.5, w), height: 14 }), w > 26 ? sv('text', { class: 'rstl' + (q.x.status === 'Not started' ? '' : ' inv'), x: X(q.a) + w / 2, y: 13.2, 'text-anchor': 'middle' }, lab) : null]; }),
+      ticks.map((t) => sv('line', { class: 'rnt', x1: X(t), x2: X(t), y1: 17, y2: 21 })),
+      shown.map((t) => sv('text', { class: 'rnlab', x: X(t), y: 31, 'text-anchor': t === lo ? 'start' : t === hi ? 'end' : 'middle' }, M.formatStation(t))));
+  }
+  /* sheets per week: what the next milestone needs against the recent pace */
+  function rpace(p) {
+    const mx = Math.max(p.need, p.have, 1) * 1.15, W = 300, x0 = 70, X = (v) => x0 + (W - x0 - 60) * v / mx;
+    const row = (y, lab, v, cls) => [sv('text', { class: 'rpl', x: 0, y: y + 8 }, lab), sv('rect', { class: 'rbt', x: x0, y, width: W - x0 - 60, height: 10 }), v ? sv('rect', { class: cls, x: x0, y, width: X(v) - x0, height: 10 }) : null, sv('text', { class: 'rpv', x: X(v) + 5, y: y + 8.5 }, v + ' / wk')];
+    return sv('svg', { class: 'rpace', viewBox: '0 0 ' + W + ' 40', 'aria-hidden': 'true' }, row(3, 'Needed', p.need, 'rpn'), row(23, 'Recent pace', p.have, p.onTrack ? 'rph ok' : 'rph low'));
+  }
   function renderReport() {
     document.documentElement.classList.toggle('engprint', ui.rptType === 'eng');
     if (ui.rptType === 'eng') return renderEngPrint();
     if (ui.rptType === 'work') return renderWorkPrint();
-    const P = M.printReport(st), R = P.R, O = rptOpts(), MAX = 12;
+    const P = M.printReport(st), R = P.R, O = rptOpts(), MAX = 12, G = M.reportDigest(st, R.today, P.meta.since);
     const pct = (x) => Math.round(x) + '%';
     const blank = (v, ph) => v ? h('span', {}, v) : h('span', { class: 'rblank' }, ph);
     const subsAll = M.orderedSubs(st);
@@ -374,9 +395,10 @@
     const groupList = (g) => h('ul', { class: 'rbul rgroups' }, B.GROUPS.map((k) => { const v = g[k]; const n = typeof v === 'number' ? v : v.length;
       return h('li', { class: 'rg-' + k.toLowerCase().replace(/\s+/g, '-') }, h('b', {}, GSYM[k] + ' ' + k + ': '), typeof v === 'number' ? n + (n === 1 ? ' section' : ' sections') : n ? (k === 'Not started' && n > 4 ? cap(v.map((x) => x.replace(/ \(0\/0\)$/, '')), 6).join(', ') : null) : 'none',
         typeof v !== 'number' && n && !(k === 'Not started' && n > 4) ? ul(cap(v, 8)) : null); }));
-    const roadList = (roads) => roads.length ? h('div', { class: 'rroadsb' }, h('ul', { class: 'rbul rroads' }, roads.map((r) => h('li', {}, h('b', {}, 'Road: ' + r.name), h('span', { class: 'rm' }, ' · ' + r.sec),
-      h('ul', { class: 'rbul' }, r.aligns && r.aligns.length ? h('li', { class: 'ralign' }, 'Alignment: ' + r.aligns.join(', ')) : null, h('li', {}, 'Stations: ' + r.spans.join(', ')), r.scale ? h('li', {}, 'Scale: ' + r.scale) : null, h('li', {}, 'PP sheets: ' + r.pp),
-        r.sheets.length ? h('li', {}, 'Sheet ranges:', h('ul', { class: 'rbul rranges' }, r.sheets.map((x) => h('li', {}, h('span', { class: 'rnw' }, x.label + (x.number ? ' (#' + x.number + ')' : '') + ': ' + x.range), ' ', rchip(x.status))))) : null))))) : null;
+    const roadList = (roads) => roads.length ? h('div', { class: 'rroadsb' }, roads.map((r) => { const strip = rstations(r), dn = r.sheets.filter((x) => x.status === 'Done').length;
+      return h('div', { class: 'rroad1' }, h('div', { class: 'rroadh' }, h('b', {}, r.name), h('span', { class: 'rm' }, ' · ' + r.sec + (r.aligns && r.aligns.length ? ' · Alignment ' + r.aligns.join(', ') : '')),
+          h('span', { class: 'rh3m' }, 'Sta ' + r.spans.join(', ') + (r.scale ? ' · ' + r.scale : '') + ' · ' + dn + ' / ' + r.pp + ' PP done')),
+        strip || (r.sheets.length ? h('p', { class: 'rm' }, r.sheets.map((x) => x.label + ': ' + x.range).join(' · ')) : null)); })) : null;
 
     const body = [];
     /* cover / title block */
@@ -388,11 +410,19 @@
         h('dt', {}, 'Report no.'), h('dd', {}, blank(P.meta.reportNo, '—')),
         h('dt', {}, 'Prepared for'), h('dd', {}, blank(P.meta.preparedFor, '________________________')),
         h('dt', {}, 'Prepared by'), h('dd', {}, blank(P.meta.preparedBy, '________________________')),
+        h('dt', {}, 'Period'), h('dd', {}, G.since + ' to ' + G.today + ' (' + G.days + ' days)'),
+        h('dt', {}, 'Next milestone'), h('dd', {}, G.pace ? G.pace.name + ' · ' + G.pace.date : blank('', '—')),
         h('dt', { class: 'rwide' }, 'Scope'), h('dd', { class: 'rwide' }, scope))));
     const tocBox = h('nav', { class: 'rtoc' }); body.push(tocBox);
 
     /* 1 executive summary */
     const upd = P.deps.update.length;
+    const pl = (n, w, ws) => n + ' ' + (n === 1 ? w : ws || w + 's');
+    const highlights = [
+      h('span', {}, h('b', {}, 'This period: '), pl(G.nDone, 'sheet') + ' finished, ' + G.review.length + ' sent to review, ' + G.started.length + ' started since ' + G.since + '.'),
+      G.pace ? h('span', {}, h('b', {}, 'Pace: '), G.pace.name + ' is in ' + pl(G.pace.days, 'day') + '. ' + pl(G.pace.open, 'open sheet') + ' need ' + G.pace.need + ' a week; the recent pace is ' + G.pace.have + ' a week', h('b', { class: G.pace.onTrack ? 'rok' : 'rlow' }, G.pace.onTrack ? ' (on track).' : ' (behind).')) : null,
+      G.risk ? h('span', {}, h('b', {}, 'Biggest risk: '), G.risk.text + '.') : null,
+      h('span', {}, h('b', {}, 'By discipline: '), R.discs.map((d) => d.disc + ' ' + pct(d.pct) + ' (' + d.done + ' / ' + d.total + ')').join(' · '))].filter(Boolean);
     const kp = (v, l, bad) => h('div', { class: 'rk' + (bad ? ' rbad' : '') }, h('b', {}, String(v)), h('span', {}, l));
     body.push(h('section', { class: 'rsec' }, H2('Executive summary', 'exec'),
       h('div', { class: 'rkpis' },
@@ -402,8 +432,9 @@
         kp(R.overdue.length, 'overdue', R.overdue.length), kp(R.blocked.length, 'blocked', R.blocked.length), kp(upd, 'need update', upd), kp(R.due7.length, 'due in 7 days')),
       rstrip(R.counts, R.overall.total),
       B ? [h('p', { class: 'rlead' }, String(P.N.project).split(/(?<=\.)\s/)[0]),
-        h('div', { class: 'rcols' }, h('div', { class: 'rbox' }, h('h3', {}, 'Key takeaways'), ul(B.takeaways)),
-          h('div', { class: 'rbox ratt' }, h('h3', {}, '⚠ Attention needed'), B.attention.length ? h('ul', { class: 'rbul' }, B.attention.map((a) => h('li', { class: 'ra-' + a.kind }, h('b', {}, a.text), ul(a.items)))) : h('p', { class: 'rm' }, 'Nothing needs attention: no overdue, due-soon, blocked, needs-update or unassigned items.'))),
+        h('div', { class: 'rcols' }, h('div', { class: 'rbox' }, h('h3', {}, 'Highlights'), ul(highlights)),
+          h('div', { class: 'rbox ratt' }, h('h3', {}, '⚠ Attention needed'), B.attention.length ? h('ul', { class: 'rbul' }, B.attention.map((a) => { const its = a.items.filter((x) => !/^\+ \d+ more/.test(x)), n = parseInt(a.text, 10) || its.length;
+            return h('li', { class: 'ra-' + a.kind }, h('b', {}, a.text), ul(its.slice(0, 3).concat(n > 3 ? [h('span', { class: 'rm' }, '+ ' + (n - 3) + ' more' + (/overdue|due7/.test(a.kind) ? ' in Schedule' : ''))] : []))); })) : h('p', { class: 'rm' }, 'Nothing needs attention: no overdue, due-soon, blocked, needs-update or unassigned items.'))),
         h('h3', {}, 'Next steps'), h('ol', { class: 'rbul rnext' }, B.next.map((x) => h('li', {}, x)))] : h('p', { class: 'rlead' }, P.N.project),
 nt(P.N.note)));
 
@@ -413,15 +444,36 @@ nt(P.N.note)));
         h('td', { class: 'rnw' }, d.done + ' / ' + d.total), h('td', { class: 'rnw' }, rbar(d.pct), pct(d.pct)), h('td', { class: 'rnw' }, w.done + ' / ' + w.total), h('td', { class: 'rnw' }, rbar(w.pct), pct(w.pct)),
         h('td', { class: 'rnumc' }, String(x.pp)), h('td', { class: 'rnumc' }, String(d.overdue + w.overdue)), h('td', { class: 'rnumc' }, String(d.blocked + w.blocked))); }))));
 
+    /* this period: what moved, and the pace the next milestone needs */
+    const moves = [].concat(G.done.map((x) => Object.assign({ to: 'Done' }, x)), G.review.map((x) => Object.assign({ to: 'In review' }, x)), G.started.map((x) => Object.assign({ to: 'In progress' }, x))).sort((a, b) => a.t < b.t ? 1 : -1);
+    const MV = 15, when = (t) => new Date(t).toLocaleDateString([], { month: 'short', day: 'numeric' });
+    body.push(h('section', { class: 'rsec' }, H2('This period', 'period'),
+      h('p', { class: 'rm' }, 'Changes from ' + G.since + ' to ' + G.today + ', read from the change log.' + (G.partial ? ' The log starts on ' + G.logFrom + ', so earlier changes are not counted.' : '')),
+      h('div', { class: 'rkpis rk3' }, h('div', { class: 'rk' }, h('b', { class: 'rok' }, String(G.nDone)), h('span', {}, '● finished')), h('div', { class: 'rk' }, h('b', {}, String(G.review.length)), h('span', {}, '◑ sent to review')), h('div', { class: 'rk' }, h('b', {}, String(G.started.length)), h('span', {}, '◔ started')),
+        h('div', { class: 'rk' }, h('b', {}, String(G.perWeek)), h('span', {}, 'finished per week'))),
+      G.pace ? [h('h3', {}, 'Pace to ' + G.pace.name + ' (' + G.pace.date + ', ' + pl(G.pace.days, 'day') + ' left)'), rpace(G.pace),
+        h('p', { class: 'rm' }, pl(G.pace.open, 'open sheet') + (G.pace.scope === 'milestone' ? ' assigned to this milestone' : ' in the project (no sheets are assigned to this milestone yet)') + '. ' + (G.pace.onTrack ? 'At the recent pace they finish in time.' : G.pace.have ? 'At the recent pace they need about ' + pl(Math.round(G.pace.open / G.pace.have * 7), 'day') + ', which is after the milestone.' : 'No sheet was finished in this period, so there is no pace to project yet.'))] : null,
+      moves.length ? tbl('rmoves', ['When', 'Sheet', 'Owner', 'Now'], moves.slice(0, MV).map((x) => h('tr', {}, h('td', { class: 'rnw' }, when(x.t)), h('td', {}, x.label), h('td', {}, x.owner || '—'), h('td', {}, rchip(x.to)))).concat(moves.length > MV ? [h('tr', { class: 'rmore' }, h('td', { colspan: 4 }, '+ ' + (moves.length - MV) + ' more'))] : [])) : none('No sheet changed status in this period.'),
+      G.bulk.Done + G.bulk['In review'] + G.bulk['In progress'] ? h('p', { class: 'rm' }, 'Bulk edits in the period also moved ' + [G.bulk.Done ? G.bulk.Done + ' to Done' : '', G.bulk['In review'] ? G.bulk['In review'] + ' to In review' : '', G.bulk['In progress'] ? G.bulk['In progress'] + ' to In progress' : ''].filter(Boolean).join(', ') + ' (counted above, not listed).') : null));
+
+    /* PS&E submittal stages, when a package has its checklist started */
+    const PS = window.PMPse, psum = PS ? PS.summary(st, M.orderedSubs(st), R.today).filter((x) => x.started) : [];
+    if (psum.length) body.push(h('section', { class: 'rsec' }, H2('PS&E submittal stages', 'pse'),
+      h('p', { class: 'rm' }, 'Drainage PS&E tasks done per TxDOT submittal stage (N/A tasks left out). ▸ marks the stage each package is working toward.'),
+      tbl('rpse', ['Package'].concat(PS.STAGES.map((x) => x.short), ['Overall']), psum.map((x) => { const cur = PS.currentStage(st, x.sub.id);
+        return h('tr', {}, h('td', {}, h('b', {}, M.subLabel(x.sub))), x.stages.map((g) => h('td', { class: 'rnw' + (g.stage.key === cur ? ' rcur' : '') }, g.stats.total ? [(g.stage.key === cur ? '▸ ' : '') + g.stats.done + ' / ' + g.stats.total, h('br'), rbar(g.stats.pct)] : '—')),
+          h('td', { class: 'rnw' }, x.all.done + ' / ' + x.all.total, h('br'), rbar(x.all.pct))); }))));
+
     /* 3–4 written summary per branch and sub-project */
     for (const D of P.N.discs) {
       const T = P.tree.find((t) => t.disc === D.disc);
       body.push(h('section', { class: 'rsec rnarr ' + DINFO[D.disc].cls }, H2(D.disc + ' summary', 'sum-' + DINFO[D.disc].cls),
-        B ? (() => { const Bb = B.branches.find((b) => b.disc === D.disc); return [h('p', { class: 'rlead' }, Bb.lead), ul(Bb.facts, 'rfacts'), groupList(Bb.groups)]; })() : h('p', { class: 'rlead' }, D.text), nt(D.note),
+        B ? (() => { const Bb = B.branches.find((b) => b.disc === D.disc); return [h('p', { class: 'rlead' }, Bb.lead), ul(Bb.facts.slice(1), 'rfacts'), groupList(Bb.groups)]; })() : h('p', { class: 'rlead' }, D.text), nt(D.note),
         D.subs.map((x) => { const S = T.subs.find((y) => y.sub === x.sub).stats;
           if (B) { const Bs = B.branches.find((b) => b.disc === D.disc).subs.find((y) => y.sub === x.sub);
-            return h('div', { class: 'rsub' }, h('h3', {}, h('span', { class: 'rcode' }, x.sub.code), ' ' + M.subName(x.sub), h('span', { class: 'rh3m' }, D.disc + ' · ' + pct(S.pct) + ' · ' + S.done + ' / ' + S.total + ' sheets' + (S.pp ? ' · ' + S.pp + ' PP' : ''))),
-              Bs.lead ? h('p', {}, Bs.lead) : null, ul(Bs.facts, 'rfacts'), groupList(Bs.groups), roadList(Bs.roads), nt(x.note)); }
+            const head = h('h3', {}, h('span', { class: 'rcode' }, x.sub.code), ' ' + M.subName(x.sub), h('span', { class: 'rh3m' }, D.disc + ' · ' + pct(S.pct) + ' · ' + S.done + ' / ' + S.total + ' sheets' + (S.pp ? ' · ' + S.pp + ' PP' : '')));
+            if (!S.total && !Bs.roads.length) return h('div', { class: 'rsub rempty' }, head, h('p', { class: 'rm' }, 'No ' + D.disc + ' sheets or roads entered yet.'), nt(x.note));
+            return h('div', { class: 'rsub' }, head, Bs.lead ? h('p', {}, Bs.lead) : null, ul(Bs.facts.slice(1), 'rfacts'), groupList(Bs.groups), roadList(Bs.roads), nt(x.note)); }
           return h('div', { class: 'rsub' }, h('h3', {}, h('span', { class: 'rcode' }, x.sub.code), ' ' + M.subName(x.sub), h('span', { class: 'rh3m' }, D.disc + ' · ' + pct(S.pct) + ' · ' + S.done + ' / ' + S.total + ' sheets' + (S.pp ? ' · ' + S.pp + ' PP' : ''))),
             h('p', {}, x.text.replace(/^[^—]*— \w+: /, '')), nt(x.note),
             x.secs.length ? h('ul', { class: 'rsecs' }, x.secs.map((y) => h('li', {}, y.text || y.sec.title, y.note ? h('span', { class: 'rnotep' }, ' Notes: ' + y.note) : null))) : null); })));
@@ -446,7 +498,7 @@ nt(P.N.note)));
     const dueRow = (r) => h('tr', {}, h('td', {}, M.subTag(r.sub) + ' · ' + DINFO[r.sh.discipline].short), h('td', {}, (M.sheetNumberText(st, r.sh) ? '#' + M.sheetNumberText(st, r.sh) + ' ' : '') + r.sh.title), h('td', { class: 'rnw' }, r.sh.due), h('td', {}, r.sh.owner || '—'), h('td', {}, rchip(r.sh.status)));
     const DH = ['Part', 'Sheet', 'Due', 'Owner', 'Status'];
     body.push(h('section', { class: 'rsec' }, H2('Schedule', 'sched'),
-      h('h3', {}, 'Milestones'), rtimeline(R.milestones, R.today), R.milestones.length ? tbl('', ['Milestone', 'Date', 'Sheets done', 'Progress'], R.milestones.map((m) => h('tr', { class: m.late ? 'rbad' : '' }, h('td', {}, m.m.name + (m.late ? ' (late)' : '')), h('td', { class: 'rnw' }, m.m.date || '—'), h('td', { class: 'rnumc' }, m.done + ' / ' + m.total), h('td', { class: 'rnw' }, rbar(m.pct), pct(m.pct))))) : none('No milestones set.'),
+      h('h3', {}, 'Milestones'), rtimeline(R.milestones, R.today), R.milestones.length ? tbl('', ['Milestone', 'Date', 'Sheets done', 'Progress'], R.milestones.map((m) => h('tr', { class: m.late ? 'rbad' : '' }, h('td', {}, m.m.name + (m.late ? ' (late)' : '')), h('td', { class: 'rnw' }, m.m.date || '—'), h('td', { class: 'rnumc' }, m.total ? m.done + ' / ' + m.total : '—'), h('td', { class: 'rnw' }, m.total ? [rbar(m.pct), pct(m.pct)] : h('span', { class: 'rm' }, 'no sheets assigned'))))) : none('No milestones set.'),
       h('h3', {}, 'Overdue (' + R.overdue.length + ')'), R.overdue.length ? tbl('', DH, R.overdue.slice(0, MAX).map(dueRow).concat([more(R.overdue.length, 5)])) : none('Nothing overdue.'),
       h('h3', {}, 'Due in the next 7 days (' + R.due7.length + ')'), R.due7.length ? tbl('', DH, R.due7.slice(0, MAX).map(dueRow).concat([more(R.due7.length, 5)])) : none('Nothing due in the next 7 days.')));
 
@@ -462,9 +514,12 @@ nt(P.N.note)));
 
     /* 8 workload */
     if (O.workload) body.push(h('section', { class: 'rsec' }, H2('Owner workload', 'work'),
-      P.workload.length ? tbl('rwork', ['Owner', 'Sheets', 'Open'].concat(M.STATUSES.map((s) => (ST_SYM[s] + ' ' + s)), ['Overdue', 'Due 7 d', 'Hours act / bud']), P.workload.map((w) => h('tr', { class: w.overdue ? 'rbad' : '' }, h('td', {}, h('b', {}, w.owner)), h('td', { class: 'rnumc' }, String(w.total)), h('td', { class: 'rnumc' }, String(w.open)),
-        M.STATUSES.map((s) => h('td', { class: 'rnumc' }, String(w.by[s]))), h('td', { class: 'rnumc' }, String(w.overdue)), h('td', { class: 'rnumc' }, String(w.due7)), h('td', { class: 'rnumc' }, w.hb || w.ha ? w.ha + ' / ' + w.hb : '—')))) : none('No sheets yet.'),
-      B && B.work.length ? h('ul', { class: 'rbul rworkb' }, B.work.map((w) => h('li', {}, h('b', {}, w.owner), ul(w.bullets)))) : null));
+      P.workload.length ? (() => { const mxT = Math.max(...P.workload.map((w) => w.total), 1), hrs = P.workload.some((w) => w.hb || w.ha);
+        const nextOf = (o) => { const w = B && B.work.find((x) => x.owner === o), n = w && w.bullets.find((b) => /^Next: /.test(b)); return n ? n.replace(/^Next: /, '') : '—'; };
+        const mix = (w) => { let x = 0; return h('span', { class: 'rmix' }, sv('svg', { viewBox: '0 0 100 8', preserveAspectRatio: 'none', 'aria-hidden': 'true' }, M.STATUSES.map((k) => { const v = w.by[k] / mxT * 100, r = v ? sv('rect', { class: 'rss ' + stCls(k), x, y: 0, width: v, height: 8 }) : null; x += v; return r; }))); };
+        return [tbl('rwork', ['Owner', 'Open / total', 'Status mix', 'Overdue', 'Due 7 d', 'Next due'].concat(hrs ? ['Hours act / bud'] : []), P.workload.map((w) => h('tr', {}, h('td', {}, h('b', {}, w.owner)), h('td', { class: 'rnumc' }, w.open + ' / ' + w.total), h('td', {}, mix(w)),
+          h('td', { class: 'rnumc' + (w.overdue ? ' rbadc' : '') }, String(w.overdue)), h('td', { class: 'rnumc' }, String(w.due7)), h('td', { class: 'rsmall' }, nextOf(w.owner)), hrs ? h('td', { class: 'rnumc' }, w.hb || w.ha ? w.ha + ' / ' + w.hb : '—') : null))),
+          h('p', { class: 'rm' }, 'Bar length is the number of sheets each person has; colours split them by status.')]; })() : none('No sheets yet.')));
 
     /* 9 recent changes */
     if (O.recent) body.push(h('section', { class: 'rsec' }, H2('Recently changed', 'recent'),
@@ -586,7 +641,7 @@ nt(P.N.note)));
     paper.value = O.paper;
     return h('section', { class: 'npart rpset', id: 'rptSet' }, h('h3', {}, 'Printed report'),
       h('div', { class: 'rpgrid' }, fld('rpFor', 'preparedFor', 'Prepared for', 'e.g. TxDOT Houston District'), fld('rpBy', 'preparedBy', 'Prepared by', 'Name, firm'),
-        fld('rpNo', 'reportNo', 'Report no.', 'e.g. 07'), fld('rpScope', 'scope', 'Scope', 'Leave blank for the default scope sentence'),
+        fld('rpNo', 'reportNo', 'Report no.', 'e.g. 07'), fld('rpSince', 'since', 'Changes since', 'YYYY-MM-DD (blank: last 14 days)'), fld('rpScope', 'scope', 'Scope', 'Leave blank for the default scope sentence'),
         h('label', { class: 'f' }, h('span', {}, 'Paper'), paper)),
       h('div', { class: 'rpchk' }, chk('rpDetail', 'detail', 'Sheet detail by section'), chk('rpDeps', 'deps', 'Dependencies'), chk('rpWork', 'workload', 'Owner workload'), chk('rpRecent', 'recent', 'Recently changed'), chk('rpBullets', 'bullets', 'Use bullet summaries (off: paragraph style)')));
   }

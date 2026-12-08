@@ -587,3 +587,19 @@ The printed status report now matches the app's clean, precise look, on white pa
 Bars and charts are SVG, so their widths are exact (CSP: no inline styles). Only the status report changes: the CSS is scoped to `.report.rstatus`, and the engineering report and work description look the same as before. Code: `rbar`, `rnumline`, `rstrip`, `rtimeline` next to `renderReport` in `pm/app.js`, and the v3.34 block at the end of `pm/style.css`.
 
 Undo: `git revert --no-edit <merge sha>` then push (no force). Data is unchanged.
+
+## v3.35 (status report content)
+
+The printed status report says more and repeats less:
+
+- **Highlights** replace "Key takeaways" (which repeated the key figures): what changed in the period, the pace the next milestone needs, the biggest risk, and each discipline's percent.
+- **This period**: sheets finished, sent to review and started since a date, the sheets per week finished, a chart of the pace needed for the next milestone against the recent pace, and a table of the sheets that moved. The period starts at the new "Changes since" field in Report → Printed report (blank: the last 14 days). It is read from the change log, so it is derived only.
+- **PS&E submittal stages**: tasks done per TxDOT stage for each package that has its PS&E checklist started, with the stage it is working toward.
+- Roads in the discipline summaries are drawn as **station strips**: one block per plan & profile sheet, coloured by status and labelled with its sheet number. They replace the bulleted sheet ranges.
+- **Owner workload** shows a status-mix bar and the next due sheet per person, instead of a column per status plus bullets.
+- "Attention needed" lists three items per kind and points to Schedule for the rest. Sub-projects with no sheets get one line. Milestones with no sheets assigned say so instead of 0 / 0.
+- The cover shows the period and the next milestone.
+
+Code: `M.reportDigest` and the `since` report field in `pm/model.js` (test "v3.35 report digest"), `rstations`, `rpace` and the new sections in `renderReport` in `pm/app.js`, the v3.35 block at the end of `pm/style.css`, and updated report checks in `pm/e2e/pm-e2e.js`.
+
+Undo: `git revert --no-edit <merge sha>` then push (no force). The optional `project.report.since` field is ignored by older versions.

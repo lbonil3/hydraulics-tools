@@ -593,6 +593,36 @@ t('v3.4 report outline: takeaways, attention, next steps, branch bullets, roads,
   assert.ok(O.work.find((w) => w.owner === 'Unassigned').bullets.some((b) => /^Next: 2026-11-02/.test(b)));
   assert.ok(M.reportOutline(M.newState('E'), '2026-10-29').next.length === 1);
 });
+t('v3.35 report digest: changes in the period, pace for the next milestone, biggest risk', () => {
+  const st = M.newState('Dg'); const A = st.subs[0], pp = M.secOf(A, 'dr-pp');
+  M.addRoad(st, pp.id, { road: 'FM 1960', start: '10+00', end: '58+00', scale: 50 }); M.syncPP(st);
+  const sh = pp.sheets; assert.strictEqual(sh.length, 8);
+  const at = (d) => (l) => { l.t = d + 'T15:00:00.000Z'; };
+  M.updateSheet(st, sh[0].id, { status: 'Done', owner: 'Ana' }); at('2026-12-01')(st.log[0]);
+  M.updateSheet(st, sh[1].id, { status: 'In progress' }); at('2026-12-02')(st.log[0]);
+  M.updateSheet(st, sh[1].id, { status: 'In review' }); at('2026-12-03')(st.log[0]);
+  M.updateSheet(st, sh[2].id, { status: 'Done' }); at('2026-10-01')(st.log[0]); /* before the period */
+  M.updateSheet(st, sh[3].id, { status: 'In progress' }); at('2026-12-04')(st.log[0]);
+  M.updateSheet(st, sh[4].id, { status: 'Done' }); at('2026-12-05')(st.log[0]);
+  M.updateSheet(st, sh[4].id, { status: 'In progress' }); at('2026-12-06')(st.log[0]); /* re-opened: no longer counts as finished */
+  M.bulkUpdate(st, [sh[5].id, sh[6].id], { status: 'Done' }); at('2026-12-07')(st.log[0]);
+  sh[7].due = '2026-12-01'; sh[7].owner = 'Bo';
+  st.milestones[1].date = '2027-01-05';
+  const before = JSON.stringify(st);
+  const D = M.reportDigest(st, '2026-12-08', '2026-11-24');
+  assert.strictEqual(JSON.stringify(st), before, 'digest does not change the data');
+  assert.strictEqual(D.days, 14);
+  assert.deepStrictEqual(D.done.map((x) => x.label.replace(/^A \/ #?\d* ?/, '')), [sh[0].title]);
+  assert.strictEqual(D.bulk.Done, 2); assert.strictEqual(D.nDone, 3); assert.strictEqual(D.perWeek, 1.5);
+  assert.strictEqual(D.review.length, 1); assert.deepStrictEqual(D.started.map((x) => x.label.includes(sh[4].title) || x.label.includes(sh[3].title)), [true, true]);
+  assert.strictEqual(D.pace.name, '60% submittal'); assert.strictEqual(D.pace.days, 28); assert.strictEqual(D.pace.scope, 'all');
+  assert.strictEqual(D.pace.open, 4); assert.strictEqual(D.pace.need, 1); assert.ok(D.pace.onTrack);
+  assert.strictEqual(D.risk.kind, 'overdue'); assert.ok(/1 overdue sheet, 1 with Bo/.test(D.risk.text));
+  assert.strictEqual(M.reportDigest(st, '2026-12-08').since, '2026-11-24', 'default period is 14 days');
+  M.setReportMeta(st, 'since', '2026-12-04'); assert.strictEqual(M.reportMeta(st).since, '2026-12-04');
+  assert.throws(() => M.setReportMeta(st, 'since', 'last week'));
+  assert.strictEqual(M.reportDigest(st, '2026-12-08', '2026-12-04').done.length, 0);
+});
 t('v3.5 connector geometry: ports on the left edge, rounded orthogonal routes, lanes that never overlap', () => {
   const Gm = require('./linkgeom.js');
   const nd = (key, y, h) => ({ key, x: 860, y, w: 310, h: h || 70 });

@@ -349,11 +349,12 @@ function v2Fixture() {
   {
     const V34 = '/workspace/pm-shots/report-v34/'; fs.mkdirSync(V34, { recursive: true });
     const RB = await pg.$eval('#report', (e) => e.textContent);
-    ok(/\+ \d+ more \(see the app\)/.test(RB) && ['Key takeaways', 'Attention needed', 'Next steps'].every((x) => RB.includes(x)) && (await pg.$$('#report .rbul li')).length > 20, 'bullet summaries: takeaways, attention, next steps');
-    ok(/% complete — \d+ of \d+ sheets? done/.test(RB) && /Status: \d+ not started · \d+ in progress · \d+ in review · \d+ done/.test(RB) && /● Done:/.test(RB) && /◔ In progress:/.test(RB) && /○ Not started:/.test(RB) && /↻ Needs update:/.test(RB), 'branch facts and Done / In progress / Not started / Needs update bullets');
-    ok(/Stations: \d+\+\d\d – \d+\+\d\d/.test(RB) && /PP sheets: \d+/.test(RB) && /Sheet ranges:/.test(RB) && /Scale: 1" = \d+'/.test(RB) && (await pg.$$('#report .rranges li')).length > 0, 'roads as nested bullets: stations, scale, PP sheets, sheet ranges');
+    ok(['Highlights', 'This period:', 'Attention needed', 'Next steps'].every((x) => RB.includes(x)) && (await pg.$$('#report .rbul li')).length > 20, 'bullet summaries: highlights, attention, next steps');
+    ok(/Changes from \d{4}-\d\d-\d\d to \d{4}-\d\d-\d\d/.test(RB) && /finished per week/.test(RB) && /Period\d{4}-\d\d-\d\d to /.test(RB), 'v3.35 this period section and period on the cover');
+    ok(/Status: \d+ not started · \d+ in progress · \d+ in review · \d+ done/.test(RB) && /● Done:/.test(RB) && /◔ In progress:/.test(RB) && /○ Not started:/.test(RB) && /↻ Needs update:/.test(RB), 'branch facts and Done / In progress / Not started / Needs update bullets');
+    ok(/Sta \d+\+\d\d – \d+\+\d\d/.test(RB) && /PP sheets: \d+/.test(RB) && /1" = \d+'/.test(RB) && /\d+ \/ \d+ PP done/.test(RB) && (await pg.$$('#report .rsta .rss')).length > 0, 'v3.35 roads as station strips: stations, scale, PP sheets done, one block per sheet');
     ok(/depends on/.test(RB) || /No dependencies set/.test(RB), 'dependencies as bullet pairs');
-    ok((await pg.$$('#report .rworkb li')).length > 0 && await has('#report .rwork'), 'owner workload table plus bullet detail');
+    ok((await pg.$$('#report .rwork .rmix')).length > 0 && /Next due/.test(RB), 'v3.35 owner workload: status mix bars and next due');
     ok(await pg.evaluate(() => { const toc = [...document.querySelectorAll('#report .rtoc li')].map((l) => l.value + ' ' + l.textContent); const hs = [...document.querySelectorAll('#report h2 .rnum')].map((n) => parseInt(n.textContent, 10) + ' ' + n.parentElement.textContent.replace(/^\d+\.\s*/, '')); return toc.length > 4 && toc.every((t, i) => t === hs[i]); }), 'numbered sections match the contents');
     await pg.$eval('#rpBullets', (e) => e.click()); await sleep(50); await pg.evaluate(() => window.dispatchEvent(new Event('beforeprint'))); await sleep(100);
     ok(!(await has('#report .rbul')) && /Executive summary/.test(await pg.$eval('#report', (e) => e.textContent)) && (await data()) !== null, 'toggle off: paragraph style');
@@ -367,7 +368,7 @@ function v2Fixture() {
       const f = V34 + 'report-' + pap + '-' + tag + '.pdf'; await pg.pdf({ path: f, preferCSSPageSize: true, printBackground: true });
       const cp = require('child_process'), pages = Number(/Pages:\s+(\d+)/.exec(cp.execSync('pdfinfo ' + f).toString())[1]), tx = cp.execSync('pdftotext -layout ' + f + ' -').toString();
       const size = /Page size:\s+([\d.]+) x ([\d.]+)/.exec(cp.execSync('pdfinfo ' + f).toString());
-      ok(pages > 2 && /•/.test(tx) && /Key takeaways/.test(tx) && /Page 1 of \d+/.test(tx) && (pap === 'a4' ? Math.round(size[1]) === 595 : Math.round(size[1]) === 612), pap + ' PDF: ' + pages + ' pages, bullets render, page numbers, paper size');
+      ok(pages > 2 && /•/.test(tx) && /Highlights/.test(tx) && /Page 1 of \d+/.test(tx) && (pap === 'a4' ? Math.round(size[1]) === 595 : Math.round(size[1]) === 612), pap + ' PDF: ' + pages + ' pages, bullets render, page numbers, paper size');
     }
     await pg.select('#rpPaper', 'letter'); await pg.emulateMediaType('screen'); await sleep(100);
     await pg.evaluate(() => { document.querySelector('#report').classList.add('rpreview'); }); await pg.screenshot({ path: V34 + 'report-screen-' + tag + '.png', fullPage: true }); await pg.evaluate(() => { document.querySelector('#report').classList.remove('rpreview'); });
