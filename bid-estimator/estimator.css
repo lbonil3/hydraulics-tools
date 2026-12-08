@@ -165,6 +165,9 @@ details.more summary{cursor:pointer;color:var(--brand,#1f4e79);font-weight:600;f
   .tb-k{font-size:7pt;font-weight:600;color:#5b6b7c;font-variant:small-caps;letter-spacing:.06em;text-transform:lowercase}
   .tb-v{font-size:9.5pt;font-weight:500;color:#1d2733}
   .tb-status .tb-v{color:#c23a2e;font-weight:600}
+  .ps-tb>.tb-let{background:#fff3cf}
+  .tb-let .tb-k{color:#7a5200}
+  .tb-let .tb-v{font-size:12pt;font-weight:700;color:#1d2733}
 
   /* numbered sections (the report reads in order: summary, items, derivation, appendix) */
   .print-summary h3{display:flex;align-items:center;gap:7pt;font-size:13pt;font-weight:700;margin:14pt 0 6pt;color:#1d2733;border-bottom:1pt solid #1d2733;padding-bottom:2pt}

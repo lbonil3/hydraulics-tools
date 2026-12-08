@@ -367,7 +367,7 @@
     const tb = '<div class="ps-tb">' +
       '<div class="tb-title"><span class="tb-k">' + esc(stageLabel(settings.estStage)) + ', from TxDOT low bids</span><span class="tb-name">Bid Estimate</span></div>' +
       cellTb('Project', esc(settings.projectName || '—'), 'tb-wide') +
-      cellTb('Letting date', settings.letDate ? esc(settings.letDate) : 'Not set') +
+      cellTb('Letting date', settings.letDate ? esc(settings.letDate) : 'Not set', 'tb-let') +
       cellTb('Status', 'Not an official bid', 'tb-status') +
       cellTb('Prepared by', esc(settings.preparedBy || '—')) +
       cellTb('Date', printed) +
