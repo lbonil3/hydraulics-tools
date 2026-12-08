@@ -543,3 +543,18 @@ A new look in the spirit of mathematical animation: dark by default, a coordinat
 All of it is in `pm/theme/` (theme.css, the font and its license) plus small hooks in `pm/app.js` and `pm/index.html`. `pm/style.css` is unchanged and printed reports are not affected (the theme is screen only).
 
 Undo just the look: delete the `theme/theme.css` line from `pm/index.html` and commit. Undo everything: `git revert --no-edit <merge sha>` then push (no force). Data and storage are unchanged.
+
+## v3.32 (tree navigation)
+
+The tree looks the same and is easier to move around:
+
+- Enter in the search box jumps to the next matching sheet, and Shift+Enter goes back. A match bar at the bottom left shows "2 / 15" with arrows, and `]` and `[` also step through the matches.
+- **Only these** shows only the matching sheets and the branches that lead to them.
+- Two new filters: Overdue, and Due in 14 days. Search and filters open the tree down to the matching sheets.
+- A breadcrumb shows where the selected or focused node is. Each part can be clicked.
+- A minimap at the bottom right shows status colours, with overdue sheets in red. Click or drag it to move around; `m` hides it.
+- Keyboard: ↑ ↓ Home End move between nodes. ← closes a branch or goes to the parent, and → opens it or goes to the first child.
+
+Code: `pm/app.js` (tree helpers next to `applyView`), `pm/index.html` (HUD and minimap containers, Minimap button), `pm/style.css` (v3.32 block at the end), one selector in `pm/theme/theme.css`, and the overdue / soon flags in `M.filterRows`.
+
+Undo: `git revert --no-edit <merge sha>` then push (no force). Data is unchanged. The UI prefs `mini` and `prune` are ignored by older versions.

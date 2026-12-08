@@ -1,4 +1,4 @@
-/* Project Tracker v3.31 (testing mode: plain JSON in localStorage, no login).
+/* Project Tracker v3.32 (testing mode: plain JSON in localStorage, no login).
    Storage keys: pm.data.v3 (project JSON), pm.ui.v3 (view prefs, including the report font).
    v2 data (pm.data.v2) is never modified: on first v3 start it is copied to pm.data.v2.pre-v3-backup and migrated into pm.data.v3.
    Old encrypted v1 vault (pm.vault.v1) is only read for one-time migration. */
@@ -25,7 +25,7 @@
   function safeJSON(s) { try { return JSON.parse(s); } catch (e) { return null; } }
   function reportFontId() { return (window.PMReportFont ? window.PMReportFont.reportFont(ui.rptFont) : { id: 'source' }).id; }
   function applyReportFont() { ui.rptFont = reportFontId(); document.documentElement.dataset.rptfont = ui.rptFont; }
-  function saveUI() { localStorage.setItem(UIKEY, JSON.stringify({ view: ui.view, timeline: ui.timeline, theme: ui.theme, collapsed: ui.collapsed, cols: ui.cols, sort: ui.sort, links: ui.links, linkSel: ui.linkSel, branch: ui.branch, group: ui.group, lastRoad: ui.lastRoad, lastScale: ui.lastScale, vf: ui.vf, rptType: ui.rptType === 'eng' || ui.rptType === 'work' ? ui.rptType : undefined, rptFont: reportFontId() === 'source' ? undefined : reportFontId(), rpt: ui.rpt, hideStart: ui.hideStart, filt })); }
+  function saveUI() { localStorage.setItem(UIKEY, JSON.stringify({ view: ui.view, timeline: ui.timeline, theme: ui.theme, collapsed: ui.collapsed, cols: ui.cols, sort: ui.sort, links: ui.links, linkSel: ui.linkSel, branch: ui.branch, group: ui.group, lastRoad: ui.lastRoad, lastScale: ui.lastScale, vf: ui.vf, rptType: ui.rptType === 'eng' || ui.rptType === 'work' ? ui.rptType : undefined, rptFont: reportFontId() === 'source' ? undefined : reportFontId(), rpt: ui.rpt, hideStart: ui.hideStart, mini: ui.mini === false ? false : undefined, prune: ui.prune || undefined, filt })); }
 
   /* ---------- DOM helpers (textContent only) ---------- */
   function h(tag, attrs, ...kids) {
@@ -182,7 +182,7 @@
     set('#fStatus', [['', 'All statuses']].concat(M.STATUSES), filt.status);
     set('#fOwner', [['', 'All owners'], ['(unassigned)', 'Unassigned']].concat(owners), filt.owner);
     set('#fDisc', [['', 'Drainage + SWP3'], 'Drainage', 'SWP3'], filt.discipline);
-    set('#fFlag', [['', 'All sheets'], ['update', '⟳ Needs update'], ['blocked', '⛓ Blocked'], ['ready', '▶ Ready to start'], ['linked', '↔ Has connectors']], filt.flag);
+    set('#fFlag', [['', 'All sheets'], ['update', '⟳ Needs update'], ['blocked', '⛓ Blocked'], ['ready', '▶ Ready to start'], ['linked', '↔ Has connectors'], ['overdue', '⚑ Overdue'], ['soon', '◷ Due in 14 days']], filt.flag);
     const nf = [filt.status, filt.owner, filt.discipline, filt.flag].filter(Boolean).length, fc = $('#filtCount');
     if (fc) { fc.hidden = !nf; fc.textContent = String(nf); $('#filtMenu').classList.toggle('active', !!nf); }
   }
@@ -523,7 +523,7 @@ tbl('rstat', ['Status', 'Sheets', 'Share'], M.STATUSES.map((x) => h('tr', {}, h(
   }
 
   /* ----- v2.18 shortcut help ----- */
-  const KEYS = [['Ctrl/Cmd + K', 'Command palette: jump to any section, road, sheet or action'], ['/', 'Search'], ['?', 'This shortcut help'], ['n', 'Add: a road in a P&P section, a sheet in other sections, quick-add in a sub-project branch'], ['Shift + Enter', 'Add road and start the next one (add-road form)'], ['l', 'Toggle Tree / List'], ['1 – 7', 'Tree / List / Week / Board / Stations / Report / PS&E'], ['f', 'Fit tree to screen'], ['c', 'Show / hide connectors'], ['d', 'Light / dark'], ['Ctrl/Cmd + Z', 'Undo'], ['Ctrl/Cmd + Shift + Z, Ctrl + Y', 'Redo'], ['Esc', 'Close drawer or dialog · clear multi-select'], ['Enter / Space', 'Open the focused node or row'], ['← →', 'Collapse / expand the focused tree node'], ['Shift / Ctrl + click', 'Multi-select sheets in List and Board'], ['Alt + ← →', 'Move a board card to the previous / next status'], ['↑ ↓', 'Move between rows in the list (Alt+↑↓ in dropdowns)'], ['Arrows, + −', 'Pan / zoom when the tree has focus']];
+  const KEYS = [['Ctrl/Cmd + K', 'Command palette: jump to any section, road, sheet or action'], ['/', 'Search'], ['?', 'This shortcut help'], ['n', 'Add: a road in a P&P section, a sheet in other sections, quick-add in a sub-project branch'], ['Shift + Enter', 'Add road and start the next one (add-road form)'], ['l', 'Toggle Tree / List'], ['1 – 7', 'Tree / List / Week / Board / Stations / Report / PS&E'], ['f', 'Fit tree to screen'], ['c', 'Show / hide connectors'], ['d', 'Light / dark'], ['Ctrl/Cmd + Z', 'Undo'], ['Ctrl/Cmd + Shift + Z, Ctrl + Y', 'Redo'], ['Esc', 'Close drawer or dialog · clear multi-select'], ['Enter / Space', 'Open the focused node or row'], ['← →', 'Collapse / expand the focused tree node, or go to its parent / first child'], ['↑ ↓ · Home / End', 'Move between tree nodes (first / last)'], ['Enter (in search) · ] [', 'Next / previous matching sheet in the tree'], ['m', 'Show / hide the tree minimap'], ['Shift / Ctrl + click', 'Multi-select sheets in List and Board'], ['Alt + ← →', 'Move a board card to the previous / next status'], ['↑ ↓', 'Move between rows in the list (Alt+↑↓ in dropdowns)'], ['Arrows, + −', 'Pan / zoom when the tree has focus']];
   function openKeys() { openModal('Keyboard shortcuts', h('div', { id: 'keysHelp' }, h('ul', { class: 'keys' }, KEYS.map(([k, v]) => h('li', {}, h('kbd', {}, k), ' ' + v))), h('p', { class: 'muted small' }, 'Shortcuts are ignored while you type in a field (except Ctrl/Cmd+K).'))); }
 
   /* ----- v2.19 Report view: generated narrative + editable notes per part ----- */
@@ -908,7 +908,7 @@ tbl('rstat', ['Status', 'Sheets', 'Share'], M.STATUSES.map((x) => h('tr', {}, h(
   const W = { root: 250, dtop: 250, disc: 270, seg: 310, sheet: 320, road: 290, oth: 290, dbr: 290, unit: 280 };
   const H = { root: 112, dtop: 100, disc: 92, seg: 70, segpp: 104, sheet: 56, road: 88, oth: 56, dbr: 88, unit: 78 };
   const GAP = 10;
-  function isCollapsed(key, def) { return key in ui.collapsed ? ui.collapsed[key] : def; }
+  function isCollapsedUI(key, def) { return key in ui.collapsed ? ui.collapsed[key] : def; }
   const DISCS = ['Drainage', 'SWP3'];
   const DINFO = { Drainage: { cls: 'dr', icon: '≋', short: 'DR', label: 'Drainage' }, SWP3: { cls: 'sw', icon: '❖', short: 'SW', label: 'SWP3' } };
   function shownDiscs() { return ui.branch === 'Drainage' || ui.branch === 'SWP3' ? [ui.branch] : DISCS; }
@@ -930,7 +930,8 @@ tbl('rstat', ['Status', 'Sheets', 'Share'], M.STATUSES.map((x) => h('tr', {}, h(
   function roadBranchKey(hit) { return hit && hit.sec ? M.rgKey(hit.sec, hit.road.road) : null; }
   function staTxt(rg) { return rg ? M.formatStation(rg.start) + ' – ' + M.formatStation(rg.end) : 'no range'; }
   function bigProject() { return M.allSheets(st).length > 80; }
-  function buildTree() {
+  function buildTree(allOpen) {
+    const isCollapsed = allOpen ? () => false : isCollapsedUI;
     const root = { key: 'root', type: 'root', depth: 0, kids: [], collapsed: isCollapsed('root', false) };
     const big = bigProject();
     for (const d of shownDiscs()) {
@@ -994,10 +995,13 @@ tbl('rstat', ['Status', 'Sheets', 'Share'], M.STATUSES.map((x) => h('tr', {}, h(
       }
       root.kids.push(tn);
     }
+    /* v3.32 "Only these": drop sheets that do not match the search / filters, and branches left empty */
+    if (!allOpen && ui.prune && filtersActive()) (function keep(n) { if (n.type === 'sheet') return sheetMatches({ sub: n.sub, seg: n.seg, sh: n.sh }); n.kids = n.kids.filter(keep); return n.kids.length > 0 || n.type === 'root' || n.type === 'dtop'; })(root);
     let cursor = 0;
     const out = [];
     (function lay(n) {
       out.push(n);
+      for (const k of n.kids) k.parent = n;
       const kids = n.collapsed ? [] : n.kids;
       n.x = COLX[n.depth]; n.w = W[n.type]; n.h = n.type === 'seg' && n.pp ? H.segpp : H[n.type];
       if (!kids.length) { n.y = cursor; cursor += n.h + GAP; return; }
@@ -1066,6 +1070,7 @@ tbl('rstat', ['Status', 'Sheets', 'Share'], M.STATUSES.map((x) => h('tr', {}, h(
     /* v3.5: re-fit after big changes (standard sheet set, CSV import, expand / collapse all) so nothing is left off screen */
     const bigChange = lastCount && Math.abs(nodes.length - lastCount) >= 12;
     lastCount = nodes.length;
+    renderHud(); renderMinimap();
     if (firstFit) { firstFit = false; requestAnimationFrame(() => fit(true)); } else if (bigChange) { applyView(); autoFit = true; requestAnimationFrame(() => { if (autoFit) fit(true); }); } else applyView();
   }
   let lastNodes = [], lastCount = 0, autoFit = false;
@@ -1257,6 +1262,8 @@ tbl('rstat', ['Status', 'Sheets', 'Share'], M.STATUSES.map((x) => h('tr', {}, h(
       extra || (!b.overdue && !b.blocked && !b.update ? h('span', { class: 'ns' }, b.done + ' done') : null));
   }
   function focusAdd(id) { setTimeout(() => { const i = $('#' + id); if (i) i.focus(); }, 30); }
+  function nodeId(n) { return n.type === 'root' ? 'root' : n.type === 'dtop' ? n.disc : n.type === 'disc' ? n.sub.id + ':' + n.disc : n.type === 'seg' || n.type === 'oth' ? n.seg.id : n.type === 'road' ? n.g.entries[0].id : n.type === 'dbr' ? n.br.id : n.type === 'unit' ? n.seg.id + ':' + n.g.n : n.sh.id; }
+  function nodeSType(n) { return n.type === 'oth' ? 'seg' : n.type; }
   function nodeEl(n) {
     const m = nodeMatch(n);
     const today = M.todayISO();
@@ -1337,8 +1344,8 @@ tbl('rstat', ['Status', 'Sheets', 'Share'], M.STATUSES.map((x) => h('tr', {}, h(
         od ? h('span', { class: 'flag', title: 'Overdue' }, '⚑') : null,
         sh.owner ? h('span', { class: 'av', title: sh.owner }, initials(sh.owner)) : h('span', { class: 'av none', title: 'Unassigned' }, '–')];
     }
-    const id = n.type === 'root' ? 'root' : n.type === 'dtop' ? n.disc : n.type === 'disc' ? n.sub.id + ':' + n.disc : n.type === 'seg' || n.type === 'oth' ? n.seg.id : n.type === 'road' ? n.g.entries[0].id : n.type === 'dbr' ? n.br.id : n.type === 'unit' ? n.seg.id + ':' + n.g.n : n.sh.id;
-    const stype = n.type === 'oth' ? 'seg' : n.type;
+    const id = nodeId(n);
+    const stype = nodeSType(n);
     const selected = sel && ((n.type !== 'oth' && sel.type === n.type && sel.id === id) || (n.type === 'road' && sel.type === 'road' && n.g.entries.some((r) => r.id === sel.id)));
     const el = h('div', { class: 'node n-' + n.type + (n.type === 'dbr' ? ' n-road' : '') + (n.pp ? ' n-pp' : '') + (n.collapsed && n.kids.length ? ' collapsed' : '') + (n.disc ? ' d-' + DINFO[n.disc].cls : '') + (n.type === 'sheet' ? ' st-' + slug(n.sh.status) : '') + (n.type === 'seg' && !n.seg.sheets.length && !(n.pp && M.roadsOf(n.sub, n.seg).length) ? ' empty' : '') + (m.dim ? ' dim' : '') + (m.hit ? ' hit' : '') + (selected ? ' sel' : ''),
       tabindex: 0, role: 'button', 'data-key': n.key, 'aria-label': nodeLabel(n),
@@ -1349,7 +1356,18 @@ tbl('rstat', ['Status', 'Sheets', 'Share'], M.STATUSES.map((x) => h('tr', {}, h(
       onkeydown: (e) => { if (e.target !== e.currentTarget) return;
         if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (e.key === 'Enter' && isSel(stype, id)) openProps(stype, id, { focus: true }); else select_(stype, id); }
         else if (e.key === 'ContextMenu' || (e.key === 'F10' && e.shiftKey)) { e.preventDefault(); const r = e.currentTarget.getBoundingClientRect(); openNodeMenu(n, stype, id, { x: r.right - 40, y: r.top + 12, kbd: true }); }
-        else if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && n.kids.length && !e.altKey) { e.preventDefault(); e.stopPropagation(); if ((e.key === 'ArrowLeft') !== !!n.collapsed) toggleNode(n, e.key === 'ArrowLeft'); } } },
+        else if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !e.altKey) {
+          /* v3.32 tree keys: ← collapses, or goes to the parent; → expands, or goes to the first child */
+          e.preventDefault(); e.stopPropagation();
+          const L = e.key === 'ArrowLeft';
+          if (n.kids.length && L !== !!n.collapsed) toggleNode(n, L);
+          else if (L && n.parent) moveFocus(n.parent);
+          else if (!L && n.vis && n.vis.length) moveFocus(n.vis[0]);
+        } else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Home' || e.key === 'End') && !e.altKey) {
+          e.preventDefault(); e.stopPropagation();
+          const i = lastNodes.indexOf(n), j = e.key === 'Home' ? 0 : e.key === 'End' ? lastNodes.length - 1 : i + (e.key === 'ArrowDown' ? 1 : -1);
+          if (lastNodes[j]) moveFocus(lastNodes[j]);
+        } } },
     body, h('div', { class: 'npill' },
       h('button', { type: 'button', class: 'pbtn', 'aria-label': 'Properties of ' + nodeLabel(n), title: 'Properties (double-click or Enter)', onclick: (e) => { e.stopPropagation(); openProps(stype, id, { focus: true }); } }, 'Properties'),
       h('button', { type: 'button', class: 'pbtn more', 'aria-label': 'More actions for ' + nodeLabel(n), 'aria-haspopup': 'menu', title: 'More actions (right-click)', onclick: (e) => { e.stopPropagation(); const r = e.currentTarget.getBoundingClientRect(); openNodeMenu(n, stype, id, { x: r.left, y: r.bottom + 4, kbd: e.detail === 0 }); } }, '⋯')),
@@ -1362,10 +1380,147 @@ tbl('rstat', ['Status', 'Sheets', 'Share'], M.STATUSES.map((x) => h('tr', {}, h(
     el.style.left = n.x + 'px'; el.style.top = n.y + 'px'; el.style.width = n.w + 'px'; el.style.height = n.h + 'px';
     return el;
   }
+  /* ----- v3.32 tree navigation: keyboard focus, breadcrumb, match bar, minimap ----- */
+  function moveFocus(n) {
+    const el = document.querySelector(keyQuery(n.key));
+    if (!el) return;
+    el.focus({ preventScroll: true });
+    ensureVisible(n);
+  }
+  /* pan just enough to bring a node on screen (no recentring when it is already visible) */
+  function ensureVisible(n) {
+    const vp = $('#viewport').getBoundingClientRect(), m = 48, k = view.k;
+    const x1 = view.x + n.x * k, y1 = view.y + n.y * k, x2 = x1 + n.w * k, y2 = y1 + n.h * k;
+    let dx = 0, dy = 0;
+    if (x1 < m) dx = m - x1; else if (x2 > vp.width - m) dx = Math.max(vp.width - m - x2, m - x1);
+    if (y1 < m + 40) dy = m + 40 - y1; else if (y2 > vp.height - m - 50) dy = Math.max(vp.height - m - 50 - y2, m + 40 - y1);
+    if (!dx && !dy) return;
+    view.x += dx; view.y += dy;
+    $('#stage').classList.add('anim'); applyView(); setTimeout(() => $('#stage').classList.remove('anim'), 300);
+  }
+  let crumbKey = null;
+  function crumbText(n) {
+    if (n.type === 'root') return st.project.name || 'Project';
+    if (n.type === 'dtop') return n.disc;
+    if (n.type === 'disc') return M.subTag(n.sub) + ' · ' + M.subName(n.sub);
+    if (n.type === 'seg') return n.seg.title;
+    if (n.type === 'road' || n.type === 'unit') return n.g.name;
+    if (n.type === 'oth') return 'Other sheets';
+    if (n.type === 'dbr') return n.br.road;
+    const no = M.sheetNumberText(st, n.sh);
+    return (no ? '#' + no + ' ' : '') + n.sh.title;
+  }
+  function renderCrumbs() {
+    const box = $('#crumbs');
+    if (!box) return;
+    const n = crumbKey && lastNodes.find((x) => x.key === crumbKey);
+    if (!n || n.type === 'root') { box.hidden = true; box.replaceChildren(); return; }
+    const path = []; for (let x = n; x; x = x.parent) path.unshift(x);
+    box.hidden = false;
+    box.replaceChildren(...path.flatMap((x, i) => {
+      const last = i === path.length - 1;
+      const b = h('button', { type: 'button', class: 'crumb' + (last ? ' cur' : ''), title: last ? 'Centre on this' : 'Go to ' + nodeLabel(x), 'aria-current': last ? 'location' : null,
+        onclick: () => { select_(nodeSType(x), nodeId(x)); focusNode(x.key); } }, crumbText(x));
+      return i ? [h('span', { class: 'csep', 'aria-hidden': 'true' }, '›'), b] : [b];
+    }));
+  }
+  /* matching sheets, in the order they appear in the fully opened tree */
+  function matchList() {
+    if (!filtersActive()) return [];
+    return buildTree(true).filter((n) => n.type === 'sheet' && sheetMatches({ sub: n.sub, seg: n.seg, sh: n.sh }));
+  }
+  function openMatchPaths(only) {
+    const list = matchList();
+    if (only) ui.collapsed = M.collapseLevel(st, 1);
+    for (const n of list) openBranch(n.sub.id, n.disc, n.seg.id, sheetBranchKey(n.sub, n.seg, n.sh));
+    saveUI();
+    return list;
+  }
+  function jumpHit(dir) {
+    const list = matchList();
+    if (!list.length) { toast(filtersActive() ? 'No sheets match.' : 'Search or filter first.'); return; }
+    const cur = sel && sel.type === 'sheet' ? list.findIndex((n) => n.sh.id === sel.id) : -1;
+    const n = list[cur < 0 ? (dir > 0 ? 0 : list.length - 1) : (cur + dir + list.length) % list.length];
+    if (ui.view !== 'tree') ui.view = 'tree';
+    select_('sheet', n.sh.id);
+    revealSheet({ sub: n.sub, seg: n.seg, sh: n.sh });
+  }
+  function clearFilters() { Object.assign(filt, { status: '', owner: '', discipline: '', q: '', flag: '' }); ui.prune = false; $('#q').value = ''; saveUI(); renderAll(); }
+  const FLAGTXT = { update: 'needs update', blocked: 'blocked', ready: 'ready to start', linked: 'has connectors', overdue: 'overdue', soon: 'due in 14 days' };
+  function renderHud() {
+    renderCrumbs();
+    const bar = $('#hitbar');
+    if (!bar) return;
+    if (!filtersActive()) { bar.hidden = true; bar.replaceChildren(); return; }
+    const list = matchList();
+    const cur = sel && sel.type === 'sheet' ? list.findIndex((n) => n.sh.id === sel.id) : -1;
+    const what = [filt.q.trim() ? '“' + filt.q.trim() + '”' : null, filt.status || null, filt.owner ? (filt.owner === '(unassigned)' ? 'unassigned' : filt.owner) : null, filt.discipline || null, filt.flag ? FLAGTXT[filt.flag] : null].filter(Boolean).join(', ');
+    const today = M.todayISO(), late = list.filter((n) => M.isOverdue(n.sh, today)).length;
+    bar.hidden = false;
+    bar.replaceChildren(...[
+      h('span', { class: 'hb-n' }, h('b', {}, list.length ? plural(list.length, 'sheet') : 'No sheets'), ' ' + (list.length === 1 ? 'matches' : 'match') + ' ' + what),
+      late && filt.flag !== 'overdue' ? h('span', { class: 'hb-late', title: 'Overdue sheets among the matches' }, '⚑ ' + late + ' overdue') : null,
+      list.length ? h('span', { class: 'hb-nav' },
+        h('button', { type: 'button', class: 'ibtn', 'aria-label': 'Previous match', title: 'Previous match (Shift+Enter in search, or [)', onclick: () => jumpHit(-1) }, '‹'),
+        h('span', { class: 'hb-pos', 'aria-live': 'polite' }, (cur < 0 ? '–' : String(cur + 1)) + ' / ' + list.length),
+        h('button', { type: 'button', class: 'ibtn', 'aria-label': 'Next match', title: 'Next match (Enter in search, or ])', onclick: () => jumpHit(1) }, '›')) : null,
+      list.length ? h('button', { type: 'button', class: 'ibtn', 'aria-pressed': String(!!ui.prune), title: ui.prune ? 'Show the whole tree again (matches stay highlighted)' : 'Show only the matching sheets and the branches that lead to them', onclick: () => { ui.prune = !ui.prune; if (ui.prune) openMatchPaths(true); else saveUI(); renderTree(); fit(); } }, 'Only these') : null,
+      h('button', { type: 'button', class: 'ibtn', title: 'Clear search and filters', onclick: clearFilters }, 'Clear')].filter(Boolean));
+  }
+  let mini = null;
+  function renderMinimap() {
+    const box = $('#minimap'), btn = $('#minBtn');
+    if (!box) return;
+    const on = ui.mini !== false && lastNodes.length > 1;
+    if (btn) btn.setAttribute('aria-pressed', String(ui.mini !== false));
+    if (!on) { box.hidden = true; mini = null; return; }
+    const W0 = Number($('#stage').dataset.w) + 20, H0 = Number($('#stage').dataset.h) + 20, vpH = $('#viewport').clientHeight || 600;
+    const sc = Math.min(180 / W0, Math.max(90, Math.min(220, vpH * 0.36)) / H0);
+    const w = Math.max(24, Math.round(W0 * sc)), hh = Math.max(24, Math.round(H0 * sc));
+    const today = M.todayISO(), fa = filtersActive();
+    const svg = s('svg', { class: 'mm', width: w, height: hh, viewBox: '0 0 ' + w + ' ' + hh, 'aria-hidden': 'true' });
+    for (const n of lastNodes) {
+      const late = n.type === 'sheet' && M.isOverdue(n.sh, today), m = nodeMatch(n);
+      svg.append(s('rect', { x: (n.x * sc).toFixed(1), y: (n.y * sc).toFixed(1), width: Math.max(1.5, n.w * sc).toFixed(1), height: Math.max(1.2, n.h * sc - 0.6).toFixed(1), rx: 1,
+        class: 'mm-n mm-' + n.type + (n.type === 'sheet' ? ' st-' + slug(n.sh.status) : '') + (late ? ' late' : '') + (m.dim ? ' dim' : '') + (fa && !m.dim && n.type === 'sheet' ? ' hit' : '') + (n.key === crumbKey ? ' cur' : '') }));
+    }
+    const win = s('rect', { class: 'mm-win', x: 0, y: 0, width: 0, height: 0 });
+    svg.append(win);
+    box.replaceChildren(svg);
+    box.hidden = false;
+    mini = { sc, win, w, hh };
+    miniWindow();
+  }
+  function miniWindow() {
+    if (!mini) return;
+    const vp = $('#viewport');
+    const x = -view.x / view.k * mini.sc, y = -view.y / view.k * mini.sc, w = vp.clientWidth / view.k * mini.sc, hh = vp.clientHeight / view.k * mini.sc;
+    const cx = Math.max(0, x), cy = Math.max(0, y);
+    mini.win.setAttribute('x', cx.toFixed(1)); mini.win.setAttribute('y', cy.toFixed(1));
+    mini.win.setAttribute('width', Math.max(4, Math.min(mini.w, x + w) - cx).toFixed(1)); mini.win.setAttribute('height', Math.max(4, Math.min(mini.hh, y + hh) - cy).toFixed(1));
+  }
+  /* click or drag on the minimap: centre the tree on that point */
+  (function miniDrag() {
+    const box = $('#minimap');
+    if (!box) return;
+    let on = false;
+    const go = (e) => {
+      if (!mini) return;
+      const r = box.querySelector('svg').getBoundingClientRect(), vp = $('#viewport');
+      const sx = (e.clientX - r.left) / mini.sc, sy = (e.clientY - r.top) / mini.sc;
+      view.x = vp.clientWidth / 2 - sx * view.k; view.y = vp.clientHeight / 2 - sy * view.k; applyView();
+    };
+    box.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); on = true; try { box.setPointerCapture(e.pointerId); } catch (x) { /* synthetic */ } go(e); });
+    box.addEventListener('pointermove', (e) => { if (on) go(e); });
+    const stop = () => { on = false; };
+    box.addEventListener('pointerup', stop); box.addEventListener('pointercancel', stop);
+    box.addEventListener('wheel', (e) => { e.preventDefault(); const vp = $('#viewport'); zoomAt(Math.exp(-e.deltaY * 0.0015), vp.clientWidth / 2, vp.clientHeight / 2); }, { passive: false });
+  })();
   function applyView() {
     $('#stage').style.transform = 'translate(' + view.x + 'px,' + view.y + 'px) scale(' + view.k + ')';
     const vs = $('#viewport').style; /* theme: the background grid moves and scales with the tree */
     vs.setProperty('--gx', view.x + 'px'); vs.setProperty('--gy', view.y + 'px'); vs.setProperty('--gk', String(view.k));
+    miniWindow();
   }
   /* Fit: whole tree on screen. readable=true (first view): fit width only, never below 0.55 zoom, top aligned. */
   function fit(readable) {
@@ -1592,6 +1747,7 @@ tbl('rstat', ['Status', 'Sheets', 'Share'], M.STATUSES.map((x) => h('tr', {}, h(
     let key = type === 'root' ? 'root' : type + ':' + id;
     if (type === 'road') { const r = M.findRoad(st, id); if (r && r.sec) key = roadBranchKey(r); }
     document.querySelectorAll(keyQuery(key)).forEach((n) => n.classList.add('sel'));
+    crumbKey = key; renderCrumbs();
     if (impactKey && impactKey !== type + ':' + id) impactKey = null;
     if (ui.view === 'tree' && lastNodes.length) drawLinks(lastNodes, Number($('#stage').dataset.w), Number($('#stage').dataset.h));
     const tr = document.querySelector('.grid tr[data-id="' + id + '"]'); if (tr) tr.classList.add('sel');
@@ -2874,11 +3030,13 @@ tbl('rstat', ['Status', 'Sheets', 'Share'], M.STATUSES.map((x) => h('tr', {}, h(
   $('#lvlSel').addEventListener('change', (e) => { if (e.target.value !== '') setLevel(Number(e.target.value)); e.target.value = ''; });
   $('#railBtn').addEventListener('click', () => { const open = !document.body.classList.contains('rail-open'); document.body.classList.toggle('rail-open', open); $('#railBtn').setAttribute('aria-expanded', String(open)); });
   let qTm;
+  $('#q').addEventListener('keydown', (e) => { if (e.key === 'Enter' && ui.view === 'tree') { e.preventDefault(); clearTimeout(qTm); filt.q = $('#q').value; jumpHit(e.shiftKey ? -1 : 1); } });
+  $('#minBtn').addEventListener('click', () => { ui.mini = ui.mini === false; saveUI(); renderMinimap(); });
   $('#q').addEventListener('input', () => {
     clearTimeout(qTm);
     qTm = setTimeout(() => {
       filt.q = $('#q').value;
-      if (filt.q.trim()) { for (const r of M.filterRows(M.allSheets(st), { q: filt.q })) openBranch(r.sub.id, r.seg.discipline, r.seg.id); const q = filt.q.trim().toLowerCase(); for (const sub of st.subs) for (const rd of sub.roads) if (rd.name.toLowerCase().includes(q)) { const g = sub.segments.find((x) => x.id === rd.sec); if (g) openBranch(sub.id, g.discipline, g.id); } }
+      if (filt.q.trim()) { for (const r of M.filterRows(M.allSheets(st), { q: filt.q })) openBranch(r.sub.id, r.seg.discipline, r.seg.id, sheetBranchKey(r.sub, r.seg, r.sh)); const q = filt.q.trim().toLowerCase(); for (const sub of st.subs) for (const rd of sub.roads) if (rd.name.toLowerCase().includes(q)) { const g = sub.segments.find((x) => x.id === rd.sec); if (g) openBranch(sub.id, g.discipline, g.id); } }
       renderAll();
     }, 120);
   });
@@ -2889,7 +3047,7 @@ tbl('rstat', ['Status', 'Sheets', 'Share'], M.STATUSES.map((x) => h('tr', {}, h(
   window.addEventListener('drop', (e) => { const f = e.dataTransfer && e.dataTransfer.files[0]; if (!f || !/\.(csv|tsv|txt)$/i.test(f.name) || e.defaultPrevented) return; e.preventDefault(); const r = new FileReader(); r.onload = () => openCSV(String(r.result)); r.readAsText(f); });
   $('#lkBtn').addEventListener('click', () => { ui.links = !ui.links; saveUI(); renderTree(); });
   $('#lkSelBtn').addEventListener('click', () => { ui.linkSel = !ui.linkSel; if (ui.linkSel) ui.links = true; saveUI(); renderTree(); });
-  for (const [id, k] of [['#fStatus', 'status'], ['#fOwner', 'owner'], ['#fDisc', 'discipline'], ['#fFlag', 'flag']]) $(id).addEventListener('change', (e) => { filt[k] = e.target.value; renderAll(); });
+  for (const [id, k] of [['#fStatus', 'status'], ['#fOwner', 'owner'], ['#fDisc', 'discipline'], ['#fFlag', 'flag']]) $(id).addEventListener('change', (e) => { filt[k] = e.target.value; if (ui.view === 'tree' && filtersActive()) openMatchPaths(false); renderAll(); });
   $('#undoBtn').addEventListener('click', () => travel(-1));
   $('#redoBtn').addEventListener('click', () => travel(1));
   document.addEventListener('keydown', (e) => {
@@ -2917,6 +3075,8 @@ tbl('rstat', ['Status', 'Sheets', 'Share'], M.STATUSES.map((x) => h('tr', {}, h(
     else if (e.key === 'l') { ui.view = ui.view === 'tree' ? 'list' : 'tree'; saveUI(); renderAll(); }
     else if (e.key === 'f') fit();
     else if (e.key === 'c') $('#lkBtn').click();
+    else if (e.key === 'm' && ui.view === 'tree') $('#minBtn').click();
+    else if ((e.key === ']' || e.key === '[') && ui.view === 'tree' && filtersActive()) { e.preventDefault(); jumpHit(e.key === ']' ? 1 : -1); }
     else if (e.key === 'd') $('#themeBtn').click();
     else if (e.key === '?') openKeys();
     else if (/^[1-7]$/.test(e.key)) { ui.view = VIEWS[Number(e.key) - 1]; saveUI(); renderAll(); }
@@ -2932,7 +3092,8 @@ tbl('rstat', ['Status', 'Sheets', 'Share'], M.STATUSES.map((x) => h('tr', {}, h(
       }
     }
   });
-  window.addEventListener('resize', () => { if (ui.view === 'tree') applyView(); });
+  window.addEventListener('resize', () => { if (ui.view === 'tree') { applyView(); renderMinimap(); } });
+  $('#nodes').addEventListener('focusin', (e) => { const el = e.target.closest && e.target.closest('.node'); if (el && el.dataset.key !== crumbKey) { crumbKey = el.dataset.key; renderCrumbs(); } });
   window.addEventListener('storage', (e) => { if (e.key === KEY && e.newValue) { st = M.migrate(JSON.parse(e.newValue)); hist.cur = e.newValue; renderAll(); } });
 
   /* ---------- start ---------- */

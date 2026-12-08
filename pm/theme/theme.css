@@ -121,7 +121,7 @@ button:focus-visible,.node:focus-visible,tr:focus-visible,a:focus-visible,summar
 .n-sheet{border-radius:6px;border-left-width:4px}
 .n-sheet.st-done{background:color-mix(in srgb,var(--dn) 7%,var(--surface))}
 .nbtn,.pbtn{border-radius:var(--r-ctl);box-shadow:none;background:var(--surface)}
-.zoombar,.legend{background:color-mix(in srgb,var(--bg) 82%,transparent);border-color:var(--line2);border-radius:var(--r);box-shadow:none}
+.zoombar,.legend,.crumbs,.hitbar,.minimap{background:color-mix(in srgb,var(--bg) 82%,transparent);border-color:var(--line2);border-radius:var(--r);box-shadow:none}
 .emptyhint{border-radius:var(--r);background:var(--surface);box-shadow:none}
 
 /* ---------- list, week, board ---------- */
