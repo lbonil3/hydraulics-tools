@@ -37,15 +37,18 @@
           <label><input type="checkbox" id="tgVel"> Color by velocity</label>
           <label><input type="checkbox" id="tgEgl" checked> Energy line</label>
           <label><input type="checkbox" id="tgLines" checked> yn / dc</label>
+          <label><input type="checkbox" id="tgMini" checked> Mini curve</label>
+          <label><input type="checkbox" id="tgBudget"> Energy budget</label>
         </div>
       </div>
-      <svg id="profile" role="img" aria-label="Culvert profile with computed water surface"></svg>
+      <div class="stage" id="stage"><svg id="profile" role="img" aria-label="Culvert profile with computed water surface"></svg></div>
       <div class="scrub">
         <label for="qscrub">Try a different flow</label>
         <input type="range" id="qscrub" min="0" max="1000" step="1">
         <output id="qscrubv"></output>
         <button type="button" id="btnSweep" class="ghost">▶ Sweep</button>
         <button type="button" id="btnDesignQ" class="ghost">Back to design Q</button>
+        <button type="button" id="btnTour">▶ Walk me through it</button>
       </div>
       <div class="vlegend"><span>Velocity</span><i></i><b id="vlo">0</b><b id="vhi"></b></div>
     </div>
@@ -76,6 +79,7 @@
 </main>
 <script src="engine.js"></script>
 <script src="draw.js"></script>
+<script src="anim.js"></script>
 <script src="explain.js"></script>
 <script src="app.js"></script>
 </body>

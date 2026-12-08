@@ -194,13 +194,22 @@ const Profile = {
     this.bindHover(svg, prof, W, H);
   },
   setupParticles(prof, HWel, dnWS, chInv, outWS, jetEnd) {
-    const S = this.state, n = 110; this.particles = [];
+    // particles keep their place between redraws, so a morphing scene keeps flowing
+    const S = this.state, n = 110, old = this.particles || []; this.particles = [];
     S.prof = prof; S.HWel = HWel; S.dnWS = dnWS; S.chInv = chInv; S.outWS = outWS; S.jetEnd = jetEnd;
     if (!(S.x.b.Q > 0)) return;
     for (let i = 0; i < n; i++) {
-      const c = el('circle', { r: 2.2 + Math.random() * 1.4, class: 'pt' }, this.pg);
-      this.particles.push({ s: S.xmin + Math.random() * (S.xmax - S.xmin), f: 0.08 + Math.random() * 0.84, c, w: 0.75 + Math.random() * 0.5 });
+      const o = old[i] && old[i].s >= S.xmin && old[i].s <= S.xmax ? old[i] : { s: S.xmin + Math.random() * (S.xmax - S.xmin), f: 0.08 + Math.random() * 0.84, w: 0.75 + Math.random() * 0.5, r: 2.2 + Math.random() * 1.4 };
+      const P = { s: o.s, f: o.f, w: o.w, r: o.r || 2.6 };
+      P.c = el('circle', { r: P.r, class: 'pt' }, this.pg);
+      this.placeParticle(P);
+      this.particles.push(P);
     }
+  },
+  placeParticle(P) {
+    const S = this.state, a = this.sample(P.s), y = a.bot + (a.top - a.bot) * P.f;
+    P.c.setAttribute('cx', S.X(P.s)); P.c.setAttribute('cy', S.Y(y)); P.c.setAttribute('fill', vColor(a.V / S.vmax));
+    return a;
   },
   sample(s) { // water surface, bottom and velocity at station s
     const S = this.state, b = S.x.b, prof = S.prof, L = S.L, D = S.D;
@@ -219,11 +228,9 @@ const Profile = {
     const tick = now => {
       const dt = Math.min(0.05, (now - last) / 1000); last = now;
       for (const P of this.particles) {
-        const a = this.sample(P.s); P.s += a.V / k * dt * P.w * (S.L / Math.max(S.L, 1)) * 1;
+        const a = this.sample(P.s); P.s += a.V / k * dt * P.w;
         if (P.s > S.xmax) { P.s = S.xmin + Math.random() * 6; P.f = 0.08 + Math.random() * 0.84; }
-        const y = a.bot + (a.top - a.bot) * P.f;
-        P.c.setAttribute('cx', S.X(P.s)); P.c.setAttribute('cy', S.Y(y));
-        P.c.setAttribute('fill', vColor(a.V / S.vmax));
+        this.placeParticle(P);
       }
       this.raf = requestAnimationFrame(tick);
     };
@@ -268,6 +275,7 @@ function badge(svg, x, y, txt, kind) {
   el('rect', { x: x - w / 2, y: y - 14, width: w, height: 22, rx: 11 }, g); el('text', { x, y: y + 1.5, 'text-anchor': 'middle' }, g, txt);
 }
 function dim(svg, x, y0, y1, txt) {
+  svg = el('g', { class: 'hwdim' }, svg);
   el('line', { x1: x, x2: x, y1: y0, y2: y1, class: 'dim', 'marker-start': 'url(#ccArrow)', 'marker-end': 'url(#ccArrow)' }, svg);
   const g = el('g', { class: 'lbl small' }, svg), my = (y0 + y1) / 2;
   el('rect', { x: x + 6, y: my - 10, width: txt.length * 6.4 + 12, height: 18, rx: 9 }, g); el('text', { x: x + 12, y: my + 3 }, g, txt);

@@ -144,3 +144,48 @@ table.sum td .pill{font-size:10px;padding:1px 7px}
   .panel{display:block!important} #p-size,#p-compare,#p-types{display:none!important}
   header.top{background:#fff;color:#000;border-bottom:2px solid #000}
 }
+
+/* ---------- motion layer (anim.js): mini curve, energy budget, walk-through ---------- */
+:root{--k-ho:#2f7fd0;--k-Ho:#d0485c;--k-Hf:#2f9a52;--k-He:#b98300;--k-ic:var(--inlet);--k-oc:var(--outlet);--mth:"Latin Modern Math","STIX Two Math","Cambria Math","Cambria",Georgia,serif}
+@media (prefers-color-scheme:dark){html:not([data-theme=light]){--k-ho:#7cc0ff;--k-Ho:#ff8a9a;--k-Hf:#8ee07a;--k-He:#ffd166}}
+html[data-theme=dark]{--k-ho:#7cc0ff;--k-Ho:#ff8a9a;--k-Hf:#8ee07a;--k-He:#ffd166}
+.stage{position:relative;border-radius:10px;overflow:hidden}
+.stage #profile{border-radius:10px}
+.mini-bg{fill:var(--panel);stroke:var(--line);opacity:.9}
+.mini-axis{stroke:var(--ink-3);stroke-width:1}
+.mini-t{font-size:10px;fill:var(--ink-3)} .mini-t.b{fill:var(--ink);font-weight:700}
+.mini .c-ic,.mini .c-oc{stroke-width:1.6}
+.mini-tot{stroke:var(--accent);stroke-width:2.4;fill:none}
+.mini-drop{stroke:var(--ink-3);stroke-width:1;stroke-dasharray:2 3}
+.mini-dot{fill:var(--accent);stroke:#fff;stroke-width:2} .mini-dot.inlet{fill:var(--inlet)} .mini-dot.outlet{fill:var(--outlet)}
+.touring .mini{display:none}
+.brace{fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.brace.k-ho{stroke:var(--k-ho)} .brace.k-Ho{stroke:var(--k-Ho)} .brace.k-Hf{stroke:var(--k-Hf)} .brace.k-He{stroke:var(--k-He)} .brace.k-ic{stroke:var(--k-ic)} .brace.k-oc{stroke:var(--k-oc)}
+text.mth{font-family:var(--mth);font-size:14px;paint-order:stroke;stroke:var(--panel);stroke-width:3.5px;stroke-linejoin:round}
+text.mth .v{font-style:italic}
+text.mth.k-ho{fill:var(--k-ho)} text.mth.k-Ho{fill:var(--k-Ho)} text.mth.k-Hf{fill:var(--k-Hf)} text.mth.k-He{fill:var(--k-He)} text.mth.k-ic{fill:var(--k-ic)} text.mth.k-oc{fill:var(--k-oc)}
+.brace.win{stroke-width:3.4;filter:drop-shadow(0 0 5px currentColor)} .brace.k-ic.win{color:var(--k-ic)} .brace.k-oc.win{color:var(--k-oc)}
+text.mth.win{font-weight:700;font-size:15px}
+.brace.lose,text.mth.lose{opacity:.3;transition:opacity .6s}
+.b-ref{stroke:var(--k-Ho);stroke-width:1.2;stroke-dasharray:3 4;opacity:.75}
+.b-fric{stroke:var(--k-Hf);stroke-width:2.2;fill:none}
+.b-top{stroke:var(--k-oc);stroke-width:1.8;stroke-dasharray:8 4}
+.tour-hw{stroke:var(--water-line);stroke-width:2.4;fill:none}
+.tour-allow{stroke:var(--bad);stroke-width:2.4;fill:none;stroke-dasharray:10 4 2 4}
+.ctlring.late{animation-delay:.9s}
+.tourcap{position:absolute;left:14px;right:14px;bottom:12px;padding:10px 14px;border-radius:10px;background:color-mix(in srgb,var(--panel) 90%,transparent);border:1px solid var(--line);font-size:14.5px;line-height:1.55;color:var(--ink);box-shadow:0 6px 20px rgba(0,0,0,.25);display:none;backdrop-filter:blur(4px)}
+.touring .tourcap{display:block}
+.tourcap.in{animation:capIn .6s cubic-bezier(.2,.7,.2,1)}
+@keyframes capIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.tourcap .m{font-family:var(--mth);font-style:italic;font-size:1.08em;white-space:nowrap}
+.tourcap .sub2{display:block;margin-top:2px}
+.tourcap i{color:var(--ink-3);font-size:.92em}
+.c-ic:not(path):not(line){color:var(--k-ic)} .c-oc:not(path):not(line){color:var(--k-oc)}
+.tourcap .c-ho{color:var(--k-ho)} .tourcap .c-Ho{color:var(--k-Ho)} .tourcap .c-Hf{color:var(--k-Hf)} .tourcap .c-He{color:var(--k-He)}
+.tourcap b.ok{color:var(--ok)} .tourcap b.bad{color:var(--bad)}
+.tourbar{position:absolute;top:10px;right:12px;display:none;align-items:center;gap:6px;background:color-mix(in srgb,var(--panel) 88%,transparent);border:1px solid var(--line);border-radius:999px;padding:3px 6px}
+.touring .tourbar{display:flex}
+.tourbar button.sm{margin:0;min-width:28px}
+.tourbar .dots{display:flex;gap:5px} .tourbar .dots i{width:7px;height:7px;border-radius:50%;background:var(--line)} .tourbar .dots i.on{background:var(--accent)}
+@media print{.tourcap,.tourbar,.mini{display:none!important}}
+.hwdim{transition:opacity .5s} .touring .hwdim{opacity:0}
