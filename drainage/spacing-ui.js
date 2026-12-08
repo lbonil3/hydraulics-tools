@@ -90,6 +90,7 @@ window.render=function(){if(mode!=='space'){const x=$('#xs');x.setAttribute('vie
  document.querySelectorAll(ac?'[data-v=Aac]':'[data-v=L]').forEach(e=>{if(document.activeElement!==e)e.value=xv;});
  const ae=$('#spArea');if(ae)ae.innerHTML=ac?`Drainage area <b>A = ${f(s.Aac,3)} ac</b> = ${Math.round(s.Aac*43560).toLocaleString()} sq ft`:`Width W = ${f(Wd,1)} ft${s.wmode==='lanes'?` = (${s.nl} × ${s.lane} + ${s.sh} + ${s.ex})${s.crown==='half'?' ÷ 2 (crowned)':''}`:''}<br>Drainage area = W × L / 43,560 = ${f(Wd,1)} × ${s.L} / 43,560 = <b>${f(r.A,3)} ac</b> (${Math.round(Wd*s.L).toLocaleString()} sq ft)`;
  const ch=SP.chain(p,+s.chainN,s.chainMode,xv);let cum=0;ch.forEach(c=>{cum+=c.A||0;c.cum=cum;});const MX=ac?'Max area':'Max length',mxs=v=>isFinite(v)?(ac?f(v,3)+' ac':f(v,0)+' ft'):(ac?'> 20,000 ac':'> 20,000 ft');
+ if(window.HTChalk)HTChalk.eq(null,'hceq',null);
  $('#summary').innerHTML=`<div class="kpi gov">Bypass at inlet<b>${f(r.Qb,2)} cfs</b><span>${r.ok?'✓ meets all criteria':'✗ '+['Qb','T','d'].filter(k=>!r.pass[k]).map(k=>SP.LABEL[k]).join(', ')+' exceeded'} · Q ${f(r.Q,2)} cfs · T ${f(r.T,1)} ft</span></div>
  <div class="kpi">Gutter flow Q<b>${f(r.Q,2)} cfs</b><span>${f(r.Qr,2)} runoff + ${f(s.Qco,2)} carryover</span></div><div class="kpi">Intercepted Qi<b>${f(r.Qi,2)} cfs</b><span>${f(r.E*100,0)}%</span></div>
  <div class="kpi">Drainage area<b>${f(r.A,3)} ac</b><span>${Math.round(r.A*43560).toLocaleString()} sq ft</span></div><div class="kpi" id="spmaxout">${MX}<b>${mxs(m.L)}</b><span>governed by ${SP.LABEL[m.gov]}</span></div>
