@@ -1,0 +1,212 @@
+/* Hydraulics Tools "chalk" look for the engineering tools (Tc Studio, Drainage
+   Studio, Ditch Table, Culvert Studio): the same hand as Bid Cost and Bid
+   Estimator. Paper by day, slate at night, serif for titles, numbers and worked
+   math, one color per idea:
+     blue   = water and the thing you are looking at
+     yellow = the answer you came for
+     green  = passes / adds up
+     red    = fails or governs
+   Load after ui/tokens.css and ui/tool.css, with ui/chalk.js, on <html class="ht-chalk">.
+   Only looks change here; no tool computes anything differently. */
+
+/* ---------- palette ---------- */
+html.ht-chalk:root {
+  --canvas: #f5f4ef; --surface: #fffefb; --surface-2: #eeece4; --tint: #e3f0f2;
+  --ink: #24272c; --muted: #666257; --line: #d5d1c4; --line-soft: #e5e2d8;
+  --brand: #1c758a; --brand-strong: #155a6b; --on-brand: #ffffff;
+  --chrome: #141518; --on-chrome: #ece6d8; --water: #1c758a; --grass: #4f8a3d;
+  --caution: #8a6100; --caution-bg: #fbf1cc; --caution-line: #d9b848;
+  --danger: #c23a2e; --danger-bg: #fbe4e1; --ok: #3f7a2a; --ok-bg: #e6f2dd; --ok-line: #9cc487;
+  --focus: #1c758a; --earth: #8b5e34;
+  --shadow-1: 0 1px 2px rgba(40,36,24,.10), 0 10px 28px rgba(40,36,24,.10);
+  --hc-input: #fffefb; --hc-input-line: #cbc6b6; --hc-board: #1c1e22;
+  --hc-serif: "Latin Modern Roman", "CMU Serif", "Computer Modern Serif", "STIX Two Text", "Cambria", "Charter", "Georgia", serif;
+  --ht-font-display: var(--hc-serif);
+  color-scheme: light;
+}
+html.ht-chalk:root[data-ht-scheme="dark"] {
+  --canvas: #1c1e22; --surface: #23262b; --surface-2: #2a2d33; --tint: #1c3740;
+  --ink: #ece6d8; --muted: #a8a294; --line: #3a3e45; --line-soft: #2f3338;
+  --brand: #58c4dd; --brand-strong: #9cdceb; --on-brand: #101316;
+  --water: #58c4dd; --grass: #83c167;
+  --caution: #f4d345; --caution-bg: #2e2a15; --caution-line: #7d6c1f;
+  --danger: #fc6255; --danger-bg: #3a1a17; --ok: #83c167; --ok-bg: #1e2b19; --ok-line: #4a7038;
+  --focus: #f4d345; --earth: #c29a6c;
+  --shadow-1: 0 1px 2px rgba(0,0,0,.45), 0 10px 28px rgba(0,0,0,.35);
+  --hc-input: #17181b; --hc-input-line: #3a3e45; --hc-board: #141518;
+  color-scheme: dark;
+}
+
+html.ht-chalk body { background: var(--canvas); color: var(--ink); }
+
+/* ---------- tool bar: slate in both modes, the name set in serif ---------- */
+html.ht-chalk header.ht-bar { border-bottom: 1px solid #2c2f35; box-shadow: none; }
+html.ht-chalk header.ht-bar h1 { font: 400 25px/1.1 var(--hc-serif); letter-spacing: 0; }
+html.ht-chalk header.ht-bar .tabs button { font: 500 13.5px/1 var(--ht-font); padding: 8px 12px; border-radius: 16px; transition: background-color .2s ease, color .2s ease, border-color .2s ease; }
+html.ht-chalk header.ht-bar .tabs button:hover { border-color: #58c4dd; }
+html.ht-chalk header.ht-bar .tabs button.on { background: #58c4dd; border-color: #58c4dd; color: #101316; font-weight: 600; }
+
+/* ---------- inputs panel ---------- */
+html.ht-chalk fieldset { background: var(--surface); border-color: var(--line); box-shadow: none; }
+html.ht-chalk legend, html.ht-chalk fieldset > legend .ftitle { font: italic 400 18px/1.25 var(--hc-serif); color: var(--brand-strong); letter-spacing: 0; }
+html.ht-chalk fieldset > legend .chev { border-color: var(--brand); }
+html.ht-chalk .f:hover, html.ht-chalk .f:focus-within { background: color-mix(in srgb, var(--brand) 8%, transparent); }
+html.ht-chalk .f input:not([type=range]):not([type=checkbox]):not([type=radio]), html.ht-chalk .f select,
+html.ht-chalk #grid input:focus, html.ht-chalk .toolbar .storm input {
+  background: var(--hc-input); color: var(--ink); border: 1px solid var(--hc-input-line); border-radius: 6px;
+  transition: border-color .2s ease, box-shadow .2s ease;
+}
+html.ht-chalk .f input:focus, html.ht-chalk .f select:focus, html.ht-chalk .toolbar .storm input:focus {
+  outline: 0; border-color: var(--brand); box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 26%, transparent);
+}
+html.ht-chalk .i { background: transparent; color: var(--brand); border: 1px solid color-mix(in srgb, var(--brand) 55%, transparent); font: italic 600 11px/1 var(--hc-serif); transition: background-color .18s ease, color .18s ease; }
+html.ht-chalk .i:hover, html.ht-chalk .f.open .i { background: var(--brand); color: var(--on-brand); }
+html.ht-chalk .help { background: var(--surface-2); border-left-color: var(--brand); color: var(--ink); }
+html.ht-chalk .help b { color: var(--brand-strong); }
+html.ht-chalk .warn { color: var(--caution); }
+html.ht-chalk input[type=range] { accent-color: var(--brand); }
+html.ht-chalk .lvs output, html.ht-chalk .lvclock b { font: 400 17px/1 var(--hc-serif); color: var(--caution); }
+html.ht-chalk .seg { background: var(--surface); border-color: var(--line); }
+html.ht-chalk .seg h4 { font: italic 400 16px/1.25 var(--hc-serif); }
+
+/* buttons: outlined chalk, filled only for the main action */
+html.ht-chalk button.add, html.ht-chalk .seg2, html.ht-chalk .card h3 button, html.ht-chalk #csvbtn {
+  background: transparent; color: var(--brand-strong); border: 1px solid color-mix(in srgb, var(--brand) 55%, var(--line)); border-radius: 16px;
+  transition: background-color .18s ease, border-color .18s ease, color .18s ease;
+}
+html.ht-chalk button.add:hover, html.ht-chalk .card h3 button:hover { border-color: var(--brand); background: color-mix(in srgb, var(--brand) 12%, transparent); }
+html.ht-chalk .seg2 { overflow: hidden; }
+html.ht-chalk .seg2 button { background: transparent; color: var(--brand-strong); }
+html.ht-chalk .seg2 button.on { background: var(--brand); color: var(--on-brand); }
+html.ht-chalk button.del { color: var(--danger); }
+
+/* ---------- results: the answer in serif, colored by what it means ---------- */
+html.ht-chalk .card, html.ht-chalk .kpi { background: var(--surface); border-color: var(--line); box-shadow: none; }
+html.ht-chalk .card { padding: 12px 16px; border-radius: 10px; }
+html.ht-chalk .card h3 { font: italic 400 20px/1.25 var(--hc-serif); color: var(--ink); margin: 0 0 10px; letter-spacing: 0; }
+html.ht-chalk .card h3 small { font: 400 12.5px/1.2 var(--ht-font); font-style: normal; color: var(--muted); }
+html.ht-chalk .card h3::after { content: ""; display: block; width: 56px; height: 2px; margin-top: 6px; background: var(--brand); opacity: .8; }
+html.ht-chalk .kpi { padding: 10px 16px 12px; border-radius: 10px; color: var(--muted); font-size: 13px; }
+html.ht-chalk .kpi b { margin-top: 4px; font: 400 24px/1.1 var(--hc-serif); color: var(--ink); font-variant-numeric: tabular-nums; }
+html.ht-chalk .kpi b sub, html.ht-chalk .kpi b sup { font-size: .6em; }
+html.ht-chalk #summary .kpi:first-child b { color: var(--caution); font-size: 30px; }
+html.ht-chalk .kpi.gov { border: 1px solid var(--caution-line); box-shadow: inset 3px 0 0 var(--caution); }
+html.ht-chalk .kpi.gov b { color: var(--caution); }
+html.ht-chalk .ht-chalk-moving { color: var(--brand) !important; }
+html.ht-chalk .flag { background: var(--caution-bg); border: 1px solid var(--caution-line); border-left: 3px solid var(--caution); color: var(--ink); border-radius: 6px; }
+html.ht-chalk .flag.ok { background: var(--ok-bg); border-color: var(--ok-line); border-left-color: var(--ok); }
+html.ht-chalk .cite { color: var(--muted); }
+html.ht-chalk .cite b, html.ht-chalk .cite strong { color: var(--ink); }
+
+/* tables: quiet rules, numbers in serif */
+html.ht-chalk table { font-variant-numeric: tabular-nums; }
+html.ht-chalk .card table th { font: 600 12px/1.2 var(--ht-font); color: var(--muted); text-transform: none; border-bottom: 1px solid var(--line); }
+html.ht-chalk .card table td { border-bottom-color: var(--line-soft); }
+html.ht-chalk #table td:not(:first-child) { font-family: var(--hc-serif); font-size: 15px; }
+html.ht-chalk #table tr:last-child td, html.ht-chalk #table tfoot td { font-weight: 400; }
+
+/* step-by-step explanation reads like worked math: serif, numbered in the margin, results in yellow */
+html.ht-chalk #explain { font: 400 16px/1.6 var(--hc-serif); color: var(--ink); }
+html.ht-chalk #explain ol { counter-reset: hc-step; list-style: none; padding-left: 0; margin: 4px 0; }
+html.ht-chalk #explain ol > li { counter-increment: hc-step; position: relative; padding: 6px 0 6px 40px; margin: 0; border-bottom: 1px dashed var(--line-soft); }
+html.ht-chalk #explain ol > li:last-child { border-bottom: 0; }
+html.ht-chalk #explain ol > li::before { content: counter(hc-step); position: absolute; left: 0; top: 6px; width: 26px; text-align: right; font: italic 400 15px/1.6 var(--hc-serif); color: var(--brand); }
+html.ht-chalk #explain b, html.ht-chalk #explain strong { font-weight: 600; color: var(--caution); }
+html.ht-chalk #explain sup, html.ht-chalk #explain sub { font-size: .68em; }
+html.ht-chalk #explain .flag { font: 400 14px/1.45 var(--ht-font); }
+
+/* the hero formula: the governing equation with this run's numbers, each term in its color, its name underneath */
+html.ht-chalk .hc-eq { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 14px; margin: 0 0 12px; padding: 14px 18px 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; font: 400 24px/1.15 var(--hc-serif); }
+html.ht-chalk .hc-eq-cap { flex: 1 0 100%; margin: 0 0 2px; font: italic 400 14px/1.2 var(--hc-serif); color: var(--muted); }
+html.ht-chalk .hc-t { display: inline-flex; flex-direction: column; gap: 5px; }
+html.ht-chalk .hc-t b { font-weight: 400; white-space: nowrap; font-variant-numeric: tabular-nums; }
+html.ht-chalk .hc-t b small { font: 500 13px/1 var(--ht-font); margin-left: 3px; }
+html.ht-chalk .hc-t b sup { font-size: .6em; margin-left: 1px; }
+html.ht-chalk .hc-t i { font: italic 400 13px/1.2 var(--hc-serif); color: var(--muted); }
+html.ht-chalk .hc-op { color: var(--muted); padding-top: 1px; }
+html.ht-chalk .hc-b { color: var(--brand); }
+html.ht-chalk .hc-g { color: var(--ok); }
+html.ht-chalk .hc-y { color: var(--caution); }
+html.ht-chalk .hc-r { color: var(--danger); }
+html.ht-chalk .hc-e { color: var(--earth); }
+html.ht-chalk .hc-sym { font-style: italic; }
+
+/* ---------- drawings ---------- */
+html.ht-chalk .card svg:not([data-ht-dark-ok]) text { font-family: var(--ht-font); }
+html.ht-chalk .hl { stroke: var(--caution) !important; filter: drop-shadow(0 0 4px color-mix(in srgb, var(--caution) 70%, transparent)); }
+
+/* ---------- Ditch Table ---------- */
+html.ht-chalk .toolbar { background: var(--surface); border-bottom-color: var(--line); }
+html.ht-chalk .toolbar button, html.ht-chalk .toolbar a.toolbtn { background: transparent; color: var(--brand-strong); border-color: color-mix(in srgb, var(--brand) 55%, var(--line)); border-radius: 18px; font-family: var(--ht-font); transition: background-color .18s ease, border-color .18s ease; }
+html.ht-chalk .toolbar button:hover, html.ht-chalk .toolbar a.toolbtn:hover { background: color-mix(in srgb, var(--brand) 12%, transparent); border-color: var(--brand); }
+html.ht-chalk .toolbar button:first-child { background: var(--brand); color: var(--on-brand); border-color: var(--brand); }
+html.ht-chalk .toolbar button.danger { background: transparent; color: var(--danger); border-color: color-mix(in srgb, var(--danger) 55%, var(--line)); }
+html.ht-chalk .toolbar button#loadExample { background: transparent; color: var(--brand-strong); border-color: color-mix(in srgb, var(--brand) 55%, var(--line)); }
+html.ht-chalk .wrap { background: var(--surface); }
+html.ht-chalk #grid thead th { background: var(--surface-2); color: var(--ink); border-color: var(--line); font: italic 400 14.5px/1.2 var(--hc-serif); }
+html.ht-chalk #grid tbody td { border-color: var(--line-soft); }
+html.ht-chalk #grid tbody tr:nth-child(even) { background: color-mix(in srgb, var(--surface-2) 50%, transparent); }
+html.ht-chalk #grid tbody tr.has-err { background: var(--caution-bg); }
+html.ht-chalk #grid td.num input, html.ht-chalk #grid td.calc { font-family: var(--hc-serif); font-size: 14px; }
+html.ht-chalk #grid button.gs { background: transparent; color: var(--brand-strong); border-color: color-mix(in srgb, var(--brand) 55%, var(--line)); }
+
+/* ---------- Culvert Studio ---------- */
+/* the profile is a chalkboard in both modes */
+html.ht-chalk #profilecard { background: var(--hc-board); border-color: #2c2f35; }
+html.ht-chalk #profilecard h3 { color: #ece6d8; }
+html.ht-chalk #profilecard h3::after { background: #58c4dd; }
+html.ht-chalk #pfhud, html.ht-chalk #pfhover { background: #17181b; border-color: #2c2f35; }
+html.ht-chalk #pfhud .v, html.ht-chalk #pfhud .pfsum { color: #ece6d8; }
+html.ht-chalk #profilecard #pctl button, html.ht-chalk #profilecard #pctl input, html.ht-chalk #profilecard #flowbar button, html.ht-chalk #profilecard #flowbar select { background: #17181b; color: #ece6d8; border-color: #3a3e45; }
+html.ht-chalk #resulthead { border-radius: 10px; }
+html.ht-chalk #resulthead .eyebrow { font: italic 400 15px/1.2 var(--hc-serif); letter-spacing: 0; text-transform: none; }
+html.ht-chalk #resulthead .verdict { font: 400 17px/1.45 var(--hc-serif); }
+html.ht-chalk #resulthead.ok { background: var(--ok-bg); border-color: var(--ok-line); }
+html.ht-chalk #resulthead.check { background: var(--caution-bg); border-color: var(--caution-line); }
+html.ht-chalk #resulthead.bad { background: var(--danger-bg); border-color: color-mix(in srgb, var(--danger) 45%, transparent); }
+html.ht-chalk #resulthead.bad .eyebrow, html.ht-chalk #resulthead.fix .eyebrow { color: var(--danger); }
+html.ht-chalk table.rest { background: var(--surface); border-color: var(--line); }
+html.ht-chalk table.rest td { font: 400 15px/1.2 var(--hc-serif); }
+html.ht-chalk #rating text, html.ht-chalk #splitchart text { font-family: var(--ht-font); }
+
+/* ---------- motion: laid down once on load ---------- */
+@keyframes hc-lay { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes hc-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes hc-rule { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+html.ht-chalk-intro header.ht-bar h1 { animation: hc-fade .6s ease both; }
+html.ht-chalk-intro aside fieldset, html.ht-chalk-intro #summary > *, html.ht-chalk-intro .hc-eq, html.ht-chalk-intro section .card { animation: hc-lay .55s cubic-bezier(.2,.7,.2,1) both; }
+html.ht-chalk-intro aside fieldset:nth-of-type(2), html.ht-chalk-intro #summary > :nth-child(2) { animation-delay: .06s; }
+html.ht-chalk-intro aside fieldset:nth-of-type(3), html.ht-chalk-intro #summary > :nth-child(3) { animation-delay: .12s; }
+html.ht-chalk-intro aside fieldset:nth-of-type(n+4), html.ht-chalk-intro #summary > :nth-child(n+4) { animation-delay: .18s; }
+html.ht-chalk-intro .hc-eq { animation-delay: .15s; }
+html.ht-chalk-intro section .card:nth-of-type(2) { animation-delay: .2s; }
+html.ht-chalk-intro section .card:nth-of-type(3) { animation-delay: .28s; }
+html.ht-chalk-intro section .card:nth-of-type(n+4) { animation-delay: .36s; }
+html.ht-chalk-intro .card h3::after { transform-origin: left; animation: hc-rule .8s cubic-bezier(.2,.7,.2,1) .35s both; }
+/* drawings are laid down piece by piece */
+html.ht-chalk-intro .card svg:not([data-ht-dark-ok]) > * { animation: hc-lay .5s cubic-bezier(.2,.7,.2,1) .3s both; }
+html.ht-chalk-intro .card svg:not([data-ht-dark-ok]) > *:nth-child(n+4) { animation-delay: .4s; }
+html.ht-chalk-intro .card svg:not([data-ht-dark-ok]) > *:nth-child(n+8) { animation-delay: .5s; }
+html.ht-chalk-intro .card svg:not([data-ht-dark-ok]) > *:nth-child(n+14) { animation-delay: .6s; }
+html.ht-chalk-intro .card svg:not([data-ht-dark-ok]) > *:nth-child(n+22) { animation-delay: .7s; }
+html.ht-chalk-intro .card svg:not([data-ht-dark-ok]) > *:nth-child(n+32) { animation-delay: .8s; }
+html.ht-chalk-intro #explain li { animation: hc-fade .5s ease .45s both; }
+/* transform animations would fight SVG elements that carry their own transform attribute */
+html.ht-chalk-intro .card svg > [transform] { animation-name: hc-fade; }
+@media (prefers-reduced-motion: reduce) {
+  html.ht-chalk *, html.ht-chalk *::after { animation-duration: 0s !important; animation-delay: 0s !important; transition: none !important; }
+}
+
+/* ---------- printing stays black on white ---------- */
+@media print {
+  html.ht-chalk:root, html.ht-chalk:root[data-ht-scheme="dark"] { --canvas: #fff; --surface: #fff; --surface-2: #f4f4f4; --ink: #111; --muted: #444; --line: #999; --line-soft: #ccc; color-scheme: light; }
+  html.ht-chalk .card h3::after { display: none; }
+}
+
+/* Tc Studio: hand-off buttons to the culvert and ditch tools */
+html.ht-chalk a.sendbtn { background: transparent !important; color: var(--brand-strong) !important; border: 1px solid color-mix(in srgb, var(--brand) 55%, var(--line)); border-radius: 18px !important; transition: background-color .18s ease, border-color .18s ease; }
+html.ht-chalk a.sendbtn:first-of-type { background: var(--brand) !important; color: var(--on-brand) !important; border-color: var(--brand); }
+html.ht-chalk a.sendbtn:hover { border-color: var(--brand); background: color-mix(in srgb, var(--brand) 14%, transparent) !important; }
+html.ht-chalk .hc-eq-br { flex: 1 0 100%; height: 0; margin: 2px 0; border-top: 1px dashed var(--line-soft); }
+/* Culvert charts drew on a light sheet at night; on the slate they get chalk colors instead */
+html.ht-chalk[data-ht-scheme=dark] #rating, html.ht-chalk[data-ht-scheme=dark] #xsec, html.ht-chalk[data-ht-scheme=dark] #splitchart { background: transparent; }

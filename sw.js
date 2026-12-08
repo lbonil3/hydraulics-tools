@@ -13,6 +13,8 @@ var CORE = [
   './ui/tool.css',
   './ui/shell.js',
   './ui/sense.js',
+  './ui/chalk.css',
+  './ui/chalk.js',
   './ui/fonts/barlow-latin-400-normal.woff2',
   './ui/fonts/barlow-latin-500-normal.woff2',
   './ui/fonts/barlow-latin-600-normal.woff2',
