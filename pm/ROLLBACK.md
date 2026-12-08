@@ -535,3 +535,11 @@ Detention is one branch: each pond is Layout, Cross Sections, and Geometric Layo
 
 Undo: `git revert --no-edit pm-pre-bullets..pm-v3.4-final` then push (no force), or `git checkout pm-pre-bullets -- pm` and commit.
 Data model and storage unchanged (M.reportOutline is derived only). UI setting `ui.rpt.bullets` (default on) picks bullets vs the v3.3 paragraph style.
+
+## v3.31 (desktop-first dark theme)
+
+A new look in the spirit of mathematical animation: dark by default, a coordinate grid under the tree that pans and zooms with it, thin strokes instead of shadows, Computer Modern (CMU Serif) for titles and numbers, yellow for the selected item. The light theme button still works. Desktop changes: the sheet list shows number, sheet, status, owner and due first and uses the full width until a sheet is picked; Expand all keeps the tree readable; Find carry-ons moved into the Plan menu.
+
+All of it is in `pm/theme/` (theme.css, the font and its license) plus small hooks in `pm/app.js` and `pm/index.html`. `pm/style.css` is unchanged and printed reports are not affected (the theme is screen only).
+
+Undo just the look: delete the `theme/theme.css` line from `pm/index.html` and commit. Undo everything: `git revert --no-edit <merge sha>` then push (no force). Data and storage are unchanged.
