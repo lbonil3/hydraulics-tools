@@ -286,3 +286,45 @@ svg.pc-tl .hit:focus-visible .lane { stroke: var(--y); stroke-width: 3; }
 /* form and export: the left column stays put while the preview scrolls */
 @media (min-width: 900px) { html.pc-chalk .split.preview > .stick { top: 136px; } }
 html.pc-chalk .qual .tag[data-score] { font: italic 400 14px/1.2 var(--pc-serif); background: transparent; color: var(--muted); }
+
+/* ---------- Work categories: find, read, add ---------- */
+.pc-cats .card > h2 { margin-bottom: 6px; }
+.pc-how { margin: 0 0 12px; padding-left: 22px; font-size: 14px; color: var(--muted); }
+.pc-how li { margin: 1px 0; }
+.pc-how li::marker { font: italic 400 15px var(--pc-serif); color: var(--acc); }
+.pc-mine { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 0 0 12px; padding: 10px 12px; border: 1px dashed var(--line2); border-radius: 10px; background: var(--bg); font-size: 14px; }
+.pc-minelab { font: italic 400 16px/1.2 var(--pc-serif); color: var(--ink); margin-right: 4px; }
+.pc-chip { display: inline-flex; align-items: stretch; border: 1px solid var(--okl); background: var(--oks); border-radius: 16px; overflow: hidden; }
+.pc-chip.sel { border-color: var(--acc); box-shadow: 0 0 0 2px color-mix(in srgb, var(--acc) 25%, transparent); }
+.pc-chip button { background: transparent; border: 0; color: var(--ink); font: 500 13.5px/1.2 var(--font); cursor: pointer; }
+.pc-chipname { padding: 5px 4px 5px 11px; text-align: left; }
+.pc-chipname code { font: italic 400 14px var(--pc-serif); color: var(--ok); }
+.pc-chipx { padding: 0 10px; font-size: 17px !important; color: var(--muted) !important; }
+.pc-chipx:hover, .pc-chipx:focus-visible { color: var(--bad) !important; background: var(--bads) !important; }
+.pc-seg { display: inline-flex; margin: 10px 0 4px; border: 1px solid var(--line2); border-radius: 18px; overflow: hidden; }
+.pc-seg button { border: 0; background: transparent; color: var(--acc2); padding: 7px 14px; font: 500 13.5px/1 var(--font); cursor: pointer; min-height: 36px; }
+.pc-seg button + button { border-left: 1px solid var(--line2); }
+.pc-seg button.on { background: var(--acc); color: var(--on-acc); }
+.pc-seg .n { font: italic 400 13px var(--pc-serif); opacity: .8; margin-left: 2px; }
+.pc-count { margin: 4px 0 6px; font-size: 13px; }
+.pc-src { margin: 10px 0 0; font-size: 12.5px; }
+.pc-none { padding: 16px 4px; }
+html.pc-chalk .pc-cats .ctree { max-height: none; overflow: visible; }
+html.pc-chalk .pc-cats .grp ul { padding-left: 10px; }
+html.pc-chalk .pc-cats .grp li { display: flex; align-items: center; gap: 8px; border-radius: 8px; padding-right: 4px; }
+html.pc-chalk .pc-cats .grp li .cbtn { flex: 1; min-width: 0; }
+html.pc-chalk .pc-cats .grp li.sel { background: var(--accs); }
+html.pc-chalk .pc-cats .grp li.on .cbtn { font-weight: 600; }
+html.pc-chalk .pc-cats .grp summary .tag { margin-left: 4px; }
+.pc-add { flex: none; min-width: 84px; min-height: 32px; padding: 4px 12px; border-radius: 16px; border: 1px solid color-mix(in srgb, var(--acc) 55%, var(--line2)); background: transparent; color: var(--acc2); font: 600 13px/1 var(--font); cursor: pointer; transition: background-color .18s ease, color .18s ease, border-color .18s ease; }
+.pc-add:hover { background: var(--acc); border-color: var(--acc); color: var(--on-acc); }
+.pc-add.on { background: var(--oks); border-color: var(--okl); color: var(--ok); }
+.pc-add.on:hover { background: var(--oks); border-color: var(--ok); color: var(--ok); }
+.pc-code { font-style: italic; color: var(--acc2); }
+.pc-grp { margin: -4px 0 10px; font-size: 13px; }
+.pc-addbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line2); border-left: 4px solid var(--acc); background: var(--accs); font-size: 14px; }
+.pc-addbar.on { border-color: var(--okl); border-left-color: var(--ok); background: var(--oks); }
+.pc-addbar.on b { color: var(--ok); }
+.helper #catBack { margin-bottom: 6px; }
+.pc-quick { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 10px 0 4px; }
+@media (min-width: 900px) { html.pc-chalk .pc-cats { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
