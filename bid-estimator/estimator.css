@@ -207,19 +207,23 @@ details.more summary{cursor:pointer;color:var(--brand,#1f4e79);font-weight:600;f
   .ps-item h4 .ps-code,.ax-item h4 .ps-code{color:#1c758a;font-weight:700}
   .ps-sub{font-size:8.5pt;color:#455466;margin:1pt 0 5pt}
   /* derivation: plain light panel with a blue rule */
-  .ps-work{display:flex;flex-direction:column;gap:5pt;margin:0 0 5pt;padding:7pt 12pt;background:#f7fafc;border:0;border-left:2.5pt solid #1c758a}
-  .ps-work .be-eq{display:flex;flex-wrap:wrap;align-items:flex-start;gap:2pt 9pt;font-size:12pt;line-height:1.1}
+  .ps-work{display:flex;flex-direction:column;gap:3pt;margin:0 0 5pt;padding:5pt 10pt;background:#f7fafc;border:0;border-left:2.5pt solid #1c758a}
+  .ps-work .be-eq{display:flex;flex-wrap:wrap;align-items:flex-start;gap:1pt 7pt;font-size:9.5pt;line-height:1.1}
   .ps-work .be-t{display:inline-flex;flex-direction:column;gap:1pt}
   .print-summary .ps-work .be-t b{font-weight:400;white-space:nowrap;color:#1d2733 !important}
   .print-summary .ps-work .be-c-base b{color:#8b5e34 !important}
   .print-summary .ps-work .be-c-qty b{color:#1c758a !important}
   .print-summary .ps-work .be-c-price b{color:#a36a00 !important}
   .print-summary .ps-work .be-c-total b{color:#3f7a2a !important;font-weight:600 !important}
-  .print-summary .ps-work .be-eq + .be-eq{border-top:0.5pt solid #dbe4ea;padding-top:5pt}
-  .ps-work .be-t b small{font-size:8pt}
+  .print-summary .ps-work .be-eq + .be-eq{border-top:0.5pt solid #dbe4ea;padding-top:3pt}
+  .ps-work .be-t b small{font-size:7pt}
   .ps-work .be-t b sup{font-size:.62em}
-  .ps-work .be-t i{font-size:7.5pt;color:#5b6b7c}
+  .ps-work .be-t i{font-size:7pt;color:#5b6b7c}
   .ps-work .be-op{color:#5b6b7c}
+  html.be-chalk .print-summary .ps-work .be-eq{font-size:10pt;gap:1pt 7pt}
+  html.be-chalk .print-summary .ps-work .be-c-total b{font-size:11.5pt}
+  html.be-chalk .print-summary .ps-work .be-t b small{font-size:7pt}
+  html.be-chalk .print-summary .ps-work .be-t i{font-size:7pt}
   .ps-range-line{font-size:9pt;margin:0 0 3pt}
   .ps-warn{margin:2pt 0 3pt;padding-left:14pt;font-size:8.5pt;color:#8a2a20}
   .ps-warn li{margin:1pt 0}
