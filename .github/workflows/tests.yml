@@ -1,0 +1,16 @@
+name: All tool tests
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      # Finds and runs every tool's test.js / test-*.js, plus the home page check.
+      - name: Run every tool's tests
+        run: node scripts/run-all-tests.js
