@@ -346,6 +346,16 @@
   function stageLabel(v) {
     return { planning: 'Planning-level cost estimate', '30': '30% cost estimate', '60': '60% cost estimate', '90': '90% cost estimate', pse: 'Final PS&E cost estimate' }[v || '30'] || '30% cost estimate';
   }
+  function escNote() {
+    const nh = ctx && ctx.nhcci && ctx.nhcci.rows && ctx.nhcci.rows.length ? ctx.nhcci.rows[ctx.nhcci.rows.length - 1][0] : 'the latest published quarter';
+    const rate = Number(settings.escPct) || 0;
+    return '<p class="ps-fn"><sup>*</sup> <b>How escalation works.</b> ' + (settings.letDate
+      ? 'Each unit price is moved from the middle let date of the bids used for that item to the letting date (' + esc(settings.letDate) + '). ' +
+        'Factor = (NHCCI at the letting quarter, or at ' + esc(nh) + ' if later ÷ NHCCI at the bids\' middle quarter) × (1 + ' + rate + '%)<sup>years after ' + esc(nh) + '</sup>. ' +
+        'NHCCI is FHWA\'s National Highway Construction Cost Index (seasonally adjusted), which tracks actual highway construction cost changes nationwide and is published quarterly. ' +
+        'The ' + rate + '%/yr covers only the time after the latest published quarter and is an assumption entered by the estimator. Each item can have a slightly different factor because its bids have a different middle date; the factor is shown in each item\'s price derivation.'
+      : 'No letting date was entered, so prices are not escalated and reflect costs at the time of the bids.') + '</p>';
+  }
   function printHtml() {
     const withAppx = !$('printAppx') || $('printAppx').checked;
     const rows = lineRows();
@@ -372,7 +382,7 @@
       cellTb('Prepared by', esc(settings.preparedBy || '—')) +
       cellTb('Date', printed) +
       cellTb('Price basis', 'TxDOT bid tabs <span class="nw">' + esc(m.let_date_min) + '</span> to <span class="nw">' + esc(m.let_date_max) + '</span>') +
-      cellTb('Escalation', escTxt) +
+      cellTb('Escalation <sup>*</sup>', escTxt) +
     '</div>';
 
     const summary = '<h3><span class="sec">1</span>Summary</h3><div class="ps-facts">' +
@@ -405,6 +415,7 @@
 
     return tb + summary + table +
       '<section class="ps-how"><h3><span class="sec">3</span>Price derivation</h3><p class="ps-meta">Base price = median low bid of jobs of similar size (within 3× of your quantity). It is adjusted for your quantity with a price-vs-quantity slope, escalated if a letting date was entered, and rounded. The likely range comes from the spread of low bids for the code.</p>' + blocks + '</section>' +
+      escNote() +
       '<div class="ps-foot">Source: Texas Open Data Portal, TxDOT Bid Tabulations (dataset de7b-7dna), low bidder; FHWA NHCCI for escalation. Planning-level only and not an official bid; ESBD and the Electronic Bidding System remain official. Possibly unbalanced bids are flagged, never removed. Method: Bid Estimator, Sources &amp; method section.</div>' +
       (withAppx ? appendixHtml() : '');
   }
