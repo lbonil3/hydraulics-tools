@@ -1,4 +1,4 @@
-/* Project Tracker v3.30 (testing mode: plain JSON in localStorage, no login).
+/* Project Tracker v3.31 (testing mode: plain JSON in localStorage, no login).
    Storage keys: pm.data.v3 (project JSON), pm.ui.v3 (view prefs, including the report font).
    v2 data (pm.data.v2) is never modified: on first v3 start it is copied to pm.data.v2.pre-v3-backup and migrated into pm.data.v3.
    Old encrypted v1 vault (pm.vault.v1) is only read for one-time migration. */
@@ -168,7 +168,7 @@
 
   /* ---------- theme ---------- */
   function applyTheme() {
-    const dark = ui.theme ? ui.theme === 'dark' : true; /* v3.30: dark is the default look; the button switches to light */
+    const dark = ui.theme ? ui.theme === 'dark' : true; /* v3.31: dark is the default look; the button switches to light */
     document.documentElement.dataset.theme = dark ? 'dark' : 'light';
     $('#themeBtn').setAttribute('aria-pressed', String(dark));
   }
@@ -199,13 +199,15 @@
     $('#listWrap').hidden = ui.view !== 'list';
     for (const v of VIEWS) { const w = $('#' + v + 'Wrap'); if (w && v !== 'tree' && v !== 'list') w.hidden = ui.view !== v; $('#v' + v[0].toUpperCase() + v.slice(1)).setAttribute('aria-pressed', String(ui.view === v)); }
     for (const [id, v] of [['#bBoth', 'both'], ['#bDr', 'Drainage'], ['#bSw', 'SWP3']]) $(id).setAttribute('aria-pressed', String((ui.branch || 'both') === v));
-    if (ui.view === 'tree') renderTree(); else if (ui.view === 'week') renderWeek(); else if (ui.view === 'board') renderBoard(); else if (ui.view === 'stations') renderStations(); else if (ui.view === 'report') renderReportView(); else renderList();
+    if (ui.view === 'tree') renderTree(); else if (ui.view === 'week') renderWeek(); else if (ui.view === 'board') renderBoard(); else if (ui.view === 'stations') renderStations(); else if (ui.view === 'report') renderReportView(); else if (ui.view === 'pse') renderPse(); else renderList();
     renderDrawer();
     renderBulk();
   }
 
   /* ----- v2.7 'This week' + shared view filters (sub-project / discipline / owner) ----- */
-  const VIEWS = ['tree', 'list', 'week', 'board', 'stations', 'report'];
+  const VIEWS = ['tree', 'list', 'week', 'board', 'stations', 'report', 'pse'];
+  /* v3.30 drainage PS&E tasks by submittal stage (pse.js + pseview.js) */
+  function renderPse() { window.PMPseView.render($('#pseWrap'), { h, M, commit, toast, download, st: () => st, owners: ownersList }); }
   function ownersList() { return [...new Set(st.staff.map((x) => x.name).concat(M.allSheets(st).map((r) => r.sh.owner).filter(Boolean)))].sort(); }
   function viewFilters(pfx) {
     const vf = ui.vf = Object.assign({ sub: '', discipline: '', owner: '' }, ui.vf);
@@ -442,7 +444,7 @@ tbl('rstat', ['Status', 'Sheets', 'Share'], M.STATUSES.map((x) => h('tr', {}, h(
   function paletteItems() {
     const go = (v) => () => { ui.view = v; saveUI(); renderAll(); };
     const A = [
-      ['Go to Tree', go('tree'), 'view'], ['Go to List', go('list'), 'view table'], ['Go to This week', go('week'), 'view overdue due'], ['Go to Status board', go('board'), 'view kanban'], ['Go to Stations table', go('stations'), 'view edit stations roads'], ['Go to Report (narrative)', go('report'), 'summary write-up notes'], ['Copy report narrative', () => copyText(M.narrativeText(st)), 'clipboard summary'],
+      ['Go to Tree', go('tree'), 'view'], ['Go to List', go('list'), 'view table'], ['Go to This week', go('week'), 'view overdue due'], ['Go to Status board', go('board'), 'view kanban'], ['Go to Stations table', go('stations'), 'view edit stations roads'], ['Go to Report (narrative)', go('report'), 'summary write-up notes'], ['Go to Drainage PS&E tasks', go('pse'), 'pse submittal 30% 60% 90% txdot checklist stage'], ['Copy report narrative', () => copyText(M.narrativeText(st)), 'clipboard summary'],
       ['Undo', () => travel(-1), 'ctrl z'], ['Redo', () => travel(1), 'ctrl shift z'], ['Find carry-ons', () => openCarryFinder(), 'repeated sheets link'], ['Print status report', () => $('#printBtn').click(), 'pdf'],
       ['Open Settings', () => openSettings(), 'backup export import'], ['Edit section lists', () => openSettings('secs'), 'sections rename reorder add remove'], ['Import CSV (roads / sheets)', () => openCSV(), 'upload excel spreadsheet populate'], ['Download CSV template', () => download('pm-import-template.csv', M.csvTemplate(), 'text/csv'), 'import'], ['Sheet index', openIndex, ''], ['PP sheet calculator', openPP, ''], ['Milestones', openMilestones, ''], ['Staff & workload', openStaff, 'owners'],
       ['Expand all', () => { ui.view = 'tree'; renderAll(); $('#xAll').click(); }, 'tree'], ['Collapse all', () => { ui.view = 'tree'; renderAll(); $('#cAll').click(); }, 'tree'], ['Toggle dark mode', () => $('#themeBtn').click(), 'theme light'],
@@ -521,7 +523,7 @@ tbl('rstat', ['Status', 'Sheets', 'Share'], M.STATUSES.map((x) => h('tr', {}, h(
   }
 
   /* ----- v2.18 shortcut help ----- */
-  const KEYS = [['Ctrl/Cmd + K', 'Command palette: jump to any section, road, sheet or action'], ['/', 'Search'], ['?', 'This shortcut help'], ['n', 'Add: a road in a P&P section, a sheet in other sections, quick-add in a sub-project branch'], ['Shift + Enter', 'Add road and start the next one (add-road form)'], ['l', 'Toggle Tree / List'], ['1 – 6', 'Tree / List / Week / Board / Stations / Report'], ['f', 'Fit tree to screen'], ['c', 'Show / hide connectors'], ['d', 'Light / dark'], ['Ctrl/Cmd + Z', 'Undo'], ['Ctrl/Cmd + Shift + Z, Ctrl + Y', 'Redo'], ['Esc', 'Close drawer or dialog · clear multi-select'], ['Enter / Space', 'Open the focused node or row'], ['← →', 'Collapse / expand the focused tree node'], ['Shift / Ctrl + click', 'Multi-select sheets in List and Board'], ['Alt + ← →', 'Move a board card to the previous / next status'], ['↑ ↓', 'Move between rows in the list (Alt+↑↓ in dropdowns)'], ['Arrows, + −', 'Pan / zoom when the tree has focus']];
+  const KEYS = [['Ctrl/Cmd + K', 'Command palette: jump to any section, road, sheet or action'], ['/', 'Search'], ['?', 'This shortcut help'], ['n', 'Add: a road in a P&P section, a sheet in other sections, quick-add in a sub-project branch'], ['Shift + Enter', 'Add road and start the next one (add-road form)'], ['l', 'Toggle Tree / List'], ['1 – 7', 'Tree / List / Week / Board / Stations / Report / PS&E'], ['f', 'Fit tree to screen'], ['c', 'Show / hide connectors'], ['d', 'Light / dark'], ['Ctrl/Cmd + Z', 'Undo'], ['Ctrl/Cmd + Shift + Z, Ctrl + Y', 'Redo'], ['Esc', 'Close drawer or dialog · clear multi-select'], ['Enter / Space', 'Open the focused node or row'], ['← →', 'Collapse / expand the focused tree node'], ['Shift / Ctrl + click', 'Multi-select sheets in List and Board'], ['Alt + ← →', 'Move a board card to the previous / next status'], ['↑ ↓', 'Move between rows in the list (Alt+↑↓ in dropdowns)'], ['Arrows, + −', 'Pan / zoom when the tree has focus']];
   function openKeys() { openModal('Keyboard shortcuts', h('div', { id: 'keysHelp' }, h('ul', { class: 'keys' }, KEYS.map(([k, v]) => h('li', {}, h('kbd', {}, k), ' ' + v))), h('p', { class: 'muted small' }, 'Shortcuts are ignored while you type in a field (except Ctrl/Cmd+K).'))); }
 
   /* ----- v2.19 Report view: generated narrative + editable notes per part ----- */
@@ -1456,7 +1458,7 @@ tbl('rstat', ['Status', 'Sheets', 'Share'], M.STATUSES.map((x) => h('tr', {}, h(
   /* ----- list (dense table) ----- */
   const secIndex = (r) => r.sub.segments.indexOf(r.seg);
   const COLS = [
-    /* v3.30: what you scan first (number, sheet, status, owner, due) comes first; where it lives follows */
+    /* v3.31: what you scan first (number, sheet, status, owner, due) comes first; where it lives follows */
     { k: 'sub', l: 'Sub', get: (r) => M.subTag(r.sub) },
     { k: 'number', l: 'No.', get: (r) => { const v = M.numVal(r.sh.number); return v == null ? (r.sh.number || '') : v; }, edit: 'text' },
     { k: 'title', l: 'Sheet', get: (r) => r.sh.title, edit: 'text', wide: true },
@@ -2855,6 +2857,7 @@ tbl('rstat', ['Status', 'Sheets', 'Share'], M.STATUSES.map((x) => h('tr', {}, h(
   $('#vStations').addEventListener('click', () => { ui.view = 'stations'; saveUI(); renderAll(); });
   $('#vBoard').addEventListener('click', () => { ui.view = 'board'; saveUI(); renderAll(); });
   $('#vWeek').addEventListener('click', () => { ui.view = 'week'; saveUI(); renderAll(); });
+  $('#vPse').addEventListener('click', () => { ui.view = 'pse'; saveUI(); renderAll(); });
   $('#ppBtn').addEventListener('click', openPP);
   $('#msBtn').addEventListener('click', openMilestones);
   $('#staffBtn').addEventListener('click', openStaff);
@@ -2916,7 +2919,7 @@ tbl('rstat', ['Status', 'Sheets', 'Share'], M.STATUSES.map((x) => h('tr', {}, h(
     else if (e.key === 'c') $('#lkBtn').click();
     else if (e.key === 'd') $('#themeBtn').click();
     else if (e.key === '?') openKeys();
-    else if (/^[1-6]$/.test(e.key)) { ui.view = VIEWS[Number(e.key) - 1]; saveUI(); renderAll(); }
+    else if (/^[1-7]$/.test(e.key)) { ui.view = VIEWS[Number(e.key) - 1]; saveUI(); renderAll(); }
     else if (e.key === 'n') {
       e.preventDefault();
       if (sel && (sel.type === 'seg' || sel.type === 'sheet' || sel.type === 'road' || sel.type === 'dbr')) {

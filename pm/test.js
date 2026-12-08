@@ -1979,7 +1979,94 @@ t('v3.21 prefixes, per-package ranges, overflow, and stable renumbering', () => 
   const hit = plan.items.find((it) => it.f && it.f.title === 'Bee');
   assert.ok(hit && hit.f.number === 'B-80');
 });
-t('v3.30 theme: loaded after style.css, screen only, local font with its license', () => {
+/* ---- v3.30 drainage PS&E tasks ---- */
+const P = require('./pse.js');
+t('pse: catalog is well formed and every task has a source or is marked assumed', () => {
+  const keys = new Set();
+  for (const c of P.CATALOG) {
+    assert.ok(!keys.has(c[0]), 'duplicate key ' + c[0]); keys.add(c[0]);
+    assert.ok(P.STAGE_KEYS.includes(c[1]), c[0] + ' stage');
+    assert.ok(c[3] && c[3].length > 10, c[0] + ' title');
+    assert.ok(P.SOURCES[c[4]], c[0] + ' source ' + c[4]);
+    assert.ok('SIPA'.includes(c[5]) && c[5].length === 1, c[0] + ' basis');
+    for (const k of c[7] || []) assert.ok(M.DEFAULT_SECTIONS.some((d) => d[0] === k), c[0] + ' section ' + k);
+  }
+  for (const s of P.STAGES) assert.ok(P.CATALOG.some((c) => c[1] === s.key), 'tasks at ' + s.key);
+  for (const s of Object.values(P.SOURCES)) assert.ok(/^https:\/\/(www\.txdot\.gov|ftp\.dot\.state\.tx\.us)\//.test(s.url), s.url);
+});
+t('pse: package checklist starts on demand, edits, removes, restores, survives a round trip', () => {
+  const st = M.newState('PSE');
+  const a = st.subs[0], b = st.subs[1];
+  assert.strictEqual(P.hasPkg(st, a.id), false);
+  assert.deepStrictEqual(P.itemsOf(st, a.id), []);
+  const g = P.pkg(st, a.id);
+  assert.strictEqual(g.items.length, P.CATALOG.length);
+  assert.strictEqual(P.currentStage(st, a.id), 'initial');
+  const first = g.items[0];
+  P.updateItem(st, a.id, first.id, { status: 'Done', owner: '  Ana  ', due: '2026-12-01', notes: 'ok' });
+  assert.strictEqual(first.owner, 'Ana');
+  assert.throws(() => P.updateItem(st, a.id, first.id, { status: 'Maybe' }));
+  assert.throws(() => P.updateItem(st, a.id, first.id, { due: '12/01/2026' }));
+  assert.throws(() => P.addItem(st, a.id, { title: '  ' }));
+  const c = P.addItem(st, a.id, { title: 'HCFCD outfall review meeting', stage: 'detailed', group: 'Coordination' });
+  assert.strictEqual(P.catalogInfo(c).basis, 'A');
+  P.removeItem(st, a.id, g.items[1].id);
+  assert.strictEqual(P.missing(st, a.id).length, 1);
+  assert.strictEqual(P.restoreMissing(st, a.id), 1);
+  assert.strictEqual(P.missing(st, a.id).length, 0);
+  const keys = P.itemsOf(st, a.id).filter((x) => x.key).map((x) => P.STAGE_KEYS.indexOf(x.stage));
+  assert.deepStrictEqual(keys, keys.slice().sort((x, y) => x - y), 'restored task stays inside its stage');
+  // all stage-1 tasks done or N/A → current stage moves on
+  for (const it of P.itemsOf(st, a.id, 'initial')) P.updateItem(st, a.id, it.id, { status: it.key === 'i-pump' ? 'N/A' : 'Done' });
+  assert.strictEqual(P.currentStage(st, a.id), 'detailed');
+  const s1 = P.stats(P.itemsOf(st, a.id, 'initial'), '2026-12-08');
+  assert.strictEqual(s1.pct, 100); assert.strictEqual(s1.na, 1);
+  // overdue
+  const d = P.itemsOf(st, a.id, 'detailed')[0];
+  P.updateItem(st, a.id, d.id, { due: '2026-12-01' });
+  assert.ok(P.isOverdue(d, '2026-12-08'));
+  assert.strictEqual(P.stats(P.itemsOf(st, a.id, 'detailed'), '2026-12-08').overdue, 1);
+  // copy to another package: tasks + owners copied, status reset
+  P.copyPackage(st, a.id, b.id);
+  assert.ok(P.itemsOf(st, b.id).every((x) => x.status === 'Not started'));
+  assert.ok(P.itemsOf(st, b.id).some((x) => x.title === 'HCFCD outfall review meeting'));
+  assert.throws(() => P.copyPackage(st, a.id, a.id));
+  // JSON round trip through the tracker's own normalize keeps the checklist
+  const back = M.migrate(JSON.parse(JSON.stringify(st)));
+  P.ensure(back);
+  assert.strictEqual(P.itemsOf(back, a.id).length, P.itemsOf(st, a.id).length);
+  // a deleted package's checklist is dropped; junk is cleaned
+  back.pse.pkgs.nope = { items: [] };
+  back.pse.pkgs[a.id].items.push({ title: '', status: 'weird', stage: 'x', due: 'soon' });
+  P.ensure(back);
+  assert.ok(!back.pse.pkgs.nope);
+  const junk = back.pse.pkgs[a.id].items[back.pse.pkgs[a.id].items.length - 1];
+  assert.deepStrictEqual([junk.title, junk.status, junk.stage, junk.due], ['Task', 'Not started', 'initial', '']);
+});
+t('pse: stage dates from tracker milestones, sheet counts from tracker sections, CSV', () => {
+  const st = M.newState('PSE');
+  const dts = P.stageDates(st);
+  assert.ok(dts.initial && /30%/.test(dts.initial.name));
+  assert.ok(dts.detailed && /60%/.test(dts.detailed.name));
+  assert.ok(dts.final && /90%/.test(dts.final.name));
+  assert.ok(dts.sealed && /Final PS&E/.test(dts.sealed.name));
+  assert.strictEqual(dts.rtl, null);
+  const a = st.subs[0];
+  P.pkg(st, a.id);
+  const dam = P.itemsOf(st, a.id).find((x) => x.key === 'i-dam');
+  assert.deepStrictEqual(P.sheetsFor(st, a.id, dam), { n: 0, done: 0, pct: 0 });
+  const sec = M.secOf(a, 'dr-dam');
+  M.addSheet(st, sec.id, { title: 'DAM 1' }); const s2 = M.addSheet(st, sec.id, { title: 'DAM 2' });
+  M.updateSheet(st, s2.id, { status: 'Done' });
+  assert.deepStrictEqual(P.sheetsFor(st, a.id, dam), { n: 2, done: 1, pct: 50 });
+  assert.strictEqual(P.sheetsFor(st, a.id, P.itemsOf(st, a.id).find((x) => x.key === 'i-util')), null);
+  const csv = P.toCSV(st, a.id).split('\n');
+  assert.strictEqual(csv.length, P.CATALOG.length + 1);
+  assert.ok(/^Stage,Group,Task,Status/.test(csv[0]));
+  const sum = P.summary(st, M.orderedSubs(st), '2026-12-08');
+  assert.strictEqual(sum[0].started, true); assert.strictEqual(sum[1].started, false);
+});
+t('v3.31 theme: loaded after style.css, screen only, local font with its license', () => {
   const fs = require('fs'), path = require('path');
   const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
   const css = fs.readFileSync(path.join(__dirname, 'theme', 'theme.css'), 'utf8');
