@@ -1,5 +1,5 @@
 /**
- * In-tool examples for drainage bid codes.
+ * In-tool examples for bid codes.
  * Graphics are drawn by example-art.js (inline SVG). Payment notes follow the TxDOT 2024 spec items.
  * Prices shown with an example are aggregate columns from the CSV extracts,
  * not individual projects. See code-examples.json meta.extend.

@@ -346,7 +346,7 @@ console.log('ok');
   assert.strictEqual(ex('496-6009'), null);
   assert.strictEqual(ex('479-6002').diagram, 'adjust');
   assert.strictEqual(ex('479-6005'), null);
-  assert.strictEqual(L.resolveExample(shipped, '100-6001', 'PREPARING ROW'), null);
+  assert.strictEqual(L.resolveExample(shipped, '100-6001', 'PREPARING ROW').diagram, 'prep-row');
   assert.strictEqual(L.resolveExample(shipped, '666-6017', 'REFL PAV MRKR TY I-C'), null);
   assert.strictEqual(ex('400-6025'), null);
   // Four-digit special specs share the first three digits but are not that Item.
@@ -400,7 +400,7 @@ console.log('ok');
     });
   });
   assert.strictEqual(samples.by_code['496-6009'], undefined);
-  assert.strictEqual(samples.by_code['100-6001'], undefined);
+  assert.ok(samples.by_code['100-6001'], 'earthwork codes now have stored prices for their example');
 
   const app = fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8');
   const page = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
@@ -558,4 +558,35 @@ console.log('ok');
   assert.ok(/ArrowDown/.test(app) && /stepRow/.test(app) && /ev\.key === '\/'/.test(app));
   assert.ok(/min-width: 1280px/.test(app), 'example docks beside the table on wide screens');
   console.log('ok search and filters');
+}
+
+// Earthwork, landscape, base and pavement examples (items 100 to 361).
+{
+  const A = require('./example-art.js');
+  const catalog = require('./code-examples.json');
+  const prices = require('./prices.json');
+  let n = 0;
+  prices.rows.forEach(function (r) {
+    const m = /^(\d{3})-/.exec(r.bid_code);
+    if (!m || Number(m[1]) > 361) return;
+    assert.ok(L.resolveExample(catalog, r.bid_code, r.description), 'has an example: ' + r.bid_code + ' ' + r.description);
+    n++;
+  });
+  assert.ok(n > 1300, 'codes in items 100 to 361: ' + n);
+  catalog.meta.road_set.items.forEach(function (item) {
+    catalog.rules.filter(function (r) { return r.item === item; }).forEach(function (r) {
+      assert.strictEqual(r.unverified, true, 'road rule is flagged until checked against the spec: ' + r.id);
+      assert.ok(A.kinds.indexOf(r.diagram) !== -1, 'drawing exists: ' + r.diagram);
+    });
+  });
+  // the depth, mix type and material in the description show up in the picture
+  assert.ok(/flexible base, 8 in thick/.test(A.exampleSvg('flex-base', 'SY', 'FL BS (CMP IN PLACE)(TY A GR 1-2)(8")')));
+  assert.ok(/2 to 6 in deep/.test(A.exampleSvg('remove-base', 'SY', 'REMOVING STAB BASE AND ASPH PAV (2"-6")')));
+  assert.ok(/Superpave mix, Type B/.test(A.exampleSvg('hma', 'TON', 'SP MIXES SP-B PG64-22')) && /PG64-22/.test(A.exampleSvg('hma', 'TON', 'SP MIXES SP-B PG64-22')));
+  assert.ok(/continuously reinforced/.test(A.exampleSvg('conc-pav', 'SY', 'CONC PVMT (CONT REINF - CRCP) (10")')));
+  assert.ok(/0 to 2 in/.test(A.exampleSvg('planing', 'SY', 'PLANE ASPH CONC PAV(0" TO 2")')));
+  assert.ok(/trunk 24 to 36 in/.test(A.exampleSvg('prep-row', 'EA', 'PREP ROW (TREE REMOVE) (24"-36" DIA)')));
+  assert.ok(/30 gallon/.test(A.exampleSvg('planting', 'EA', 'PLANT MATERIAL (30 GAL) (TREE)')));
+  assert.notStrictEqual(A.exampleSvg('remove-conc', 'LF', 'REMOVING CONC (CURB)'), A.exampleSvg('remove-conc', 'SY', 'REMOVING CONC (SIDEWALKS)'));
+  console.log('ok road examples (' + n + ' codes)');
 }
