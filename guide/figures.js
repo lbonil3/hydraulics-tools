@@ -290,10 +290,94 @@
   } };
   FIG.plans = match; FIG.report = match; FIG.qaqc = match;
 
+
+  FIG.scoping = { h: 300, cap: 'Collect every layer before calculating, and put them all on one vertical datum.', draw: function () {
+    var s = '', rows = [[250, 'survey: sections, structures, floors', 'k'], [200, 'LiDAR and aerials', 'e'], [150, 'soils and land use', 'g'], [100, 'FEMA map and effective model', 'b']];
+    rows.forEach(function (r, i) {
+      s += L('M180,' + r[0] + ' H520 L600,' + (r[0] - 40) + ' H260 Z', r[2], i * 2) + T(620, r[0] - 14, r[1], r[2] + ' sm', i * 2 + 1, 'start');
+    });
+    s += Dash('M390,36 V270', 'y', 8) + T(390, 290, 'one vertical datum through all of them', 'y sm', 9) +
+      T(96, 150, 'old plans', 'm sm', 10) + T(96, 170, 'flood history', 'm sm', 10) + T(96, 190, 'site visit', 'm sm', 10) + Arrow(140, 170, 190, 170, 'm', 10);
+    return s;
+  } };
+
+  FIG.basics = { h: 332, cap: 'In a full pipe the water level is the hydraulic grade line. The energy line sits one velocity head above it, and both drop with friction.', draw: function () {
+    return L('M120,90 V270 H180 V90 M720,120 V300 H780 V120', 'k', 0) + L('M180,200 L720,230 M180,240 L720,270', 'k', 1) + Flow('M190,220 L710,250', 'b', 2) +
+      Arrow(380, 300, 520, 307, 'b', 2) + T(450, 290, 'flow', 'b sm', 2) +
+      L('M750,190 L150,140', 'y', 4) + T(330, 190, 'hydraulic grade line', 'y', 5) +
+      Dash('M750,165 L150,115', 'r', 6) + T(330, 98, 'energy grade line', 'r', 7) +
+      Dim(560, 149, 560, 174, 'g', 8) + T(574, 152, 'V² / 2g', 'g sm', 8, 'start') +
+      Dim(840, 115, 840, 165, 'r', 9) + Dash('M150,115 H840', 'm', 9) + T(830, 100, 'friction loss = S<tspan dy="5" font-size="11">f</tspan><tspan dy="-5"> × L</tspan>', 'r sm', 9, 'end') +
+      Arrow(700, 60, 560, 60, 'k', 10) + T(708, 65, 'compute from downstream up', 'k sm', 10, 'start') +
+      T(150, 292, 'upstream', 'm sm', 0) + T(750, 322, 'downstream', 'm sm', 0);
+  } };
+
+  FIG.milestones = { h: 300, cap: 'What drainage must hand over at each stage. The early items set the road profile and the right-of-way.', draw: function () {
+    var st = [['Planning', 'cost and red flags', 'm'], ['Schematic', 'culvert and bridge sizes', 'y'], ['Environmental', 'floodplain impacts', 'b'], ['Right-of-way', 'easements, outfalls', 'e'], ['Detailed design', 'inlets, HGL, report', 'g'], ['Letting', 'FPA notified', 'r']], s = L('M70,170 H830', 'k', 0);
+    st.forEach(function (m, i) {
+      var x = 100 + i * 140, up = i % 2 === 0;
+      s += Dot(x, 170, 7, m[2], 1 + i * 2) + L('M' + x + ',' + (up ? 160 : 180) + ' V' + (up ? 110 : 230), m[2], 1 + i * 2) +
+        T(x, up ? 196 : 152, m[0], 'k sm', 1 + i * 2) + T(x, up ? 96 : 254, m[1], m[2] + ' sm', 2 + i * 2);
+    });
+    return s + Arrow(790, 170, 840, 170, 'k', 0);
+  } };
+
+  FIG.permits = { h: 320, cap: 'Looking down on a crossing. The area of fill inside the ordinary high water mark is the number the permit depends on.', draw: function () {
+    return L('M40,140 C200,130 300,150 440,140 C580,130 720,150 860,140 M40,200 C200,190 300,210 440,200 C580,190 720,210 860,200', 'b', 0) + Flow('M60,170 H840', 'b', 1) +
+      T(120, 124, 'ordinary high water mark', 'b sm', 1, 'start') +
+      L('M380,40 V300 M520,40 V300', 'e', 2) + T(450, 32, 'road', 'e sm', 2) +
+      L('M370,146 H530 V194 H370 Z', 'k', 3) + T(450, 176, 'culvert', 'k sm', 3) +
+      Fill('M380,140 H520 V200 H380 Z', 'r', 5) + Fill('M530,146 H590 V194 H530 Z', 'y', 6) + L('M530,146 H590 V194 H530', 'y', 6) + T(600, 230, 'riprap counts too', 'y sm', 7, 'start') +
+      T(366, 252, 'fill below the mark', 'r', 5, 'end') + T(366, 276, 'USACE Section 404 + TCEQ 401', 'r sm', 8, 'end') +
+      Arrow(590, 110, 650, 110, 'y', 9) + T(662, 115, 'longer = more impact', 'y sm', 9, 'start');
+  } };
+
+  FIG.swp3 = { h: 300, cap: 'During construction, bare soil moves with the first rain. Controls go in before the soil is disturbed and stay until it is stabilized.', draw: function () {
+    var s = L('M60,90 L640,220 H720 L750,256 H860', 'e', 0) + Rise('M742,246 H860 V256 H750 Z', 'b', 1) + T(806, 236, 'receiving water', 'b sm', 1), i;
+    for (i = 0; i < 9; i++) s += L('M' + (110 + i * 52) + ',' + (98 + i * 11.7).toFixed(0) + ' l14,-10 m6,14 l14,-10', 'e thin', 2);
+    s += T(300, 110, 'disturbed soil', 'e', 2);
+    s += Flow('M130,112 L610,220', 'e', 3) + Arrow(520, 170, 590, 186, 'e', 3) + T(360, 222, 'runoff carries sediment', 'e sm', 3);
+    s += L('M640,220 V176 M632,220 V176', 'y thick', 5) + T(640, 164, 'perimeter control', 'y', 5) + T(640, 144, 'goes in first', 'y sm', 5);
+    for (i = 0; i < 6; i++) s += Dot(604 + (i % 3) * 11, 214 - Math.floor(i / 3) * 9, 3.5, 'e', 6);
+    s += Flow('M650,224 H716 L744,250', 'b', 7) + T(690, 280, 'cleaner water leaves', 'b sm', 7) +
+      L('M120,86 l-4,-12 m4,12 l8,-10 M170,97 l-4,-12 m4,12 l8,-10 M220,108 l-4,-12 m4,12 l8,-10', 'g', 8) + T(150, 60, 'stabilize as each area is finished', 'g sm', 8, 'start');
+    return s;
+  } };
+
+  /* The explanation that goes with each drawing: [show the drawing up to this step, what to say]. */
+  var STORY = {
+    overview: [[1, 'Start with the question that drives everything else: how much water arrives. That is hydrology.'], [3, 'Then size the structure so that amount passes the way the criteria require.'], [5, 'Now ask what happens in a bigger storm. For TxDOT that is the 1% (100-year) check flood.'], [7, 'Compare before and after. If someone upstream or downstream is worse off, the design is not finished.'], [9, 'Last, write down what you assumed and decided, in the report and on the sheets.']],
+    scoping: [[1, 'Survey is the layer you can trust most, and the one that costs the most. Ask for what the models need.'], [3, 'LiDAR and aerials fill in the floodplain between survey shots.'], [5, 'Soils and land use feed the runoff coefficient and the curve number.'], [7, 'The FEMA map and effective model tell you what the community already regulates.'], [9, 'These come from different years and agencies. They must sit on one vertical datum or every comparison is off.'], [10, 'Old plans, flood history and a site visit tell you what the numbers cannot.']],
+    criteria: [[2, 'A road, its embankment, and a culvert through it.'], [4, 'In the design storm the water must stay below the road. The road stays open.'], [7, 'In the 1% check flood, water may go over. That is allowed.'], [8, 'What you owe the reviewer is the path: where the overflow goes and who it reaches.']],
+    basics: [[2, 'Water moves through a pipe between two structures.'], [5, 'When the pipe is full, the level water would rise to in each structure is the hydraulic grade line.'], [7, 'Add the velocity head and you get the energy grade line.'], [8, 'The gap between the two lines is V² / 2g. Faster water, bigger gap.'], [9, 'Both lines drop along the pipe by the friction loss: friction slope times length.'], [10, 'Calm flow is controlled from downstream, so the calculation starts at the outfall and works upstream.']],
+    milestones: [[2, 'At planning, drainage owes a cost and a warning if something big is coming.'], [4, 'At schematic, culvert and bridge sizes are needed because they set the road profile.'], [6, 'The environmental document needs the floodplain impacts.'], [8, 'Right-of-way needs easements and outfalls identified in time to buy them.'], [10, 'Detailed design is where inlets, the HGL and the report get finished.'], [12, 'Before letting, the floodplain administrator must have been notified.']],
+    'hydro-method': [[1, 'Line the watersheds up by size, from an acre to a hundred square miles.'], [3, 'The Rational method covers the small end: up to about 200 acres, and only where nothing stores water.'], [5, 'A hydrograph method works at any size and is required once ponds or storage matter.'], [7, 'Regression equations are for natural streams. They are reliable above about 10 square miles and need a second method below that.'], [8, 'Below one square mile, do not use regression at all.']],
+    rainfall: [[1, 'Plot how hard it rains against how long it rains.'], [3, 'Short bursts are intense. Long storms average out lower.'], [7, 'Rarer storms sit higher: the 1% curve is above the 10% curve at every duration.'], [8, 'TxDOT does not use durations shorter than 10 minutes.'], [9, 'The curve has a formula. TxDOT publishes e, b and d for each county from NOAA Atlas 14.']],
+    rational: [[2, 'Take a small watershed and find the point farthest, in time, from the outlet.'], [3, 'Water starts as a thin sheet. Keep this piece to about 100 feet.'], [4, 'It gathers into shallow concentrated flow.'], [6, 'Then it runs in a channel, gutter or pipe to the design point.'], [7, 'Peak flow is runoff coefficient times intensity times area.'], [9, 'The three travel times add up to the time of concentration, which picks the intensity.']],
+    hydrograph: [[1, 'Rain falls over time, heaviest in the middle of the storm.'], [4, 'The watershed answers with a hydrograph: flow rises, peaks and falls.'], [6, 'Pave part of the watershed and the same rain runs off faster. The peak is higher and comes sooner.'], [7, 'The difference between the two peaks is what the design has to deal with.']],
+    regression: [[1, 'Plot peak flow against drainage area for many gaged streams.'], [5, 'The points fall along a band.'], [7, 'The regression equation is the line through them. With area, rainfall and slope you can read a flow.'], [8, 'Small basins scatter far from the line, so the manual asks for a second method there.']],
+    inlets: [[1, 'Rain lands on a road that slopes to the curb.'], [2, 'An inlet sits at the curb with a pipe below it.'], [3, 'Before the inlet, water rides in the gutter as a thin wedge.'], [5, 'The width of that wedge is the spread, T. It is what the driver sees.'], [6, 'The depth at the curb must stay below the curb top.'], [9, 'The allowed spread depends on the road. Inlets are spaced so it is never exceeded.']],
+    'storm-drain': [[0, 'A street, and a channel at the far end where the system lets out.'], [3, 'Inlets and manholes drop from the street to the pipes.'], [5, 'Pipes carry the water to the outfall. They get bigger and deeper as flow is added.'], [6, 'The water level in the channel is the starting point.'], [8, 'From there the hydraulic grade line climbs upstream: friction along each pipe, a step at each structure.'], [10, 'At every inlet the line must stay below the gutter. If it does not, water comes out instead of going in.']],
+    ditches: [[1, 'A roadside ditch with grass on the slopes.'], [2, 'The design flow fills it to some depth.'], [4, 'That depth comes from Manning\'s equation.'], [5, 'Leave freeboard between the water and the top.'], [7, 'Moving water drags on the bed. That pull, the shear stress, must be less than the lining can take.']],
+    outfalls: [[1, 'A pipe ends at a headwall above a channel bed.'], [3, 'Riprap or an apron protects the bed, and the channel has its own water level.'], [4, 'The jet leaves the pipe and drops into the tailwater.'], [6, 'Compare the outlet velocity with what the bed can take. Over 12 fps is called excessive.']],
+    detention: [[3, 'Flow enters the pond as a tall hydrograph.'], [4, 'The outlet lets it out slowly, so the outflow hydrograph is lower and later.'], [6, 'While inflow is above outflow, the difference is being stored. This area is the pond volume.'], [7, 'The target is the existing peak: what leaves must be no more than what left before.']],
+    pump: [[1, 'A road dips under a bridge.'], [3, 'Water collects at the bottom and has no way out by gravity.'], [4, 'So the sag gets an inlet plus flanking inlets in case one clogs.'], [5, 'If no gravity outfall exists, the water drops to a wet well.'], [7, 'Pumps lift it to an outfall. This is the last choice, not the first.'], [8, 'Because failure means a flooded underpass, the design storm is larger here.']],
+    culverts: [[2, 'A culvert barrel through a road embankment.'], [3, 'Water ponds upstream until it has enough head to push the flow through.'], [5, 'That depth is the headwater, HW.'], [6, 'Downstream, the channel sets the tailwater, TW. A high tailwater pushes back and raises the headwater.'], [7, 'The headwater has a ceiling: it must stay below the road in the design storm.'], [8, 'The water leaving is fast. Check the outlet velocity against what the channel can take.']],
+    bridges: [[0, 'A stream valley with fill on each bank.'], [2, 'The bridge deck and its bents.'], [4, 'The design flood passes through the opening.'], [5, 'The gap between the design water surface and the low chord is the freeboard.'], [7, 'The faster flow in the opening digs at the bed around the bents. Foundations must go deeper than the scour.']],
+    'hecras-1d': [[0, 'Looking down: a stream, with the floodplain limits dashed.'], [1, 'A road fill crosses the floodplain, leaving an opening at the bridge.'], [2, 'Flood flow has to squeeze through the opening and spread out again.'], [5, 'The corners behind the fill hold water that is not moving downstream: ineffective flow.'], [9, 'Four cross sections capture this: fully spread out downstream, one at each bridge face, and one upstream before the squeeze.'], [10, 'The distances between them are the expansion and contraction reaches.']],
+    'hecras-2d': [[1, 'A 2D model covers the floodplain with a mesh, finer near the road.'], [2, 'The road fill blocks flow except at two openings.'], [3, 'A breakline forces cell faces onto the road crown so water cannot leak through the fill.'], [7, 'The model solves the direction and speed in every cell. Flow turns toward the openings, speeds up through them and spreads out again.']],
+    swmm: [[1, 'Rain falls on subcatchments, which drain to a node.'], [3, 'Nodes are joined by conduits down to an outfall with its own water level.'], [4, 'A pond is a storage node on the side.'], [7, 'When a pipe cannot take the flow, the upstream node surcharges and water comes out at the street.'], [8, 'A good model lets that water run down the street and come back in further along.']],
+    fema: [[0, 'A valley cross section.'], [3, 'The base flood fills it to the base flood elevation, the BFE.'], [5, 'The floodway is the center strip that must stay open. The fringes on each side may be filled under local rules.'], [7, 'Your model answers one question: does the project raise this line, and where?'], [8, 'Then the floodplain administrator is told, with the models attached.']],
+    permits: [[1, 'A stream, drawn by its ordinary high water marks.'], [3, 'A road and culvert cross it.'], [5, 'Everything placed between the marks is fill in waters of the U.S.'], [7, 'Riprap at the ends counts too.'], [9, 'Add it up in acres. That number decides which permit applies and how long it takes.']],
+    swp3: [[1, 'A construction slope draining to a stream.'], [2, 'Clearing leaves bare soil.'], [3, 'The first rain carries that soil downhill.'], [6, 'A perimeter control at the bottom stops the sediment. It goes in before clearing starts.'], [7, 'Cleaner water passes on to the stream.'], [8, 'As each area is finished it is stabilized, and the source of sediment is gone.']],
+    ord: [[0, 'A curbed roadway in plan view.'], [3, 'Catchments: the patches of pavement that drain to each inlet.'], [6, 'Inlets on the curb line, each a node in the model.'], [7, 'Laterals take each inlet to the trunk line.'], [9, 'The trunk carries everything to the outfall, which is the first thing you place.']]
+  };
+  STORY.plans = STORY.report = STORY.qaqc = [[1, 'The model is where the numbers are born.'], [3, 'The report explains them.'], [5, 'The plan sheets build them.'], [8, 'The same flows, elevations and sizes must appear in all three. Pick ten and trace them.']];
+
   function svg(id) {
     var f = FIG[id];
     if (!f) return null;
-    return { width: W, height: f.h, caption: f.cap, body: f.draw() };
+    return { width: W, height: f.h, caption: f.cap, body: f.draw(), story: STORY[id] || null };
   }
   var api = { svg: svg, ids: Object.keys(FIG) };
   root.GuideFigures = api;

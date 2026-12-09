@@ -100,17 +100,83 @@ ok('at least 18 topics have a drawing', Fg.ids.length >= 18);
 for (const id of Fg.ids) {
   ok('drawing ' + id + ' belongs to a topic', ids.includes(id));
   const f = Fg.svg(id);
-  ok('drawing ' + id + ' has a caption and a size', f.caption.length > 30 && f.width === 900 && f.height >= 200 && f.height <= 360);
+  ok('drawing ' + id + ' has a caption and a size', f.caption.length > 30 && f.width === 900 && f.height >= 200 && f.height <= 380);
   ok('drawing ' + id + ' has no broken numbers', !/NaN|undefined|Infinity/.test(f.body));
   ok('drawing ' + id + ' is animated in order', (f.body.match(/data-t="\d+"/g) || []).length >= 8);
   ok('drawing ' + id + ' carries no script or link', !/<script|href=|on\w+=/i.test(f.body));
 }
 ok('topics without a drawing return nothing', Fg.svg('glossary') === null);
+for (const must of ['scoping', 'basics', 'milestones', 'permits', 'swp3']) ok('drawing exists for ' + must, Fg.ids.includes(must));
+// every drawing can be walked through: the story reveals more each step and ends with the whole drawing
+for (const id of Fg.ids) {
+  const f = Fg.svg(id);
+  const maxT = Math.max(...(f.body.match(/data-t="\d+"/g) || []).map((m) => +m.match(/\d+/)[0]));
+  ok('drawing ' + id + ' has a story of 3 to 7 steps', Array.isArray(f.story) && f.story.length >= 3 && f.story.length <= 7);
+  let prev = -1, rising = true;
+  for (const st of f.story || []) { if (!(st[0] > prev)) rising = false; prev = st[0]; ok('story step in ' + id + ' is a sentence', typeof st[1] === 'string' && st[1].length > 15 && st[1].length < 190); }
+  ok('story for ' + id + ' reveals more each step', rising);
+  ok('story for ' + id + ' ends with the whole drawing', prev === maxT);
+}
+
+// ---- worked examples: recompute every number shown ----
+const D = require(path.join(__dirname, 'deep.js'));
+const near = (a, b, tol) => Math.abs(a - b) <= (tol || 0.006) * Math.max(1, Math.abs(b)) + 1e-9;
+const calc = {
+  rational(n) { const i = n.b / Math.pow(n.tc + n.d, n.e); return { i, Q: n.C * i * n.A }; },
+  hydrograph(n) { const S = 1000 / n.CN - 10; return { S, Q: Math.pow(n.P - 0.2 * S, 2) / (n.P + 0.8 * S) }; },
+  inlets(n) { const T = Math.pow(n.Q * n.n / (0.56 * Math.pow(n.Sx, 5 / 3) * Math.sqrt(n.S)), 3 / 8); return { T, d: T * n.Sx }; },
+  'storm-drain'(n) {
+    const A = Math.PI * n.D * n.D / 4, K = 1.486 / n.n * A * Math.pow(n.D / 4, 2 / 3);
+    const Qfull = K * Math.sqrt(n.S), Sf = Math.pow(n.Q / K, 2);
+    return { Qfull, V: Qfull / A, Sf, hf: Sf * n.L };
+  },
+  ditches(n) {
+    const q = (d) => { const A = (n.b + n.z * d) * d, P = n.b + 2 * d * Math.sqrt(1 + n.z * n.z); return 1.486 / n.n * A * Math.pow(A / P, 2 / 3) * Math.sqrt(n.S); };
+    let lo = 0, hi = 20; for (let k = 0; k < 60; k++) { const m = (lo + hi) / 2; if (q(m) < n.Q) lo = m; else hi = m; }
+    const d = (lo + hi) / 2; return { d, V: n.Q / ((n.b + n.z * d) * d), tau: 62.4 * d * n.S };
+  },
+  culverts(n) { const h = n.HW - n.D / 2; return { h, A: n.Q / (0.5 * Math.sqrt(64.4 * h)), V: n.Q / (2 * n.D * n.D) }; },
+  outfalls(n) { const A = Math.PI * n.D * n.D / 4; return { A, V: n.Q / A }; }
+};
+ok('at least 7 worked examples', Object.keys(D.examples).length >= 7);
+for (const id of Object.keys(D.examples)) {
+  const ex = D.examples[id];
+  ok('example ' + id + ' belongs to a topic', ids.includes(id) && L.topicById(id).example === ex);
+  ok('example ' + id + ' has givens, steps, an answer and a method note', ex.given.length >= 2 && ex.steps.length >= 3 && ex.answer.length > 30 && ex.from.length > 10);
+  ok('example ' + id + ' can be recomputed', typeof calc[id] === 'function');
+  const got = calc[id] ? calc[id](ex.nums) : {};
+  const shown = ex.steps.map((s) => s[1]).join(' ') + ' ' + ex.answer;
+  for (const k of Object.keys(ex.expect)) {
+    ok('example ' + id + ': ' + k + ' = ' + ex.expect[k] + ' (computed ' + (got[k] || 0).toPrecision(4) + ')', near(got[k], ex.expect[k], k === 'Sf' ? 0.03 : 0.006));
+    ok('example ' + id + ': ' + k + ' is shown in the steps', shown.includes(String(ex.expect[k])));
+  }
+}
+// Ties to the manual numbers the examples lean on.
+ok('ditch example uses the class C shear from the rules table', /1\.00/.test(rule('ditches', 'Grass')) || G.topics.find((t) => t.id === 'ditches').criteria.some((c) => /C 1\.00|1\.00/.test(c[1])));
+
+// ---- software steps and outlines ----
+for (const must of ['culverts', 'hydrograph', 'hecras-1d', 'hecras-2d', 'swmm', 'ord']) {
+  const c = D.clicks[must];
+  ok('software steps exist for ' + must, !!c && c.items.length >= 8 && !!c.program);
+  for (const s of (c || { items: [] }).items) ok('software step in ' + must + ' has a title and a detail', s[0].length > 3 && s[1].length > 20);
+}
+for (const id of Object.keys(D.clicks)) ok('software steps ' + id + ' belong to a topic', ids.includes(id));
+ok('at least 3 outlines to copy', Object.keys(D.templates).length >= 3);
+for (const id of Object.keys(D.templates)) {
+  const tp = D.templates[id];
+  ok('outline ' + id + ' belongs to a topic', ids.includes(id));
+  ok('outline ' + id + ' has a title and at least 8 lines', !!tp.title && tp.text.length >= 8 && tp.text.every((x) => typeof x === 'string'));
+}
+ok('FPA letter outline keeps the no-concurrence wording', /do not ask for concurrence/i.test(D.templates.fema.text.join(' ')));
+ok('search reaches worked examples', L.search('retention curve number').some((r) => r.topic.id === 'hydrograph'));
+ok('search reaches software steps', L.search('breakline').some((r) => r.topic.id === 'hecras-2d'));
+ok('new topics are present', ids.includes('basics') && ids.includes('milestones'));
+
 for (const must of ['culverts', 'bridges', 'hecras-1d', 'hecras-2d', 'swmm', 'ord', 'storm-drain', 'inlets', 'rational', 'fema']) ok('drawing exists for ' + must, Fg.ids.includes(must));
 
 // ---- the page is wired like the other chalk tools ----
 const page = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
-for (const need of ['class="ht-chalk"', '../ui/tokens.css', '../ui/tool.css', '../ui/chalk.css', '../ui/shell.js', '../ui/chalk.js', '../ui/sense.js', 'content.js', 'figures.js', 'app.js', 'class="homebtn"']) {
+for (const need of ['class="ht-chalk"', '../ui/tokens.css', '../ui/tool.css', '../ui/chalk.css', '../ui/shell.js', '../ui/chalk.js', '../ui/sense.js', 'content.js', 'deep.js', 'figures.js', 'app.js', 'class="homebtn"']) {
   ok('index.html has ' + need, page.includes(need));
 }
 ok('index.html has no inline style attributes', !/\sstyle="/.test(page));

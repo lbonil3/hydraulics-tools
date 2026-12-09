@@ -36,6 +36,9 @@
     'hdm-5-5': { label: 'HDM Ch. 5, Sec. 5: Hydrologic and hydraulic studies', url: HDM + 'chapter-5--nfip-design-of-floodplain-encroachments/section-5--hydrologic-and-hydraulic-studies.html' },
     'hdm-5-6-fpa': { label: 'HDM Ch. 5, Sec. 6: FPA notification details', url: HDM + 'chapter-5--nfip-design-of-floodplain-encroachments/section-6--hydrologic-and-hydraulic-results/fpa-notification-details.html' },
     'hdm-5-6-clomr': { label: 'HDM Ch. 5, Sec. 6: CLOMR / LOMR', url: HDM + 'chapter-5--nfip-design-of-floodplain-encroachments/section-6--hydrologic-and-hydraulic-results/conditional-letter-of-map-revision--clomr--letter-.html' },
+    'hdm-6-1': { label: 'HDM Ch. 6, Sec. 1: Open channel flow', url: HDM + 'chapter-6--hydraulic-principles/section-1--open-channel-flow.html' },
+    'hdm-6-2': { label: 'HDM Ch. 6, Sec. 2: Flow in conduits', url: HDM + 'chapter-6--hydraulic-principles/section-2--flow-in-conduits.html' },
+    'hdm-7-6': { label: 'HDM Ch. 7, Sec. 6: Channel analysis methods', url: HDM + 'chapter-7--channels/section-6--channel-analysis-methods.html' },
     'hdm-7': { label: 'HDM Ch. 7: Channels', url: HDM + 'chapter-7--channels.html' },
     'hdm-7-3': { label: 'HDM Ch. 7, Sec. 3: Roadside channel design', url: HDM + 'chapter-7--channels/section-3--roadside-channel-design.html' },
     'hdm-8-2': { label: 'HDM Ch. 8, Sec. 2: Culvert design considerations', url: HDM + 'chapter-8--culverts/section-2--design-considerations.html' },
@@ -191,6 +194,76 @@
       ],
       refs: ['hdm-4-6', 'hdm-2-4', 'pdp-7-7'],
       see: ['hydro-method', 'inlets', 'culverts', 'bridges']
+    },
+    {
+      id: 'basics', phase: 'start', title: 'Hydraulics in ten minutes',
+      blurb: 'The five ideas every calculation in this guide is built on.',
+      plain: 'Almost everything in drainage design comes from five ideas. Flow is velocity times area. Rougher, flatter channels carry less. Water has energy as depth and as speed, and it loses energy to friction and at every structure. Calm (subcritical) flow is controlled from downstream, so you compute from the outfall upward. And the water level in a full pipe is the hydraulic grade line, not the pipe.',
+      steps: [
+        ['Continuity: Q = V × A', 'Flow rate equals average velocity times flow area. Squeeze the area and the velocity goes up.'],
+        ['Manning: how much a channel or pipe carries', 'V = (1.486 / n) × R^(2/3) × S^(1/2). Rougher (bigger n) or flatter (smaller S) means slower.'],
+        ['Hydraulic radius R = area ÷ wetted perimeter', 'A measure of how efficiently the shape carries water.'],
+        ['Energy: depth plus velocity head', 'Velocity head is V² / 2g. Total energy drops in the direction of flow by the friction and structure losses.'],
+        ['Friction loss = friction slope × length', 'The friction slope comes from Manning\'s equation rearranged for the flow you have.'],
+        ['Froude number tells you which way control works', 'Below 1.0 is subcritical (calm, deep): controlled from downstream. Above 1.0 is supercritical (fast, shallow).'],
+        ['Compute subcritical profiles from downstream to upstream', 'That is why a storm drain HGL starts at the outfall and a HEC-RAS model needs a downstream boundary.'],
+        ['Open channel or pressure flow', 'A pipe that is not submerged behaves as an open channel. Once submerged, the water level is the hydraulic grade line above the pipe.']
+      ],
+      criteria: [
+        ['Manning constant', '1.486 for English units, 1.0 for metric.', 'HDM', 'hdm-6-1'],
+        ['Subcritical flow', 'A Froude number less than 1.0 indicates subcritical flow, controlled from downstream; calculations proceed from downstream to upstream. Most Texas streams are subcritical.', 'HDM', 'hdm-6-1'],
+        ['Avoid critical flow', 'A Froude number of 1.0 should be avoided if at all possible.', 'HDM', 'hdm-6-1'],
+        ['Roughness range', 'n-values for Texas streams and channels range from 0.200 to 0.012; values outside this range are probably unrealistic.', 'HDM', 'hdm-6-1'],
+        ['Subdividing cross sections', 'Subdivide overbank areas if the main channel depth is more than twice the depth at the overbank edge.', 'HDM', 'hdm-6-1'],
+        ['Conduit roughness', 'Concrete box or pipe 0.012; corrugated metal pipe 0.015 to 0.027; plastic 0.012 to 0.024.', 'HDM', 'hdm-6-2'],
+        ['Pressure flow', 'When the conduit is submerged, pressure flow exists; depth then means the distance from the flow line to the hydraulic grade line.', 'HDM', 'hdm-6-2'],
+        ['Friction loss', 'Compute friction loss as the product of friction slope and length of conduit; other losses include entrance, exit and junction losses.', 'HDM', 'hdm-6-2'],
+        ['Steep or mild', 'When critical depth is higher than uniform depth the slope is steep; when lower, mild.', 'HDM', 'hdm-6-2']
+      ],
+      watch: [
+        'Slope entered as percent where the equation wants ft/ft.',
+        'Using the pipe slope as the friction slope when the pipe is surcharged.',
+        'An n-value copied from another project without looking at the channel.'
+      ],
+      tools: ['ditch', 'culvert', 'inlet'],
+      refs: ['hdm-6-1', 'hdm-6-2', 'hdm-7-6'],
+      see: ['storm-drain', 'ditches', 'culverts', 'hecras-1d']
+    },
+    {
+      id: 'milestones', phase: 'start', title: 'What is due at each stage',
+      blurb: 'Drainage work by project phase, from planning to letting.',
+      plain: 'Drainage is not one task at the end. Cross-drainage sizes and bridge limits are needed early because they set the road profile and the right-of-way. Storm drain details come later. Knowing what each stage expects keeps the drainage design from holding up the project.',
+      steps: [
+        ['Planning and programming', 'Planning-level cost, and a first look at whether drainage will be a major challenge. Talk to the DHE.'],
+        ['Design concept conference', 'Bring the H&H background, the major drainage features and the regulatory constraints.'],
+        ['Schematic and preliminary design', 'Field work, data, existing-condition models, locations and sizes of cross-drainage structures, bridge limits and spans, storm drain trunk alignment and outfalls.'],
+        ['Environmental', 'Preliminary studies of impacts on waterways and floodplains; temporary and permanent storm water measures.'],
+        ['Right-of-way', 'Drainage easements, outfall channels, detention sites and pump station sites identified in time to be acquired.'],
+        ['Preliminary bridge layout review', 'Hydraulic data for each bridge and bridge-class culvert reviewed with the layout.'],
+        ['Detailed design', 'Refine H&H with final survey and geometry; inlets, laterals, culvert end treatments, outlet protection, scour.'],
+        ['Final drainage report', 'District review, then DES H&H, before the final (90%) milestone.'],
+        ['FPA notification', 'As soon as hydraulic design is complete and no later than submission for letting.'],
+        ['PS&E', 'Drainage sheets, hydraulic data sheets, SWP3, quantities, general notes and special provisions.']
+      ],
+      criteria: [
+        ['Planning', 'Develop a planning-level cost estimate; run initial H&H where drainage is a significant challenge; consult the DHE.', 'HDM', 'hdm-3-4'],
+        ['Preliminary design', 'Set cross-drainage locations and sizes early; determine bridge limits, span type and lengths, bent locations and orientation; size storm drain trunk alignment, size and profile.', 'HDM', 'hdm-3-4'],
+        ['Agreements', 'Identify existing drainage agreements with other agencies and whether new ones are needed.', 'HDM', 'hdm-3-4'],
+        ['Environmental', 'Perform preliminary hydraulic studies of impacts on waterways and floodplains.', 'HDM', 'hdm-3-4'],
+        ['PS&E development', 'Refine H&H; complete scour evaluation; finalize culvert sizes, inverts, end treatments and outlet protection; inlet sizing, spacing and laterals; contribute to the SW3P.', 'HDM', 'hdm-3-4'],
+        ['Approval', 'The district reviews final calculations and reports, then submits to DES-HYD for approval before PS&E submittal.', 'HDM', 'hdm-3-4'],
+        ['Report timing', 'Final drainage report reviewed and approved before the final (90%) milestone.', 'PDP', 'pdp-7-7'],
+        ['FPA timing', 'FPA Notification no later than when the project is submitted for letting.', 'HDM', 'hdm-5-6-fpa'],
+        ['30 / 60 / 90%', 'What exactly is due at each percent milestone varies by district and contract. Use the district\'s PS&E checklist and the work authorization.', 'Practice', null]
+      ],
+      watch: [
+        'Waiting for final geometry to start the bridge and culvert hydraulics.',
+        'Finding at 60% that the outfall needs an easement nobody requested.',
+        'A drainage report first seen by the district at 95%.'
+      ],
+      tools: ['pm'],
+      refs: ['hdm-3-4', 'pdp-4-4-3', 'pdp-7-7', 'hdm-5-6-fpa'],
+      see: ['overview', 'report', 'qaqc', 'fema']
     },
 
     /* -------------------------------------------------------------- HYDROLOGY */

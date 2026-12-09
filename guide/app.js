@@ -5,6 +5,8 @@
   'use strict';
   var G = root.DRAINAGE_GUIDE || (typeof require === 'function' ? require('./content.js') : null);
   var KEY = 'ht-guide-v1';
+  /* deep.js hangs worked examples, software steps and outlines on the topics. In the page it is its own script tag. */
+  if (!root.GuideDeep && typeof require === 'function') { try { require('./deep.js'); } catch (e) {} }
 
   /* ---------- logic (also used by guide/test.js) ---------- */
   function stepKey(topic, i) {
@@ -31,6 +33,12 @@
     (topic.criteria || []).forEach(function (c) { parts.push({ where: 'Rule', text: c[0] + ': ' + c[1] }); });
     (topic.watch || []).forEach(function (w) { parts.push({ where: 'Watch out', text: w }); });
     (topic.glossary || []).forEach(function (g) { parts.push({ where: 'Glossary', text: g[0] + ': ' + g[1] }); });
+    if (topic.example) {
+      parts.push({ where: 'Worked example', text: topic.example.title + '. ' + topic.example.answer });
+      topic.example.steps.forEach(function (s) { parts.push({ where: 'Worked example', text: s[0] + ': ' + s[1] }); });
+    }
+    if (topic.clicks) topic.clicks.items.forEach(function (s) { parts.push({ where: 'In ' + topic.clicks.program, text: s[0] + '. ' + s[1] }); });
+    if (topic.template) parts.push({ where: 'Outline', text: topic.template.title + '. ' + topic.template.text.join(' ') });
     parts.push({ where: 'Summary', text: topic.plain });
     return parts;
   }
@@ -158,9 +166,46 @@
       parts[i].style.setProperty('--d', (0.25 + n * 0.32).toFixed(2) + 's');
       if (n > last) last = n;
     }
-    function play() { svg.classList.remove('play'); void svg.getBoundingClientRect(); svg.classList.add('play'); }
+    var story = fig.story, at = -1, said, count, back, fwd;
+    function play() {
+      at = -1;
+      for (var i = 0; i < parts.length; i++) { parts[i].classList.remove('hid'); parts[i].classList.remove('now'); parts[i].style.setProperty('--d', (0.25 + (+parts[i].getAttribute('data-t')) * 0.32).toFixed(2) + 's'); }
+      svg.classList.remove('step'); svg.classList.remove('play'); void svg.getBoundingClientRect(); svg.classList.add('play');
+      tell();
+    }
+    /* Step mode: show the drawing only up to this point of the story, and draw the new part in. */
+    function go(k) {
+      var from = k > at && k > 0 ? story[k - 1][0] : -1, upto = story[k][0];
+      if (k < at) from = upto;
+      at = k;
+      svg.classList.remove('play'); svg.classList.add('step');
+      for (var i = 0; i < parts.length; i++) { parts[i].classList.remove('now'); }
+      void svg.getBoundingClientRect();
+      for (i = 0; i < parts.length; i++) {
+        var n = +parts[i].getAttribute('data-t');
+        parts[i].classList.toggle('hid', n > upto);
+        if (n > from && n <= upto) { parts[i].style.setProperty('--d', ((n - from - 1) * 0.28).toFixed(2) + 's'); parts[i].classList.add('now'); }
+      }
+      tell();
+    }
+    function tell() {
+      if (!story) return;
+      said.textContent = at < 0 ? 'Walk through the drawing one idea at a time.' : story[at][1];
+      count.textContent = at < 0 ? story.length + ' steps' : 'Step ' + (at + 1) + ' of ' + story.length;
+      back.disabled = at < 1;
+      fwd.textContent = at < 0 ? 'Walk me through it' : at === story.length - 1 ? 'Start over' : 'Next';
+    }
     var again = el('button', { type: 'button', class: 'g-replay', text: 'Draw it again', on: { click: play } });
-    var box = el('figure', { class: 'card g-fig', id: 'figure' }, [svg, el('figcaption', null, [el('span', { text: fig.caption }), again])]);
+    var kids = [svg];
+    if (story) {
+      said = el('p', { class: 'g-said', id: 'said', 'aria-live': 'polite' });
+      count = el('span', { class: 'g-stepn', id: 'stepn' });
+      back = el('button', { type: 'button', class: 'g-replay', id: 'stepback', text: 'Back', on: { click: function () { if (at > 0) go(at - 1); } } });
+      fwd = el('button', { type: 'button', class: 'g-replay g-go', id: 'stepnext', on: { click: function () { go(at < 0 || at === story.length - 1 ? 0 : at + 1); } } });
+      kids.push(el('div', { class: 'g-story' }, [el('div', { class: 'g-storytxt' }, [count, said]), el('div', { class: 'g-storybtn' }, [back, fwd])]));
+    }
+    kids.push(el('figcaption', null, [el('span', { text: fig.caption }), again]));
+    var box = el('figure', { class: 'card g-fig', id: 'figure' }, kids);
     play();
     return box;
   }
@@ -199,6 +244,23 @@
       out.appendChild(card('Do this, in order', 'check each one off as you finish it', [ol]));
     }
 
+    if (t.clicks) {
+      out.appendChild(card('In the software: ' + t.clicks.program, 'screen by screen', [
+        el('ol', { class: 'g-clicks' }, t.clicks.items.map(function (s) { return el('li', null, [el('b', { text: s[0] }), el('span', { text: s[1] })]); })),
+        t.clicks.note ? el('p', { class: 'flag', text: t.clicks.note }) : null
+      ], 'g-soft'));
+    }
+
+    if (t.example) {
+      var ex = t.example;
+      out.appendChild(card('Worked example', ex.title, [
+        el('dl', { class: 'g-given' }, ex.given.reduce(function (a, g) { a.push(el('dt', { text: g[0] })); a.push(el('dd', { text: g[1] })); return a; }, [])),
+        el('ol', { class: 'g-work' }, ex.steps.map(function (s) { return el('li', null, [el('b', { text: s[0] }), el('span', { class: 'g-math', text: s[1] })]); })),
+        el('p', { class: 'g-answer', text: ex.answer }),
+        el('p', { class: 'flag', text: 'The inputs are made up for teaching. Use your own project values. Method: ' + ex.from })
+      ], 'g-ex'));
+    }
+
     if (t.criteria) {
       var tb = el('tbody');
       t.criteria.forEach(function (c) {
@@ -222,6 +284,16 @@
 
     if (t.watch) {
       out.appendChild(card('Watch out for', 'the usual review comments', [el('ul', { class: 'g-watch' }, t.watch.map(function (w) { return el('li', { text: w }); }))]));
+    }
+
+    if (t.template) {
+      var txt = t.template.text.join('\n');
+      var copy = el('button', { type: 'button', class: 'g-btn', id: 'copytpl', text: 'Copy', on: { click: function () {
+        var done = function () { copy.textContent = 'Copied'; setTimeout(function () { copy.textContent = 'Copy'; }, 1800); };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, function () { copy.textContent = 'Select the text and copy it'; });
+        else copy.textContent = 'Select the text and copy it';
+      } } });
+      out.appendChild(card('Copy-ready outline', t.template.title, [el('pre', { class: 'g-tpl', id: 'tpl', tabindex: '0', text: txt }), copy], 'g-tplcard'));
     }
 
     if (t.tools) {
