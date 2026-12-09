@@ -107,7 +107,8 @@ for (const id of Fg.all) {
 }
 ok('an unknown drawing returns nothing', Fg.svg('no-such-topic') === null);
 ok('every topic has a drawing', ids.every((id) => Fg.ids.includes(id)));
-ok('at least 44 drawings in all', Fg.all.length >= 44);
+ok('at least 64 drawings in all', Fg.all.length >= 64);
+ok('most topics have a second drawing', Object.keys(Fg.extra).length >= 15);
 for (const must of ['scoping', 'basics', 'milestones', 'permits', 'swp3']) ok('drawing exists for ' + must, Fg.ids.includes(must));
 // every drawing can be walked through: the story reveals more each step and ends with the whole drawing
 for (const id of Fg.all) {
@@ -143,7 +144,7 @@ const calc = {
   detention(n) { const Vs = 0.5 * n.ti * (n.Qi - n.Qo); return { Vs, af: Vs / 43560, area: Vs / n.depth }; },
   backwater(n) { const hv = (A) => Math.pow(n.Q / A, 2) / 64.4; return { Vn: n.Q / n.An, Vb: n.Q / n.Ab, hn: hv(n.An), hb: hv(n.Ab), dh: hv(n.Ab) - hv(n.An), dh2: hv(n.Ab2) - hv(n.An) }; },
   riprap(n) { const D50 = 0.2 * n.D * Math.pow(n.Q / (Math.sqrt(32.2) * Math.pow(n.D, 2.5)), 4 / 3) * (n.D / n.TW) * 12; const cls = [[5, 4, 3.5], [6, 4, 3.3], [10, 5, 2.4], [14, 6, 2.2], [20, 7, 2.0], [22, 8, 2.0]].find((c) => c[0] >= D50); return { D50, len: cls[1] * n.D, thick: Math.round(cls[2] * cls[0]) }; },
-  culverts(n) { const h = n.HW - n.D / 2; return { h, A: n.Q / (0.5 * Math.sqrt(64.4 * h)), V: n.Q / (2 * n.D * n.D) }; },
+  culverts(n) { const h = n.HW - n.D / 2, A = n.Q / (0.5 * Math.sqrt(64.4 * h)); return { h, A, V: n.Q / (Math.ceil(A / (n.D * n.D)) * n.D * n.D) }; },
   outfalls(n) { const A = Math.PI * n.D * n.D / 4; return { A, V: n.Q / A }; }
 };
 ok('at least 13 worked examples', Object.keys(D.examples).length >= 13);
@@ -198,6 +199,33 @@ for (const g of lib) {
 ok('library has at least 60 comments, none repeated', nc >= 60 && seenC.size === nc);
 ok('search reaches the library', L.search('bypass next inlet').some((r) => r.topic.id === 'review-comments'));
 ok('search: kirpich finds the Tc example', L.search('kirpich')[0].topic.id === 'rational');
+// ---- live calculators: the page's own formulas against the printed answers and against the copies above ----
+for (const id of Object.keys(D.examples)) {
+  const ex = D.examples[id], lv = ex.live;
+  ok('live ' + id + ' exists with inputs, outputs and a main output', !!lv && lv.inputs.length >= 2 && lv.outs.length >= 2 && lv.outs.some((o) => o[0] === lv.main));
+  if (!lv) continue;
+  const r = D.calc[id](ex.nums), mine = calc[id](ex.nums);
+  for (const k of Object.keys(ex.expect)) {
+    ok('live ' + id + ': ' + k + ' matches the printed answer', near(r[k], ex.expect[k], k === 'Sf' ? 0.03 : 0.006));
+    ok('live ' + id + ': ' + k + ' matches the independent formula', near(r[k], mine[k], 1e-6));
+  }
+  for (const o of lv.outs) ok('live ' + id + ' output ' + o[0] + ' is computed', typeof r[o[0]] === 'number' && isFinite(r[o[0]]) && o[1].length > 3 && o[3] >= 0);
+  for (const i of lv.inputs) {
+    const v = ex.nums[i[0]];
+    ok('live ' + id + ' input ' + i[0] + ' starts at the example value, inside its range', typeof v === 'number' && (i[6] ? i[6].includes(v) : v >= i[3] && v <= i[4] && i[5] > 0));
+    const pts = D.sweep(id, ex.nums, i[0]);
+    ok('live ' + id + ' chart for ' + i[0] + ' has a curve', pts.length >= (i[6] ? 3 : 20) && pts.every((p) => isFinite(p[0]) && isFinite(p[1]) && p[1] >= 0));
+    // the ends of every range must not break the outputs or the verdict
+    for (const end of i[6] ? [i[6][0], i[6][i[6].length - 1]] : [i[3], i[4]]) {
+      const n2 = Object.assign({}, ex.nums, { [i[0]]: end }), r2 = D.calc[id](n2), v2 = lv.verdict ? lv.verdict(n2, r2) : null;
+      ok('live ' + id + ' verdict at ' + i[0] + '=' + end + ' is a sentence or nothing', v2 === null || (typeof v2[0] === 'boolean' && v2[1].length > 20));
+      ok('live ' + id + ' at ' + i[0] + '=' + end + ' gives numbers or a verdict', lv.outs.every((o) => isFinite(r2[o[0]])) || (v2 && v2[0] === false));
+    }
+  }
+}
+ok('rational live: tc below 10 minutes is held at 10', near(D.calc.rational(Object.assign({}, D.examples.rational.nums, { tc: 5 })).i, D.calc.rational(Object.assign({}, D.examples.rational.nums, { tc: 10 })).i, 1e-9));
+ok('riprap live: beyond the table says so', D.live.riprap.verdict({}, D.calc.riprap({ Q: 300, D: 2, TW: 0.5 }))[0] === false);
+ok('ditch live: permissible shears match the rules table', ['3.70', '2.10', '1.00', '0.60', '0.35'].every((x) => rule('ditches', 'Grass').includes(x)));
 ok('new topics are present', ids.includes('basics') && ids.includes('milestones'));
 
 for (const must of ['culverts', 'bridges', 'hecras-1d', 'hecras-2d', 'swmm', 'ord', 'storm-drain', 'inlets', 'rational', 'fema']) ok('drawing exists for ' + must, Fg.ids.includes(must));
@@ -207,6 +235,8 @@ const page = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
 for (const need of ['class="ht-chalk"', '../ui/tokens.css', '../ui/tool.css', '../ui/chalk.css', '../ui/shell.js', '../ui/chalk.js', '../ui/sense.js', 'content.js', 'deep.js', 'figures.js', 'app.js', 'class="homebtn"']) {
   ok('index.html has ' + need, page.includes(need));
 }
+const appSrc = fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8');
+for (const need of ['function drawHome', 'function drawRecord', 'function liveBox', "'#record'", 'g-toc']) ok('app.js has ' + need, appSrc.includes(need));
 ok('index.html has no inline style attributes', !/\sstyle="/.test(page));
 
 console.log(fail ? fail + ' FAILED, ' + pass + ' passed' : 'guide ok (' + pass + ' checks)');

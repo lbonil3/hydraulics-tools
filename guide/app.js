@@ -75,13 +75,14 @@
   if (typeof document === 'undefined') return;
 
   /* ---------- state ---------- */
-  var state = { done: {}, project: '', last: '' };
+  var state = { done: {}, project: '', last: '', notes: '' };
   try {
     var raw = JSON.parse(localStorage.getItem(KEY) || '{}');
     if (raw && typeof raw === 'object') {
       if (raw.done && typeof raw.done === 'object') state.done = raw.done;
       if (typeof raw.project === 'string') state.project = raw.project;
       if (typeof raw.last === 'string') state.last = raw.last;
+      if (typeof raw.notes === 'string') state.notes = raw.notes;
     }
   } catch (e) {}
   function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
@@ -127,6 +128,10 @@
   /* ---------- side list ---------- */
   function drawNav(current) {
     var box = $('nav'); box.textContent = '';
+    box.appendChild(el('ul', { class: 'g-nav-l g-nav-top' }, [
+      el('li', null, [el('a', { href: '#home', class: view === 'home' ? 'on' : null }, [el('span', { class: 'g-nav-t', text: 'Guide home' })])]),
+      el('li', null, [el('a', { href: '#record', class: view === 'record' ? 'on' : null }, [el('span', { class: 'g-nav-t', text: 'Project record' })])])
+    ]));
     G.phases.forEach(function (p, i) {
       box.appendChild(el('h2', { class: 'g-nav-h' }, [el('span', { text: String(i + 1) }), p.name]));
       var ul = el('ul', { class: 'g-nav-l' });
@@ -214,6 +219,160 @@
     if (watcher) { box.gPlay = play; watcher.observe(box); } else play();
     return box;
   }
+
+  /* ---------- live calculator inside a worked example ---------- */
+  function fmt(x, dp) {
+    if (!isFinite(x)) return '–';
+    return Number(x).toLocaleString('en-US', { minimumFractionDigits: dp, maximumFractionDigits: dp });
+  }
+  function decimals(step) { var t = String(step), i = t.indexOf('.'); return i < 0 ? 0 : t.length - i - 1; }
+  function liveBox(ex) {
+    var D = root.GuideDeep, lv = ex.live, key = ex.key, n = {}, active = lv.inputs[0][0], k;
+    for (k in ex.nums) n[k] = ex.nums[k];
+    var mainOut = lv.outs.filter(function (o) { return o[0] === lv.main; })[0];
+    var NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 900 270'); svg.setAttribute('class', 'g-board g-chart'); svg.setAttribute('role', 'img');
+    svg.setAttribute('data-ht-dark-ok', ''); svg.setAttribute('data-chalk-skip', '');
+    var tiles = {}, readouts = {}, rowsEl = {}, verdict = el('p', { class: 'g-verdict', 'aria-live': 'polite' });
+    function chart() {
+      var spec = lv.inputs.filter(function (x) { return x[0] === active; })[0], pts = D.sweep(key, n, active);
+      var x0 = spec[6] ? spec[6][0] : spec[3], x1 = spec[6] ? spec[6][spec[6].length - 1] : spec[4], ymax = 0, i;
+      for (i = 0; i < pts.length; i++) if (pts[i][1] > ymax) ymax = pts[i][1];
+      ymax = ymax > 0 ? ymax * 1.12 : 1;
+      var X = function (v) { return 96 + (v - x0) / (x1 - x0 || 1) * 760; }, Y = function (v) { return 214 - Math.max(0, Math.min(v, ymax)) / ymax * 176; };
+      var d = '', cur = D.calc[key](n)[lv.main], inDp = spec[6] ? 2 : decimals(spec[5]);
+      for (i = 0; i < pts.length; i++) d += (i ? ' L' : 'M') + X(pts[i][0]).toFixed(1) + ',' + Y(pts[i][1]).toFixed(1);
+      var cx = X(n[active]), cy = Y(cur), right = cx > 640, body = '<path class="k" d="M96,30 V214 H856"/>';
+      if (d) body += '<path class="b thick" d="' + d + '"/>';
+      body += '<text class="m sm" x="96" y="238" text-anchor="middle">' + fmt(x0, inDp) + '</text><text class="m sm" x="856" y="238" text-anchor="middle">' + fmt(x1, inDp) + '</text>' +
+        '<text class="m sm" x="476" y="260" text-anchor="middle">' + spec[1] + (spec[2] ? ' (' + spec[2] + ')' : '') + '</text>' +
+        '<text class="m sm" x="86" y="42" text-anchor="end">' + fmt(ymax, mainOut[3]) + '</text><text class="m sm" x="86" y="218" text-anchor="end">0</text>' +
+        '<text class="m sm" x="106" y="24" text-anchor="start">' + mainOut[1] + (mainOut[2] ? ' (' + mainOut[2] + ')' : '') + '</text>';
+      if (isFinite(cur)) {
+        body += '<path class="dash y" d="M' + cx.toFixed(1) + ',214 V' + cy.toFixed(1) + ' H96"/><circle class="fill solid y" cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="7"/>' +
+          '<text class="y" x="' + (cx + (right ? -14 : 14)).toFixed(1) + '" y="' + Math.max(48, cy - 12).toFixed(1) + '" text-anchor="' + (right ? 'end' : 'start') + '">' + fmt(cur, mainOut[3]) + ' ' + mainOut[2] + '</text>';
+      }
+      svg.innerHTML = body;
+      svg.setAttribute('aria-label', 'Chart of ' + mainOut[1] + ' against ' + spec[1]);
+    }
+    function update() {
+      var r = D.calc[key](n);
+      lv.outs.forEach(function (o) { tiles[o[0]].textContent = fmt(r[o[0]], o[3]); });
+      lv.inputs.forEach(function (i) { readouts[i[0]].textContent = fmt(n[i[0]], i[6] ? 2 : decimals(i[5])) + (i[2] ? ' ' + i[2] : ''); rowsEl[i[0]].classList.toggle('on', i[0] === active); });
+      var v = lv.verdict ? lv.verdict(n, r) : null;
+      verdict.textContent = v ? v[1] : '';
+      verdict.className = 'g-verdict' + (v ? (v[0] ? ' ok' : ' bad') : ' none');
+      chart();
+    }
+    var rows = lv.inputs.map(function (i) {
+      var id = 'lv-' + key + '-' + i[0], ctl;
+      function changed() { n[i[0]] = +ctl.value; active = i[0]; update(); }
+      if (i[6]) ctl = el('select', { id: id, on: { change: changed, focus: function () { active = i[0]; update(); } } }, i[6].map(function (o) { return el('option', { value: String(o), selected: o === n[i[0]], text: String(o) }); }));
+      else ctl = el('input', { type: 'range', id: id, min: String(i[3]), max: String(i[4]), step: String(i[5]), value: String(n[i[0]]), on: { input: changed, focus: function () { active = i[0]; update(); } } });
+      readouts[i[0]] = el('output', { for: id });
+      rowsEl[i[0]] = el('div', { class: 'g-lvrow' }, [el('label', { for: id, text: i[1] }), ctl, readouts[i[0]]]);
+      return rowsEl[i[0]];
+    });
+    var outs = el('div', { class: 'g-tiles' }, lv.outs.map(function (o) {
+      tiles[o[0]] = el('b');
+      return el('div', { class: 'g-tile' + (o[0] === lv.main ? ' main' : '') }, [el('small', { text: o[1] }), tiles[o[0]], el('i', { text: o[2] })]);
+    }));
+    var reset = el('button', { type: 'button', class: 'g-btn', text: 'Back to the example numbers', on: { click: function () {
+      for (var k2 in ex.nums) n[k2] = ex.nums[k2];
+      lv.inputs.forEach(function (i) { document.getElementById('lv-' + key + '-' + i[0]).value = String(n[i[0]]); });
+      update();
+    } } });
+    var box = el('div', { class: 'g-live', id: 'live-' + key }, [
+      el('h4', null, ['Try your own numbers', el('small', { text: '  drag a slider: the chart follows the one you touched last' })]),
+      el('div', { class: 'g-lvgrid' }, [el('div', { class: 'g-lvin' }, rows.concat([reset])), el('div', { class: 'g-lvout' }, [outs, verdict])]),
+      el('div', { class: 'g-chartbox' }, [svg])
+    ]);
+    update();
+    return box;
+  }
+
+  /* ---------- home ---------- */
+  function drawHome() {
+    var out = $('out'); out.textContent = '';
+    var GF = root.GuideFigures, D = root.GuideDeep || {}, o = overall(state.done), last = topicById(state.last);
+    var exs = [], soft = [], tpl = [];
+    G.topics.forEach(function (t) {
+      (t.examples || []).forEach(function (ex) { exs.push(el('a', { href: '#' + t.id + '/ex-' + ex.key, text: ex.title })); });
+      if (t.clicks) soft.push(el('a', { href: '#' + t.id + '/software', text: t.clicks.program }));
+      if (t.template) tpl.push(el('a', { href: '#' + t.id + '/outline', text: t.template.title }));
+    });
+    var ncom = (D.library || []).reduce(function (a, g) { return a + g.items.length; }, 0);
+    out.appendChild(el('div', { class: 'g-head g-hero' }, [
+      el('p', { class: 'g-crumb', text: 'TxDOT drainage design, start to finish' }),
+      el('h2', { class: 'g-title', text: 'Drainage Design Guide' }),
+      el('p', { class: 'g-blurb', text: 'What to do, in order, with the manual section behind every rule, a drawing for every idea, and worked numbers you can change.' }),
+      el('div', { class: 'g-stats' }, [[G.topics.length, 'topics'], [GF ? GF.all.length : 0, 'animated drawings'], [exs.length, 'live worked examples'], [soft.length, 'software walk-throughs'], [ncom, 'review comments']].map(function (x) {
+        return el('div', null, [el('b', { text: String(x[0]) }), el('span', { text: x[1] })]);
+      })),
+      el('div', { class: 'g-actions' }, [
+        el('a', { class: 'g-btn g-primary', href: '#' + (last ? last.id : G.topics[0].id), text: last ? 'Continue: ' + last.title : 'Start at the beginning' }),
+        el('a', { class: 'g-btn', href: '#record', text: 'Project record (' + o.done + ' of ' + o.total + ')' })
+      ])
+    ]));
+    var grid = el('div', { class: 'g-phases' });
+    G.phases.forEach(function (p, i) {
+      var d = 0, n = 0;
+      topicsIn(p.id).forEach(function (t) { var pr = progress(t, state.done); d += pr.done; n += pr.total; });
+      var bar = el('span', { class: 'g-bar' }, [el('i')]);
+      bar.firstChild.style.setProperty('width', (n ? Math.round(100 * d / n) : 0) + '%');
+      grid.appendChild(el('div', { class: 'card g-phase' }, [
+        el('h3', null, [el('span', { class: 'g-pn', text: String(i + 1) }), p.name, el('small', { text: '  ' + p.note })]),
+        bar, el('p', { class: 'g-pcount', text: d + ' of ' + n + ' steps checked' }),
+        el('ul', null, topicsIn(p.id).map(function (t) { return el('li', null, [el('a', { href: '#' + t.id }, [el('b', { text: t.title }), el('span', { text: t.blurb })])]); }))
+      ]));
+    });
+    out.appendChild(grid);
+    function shelf(title, small, links) { return card(title, small, [el('div', { class: 'g-shelf' }, links)], 'g-shelfcard'); }
+    out.appendChild(shelf('Worked examples you can change', 'each has sliders and a live chart', exs));
+    out.appendChild(shelf('In the software', 'screen by screen', soft));
+    out.appendChild(shelf('Copy-ready outlines and the comment library', null, tpl.concat([el('a', { href: '#review-comments/library', text: 'Review comments and fixes' })])));
+  }
+
+  /* ---------- project record: every step on one printable page ---------- */
+  function drawRecord() {
+    var out = $('out'); out.textContent = '';
+    var o = overall(state.done), count = el('span', { class: 'g-count', id: 'count', text: o.done + ' of ' + o.total + ' steps checked' });
+    var notes = el('textarea', { id: 'notes', rows: '3', placeholder: 'Notes for the record: district contact, agreed criteria, open items…', maxlength: '4000' });
+    notes.value = state.notes;
+    notes.addEventListener('input', function () { state.notes = notes.value; save(); });
+    out.appendChild(el('div', { class: 'g-head' }, [
+      el('p', { class: 'g-crumb', text: 'Project record' }),
+      el('h2', { class: 'g-title', text: state.project || 'Unnamed project' }),
+      el('p', { class: 'g-blurb', text: 'Every step in the guide on one page. Tick them here or on the topic pages, then print this as a record of what was done. Printed ' + new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }) + '.' }),
+      el('div', { class: 'g-actions' }, [count, el('button', { type: 'button', class: 'g-btn', text: 'Print the record', on: { click: function () { window.print(); } } })]),
+      state.project ? null : el('p', { class: 'flag', text: 'Type the project name or CSJ in the box at the bottom of the left column to put it on this record.' })
+    ]));
+    out.appendChild(card('Notes', 'saved on this device', [notes], 'g-notes'));
+    G.phases.forEach(function (p, i) {
+      var kids = [];
+      topicsIn(p.id).forEach(function (t) {
+        if (!t.steps) return;
+        var pr = progress(t, state.done), sub = el('small', { text: '  ' + pr.done + ' of ' + pr.total });
+        kids.push(el('h4', { class: 'g-rech' }, [el('a', { href: '#' + t.id, text: t.title }), sub]));
+        kids.push(el('ul', { class: 'g-rec' }, t.steps.map(function (st, j) {
+          var key = stepKey(t, j), id = 'rc-' + t.id + '-' + j;
+          var box = el('input', { type: 'checkbox', id: id, checked: !!state.done[key], on: { change: function () {
+            if (box.checked) state.done[key] = 1; else delete state.done[key];
+            save();
+            var p2 = progress(t, state.done), o2 = overall(state.done);
+            sub.textContent = '  ' + p2.done + ' of ' + p2.total; count.textContent = o2.done + ' of ' + o2.total + ' steps checked';
+            drawPath(null); drawNav(null);
+          } } });
+          return el('li', null, [box, el('label', { for: id, text: st[0] })]);
+        })));
+      });
+      out.appendChild(card('Phase ' + (i + 1) + ': ' + p.name, p.note, kids, 'g-reccard'));
+    });
+    out.appendChild(el('div', { class: 'card g-sign' }, [['Prepared by', 'Date'], ['Checked by', 'Date']].map(function (r) {
+      return el('p', null, [el('span', { text: r[0] }), el('i'), el('span', { text: r[1] }), el('i', { class: 'short' })]);
+    })));
+  }
+
   function drawTopic(t) {
     var out = $('out'); out.textContent = '';
     var idx = G.topics.indexOf(t), ph = phaseOf(t.phase), pr = progress(t, state.done);
@@ -263,13 +422,16 @@
 
     (t.examples || []).forEach(function (ex, n) {
       var exfig = GF && ex.fig && GF.svg(ex.fig);
-      out.appendChild(card('Worked example' + (t.examples.length > 1 ? ' ' + (n + 1) : ''), ex.title, [
+      var exCard = card('Worked example' + (t.examples.length > 1 ? ' ' + (n + 1) : ''), ex.title, [
         exfig ? drawFigure(exfig, false) : null,
         el('dl', { class: 'g-given' }, ex.given.reduce(function (a, g) { a.push(el('dt', { text: g[0] })); a.push(el('dd', { text: g[1] })); return a; }, [])),
         el('ol', { class: 'g-work' }, ex.steps.map(function (s) { return el('li', null, [el('b', { text: s[0] }), el('span', { class: 'g-math', text: s[1] })]); })),
         el('p', { class: 'g-answer', text: ex.answer }),
+        ex.live ? liveBox(ex) : null,
         el('p', { class: 'flag', text: 'The inputs are made up for teaching. Use your own project values. Method: ' + ex.from })
-      ], 'g-ex'));
+      ], 'g-ex');
+      exCard.id = 'ex-' + ex.key; exCard.setAttribute('data-sec', t.examples.length > 1 ? 'Example ' + (n + 1) : 'Worked example');
+      out.appendChild(exCard);
     });
 
     if (t.library) {
@@ -343,6 +505,28 @@
 
     out.appendChild(card('Where this comes from', 'opens in a new tab', [el('ul', { class: 'g-refs' }, t.refs.map(function (k) { return el('li', null, [refLink(k)]); }))], 'cite'));
 
+    /* shortcuts to the parts of this page */
+    var secs = [], kidsNow = out.children, firstExtra = true, ci, node, label, h3;
+    var names = { 'In plain words': 'Summary', 'Do this, in order': 'Steps', 'Numbers and rules to meet': 'Rules', 'Watch out for': 'Watch out', 'Quick tools in this suite': 'Tools', 'Where this comes from': 'Sources', 'Copy-ready outline': 'Outline', 'The comments, by deliverable': 'Comments', 'Terms': 'Terms' };
+    var fixedId = { Steps: 'steps', Rules: 'rules', Outline: 'outline', Comments: 'library', Software: 'software', Sources: 'sources' };
+    for (ci = 0; ci < kidsNow.length; ci++) {
+      node = kidsNow[ci]; label = node.getAttribute('data-sec');
+      if (!label && node.tagName === 'FIGURE') { if (node.id === 'figure') label = 'Drawing'; else if (firstExtra) { label = 'More drawings'; firstExtra = false; node.id = 'more-drawings'; } }
+      if (!label && node.classList.contains('card')) {
+        h3 = node.querySelector('h3');
+        var raw = h3 && h3.firstChild ? h3.firstChild.textContent : '';
+        label = names[raw] || (raw.indexOf('In the software') === 0 ? 'Software' : null);
+      }
+      if (!label || label === 'Summary') continue;
+      if (!node.id) node.id = fixedId[label] || 'sec-' + ci;
+      secs.push([label, node]);
+    }
+    if (secs.length > 2) {
+      out.insertBefore(el('nav', { class: 'g-toc', 'aria-label': 'On this page' }, [el('span', { text: 'On this page' })].concat(secs.map(function (x) {
+        return el('button', { type: 'button', text: x[0], on: { click: function () { x[1].scrollIntoView({ behavior: 'smooth', block: 'start' }); } } });
+      }))), out.children[1]);
+    }
+
     var prev = G.topics[idx - 1], next = G.topics[idx + 1];
     out.appendChild(el('div', { class: 'g-next' }, [
       prev ? el('a', { href: '#' + prev.id, class: 'g-prev' }, [el('small', { text: 'Back' }), el('b', { text: prev.title })]) : el('span'),
@@ -383,19 +567,26 @@
   }
 
   /* ---------- routing ---------- */
+  var view = 'topic';
   function show() {
-    var id = decodeURIComponent(location.hash.replace(/^#/, ''));
-    var t = topicById(id) || topicById(state.last) || G.topics[0];
-    state.last = t.id; save();
+    var parts = decodeURIComponent(location.hash.replace(/^#/, '')).split('/'), id = parts[0], sec = parts[1];
+    var q = $('q').value.trim(), t = topicById(id);
+    view = t ? 'topic' : id === 'record' ? 'record' : 'home';
+    if (t) { state.last = t.id; save(); }
     drawPath(t); drawNav(t);
-    var q = $('q').value.trim();
-    if (q) drawSearch(q); else drawTopic(t);
-    document.title = t.title + ' – Drainage Design Guide';
+    if (q) drawSearch(q);
+    else if (view === 'record') drawRecord();
+    else if (view === 'home') drawHome();
+    else drawTopic(t);
+    document.title = (t ? t.title : view === 'record' ? 'Project record' : 'Home') + ' – Drainage Design Guide';
+    var target = sec && !q ? document.getElementById(sec) : null;
+    if (target) target.scrollIntoView({ block: 'start' });
+    return !!target;
   }
-  window.addEventListener('hashchange', function () { $('q').value = ''; show(); window.scrollTo(0, 0); });
+  window.addEventListener('hashchange', function () { $('q').value = ''; if (!show()) window.scrollTo(0, 0); });
   $('q').addEventListener('input', show);
   $('proj').value = state.project;
-  $('proj').addEventListener('input', function () { state.project = $('proj').value; save(); });
+  $('proj').addEventListener('input', function () { state.project = $('proj').value; save(); if (view === 'record') { var h = document.querySelector('.g-title'); if (h) h.textContent = state.project || 'Unnamed project'; } });
   $('reset').addEventListener('click', function () {
     var o = overall(state.done);
     if (!o.done) return;
