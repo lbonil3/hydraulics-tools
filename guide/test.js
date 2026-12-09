@@ -97,18 +97,20 @@ ok('search: shows where the words were found', L.search('flanking')[0].hits.leng
 // ---- drawings ----
 const Fg = require(path.join(__dirname, 'figures.js'));
 ok('at least 18 topics have a drawing', Fg.ids.length >= 18);
-for (const id of Fg.ids) {
-  ok('drawing ' + id + ' belongs to a topic', ids.includes(id));
+for (const id of Fg.all) {
+  ok('drawing ' + id + ' belongs to a topic or is an extra', ids.includes(id) || /^x-/.test(id));
   const f = Fg.svg(id);
   ok('drawing ' + id + ' has a caption and a size', f.caption.length > 30 && f.width === 900 && f.height >= 200 && f.height <= 380);
   ok('drawing ' + id + ' has no broken numbers', !/NaN|undefined|Infinity/.test(f.body));
   ok('drawing ' + id + ' is animated in order', (f.body.match(/data-t="\d+"/g) || []).length >= 8);
   ok('drawing ' + id + ' carries no script or link', !/<script|href=|on\w+=/i.test(f.body));
 }
-ok('topics without a drawing return nothing', Fg.svg('glossary') === null);
+ok('an unknown drawing returns nothing', Fg.svg('no-such-topic') === null);
+ok('every topic has a drawing', ids.every((id) => Fg.ids.includes(id)));
+ok('at least 44 drawings in all', Fg.all.length >= 44);
 for (const must of ['scoping', 'basics', 'milestones', 'permits', 'swp3']) ok('drawing exists for ' + must, Fg.ids.includes(must));
 // every drawing can be walked through: the story reveals more each step and ends with the whole drawing
-for (const id of Fg.ids) {
+for (const id of Fg.all) {
   const f = Fg.svg(id);
   const maxT = Math.max(...(f.body.match(/data-t="\d+"/g) || []).map((m) => +m.match(/\d+/)[0]));
   ok('drawing ' + id + ' has a story of 3 to 7 steps', Array.isArray(f.story) && f.story.length >= 3 && f.story.length <= 7);
@@ -135,20 +137,28 @@ const calc = {
     let lo = 0, hi = 20; for (let k = 0; k < 60; k++) { const m = (lo + hi) / 2; if (q(m) < n.Q) lo = m; else hi = m; }
     const d = (lo + hi) / 2; return { d, V: n.Q / ((n.b + n.z * d) * d), tau: 62.4 * d * n.S };
   },
+  tc(n) { const tov = 0.828 * Math.pow(n.Lo * n.N, 0.467) * Math.pow(n.So, -0.235), tch = 0.0078 * Math.pow(n.Lc, 0.77) * Math.pow(n.Sc, -0.385); return { tov, tch, tc: tov + tch }; },
+  ongrade(n) { const LT = 0.6 * Math.pow(n.Q, 0.42) * Math.pow(n.S, 0.3) * Math.pow(1 / (n.n * n.Sx), 0.6), E = 1 - Math.pow(1 - n.L / LT, 1.8); return { LT, E, Qi: E * n.Q, Qb: n.Q - E * n.Q }; },
+  sag(n) { const d = Math.pow(n.Q / (3 * n.L), 2 / 3), d2 = Math.pow(n.Q / (3 * n.L2), 2 / 3); return { d, T: d / n.Sx, d2, T2: d2 / n.Sx }; },
+  detention(n) { const Vs = 0.5 * n.ti * (n.Qi - n.Qo); return { Vs, af: Vs / 43560, area: Vs / n.depth }; },
+  backwater(n) { const hv = (A) => Math.pow(n.Q / A, 2) / 64.4; return { Vn: n.Q / n.An, Vb: n.Q / n.Ab, hn: hv(n.An), hb: hv(n.Ab), dh: hv(n.Ab) - hv(n.An), dh2: hv(n.Ab2) - hv(n.An) }; },
+  riprap(n) { const D50 = 0.2 * n.D * Math.pow(n.Q / (Math.sqrt(32.2) * Math.pow(n.D, 2.5)), 4 / 3) * (n.D / n.TW) * 12; const cls = [[5, 4, 3.5], [6, 4, 3.3], [10, 5, 2.4], [14, 6, 2.2], [20, 7, 2.0], [22, 8, 2.0]].find((c) => c[0] >= D50); return { D50, len: cls[1] * n.D, thick: Math.round(cls[2] * cls[0]) }; },
   culverts(n) { const h = n.HW - n.D / 2; return { h, A: n.Q / (0.5 * Math.sqrt(64.4 * h)), V: n.Q / (2 * n.D * n.D) }; },
   outfalls(n) { const A = Math.PI * n.D * n.D / 4; return { A, V: n.Q / A }; }
 };
-ok('at least 7 worked examples', Object.keys(D.examples).length >= 7);
+ok('at least 13 worked examples', Object.keys(D.examples).length >= 13);
 for (const id of Object.keys(D.examples)) {
   const ex = D.examples[id];
-  ok('example ' + id + ' belongs to a topic', ids.includes(id) && L.topicById(id).example === ex);
+  ok('example ' + id + ' belongs to a topic', ids.includes(ex.topic) && L.topicById(ex.topic).examples.includes(ex));
+  ok('example ' + id + ' has its own drawing', /^x-/.test(ex.fig) && Fg.all.includes(ex.fig));
   ok('example ' + id + ' has givens, steps, an answer and a method note', ex.given.length >= 2 && ex.steps.length >= 3 && ex.answer.length > 30 && ex.from.length > 10);
   ok('example ' + id + ' can be recomputed', typeof calc[id] === 'function');
   const got = calc[id] ? calc[id](ex.nums) : {};
   const shown = ex.steps.map((s) => s[1]).join(' ') + ' ' + ex.answer;
   for (const k of Object.keys(ex.expect)) {
     ok('example ' + id + ': ' + k + ' = ' + ex.expect[k] + ' (computed ' + (got[k] || 0).toPrecision(4) + ')', near(got[k], ex.expect[k], k === 'Sf' ? 0.03 : 0.006));
-    ok('example ' + id + ': ' + k + ' is shown in the steps', shown.includes(String(ex.expect[k])));
+    const txt = String(ex.expect[k]);
+    ok('example ' + id + ': ' + k + ' is shown in the steps', shown.includes(txt) || shown.includes(ex.expect[k].toFixed(1)) || shown.includes(ex.expect[k].toLocaleString('en-US')));
   }
 }
 // Ties to the manual numbers the examples lean on.
@@ -170,6 +180,24 @@ for (const id of Object.keys(D.templates)) {
 ok('FPA letter outline keeps the no-concurrence wording', /do not ask for concurrence/i.test(D.templates.fema.text.join(' ')));
 ok('search reaches worked examples', L.search('retention curve number').some((r) => r.topic.id === 'hydrograph'));
 ok('search reaches software steps', L.search('breakline').some((r) => r.topic.id === 'hecras-2d'));
+for (const must of ['tc', 'ongrade', 'sag', 'detention', 'backwater', 'riprap']) ok('example exists: ' + must, !!D.examples[must]);
+for (const [tid, list] of Object.entries(Fg.extra)) { ok('extra drawings belong to a topic: ' + tid, ids.includes(tid)); for (const x of list) ok('extra drawing exists: ' + x, Fg.all.includes(x)); }
+
+// ---- the review-comment library ----
+const lib = L.topicById('review-comments').library;
+ok('library is attached to its topic', lib === D.library && lib.length >= 8);
+let nc = 0; const seenC = new Set();
+for (const g of lib) {
+  ok('library group ' + g.group + ' points to a topic', ids.includes(g.topic));
+  ok('library group ' + g.group + ' has at least 5 comments', g.items.length >= 5);
+  for (const it of g.items) {
+    nc++; seenC.add(it[0]);
+    ok('library comment has a comment and a fix: ' + it[0].slice(0, 30), it.length === 2 && it[0].length > 15 && it[1].length > 30 && /\.$/.test(it[0]) && /\.$/.test(it[1]));
+  }
+}
+ok('library has at least 60 comments, none repeated', nc >= 60 && seenC.size === nc);
+ok('search reaches the library', L.search('bypass next inlet').some((r) => r.topic.id === 'review-comments'));
+ok('search: kirpich finds the Tc example', L.search('kirpich')[0].topic.id === 'rational');
 ok('new topics are present', ids.includes('basics') && ids.includes('milestones'));
 
 for (const must of ['culverts', 'bridges', 'hecras-1d', 'hecras-2d', 'swmm', 'ord', 'storm-drain', 'inlets', 'rational', 'fema']) ok('drawing exists for ' + must, Fg.ids.includes(must));

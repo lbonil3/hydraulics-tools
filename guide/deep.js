@@ -2,6 +2,7 @@
      example   a worked example with numbers (guide/test.js recomputes every one)
      clicks    the same job inside the software, screen by screen
      template  an outline or letter the person can copy
+     library   common review comments and their fixes (one topic)
    Example inputs are invented for teaching. In particular the rainfall coefficients are
    not any county's: real values come from TxDOT's Atlas 14 coefficient spreadsheet.
    Formulas are standard (Manning, continuity, NRCS runoff, FHWA HEC-22 gutter flow) and
@@ -106,6 +107,197 @@
       nums: { Q: 60, D: 3 }, expect: { A: 7.07, V: 8.5 }
     }
   };
+
+  /* More examples. Each names its topic, so a topic can carry several. */
+  var MORE = {
+    tc: {
+      topic: 'rational', fig: 'x-tc',
+      title: 'Time of concentration by Kerby-Kirpich',
+      given: [['Overland flow', '400 ft across pasture at 2% (0.02 ft/ft)'], ['Kerby retardance N', '0.40 (pasture, average grass, HDM Table 4-5)'], ['Main channel', '6,000 ft at 0.8% (0.008 ft/ft)']],
+      steps: [
+        ['Check the method fits', 'Overland length 400 ft is under the 1,200 ft limit. Channel slope 0.008 is inside 0.002 to 0.02.'],
+        ['Overland time, Kerby: t = 0.828 × (L × N)^0.467 × S^−0.235', 't = 0.828 × (400 × 0.40)^0.467 × 0.02^−0.235 = 0.828 × 10.70 × 2.51 = 22.2 min'],
+        ['Channel time, Kirpich: t = 0.0078 × L^0.770 × S^−0.385', 't = 0.0078 × 6000^0.770 × 0.008^−0.385 = 0.0078 × 811 × 6.42 = 40.6 min'],
+        ['Add them', 'tc = 22.2 + 40.6 = 62.8 min'],
+        ['Sanity check', '6,000 ft in 40.6 minutes is about 2.5 fps in the channel. That is believable for a natural stream.']
+      ],
+      answer: 'Time of concentration is about 63 minutes: 22.2 overland plus 40.6 in the channel.',
+      from: 'HDM Ch. 4, Sec. 11 (Kerby-Kirpich method, Equations 4-14 and 4-15, Table 4-5). Do not interpolate N.',
+      nums: { Lo: 400, N: 0.4, So: 0.02, Lc: 6000, Sc: 0.008 }, expect: { tov: 22.2, tch: 40.6, tc: 62.8 }
+    },
+    ongrade: {
+      topic: 'inlets', fig: 'x-ongrade',
+      title: 'A curb inlet on grade: how much does it catch?',
+      given: [['Gutter flow Q', '3.0 cfs'], ['Longitudinal grade S', '0.01 ft/ft (1%)'], ['Cross slope Sx', '0.02 ft/ft, no gutter depression'], ['Manning n', '0.016'], ['Inlet', '10-ft curb opening']],
+      steps: [
+        ['Length that would catch everything: LT = 0.6 × Q^0.42 × S^0.3 × (1 / (n × Sx))^0.6', 'LT = 0.6 × 3.0^0.42 × 0.01^0.3 × (1 / (0.016 × 0.02))^0.6 = 0.6 × 1.586 × 0.251 × 125 = 29.9 ft'],
+        ['Efficiency of a shorter inlet: E = 1 − (1 − L / LT)^1.8', 'E = 1 − (1 − 10 / 29.9)^1.8 = 1 − 0.48 = 0.52'],
+        ['Captured flow', 'Qi = 0.52 × 3.0 = 1.56 cfs'],
+        ['Bypass', 'Qb = 3.0 − 1.56 = 1.44 cfs carries on to the next inlet. Add it to that inlet\'s own runoff.'],
+        ['Read the result', 'A third of the full length catches half the flow. The first feet of opening do the most work, which is why inlets on grade are rarely sized for 100%.']
+      ],
+      answer: 'The 10-ft inlet catches 1.56 cfs (52%) and passes 1.44 cfs downstream.',
+      from: 'FHWA HEC-22 curb-opening equations, which HDM Ch. 10, Sec. 6 follows. A depressed gutter catches more: use Drainage Studio for that case.',
+      nums: { Q: 3, S: 0.01, Sx: 0.02, n: 0.016, L: 10 }, expect: { LT: 29.9, E: 0.52, Qi: 1.56, Qb: 1.44 }
+    },
+    sag: {
+      topic: 'inlets', fig: 'x-sag',
+      title: 'A curb inlet in a sag: how deep does water pond?',
+      given: [['Flow reaching the low point', '3.0 cfs from each side: 6.0 cfs'], ['Inlet', '10-ft curb opening, no depression'], ['Cross slope Sx', '0.02 ft/ft']],
+      steps: [
+        ['In a sag there is no bypass', 'Everything that arrives must go in. The question is how deep the water gets first.'],
+        ['Weir flow over the lip: Q = 3.0 × L × d^1.5, so d = (Q / (3.0 × L))^(2/3)', 'd = (6.0 / (3.0 × 10))^(2/3) = 0.20^(2/3) = 0.34 ft, about 4.1 inches'],
+        ['Spread: T = d / Sx', 'T = 0.34 / 0.02 = 17.1 ft. That is more than a 12-ft lane.'],
+        ['Try a 15-ft opening', 'd = (6.0 / (3.0 × 15))^(2/3) = 0.26 ft, about 3.1 inches.   T = 0.26 / 0.02 = 13.0 ft'],
+        ['Then allow for clogging and add flanking inlets', 'The manual applies a safety factor to sag inlets and calls for flanking inlets where ponding matters. Check the depth is still below the top of the opening, or the weir equation no longer applies.']
+      ],
+      answer: 'A 10-ft inlet ponds 0.34 ft deep and spreads 17 ft. A 15-ft inlet brings that to 0.26 ft and 13 ft.',
+      from: 'FHWA HEC-22 curb-opening weir equation (coefficient 3.0, undepressed). HDM Ch. 10, Sec. 5 and 6 give TxDOT\'s clogging and flanking-inlet rules. Drainage Studio handles depressed inlets and the orifice range.',
+      nums: { Q: 6, L: 10, L2: 15, Sx: 0.02 }, expect: { d: 0.34, T: 17.1, d2: 0.26, T2: 13.0 }
+    },
+    detention: {
+      topic: 'detention', fig: 'x-detention',
+      title: 'A first estimate of detention volume',
+      given: [['Proposed peak inflow Qi', '80 cfs'], ['Allowed peak outflow Qo', '50 cfs (the existing peak)'], ['Duration of inflow ti', '60 minutes (3,600 seconds)']],
+      steps: [
+        ['Picture two triangles', 'Inflow rises to 80 cfs and falls. Outflow rises to 50 cfs. The area between them is water that has to wait.'],
+        ['Triangle estimate: Vs = 0.5 × ti × (Qi − Qo)', 'Vs = 0.5 × 3,600 × (80 − 50) = 54,000 cubic feet'],
+        ['In acre-feet', '54,000 / 43,560 = 1.24 acre-feet'],
+        ['Turn it into a footprint', 'At an average depth of 4 ft the pond needs 54,000 / 4 = 13,500 sq ft, about 0.31 acre, before side slopes, freeboard and access.'],
+        ['Now route it properly', 'This only tells you whether a pond fits on the site. Route the real hydrographs through the pond and outlet in HEC-HMS or SWMM for every storm you must check.']
+      ],
+      answer: 'About 54,000 cubic feet (1.24 acre-feet), or roughly a third of an acre at 4 ft deep. Use it for siting, then route.',
+      from: 'FHWA HEC-22 preliminary storage estimate (triangular hydrograph method). HDM Ch. 4, Sec. 7 requires the hydrograph method for the actual design.',
+      nums: { Qi: 80, Qo: 50, ti: 3600, depth: 4 }, expect: { Vs: 54000, af: 1.24, area: 13500 }
+    },
+    backwater: {
+      topic: 'bridges', fig: 'x-backwater',
+      title: 'A quick feel for bridge backwater, before HEC-RAS',
+      given: [['Flood flow Q', '12,000 cfs'], ['Flow area of the natural floodplain section', '4,000 sq ft'], ['Flow area under the trial bridge', '2,000 sq ft']],
+      steps: [
+        ['Natural velocity: V = Q / A', 'V = 12,000 / 4,000 = 3.0 fps'],
+        ['Velocity through the opening', 'V = 12,000 / 2,000 = 6.0 fps. Twice the natural speed.'],
+        ['Velocity heads: V² / 2g', 'Natural: 3.0² / 64.4 = 0.14 ft.   Opening: 6.0² / 64.4 = 0.56 ft.'],
+        ['Energy the stream must find to speed up', '0.56 − 0.14 = 0.42 ft, before any losses. Expect backwater of that order.'],
+        ['Try a longer bridge: 3,000 sq ft', 'V = 4.0 fps, velocity head 0.25 ft, difference 0.11 ft. A modest increase in opening removes most of the rise.']
+      ],
+      answer: 'The short bridge doubles the velocity and needs about 0.4 ft of extra energy. Opening it to 3,000 sq ft cuts that to about 0.1 ft.',
+      from: 'Continuity and the energy equation (HDM Ch. 6). This is a sanity check, not a backwater method: HEC-RAS computes the real rise with losses. The velocity guidance is in HDM Ch. 9, Sec. 3.',
+      nums: { Q: 12000, An: 4000, Ab: 2000, Ab2: 3000 }, expect: { Vn: 3.0, Vb: 6.0, hn: 0.14, hb: 0.56, dh: 0.42, dh2: 0.11 }
+    },
+    riprap: {
+      topic: 'outfalls', fig: 'x-riprap',
+      title: 'Sizing a riprap apron at a pipe outlet',
+      given: [['Flow Q', '60 cfs'], ['Pipe diameter D', '3.0 ft (36-inch)'], ['Tailwater depth TW', '1.2 ft']],
+      steps: [
+        ['Stone size: D50 = 0.2 × D × (Q / (√g × D^2.5))^(4/3) × (D / TW)', 'Q / (√g × D^2.5) = 60 / (5.67 × 15.59) = 0.678.   0.678^(4/3) = 0.596.'],
+        ['Put it together', 'D50 = 0.2 × 3.0 × 0.596 × (3.0 / 1.2) = 0.89 ft, about 10.7 inches'],
+        ['Round up to a standard class', 'HEC-14 Table 10.1: class 3 is 10 inches (too small), class 4 is 14 inches. Use class 4.'],
+        ['Apron length for class 4: 6 × D', '6 × 3.0 = 18 ft'],
+        ['Apron thickness for class 4: 2.2 × D50', '2.2 × 14 = 31 inches. Then match the result to the nearest TxDOT riprap item with the district.']
+      ],
+      answer: 'About 10.7 inches needed, so a 14-inch (class 4) stone apron 18 ft long and about 31 inches thick.',
+      from: 'FHWA HEC-14, Sec. 10.2 (Equation 10.4 and Table 10.1). HDM Ch. 8, Sec. 2 lists riprap aprons among the protection options.',
+      nums: { Q: 60, D: 3, TW: 1.2 }, expect: { D50: 10.7, len: 18, thick: 31 }
+    }
+  };
+  var FIGS = { rational: 'x-rational', hydrograph: 'x-cn', inlets: 'x-spread', 'storm-drain': 'x-pipe', ditches: 'x-ditch', culverts: 'x-culvert-size', outfalls: 'x-outlet' };
+  Object.keys(EXAMPLES).forEach(function (id) { EXAMPLES[id].topic = id; EXAMPLES[id].fig = FIGS[id]; });
+  Object.keys(MORE).forEach(function (k) { EXAMPLES[k] = MORE[k]; });
+
+  /* Review comments people actually get, by deliverable, and what fixes them.
+     These are collected from practice and are not quotes from TxDOT. Each group points to the
+     topic that holds the sourced rule. */
+  var LIBRARY = [
+    { group: 'Drainage area maps and hydrology', topic: 'rational', items: [
+      ['Drainage area boundaries do not match the contours or the proposed grading.', 'Redraw from the proposed surface, including crowns, superelevation and driveways. Show flow arrows and the time-of-concentration path.'],
+      ['Existing and proposed drainage areas do not add up to the same total.', 'Total both. If they differ, you have diverted area: show where it went and what it does to the receiving outfall.'],
+      ['Runoff coefficient (or curve number) is not supported.', 'Add a table of land use, soil group and area for each drainage area with the weighted value. State whether it reflects ultimate development.'],
+      ['Time of concentration is below the minimum, or the same 10 minutes is used everywhere.', 'Compute it for each area. Use the minimum only where the computed value is lower, and say so.'],
+      ['Rainfall source is not stated or is out of date.', 'State Atlas 14 and the county or zone the coefficients came from. Use the same source in the report, the model and the sheets.'],
+      ['Rational method used beyond its range.', 'Switch to a hydrograph method for the larger areas and anywhere storage matters. Explain the choice in the report.'],
+      ['Only one hydrologic method was used at a stream crossing.', 'Compare with a second method (regression, gage data or the effective study) and discuss which you adopted and why.'],
+      ['Offsite area draining to the right-of-way is missing.', 'Extend the drainage area map to the divide. Offsite flow counts even when the project did not create it.']
+    ] },
+    { group: 'Inlets and pavement drainage', topic: 'inlets', items: [
+      ['Ponded width exceeds the allowable.', 'Add or move inlets. Show allowable and computed spread side by side at every inlet, not just the worst.'],
+      ['Bypass flow is not carried to the next inlet.', 'Add each inlet\'s bypass to the next inlet downstream and show it in the table.'],
+      ['No inlet upstream of the superelevation transition, intersection or bridge end.', 'Add an inlet that captures all of the flow before the cross slope reverses or the flow crosses lanes.'],
+      ['Sag inlet has no clogging allowance or flanking inlets.', 'Apply the manual\'s safety factor and add flanking inlets where ponding would be a hazard.'],
+      ['Sag ponding in the check flood is not shown.', 'Report depth and width at every sag for the 1% AEP and where the water goes when the inlet is overwhelmed.'],
+      ['Inlet type or length on the sheets differs from the computations.', 'Regenerate the table from the final model. Check station, offset and type for every inlet.'],
+      ['Cross slope or longitudinal grade used does not match the roadway design.', 'Pull grades from the current profile and the superelevation diagram. Use half the tangent grade approaching a sag.']
+    ] },
+    { group: 'Storm drain pipes and hydraulic grade line', topic: 'storm-drain', items: [
+      ['Starting tailwater is not justified.', 'State where it came from: the receiving stream\'s level for the same storm, or the outlet condition the manual allows. Show it on the profile.'],
+      ['HGL is above the gutter (or above the allowable) at a structure.', 'Upsize downstream first, reduce losses at junctions, or lower the system. Then rerun: fixing one run moves the rest.'],
+      ['Junction and manhole losses are missing.', 'Turn losses on in the software, or add them by hand, and list them in the HGL table.'],
+      ['Pipe velocity is below the minimum or above the maximum.', 'Adjust slope or size. Where the limit cannot be met, say why and what you did about deposition or outlet erosion.'],
+      ['Pipe size decreases downstream.', 'Do not reduce size in the direction of flow, even where the slope steepens.'],
+      ['Insufficient cover or a utility conflict.', 'Show cover at the shallowest point of each run. Draw crossing utilities on the profile with clearances.'],
+      ['Check flood (1% AEP) HGL is not provided.', 'Run it. Report where water leaves the system and the path it takes.']
+    ] },
+    { group: 'Ditches and outfalls', topic: 'ditches', items: [
+      ['No lining or shear stress check.', 'Compute shear for the design flow and compare with the permissible value for the lining. Show both in the ditch table.'],
+      ['Ditch capacity or freeboard is not shown.', 'Give depth of flow against available depth at the controlling sections, not only the typical one.'],
+      ['Ditch has a flat spot or reverse grade.', 'Check the ditch profile station by station against the cross sections. Add a special ditch grade where needed.'],
+      ['Outfall discharges outside the right-of-way with no easement.', 'Show the right-of-way and easement lines at every outfall. Request the easement early or move the outfall.'],
+      ['Outlet velocity is erosive and no protection is shown.', 'Compute velocity at the outlet, pick protection sized for it, and show limits and thickness on the sheet.'],
+      ['Flow is concentrated or diverted onto adjacent property.', 'Return water to where it went before, at a rate the receiving channel can take. Show existing and proposed flow at each outfall.']
+    ] },
+    { group: 'Culverts', topic: 'culverts', items: [
+      ['Tailwater is assumed, or set to zero.', 'Use normal depth in the downstream channel or a rating from the stream model, and state which.'],
+      ['Allowable headwater is not stated.', 'State the limit and what sets it: road elevation, upstream property, or the 1% AEP change.'],
+      ['Existing and proposed are not compared for the 1% AEP.', 'Add a table of headwater and outlet velocity, existing against proposed, for the design and check floods.'],
+      ['Overtopping flood and location are not identified.', 'Extend the performance curve until the road overtops. Report the frequency and where on the profile it happens.'],
+      ['Culvert length, skew or flow line does not match the layout.', 'Take them from the culvert layout sheet after the cross sections are final, including any extension.'],
+      ['Outlet velocity is high with no protection.', 'Add an apron, riprap or a dissipator sized for the velocity, and show it.'],
+      ['Structure is bridge-class and has no hydraulic data sheet.', 'Check the total span. If it is bridge-class, give it the full analysis and its own data sheet.'],
+      ['Results come from the roadway software\'s culvert calculator.', 'Rerun in HY-8 or a culvert program the district accepts and replace the results.']
+    ] },
+    { group: 'Bridges and HEC-RAS models', topic: 'hecras-1d', items: [
+      ['Downstream boundary condition is not justified or is too close.', 'Move the boundary far enough downstream that a change in it does not move the answer at the bridge. Show the test.'],
+      ['Cross sections are too far apart or do not reach high ground.', 'Add sections at changes in slope, width and roughness, and extend them above the highest profile.'],
+      ['Manning n values are not supported.', 'Add photos and a table of n by reach and overbank. Explain any calibration.'],
+      ['Ineffective flow areas at the bridge are missing or wrong.', 'Set them at the sections on each side of the bridge and check they switch off at the right elevation.'],
+      ['Contraction and expansion coefficients were left at defaults through the bridge.', 'Raise them at the bridge sections and say what you used.'],
+      ['Warnings and errors in the model are not addressed.', 'List the summary of errors, warnings and notes and explain or clear each kind.'],
+      ['Existing and proposed models use different geometry away from the bridge.', 'Build proposed by copying existing and changing only the project. Any other difference hides the effect.'],
+      ['Low chord, freeboard or velocity is not reported.', 'Give design high water, low chord, freeboard and through-bridge velocity for existing and proposed.'],
+      ['Scour analysis is missing or uses the software routine.', 'Use the TxDOT scour spreadsheet or the FHWA toolbox, with the hydraulics taken from the sections you chose.']
+    ] },
+    { group: 'Floodplain and FEMA', topic: 'fema', items: [
+      ['Effective model was not obtained or not duplicated.', 'Get it from the FPA or FEMA, rerun it, and show your results match the published profile before changing anything.'],
+      ['Datum of the model differs from the survey.', 'Convert to one datum, state the conversion, and note it on the sheets.'],
+      ['Rise in the base flood elevation is not addressed.', 'Show where it occurs, how large it is, and whether it stays inside the right-of-way. Redesign or escalate.'],
+      ['No record of FPA notification.', 'Send the notification with the models and put a copy in the report appendix.'],
+      ['Floodway encroachment without a no-rise analysis.', 'Run the no-rise study, or change the design so there is none.'],
+      ['Required floodplain notes are missing from the plans.', 'Add the flood zone, panel number and date, and base flood elevations to the hydraulic data sheet.']
+    ] },
+    { group: 'Plan sheets', topic: 'plans', items: [
+      ['Hydraulic data on the sheets does not match the report.', 'Trace ten numbers from model to report to sheet. Regenerate the tables from the final run.'],
+      ['Flow arrows, drainage area labels or structure numbers are missing.', 'Label every area, inlet, manhole and pipe, with the same identifiers used in the computations.'],
+      ['Culvert or storm drain profile lacks design and check flood water surfaces.', 'Plot both on the profile with their frequencies.'],
+      ['Datum, benchmark or north arrow is missing.', 'Add them to every plan sheet, with the vertical datum stated.'],
+      ['Quantities do not match the layout.', 'Recount pipe by size and class, inlets by type, and riprap by area after the last design change.'],
+      ['Sheet is not sealed, or sealed by someone who did not supervise the work.', 'Seal each drainage sheet as the PS&E rules require.']
+    ] },
+    { group: 'The drainage report', topic: 'report', items: [
+      ['Design criteria are not stated.', 'Open with a table: design and check frequency for each facility type, allowable ponding, headwater and velocity, with the source.'],
+      ['Report describes methods but not results.', 'Add summary tables of existing against proposed at every outfall and crossing, with a sentence on each difference.'],
+      ['Conclusions are not supported by the appendix.', 'Every number in the text should be findable in an appendix page. Reference the page.'],
+      ['Assumptions are not listed.', 'List them where they are used: tailwater, land use, clogging, roughness.'],
+      ['Model files were not submitted, or do not run.', 'Send the complete project folder. Open it on another computer first.'],
+      ['Previous review comments are not addressed.', 'Attach the comment-response table and point to the page where each change was made.']
+    ] },
+    { group: 'OpenRoads drainage files', topic: 'ord', items: [
+      ['Wrong seed file or workspace.', 'Recreate the drainage file from the TxDOT seed in the TxDOT workspace and reference the design files.'],
+      ['Catchments are not linked to an inlet, or overlap.', 'Check every catchment has an outflow node and that areas total the drainage area map.'],
+      ['Calculation options are not TxDOT\'s.', 'Set the minimum time of concentration and the other options to the values in the TxDOT workflow.'],
+      ['Design run was left active and changed pipe sizes after review.', 'Save design results to a new physical alternative, then analyze. Submit the analysis scenario.'],
+      ['Tables on the sheets are pasted, not linked.', 'Export from FlexTables and place linked tables so they update with the model.']
+    ] }
+  ];
 
   var CLICKS = {
     culverts: {
@@ -268,11 +460,13 @@
   };
 
   G.topics.forEach(function (t) {
-    if (EXAMPLES[t.id]) t.example = EXAMPLES[t.id];
+    var list = Object.keys(EXAMPLES).filter(function (k) { return EXAMPLES[k].topic === t.id; }).map(function (k) { return EXAMPLES[k]; });
+    if (list.length) { t.examples = list; t.example = list[0]; }
     if (CLICKS[t.id]) t.clicks = CLICKS[t.id];
     if (TEMPLATES[t.id]) t.template = TEMPLATES[t.id];
+    if (t.id === 'review-comments') t.library = LIBRARY;
   });
-  var api = { examples: EXAMPLES, clicks: CLICKS, templates: TEMPLATES };
+  var api = { examples: EXAMPLES, clicks: CLICKS, templates: TEMPLATES, library: LIBRARY };
   root.GuideDeep = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

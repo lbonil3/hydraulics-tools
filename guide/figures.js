@@ -1,5 +1,5 @@
 /* Drainage Design Guide: the chalkboard drawings.
-   One drawing per topic, drawn as SVG on a slate board in both themes and laid down
+   One drawing per topic, plus one per worked example and a few second looks, drawn as SVG on a slate board in both themes and laid down
    stroke by stroke (guide/style.css animates classes d, f, rise and flow in the order
    given by data-t). Drawings are illustrations: no value in them is computed from
    anything, and none of them carries a design number that is not in content.js.
@@ -345,6 +345,160 @@
   } };
 
   /* The explanation that goes with each drawing: [show the drawing up to this step, what to say]. */
+
+  /* ---------- drawings for the worked examples and second looks at a topic (ids start with x-) ---------- */
+  function Disc(x, y, r, c, t) { return '<circle class="f fill ' + c + '" cx="' + x + '" cy="' + y + '" r="' + r + '" data-t="' + t + '"/>'; }
+  function Box(x, y, w, h, c, t) { return L('M' + x + ',' + y + ' h' + w + ' v' + h + ' h' + (-w) + ' Z', c, t); }
+
+  FIG['x-rational'] = { h: 320, cap: 'Read the intensity off the curve at the time of concentration, then multiply.', draw: function () {
+    var p = '', t;
+    for (t = 0; t <= 60; t += 3) p += (t ? ' L' : 'M') + (110 + t * 8.5).toFixed(0) + ',' + (260 - 17.5 * 72 / Math.pow(t + 10, 0.8)).toFixed(0);
+    return axes(110, 260, 620, 50, 'duration (min)', 'intensity (in/hr)') +
+      L(p, 'b', 3) + T(470, 176, 'i = b / (t + d)^e', 'b sm', 3) +
+      Dash('M263,260 V172 H110', 'y', 5) + Dot(263, 172, 6, 'y', 6) + T(263, 282, 'tc = 18 min', 'y sm', 5) + T(102, 177, '5.01', 'y sm', 6, 'end') +
+      Fill('M110,62 H195 V260 H110 Z', 'r', 8) + T(152, 304, '10-minute floor', 'r sm', 8) +
+      T(760, 110, 'Q = C × i × A', 'k big', 9) + T(760, 150, '0.60 × 5.01 × 12.5', 'm sm', 10) + T(760, 200, '= 37.6 cfs', 'y big', 11);
+  } };
+  FIG['x-tc'] = { h: 320, cap: 'Time of concentration is the overland time plus the channel time along the longest path.', draw: function () {
+    return Dot(60, 80, 5, 'g', 0) + T(60, 62, 'divide', 'm sm', 0, 'start') +
+      L('M60,80 L260,130', 'e', 1) + Flow('M70,72 L250,117', 'g', 1) + T(150, 168, 'overland: Kerby', 'g', 1) + T(150, 192, '400 ft at 2%, N = 0.40', 'm sm', 1) +
+      Dot(260, 130, 5, 'b', 2) + L('M260,130 C420,170 600,215 820,250', 'b', 2) + T(590, 128, 'channel: Kirpich', 'b', 3) + T(590, 152, '6,000 ft at 0.8%', 'm sm', 3) +
+      T(150, 230, '22.2 min', 'g big', 4) + T(730, 190, '40.6 min', 'b big', 5) +
+      Dot(820, 250, 6, 'y', 6) + T(830, 280, 'design point', 'y sm', 6, 'end') +
+      T(400, 296, 'tc = 22.2 + 40.6 = 62.8 min', 'y big', 7);
+  } };
+  FIG['x-cn'] = { h: 320, cap: 'The curve number splits the rain into what is lost and what runs off.', draw: function () {
+    return L('M80,268 H820', 'e', 0) + Rise('M140,268 V60 H240 V268 Z', 'b', 1) + T(190, 48, 'rain: 8.0 in', 'b', 1) +
+      Arrow(262, 164, 356, 164, 'k', 2) + L('M380,268 V60 H480 V268', 'k', 2) +
+      Fill('M380,60 H480 V73 H380 Z', 'r', 3) + T(496, 72, '0.5 in lost before any runoff starts', 'r sm', 3, 'start') +
+      Fill('M380,73 H480 V122 H380 Z', 'e', 4) + T(496, 104, '1.87 in soaks in during the storm', 'e sm', 4, 'start') +
+      Rise('M380,268 V122 H480 V268 Z', 'y', 5) + T(496, 196, '5.63 in runs off', 'y big', 6, 'start') + T(496, 226, 'about 70% of the rain', 'm sm', 7, 'start') +
+      T(450, 302, 'Q = (P − 0.2 S)² / (P + 0.8 S),   S = 1000 / CN − 10 = 2.5 in', 'm sm', 8);
+  } };
+  FIG['x-spread'] = { h: 300, cap: 'Gutter flow is a wedge against the curb. Spread is its width; the limit depends on the road.', draw: function () {
+    return L('M100,110 H160 V230', 'k', 0) + L('M160,230 L800,150', 'k', 1) + T(650, 148, 'cross slope 2%', 'm sm', 1) +
+      Rise('M160,230 L480,190 H160 Z', 'b', 2) + L('M160,190 H480', 'b', 2) +
+      Dim(160, 168, 480, 168, 'y', 4) + T(236, 156, 'spread T = 10.9 ft', 'y', 4) +
+      Dim(138, 190, 138, 230, 'g', 5) + T(126, 216, 'd = 0.22 ft', 'g sm', 5, 'end') +
+      Dash('M512,96 V182', 'g', 6) + T(512, 84, '12 ft: the outer lane', 'g sm', 6) +
+      Dash('M336,96 V150', 'r', 7) + T(336, 60, '6 ft: half the lane', 'r sm', 7) + L('M336,66 V96', 'r thin', 7) +
+      T(690, 236, 'major highway: passes', 'g', 8) + T(690, 264, 'freeway main lanes: fails', 'r', 9);
+  } };
+  FIG['x-ongrade'] = { h: 300, cap: 'Seen from above. On a slope only part of the flow turns into the opening; the rest is bypass.', draw: function () {
+    return L('M60,200 H420 M560,200 H840', 'k', 0) + T(70, 224, 'curb', 'm sm', 0, 'start') +
+      Fill('M60,200 V140 H420 L560,186 H840 V200 Z', 'b', 2) + Flow('M80,170 H400', 'b', 2) + Arrow(100, 122, 220, 122, 'b', 1) + T(100, 106, 'gutter flow 3.0 cfs', 'b', 1, 'start') +
+      L('M420,200 V228 H560 V200', 'y', 3) + T(490, 252, '10-ft curb inlet', 'y', 3) +
+      Arrow(445, 176, 462, 218, 'g', 5) + Arrow(500, 184, 514, 218, 'g', 5) + T(490, 282, 'captured 1.56 cfs (52%)', 'g', 6) +
+      Arrow(650, 168, 800, 168, 'r', 7) + T(725, 150, 'bypass 1.44 cfs', 'r', 7) +
+      Dim(420, 84, 838, 84, 'm', 8) + T(629, 68, 'opening needed to catch it all: 29.9 ft', 'm sm', 8);
+  } };
+  FIG['x-sag'] = { h: 300, cap: 'At a low point everything must go in. Water ponds until it is deep enough to push the flow over the lip.', draw: function () {
+    return L('M60,90 Q450,330 840,90', 'k', 0) +
+      Arrow(110, 92, 215, 140, 'b', 1) + Arrow(790, 92, 685, 140, 'b', 1) + T(450, 60, '3 cfs from each side: 6 cfs', 'b', 1) +
+      L('M405,214 V248 H495 V214', 'y', 2) + T(450, 272, '10-ft curb inlet', 'y sm', 2) +
+      Rise('M255,180 Q450,240 645,180 Z', 'b', 3) + L('M255,180 H645', 'b', 3) +
+      Dim(450, 180, 450, 209, 'g', 4) + T(464, 201, 'd', 'g sm', 4, 'start') +
+      T(450, 132, 'd = (Q / (3.0 × L))^(2/3) = 0.34 ft', 'k', 5) +
+      T(150, 272, 'spread 17 ft: too wide', 'r sm', 6) + T(745, 272, '15-ft inlet: 0.26 ft, 13 ft', 'g sm', 7);
+  } };
+  FIG['x-pipe'] = { h: 300, cap: 'Manning gives the full-pipe capacity. The design flow must fit inside it.', draw: function () {
+    return Ring(180, 150, 90, 'k', 0) + T(180, 272, '24-inch pipe, flowing full', 'm sm', 0) + Disc(180, 150, 87, 'b', 1) + T(180, 156, 'A = 3.14 sq ft', 'k sm', 2) +
+      Fill('M360,90 H792 V120 H360 Z', 'g', 3) + T(360, 78, 'full capacity: 17.3 cfs', 'g', 3, 'start') +
+      Fill('M360,150 H660 V180 H360 Z', 'b', 4) + T(360, 206, 'design flow: 12 cfs. It fits.', 'b', 4, 'start') +
+      Dash('M660,84 V186', 'm', 5) + T(726, 170, 'spare', 'm sm', 5) +
+      T(360, 250, 'friction slope at 12 cfs: 0.0024 ft/ft', 'y', 6, 'start') + T(360, 278, '× 300 ft = 0.72 ft of HGL rise', 'y', 7, 'start');
+  } };
+  FIG['x-ditch'] = { h: 300, cap: 'Depth comes from Manning. Depth and grade give the drag on the bed, which the lining must resist.', draw: function () {
+    var s = L('M60,96 H114 L402,240 H498 L786,96 H840', 'e', 0) + T(132, 226, '4 to 1 side slopes', 'm sm', 0) + T(132, 250, 'grade 1%, n = 0.035', 'm sm', 0), i;
+    for (i = 0; i < 5; i++) s += L('M' + (150 + i * 30) + ',' + (114 + i * 15) + ' l-3,-12 m3,12 l6,-10 M' + (750 - i * 30) + ',' + (114 + i * 15) + ' l3,-12 m-3,12 l-6,-10', 'g thin', 1);
+    return s + Rise('M283,180 L402,240 H498 L617,180 Z', 'b', 2) + L('M283,180 H617', 'b', 2) +
+      Dim(450, 180, 450, 240, 'y', 3) + T(464, 218, '1.24 ft', 'y sm', 3, 'start') + T(450, 160, '40 cfs at 3.6 fps', 'b', 4) +
+      Arrow(415, 256, 485, 256, 'r', 5) + T(450, 284, 'shear on the bed: 0.77 lb/ft²', 'r', 5) +
+      T(745, 226, 'class C grass holds 1.00', 'g sm', 7) + T(745, 252, '0.77 is less: it passes', 'g', 8);
+  } };
+  FIG['x-culvert-size'] = { h: 300, cap: 'Looking at the embankment from upstream. Head and flow give a first guess at the opening area.', draw: function () {
+    return L('M60,250 H840', 'e', 0) + L('M60,50 H840', 'e', 0) + T(830, 40, 'road', 'e sm', 0, 'end') +
+      Dash('M60,90 H840', 'b', 1) + T(70, 80, 'allowable headwater: 8 ft above the flow line', 'b sm', 1, 'start') +
+      L('M400,250 V150 H500 V250', 'k', 2) + T(450, 232, '5 × 5', 'k sm', 2) +
+      Dash('M330,200 H610', 'm', 3) + Dim(340, 90, 340, 200, 'y', 3) + T(326, 150, 'h = 5.5 ft', 'y', 3, 'end') +
+      T(730, 140, 'A = Q / (0.5 √(2 g h))', 'k sm', 4) + T(730, 170, '= 31.9 sq ft needed', 'y', 5) + T(730, 208, 'one box: 25. Not enough.', 'r sm', 5) +
+      L('M500,150 H600 V250', 'y', 6) + T(550, 232, '5 × 5', 'y sm', 6) + T(730, 234, 'two boxes: 50. V = 6 fps.', 'g sm', 7);
+  } };
+  FIG['x-outlet'] = { h: 320, cap: 'Outlet velocity on the manual\'s scale. Under 12 fps is not excessive, but bare soil still needs protection.', draw: function () {
+    var s = L('M60,120 H330 M60,200 H330', 'k', 0) + L('M330,100 V220', 'k', 0) + T(195, 104, '36-inch pipe, 60 cfs', 'm sm', 0) + L('M330,200 H840', 'e', 1) +
+      Flow('M70,160 H320', 'b', 2) + Arrow(340, 158, 470, 166, 'b', 3) + Arrow(340, 180, 460, 188, 'b', 3) + T(350, 130, 'V = Q / A = 8.5 fps', 'y', 4, 'start') +
+      L('M380,270 H820 M380,262 v16 M470,262 v16', 'k', 5) + T(380, 298, '0', 'm sm', 5) + T(470, 298, '3 fps minimum', 'm sm', 5) +
+      L('M740,258 V282', 'r', 6) + T(740, 304, '12 fps: excessive', 'r sm', 6) + Dot(635, 270, 6, 'y', 7) + T(635, 252, '8.5', 'y', 7) +
+      Dash('M520,200 Q600,236 680,200', 'r', 8) + T(730, 190, 'bare soil scours', 'r sm', 8), i;
+    for (i = 0; i < 9; i++) s += Dot(346 + i * 19, 207, 5, 'e', 9);
+    return s + T(425, 236, 'apron or riprap', 'g sm', 9);
+  } };
+  FIG['x-detention'] = { h: 330, cap: 'While more flows in than may flow out, the difference waits in the pond. The shaded area is the volume.', draw: function () {
+    return axes(100, 270, 640, 50, 'time', 'flow (cfs)') +
+      L('M100,270 L260,70 L580,270', 'r', 2) + T(272, 62, 'proposed inflow: 80 cfs', 'r sm', 2, 'start') +
+      L('M100,270 L380,145 L640,270', 'g', 3) + Dash('M100,145 H380', 'g', 3) + T(470, 150, 'allowed outflow: 50 cfs', 'g sm', 3) +
+      Dim(100, 292, 580, 292, 'm', 4) + T(340, 314, 'inflow lasts 60 min', 'm sm', 4) +
+      Fill('M100,270 L260,70 L380,145 Z', 'y', 5) + T(246, 172, 'storage', 'y', 5) +
+      T(770, 104, 'Vs = ½ × ti × (Qi − Qo)', 'k sm', 6) + T(770, 136, '½ × 3,600 s × 30 cfs', 'm sm', 7) + T(770, 184, '54,000 cu ft', 'y big', 8) + T(770, 214, '1.24 acre-feet', 'y', 8);
+  } };
+  FIG['x-backwater'] = { h: 350, cap: 'Seen from above. The flood speeds up to get through the opening, and the energy for that comes from a rise upstream.', draw: function () {
+    var s = L('M60,60 H840 M60,280 H840', 'e', 0) + Fill('M440,60 H480 V116 H440 Z', 'e', 1) + Fill('M440,280 H480 V224 H440 Z', 'e', 1) +
+      L('M440,60 V116 H480 V60 M440,280 V224 H480 V280', 'k', 1) + T(520, 86, 'road fill', 'e sm', 1, 'start'), y0 = [90, 130, 170, 210, 250], yo = [130, 150, 170, 190, 210], i;
+    for (i = 0; i < 5; i++) s += Flow('M70,' + y0[i] + ' C300,' + y0[i] + ' 380,' + yo[i] + ' 460,' + yo[i] + ' C540,' + yo[i] + ' 620,' + y0[i] + ' 830,' + y0[i], 'b', 2);
+    return s + T(200, 310, 'approach: 3 fps', 'b', 3) + T(460, 310, 'opening: 6 fps', 'y', 4) +
+      T(200, 334, 'V² / 2g = 0.14 ft', 'm sm', 5) + T(460, 334, 'V² / 2g = 0.56 ft', 'm sm', 5) +
+      T(720, 310, 'difference: 0.42 ft', 'r', 6) + T(720, 334, 'expect backwater of that order', 'm sm', 7);
+  } };
+  FIG['x-riprap'] = { h: 330, cap: 'Seen from above. The apron lets the jet spread out over rock too heavy for it to move.', draw: function () {
+    var s = L('M60,140 H260 M60,200 H260', 'k', 0) + L('M260,110 V230', 'k', 0) + T(160, 126, '36-inch pipe', 'm sm', 0) + Flow('M70,170 H250', 'b', 1) +
+      L('M260,125 L620,80 V260 L260,215', 'e', 2), i, j;
+    for (i = 0; i < 9; i++) for (j = -1; j <= 1; j++) s += Dot(290 + i * 38, 170 + j * (22 + i * 5), 6, 'e', 3);
+    return s + T(440, 44, 'D50 = 0.2 D (Q / (√g D^2.5))^(4/3) (D / TW)', 'm sm', 4) +
+      T(765, 96, 'needs 10.7-inch stone', 'k', 4) + T(765, 124, 'use class 4: 14 inch', 'g', 4) +
+      Dim(260, 290, 620, 290, 'y', 5) + T(440, 314, 'apron length: 6 × D = 18 ft', 'y', 5) +
+      Arrow(634, 170, 730, 170, 'b', 6) + T(765, 200, 'slower and spread out', 'b sm', 6) + T(765, 250, 'thickness: 2.2 × 14 = 31 in', 'm sm', 7);
+  } };
+  FIG['x-design-check'] = { h: 320, cap: 'Two floods for every structure: one to size it, one to show what happens when it is exceeded.', draw: function () {
+    return crossing() + Rise('M40,196 H371 L330,260 H40 Z', 'b', 3) + L('M40,196 H371', 'b', 3) + T(50, 186, 'design flood: stays below the road', 'b sm', 4, 'start') +
+      Dash('M40,138 H860', 'r', 5) + T(50, 126, 'check flood: 1% AEP', 'r sm', 5, 'start') + Flow('M400,144 H500 L566,248', 'r', 6) +
+      T(700, 126, 'over the road: where does it go?', 'r sm', 7) + T(450, 302, 'One sizes the structure. The other shows the consequences.', 'k', 8);
+  } };
+  FIG['x-control'] = { h: 330, cap: 'The same barrel can be limited by its entrance or by what lies downstream. The higher headwater governs.', draw: function () {
+    function half(dx, full) {
+      var s = L('M' + (60 + dx) + ',230 H' + (130 + dx) + ' L' + (180 + dx) + ',110 H' + (290 + dx) + ' L' + (340 + dx) + ',230 H' + (420 + dx), 'e', 0) +
+        Box(140 + dx, 196, 190, 30, 'k', 1) + Rise('M' + (60 + dx) + ',150 H' + (163 + dx) + ' L' + (130 + dx) + ',230 H' + (60 + dx) + ' Z', 'b', 2);
+      if (full) s += Fill('M' + (140 + dx) + ',196 h190 v30 h-190 Z', 'b', 6) + Rise('M' + (319 + dx) + ',180 H' + (420 + dx) + ' V230 H' + (340 + dx) + ' Z', 'b', 6);
+      else s += Flow('M' + (150 + dx) + ',218 H' + (325 + dx), 'b', 3) + L('M' + (340 + dx) + ',222 H' + (420 + dx), 'b', 3);
+      return s;
+    }
+    return half(0, false) + T(235, 92, 'inlet control', 'y', 4) + T(235, 262, 'the entrance is the bottleneck', 'm sm', 4) + T(235, 284, 'barrel runs part full', 'm sm', 5) +
+      half(420, true) + T(655, 92, 'outlet control', 'y', 7) + T(655, 262, 'barrel friction and tailwater are the bottleneck', 'm sm', 7) + T(655, 284, 'barrel runs full', 'm sm', 8) +
+      T(450, 316, 'HY-8 computes both and uses the higher headwater.', 'k', 9);
+  } };
+  FIG['x-sequence'] = { h: 300, cap: 'The floodplain models are built in a chain. Each step changes one thing, so the last comparison shows only the project.', draw: function () {
+    var names = ['Effective', 'Updated', 'Corrected effective', 'Proposed'], notes = ['FEMA\'s model, re-run as is', 'new survey or flows, if needed', 'what is really there today', 'the same, plus the project'], cs = ['m', 'k', 'b', 'y'], s = '', i, x;
+    for (i = 0; i < 4; i++) {
+      x = 50 + i * 205;
+      s += Box(x, 90, 180, 70, cs[i], i * 2) + T(x + 90, 132, names[i], cs[i] + (i === 2 ? ' sm' : ''), i * 2) + T(x + 90, 186, notes[i], 'm sm', i * 2 + 1);
+      if (i < 3) s += Arrow(x + 184, 125, x + 201, 125, 'k', i * 2 + 1);
+    }
+    return s + L('M550,74 V56 H755 V74', 'r', 8) + T(652, 46, 'compare these two', 'r sm', 8) + T(450, 250, 'Rise or no rise is the difference between the last two models.', 'k', 9);
+  } };
+  FIG['review-comments'] = { h: 330, cap: 'A comment is a question about one number or one assumption. Fix the cause, then say where the fix can be seen.', draw: function () {
+    return Box(90, 50, 240, 240, 'k', 0) + L('M115,90 H305 M115,120 H305 M115,150 H220 M115,180 H305 M115,210 H290 M115,240 H270', 'm thin', 1) +
+      Ring(256, 146, 26, 'r', 2) + Arrow(284, 140, 384, 112, 'r', 3) + T(396, 112, '"Tailwater is assumed. Justify."', 'r', 3, 'start') +
+      T(396, 164, '1   find the cause, not just the sheet', 'k sm', 4, 'start') + T(396, 194, '2   fix it in the model', 'k sm', 5, 'start') +
+      T(396, 224, '3   carry it to the report and the sheets', 'k sm', 6, 'start') + T(396, 254, '4   answer with what changed, and where', 'g sm', 7, 'start') +
+      L('M290,258 l10,12 l22,-30', 'g thick', 8) + T(450, 316, 'The next review starts from your responses.', 'm sm', 8);
+  } };
+  FIG.glossary = { h: 340, cap: 'AEP is a chance per year, not a schedule. A 1% AEP flood can come two years running.', draw: function () {
+    var p = '', i;
+    for (i = 0; i <= 10; i++) p += 'M' + (100 + i * 24) + ',50 V290 M100,' + (50 + i * 24) + ' H340 ';
+    return L(p, 'm thin', 0) + T(220, 316, 'a hundred equal chances', 'm sm', 1) + Dot(256, 134, 9, 'y', 2) +
+      T(400, 92, '1% AEP', 'y big', 3, 'start') + T(400, 126, 'a 1 in 100 chance, every year', 'k', 4, 'start') + T(400, 160, 'not "once every 100 years"', 'r sm', 5, 'start') +
+      T(400, 214, 'over 30 years:', 'm sm', 6, 'start') + T(400, 244, 'about 1 chance in 4 of seeing one', 'b', 7, 'start') + T(400, 282, 'over 50 years: about 2 chances in 5', 'b sm', 8, 'start');
+  } };
+
   var STORY = {
     overview: [[1, 'Start with the question that drives everything else: how much water arrives. That is hydrology.'], [3, 'Then size the structure so that amount passes the way the criteria require.'], [5, 'Now ask what happens in a bigger storm. For TxDOT that is the 1% (100-year) check flood.'], [7, 'Compare before and after. If someone upstream or downstream is worse off, the design is not finished.'], [9, 'Last, write down what you assumed and decided, in the report and on the sheets.']],
     scoping: [[1, 'Survey is the layer you can trust most, and the one that costs the most. Ask for what the models need.'], [3, 'LiDAR and aerials fill in the floodplain between survey shots.'], [5, 'Soils and land use feed the runoff coefficient and the curve number.'], [7, 'The FEMA map and effective model tell you what the community already regulates.'], [9, 'These come from different years and agencies. They must sit on one vertical datum or every comparison is off.'], [10, 'Old plans, flood history and a site visit tell you what the numbers cannot.']],
@@ -374,12 +528,38 @@
   };
   STORY.plans = STORY.report = STORY.qaqc = [[1, 'The model is where the numbers are born.'], [3, 'The report explains them.'], [5, 'The plan sheets build them.'], [8, 'The same flows, elevations and sizes must appear in all three. Pick ten and trace them.']];
 
+
+  var MORE_STORY = {
+    'x-rational': [[1, 'Rainfall intensity against storm duration.'], [3, 'Short storms are intense. Long storms are gentler. The county\'s coefficients draw this curve.'], [6, 'Enter at the time of concentration and read off the intensity.'], [8, 'Never enter below 10 minutes.'], [11, 'Multiply by the runoff coefficient and the area. That is the peak flow.']],
+    'x-tc': [[0, 'Water starts at the divide, the farthest point from the outlet.'], [1, 'First it runs as a thin sheet over the ground. Kerby\'s equation times this part.'], [3, 'Then it collects in a channel. Kirpich\'s equation times that part.'], [5, 'Each equation gives minutes.'], [7, 'Add them. That is the time of concentration at the design point.']],
+    'x-cn': [[1, 'Eight inches of rain falls on the watershed.'], [3, 'The first half inch never runs off. It wets leaves and fills puddles.'], [4, 'While it rains, more soaks into the soil. The curve number sets how much.'], [7, 'What is left is runoff: 5.63 inches.'], [8, 'One equation does all of that.']],
+    'x-spread': [[1, 'A curb, and a lane sloping toward it.'], [2, 'Gutter flow fills the wedge against the curb.'], [4, 'Spread is how far the water reaches into the lane.'], [5, 'Depth at the curb is spread times cross slope.'], [7, 'The limit depends on the road: the whole outer lane, or half of it.'], [9, 'The same water passes on one road and fails on another.']],
+    'x-ongrade': [[0, 'A curb on a slope, seen from above.'], [2, 'Gutter flow arrives along the curb.'], [3, 'A 10-ft opening in the curb.'], [6, 'Water turns into it, but only the part nearest the curb makes the turn in time.'], [7, 'The rest carries on to the next inlet. That is bypass.'], [8, 'Catching all of it would take almost 30 ft of opening.']],
+    'x-sag': [[0, 'The low point of a sag curve.'], [1, 'Water arrives from both directions and has nowhere else to go.'], [2, 'One inlet at the bottom must take all of it.'], [4, 'Water ponds until it is deep enough to push the flow over the lip, like a weir.'], [5, 'The weir equation gives that depth.'], [7, 'Depth over cross slope gives spread. A longer inlet lowers both.']],
+    'x-pipe': [[2, 'A 24-inch pipe flowing full has a fixed area and hydraulic radius.'], [3, 'Manning turns those and the slope into a capacity.'], [5, 'The design flow is smaller, so the size works.'], [7, 'Run the equation backwards with the real flow and you get the friction slope: how fast the HGL climbs.']],
+    'x-ditch': [[1, 'A grass ditch with a 4-ft bottom and 4 to 1 sides.'], [2, 'Manning gives the depth that carries 40 cfs on this grade.'], [4, 'Depth gives area, and area gives velocity.'], [5, 'Deeper, steeper water drags harder on the bed. That drag is shear stress.'], [8, 'Compare it with what the grass can take.']],
+    'x-culvert-size': [[0, 'The road embankment, seen from upstream.'], [1, 'The water may rise 8 ft above the culvert flow line and no more.'], [3, 'The push on the opening is the head, measured here to the middle of the barrel.'], [5, 'The orifice equation turns flow and head into an area. One box falls short.'], [7, 'Two boxes give room to spare, and a velocity to check.']],
+    'x-outlet': [[2, 'A 36-inch pipe running full at 60 cfs.'], [4, 'Flow over area gives the speed of the water leaving the pipe.'], [7, 'On the manual\'s scale, 8.5 fps is under the 12 fps it calls excessive.'], [8, 'But bare soil gives way at far lower speeds.'], [9, 'So the outlet still gets protection.']],
+    'x-detention': [[1, 'Flow against time at the outfall.'], [2, 'After the project, runoff peaks at 80 cfs.'], [3, 'Downstream can take 50 cfs, the existing peak.'], [5, 'While more comes in than goes out, the difference has to wait somewhere. That area is the storage.'], [8, 'For a first estimate, treat it as a triangle.']],
+    'x-backwater': [[0, 'A flood moving down a wide floodplain, seen from above.'], [1, 'The road fill blocks it except at the bridge.'], [2, 'All of the flow squeezes through the opening and spreads out again.'], [4, 'Half the area means twice the speed.'], [5, 'Speed costs energy. The velocity head measures it in feet of water.'], [7, 'The extra energy comes from the water rising upstream. That rise is backwater.']],
+    'x-riprap': [[1, 'A pipe outlet, seen from above.'], [2, 'The apron flares so the jet can spread.'], [3, 'It is covered in rock heavy enough that the jet cannot move it.'], [4, 'HEC-14 gives the stone size from flow, pipe size and tailwater. Round up to a standard class.'], [5, 'The class sets the apron length.'], [7, 'It also sets how thick the rock layer must be.']],
+    'x-design-check': [[2, 'A road over a culvert.'], [4, 'The design flood sets the size. It must pass with the water below the road.'], [5, 'The check flood is bigger: the 1% AEP.'], [7, 'It may go over the road. You show where it goes and what it touches.'], [8, 'One flood sizes the structure. The other shows the consequences.']],
+    'x-control': [[2, 'The same culvert, drawn twice.'], [3, 'Sometimes the entrance cannot take water as fast as the barrel could carry it.'], [5, 'That is inlet control. Only the entrance shape and the headwater matter.'], [6, 'Other times the barrel is full and the water downstream pushes back.'], [8, 'That is outlet control. Length, roughness and tailwater all count.'], [9, 'You cannot tell which by looking, so both are computed and the higher headwater governs.']],
+    'x-sequence': [[1, 'Start by re-running FEMA\'s own model and matching its published answers.'], [3, 'Bring in better survey or flows if the old ones are out of date.'], [5, 'Correct it to show what is really on the ground today. This is your baseline.'], [7, 'Copy the baseline and add only the project.'], [9, 'The difference between the last two is the project\'s effect.']],
+    'review-comments': [[1, 'A submittal comes back from review.'], [3, 'Each mark is a question about one number or one assumption.'], [4, 'Find what caused it. One cause often explains several comments.'], [6, 'Fix the model first, then everything that copies from it.'], [8, 'Then answer plainly: what changed, and where to see it.']],
+    glossary: [[1, 'Picture a hundred years as a hundred squares.'], [3, 'A 1% AEP flood has one chance in a hundred of being exceeded in any single year.'], [5, 'It does not arrive on a schedule.'], [8, 'Over the life of a road the chances add up quickly.']]
+  };
+  Object.keys(MORE_STORY).forEach(function (k) { STORY[k] = MORE_STORY[k]; });
+  /* second drawings shown lower on a topic page */
+  var EXTRA = { criteria: ['x-design-check'], culverts: ['x-control'], fema: ['x-sequence'] };
+
   function svg(id) {
     var f = FIG[id];
     if (!f) return null;
     return { width: W, height: f.h, caption: f.cap, body: f.draw(), story: STORY[id] || null };
   }
-  var api = { svg: svg, ids: Object.keys(FIG) };
+  var all = Object.keys(FIG);
+  var api = { svg: svg, ids: all.filter(function (k) { return k.indexOf('x-') !== 0; }), all: all, extra: EXTRA };
   root.GuideFigures = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
