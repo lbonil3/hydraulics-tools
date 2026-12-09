@@ -54,7 +54,7 @@ eq('no label', S.assess('', 5), null);
 // Every home tool page loads the shared design system and shell.
 const home = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const hrefs = [...home.matchAll(/<a class="tool [^"]+" href="([^"]+)"/g)].map((m) => m[1]);
-eq('home lists 13 tools', hrefs.length, 13);
+eq('home lists 14 tools', hrefs.length, 14);
 const shell = fs.readFileSync(path.join(__dirname, 'shell.js'), 'utf8');
 for (const h of hrefs) {
   const page = fs.readFileSync(path.join(__dirname, '..', h), 'utf8');
