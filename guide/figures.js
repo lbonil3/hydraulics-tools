@@ -499,6 +499,150 @@
       T(400, 214, 'over 30 years:', 'm sm', 6, 'start') + T(400, 244, 'about 1 chance in 4 of seeing one', 'b', 7, 'start') + T(400, 282, 'over 50 years: about 2 chances in 5', 'b sm', 8, 'start');
   } };
 
+
+  /* ---------- more second looks (round 4) ---------- */
+  FIG['x-noharm'] = { h: 300, cap: 'The test every project must pass: no harm upstream, beside it, or downstream.', draw: function () {
+    return L('M60,170 H390 M510,170 H840', 'b', 0) + Flow('M70,160 H380', 'b', 0) + Flow('M520,160 H830', 'b', 0) +
+      Box(390, 120, 120, 100, 'y', 1) + T(450, 176, 'the project', 'y sm', 1) +
+      T(190, 104, 'upstream', 'k', 2) + T(190, 130, 'no higher water', 'm sm', 3) +
+      T(710, 104, 'downstream', 'k', 4) + T(710, 130, 'no more flow, and no faster', 'm sm', 5) +
+      T(450, 62, 'next door', 'k', 6) + T(450, 88, 'no water pushed sideways', 'm sm', 7) +
+      T(450, 270, 'Compare existing with proposed until they match again.', 'y', 8);
+  } };
+  FIG['x-fieldvisit'] = { h: 330, cap: 'What to look for at an existing crossing before you open any software.', draw: function () {
+    return crossing() + Dash('M60,190 H300', 'b', 3) + T(60, 178, 'high-water marks and drift lines', 'b sm', 3, 'start') +
+      Dot(322, 252, 5, 'e', 4) + Dot(331, 245, 5, 'e', 4) + Dot(314, 247, 4, 'e', 4) + T(220, 292, 'debris or sediment at the inlet', 'e sm', 4) +
+      Dash('M572,260 Q620,292 668,260', 'r', 5) + T(690, 312, 'scour hole at the outlet', 'r sm', 5) +
+      T(450, 128, 'signs the road has gone under', 'y sm', 6) + T(725, 200, 'what sits downstream?', 'm sm', 7) + T(170, 232, 'channel shape and roughness', 'm sm', 8);
+  } };
+  FIG['x-aep-ladder'] = { h: 320, cap: 'Floods are named by their chance in any year. The smaller the chance, the bigger the flood.', draw: function () {
+    var aep = ['50%', '20%', '10%', '4%', '2%', '1%'], yr = ['2', '5', '10', '25', '50', '100'], hts = [40, 66, 92, 124, 154, 184], s = L('M80,250 H840', 'k', 0), i, x, c;
+    for (i = 0; i < 6; i++) {
+      x = 110 + i * 125; c = i === 5 ? 'r' : i === 4 ? 'y' : 'b';
+      s += Rise('M' + x + ',250 v' + (-hts[i]) + ' h70 v' + hts[i] + ' Z', c, i + 1) + T(x + 35, 250 - hts[i] - 10, aep[i], c === 'b' ? 'k' : c, i + 1) + T(x + 35, 274, yr[i] + '-year', 'm sm', i + 1);
+    }
+    return s + T(645, 62, 'freeway culverts and bridges', 'y sm', 7, 'end') + T(770, 32, 'check flood', 'r sm', 7) + T(450, 306, 'Bar heights are illustrative.', 'm sm', 8);
+  } };
+  FIG['x-froude'] = { h: 300, cap: 'Two ways water can carry the same flow. Which one you have decides the direction of the calculation.', draw: function () {
+    return L('M60,230 H420 M480,230 H840', 'e', 0) +
+      Rise('M60,130 H420 V230 H60 Z', 'b', 1) + Arrow(170, 180, 250, 180, 'b', 2) + T(240, 108, 'subcritical: deep and slow', 'y', 3) + T(240, 258, 'Froude number below 1', 'm sm', 3) +
+      Arrow(390, 206, 300, 206, 'g', 4) + T(240, 282, 'controlled from downstream', 'g sm', 4) +
+      Rise('M480,200 H840 V230 H480 Z', 'b', 5) + Arrow(540, 184, 730, 184, 'b', 6) + T(660, 108, 'supercritical: shallow and fast', 'y', 7) + T(660, 258, 'Froude number above 1', 'm sm', 7) +
+      T(660, 282, 'controlled from upstream', 'r sm', 8);
+  } };
+  FIG['x-manning'] = { h: 310, cap: 'Manning in one picture: area carries the flow, the wetted perimeter holds it back.', draw: function () {
+    return L('M120,90 L260,230 H520 L660,90', 'e', 0) + Rise('M170,140 L260,230 H520 L610,140 Z', 'b', 1) + T(390, 192, 'A: flow area', 'b', 2) +
+      L('M170,140 L260,230 H520 L610,140', 'y thick', 3) + T(390, 260, 'P: wetted perimeter', 'y', 3) +
+      T(690, 124, 'R = A / P', 'k big', 4, 'start') + T(690, 154, 'hydraulic radius', 'm sm', 4, 'start') + T(690, 204, 'bigger R, less drag', 'g sm', 5, 'start') +
+      T(450, 296, 'Q = (1.486 / n) × A × R^(2/3) × S^(1/2)', 'k', 6);
+  } };
+  FIG['x-idf-family'] = { h: 320, cap: 'Each frequency has its own curve. Rarer storms are more intense at every duration.', draw: function () {
+    var bs = [40, 62, 84, 106], cs = ['m', 'b', 'y', 'r'], nm = ['50% AEP', '10% AEP', '2% AEP', '1% AEP'], s = axes(110, 260, 640, 50, 'duration', 'intensity'), i, t, p;
+    for (i = 0; i < 4; i++) {
+      p = '';
+      for (t = 0; t <= 60; t += 3) p += (t ? ' L' : 'M') + (110 + t * 8.8).toFixed(0) + ',' + (260 - 12 * bs[i] / Math.pow(t + 10, 0.8)).toFixed(0);
+      s += L(p, cs[i], i + 2) + L('M450,' + (152 - i * 24) + ' h30', cs[i], i + 2) + T(490, 157 - i * 24, nm[i], cs[i] + ' sm', i + 2, 'start');
+    }
+    return s + T(770, 120, 'rarer storm,', 'k', 6) + T(770, 146, 'higher curve', 'k', 6) + T(770, 200, 'each county has its own set', 'm sm', 7) + T(770, 224, 'from NOAA Atlas 14', 'm sm', 7) +
+      T(375, 308, 'Shapes are illustrative.', 'm sm', 8);
+  } };
+  FIG['x-hyetograph'] = { h: 300, cap: 'A balanced design storm: light rain for most of the day, with the most intense burst in the middle.', draw: function () {
+    var hts = [8, 10, 14, 20, 30, 52, 150, 52, 30, 20, 14, 10, 8], s = L('M120,240 H780', 'k', 0) + Dim(140, 258, 764, 258, 'm', 0) + T(452, 284, '24 hours', 'm sm', 0), i;
+    for (i = 0; i < 13; i++) s += Rise('M' + (140 + i * 48) + ',240 v' + (-hts[i]) + ' h36 v' + hts[i] + ' Z', i === 6 ? 'y' : 'b', i === 6 ? 3 : 2);
+    return s + T(452, 72, 'the most intense burst', 'y sm', 3) + T(250, 160, 'lighter rain before', 'm sm', 4) + T(660, 160, 'and after', 'm sm', 4) + T(452, 36, 'balanced storm', 'k', 5);
+  } };
+  FIG['x-runoff-c'] = { h: 320, cap: 'The runoff coefficient is the share of the rain that runs off the surface.', draw: function () {
+    var s = L('M80,200 H400', 'k thick', 0) + L('M500,200 H820', 'g thick', 0), i;
+    for (i = 0; i < 4; i++) s += Arrow(130 + i * 75, 70, 130 + i * 75, 150, 'b', 1) + Arrow(540 + i * 80, 70, 540 + i * 80, 150, 'b', 1);
+    s += Arrow(100, 186, 380, 186, 'b thick', 2) + T(240, 240, 'pavement: almost all of it runs off', 'k sm', 3) + T(240, 266, 'C is close to 1', 'y', 3);
+    for (i = 0; i < 3; i++) s += Arrow(580 + i * 80, 208, 580 + i * 80, 250, 'e', 4);
+    return s + Arrow(520, 186, 610, 186, 'b', 5) + T(660, 280, 'grass: much of it soaks in', 'g sm', 6) + T(660, 306, 'C is small', 'y', 6) + T(450, 40, 'the same rain on two surfaces', 'k', 7);
+  } };
+  FIG['x-development'] = { h: 320, cap: 'More pavement changes the whole hydrograph: a higher peak, sooner, with more volume.', draw: function () {
+    return axes(100, 260, 700, 50, 'time', 'flow') +
+      L('M100,260 C260,260 300,170 420,170 C540,170 600,260 700,260', 'g', 2) + T(604, 204, 'before the project', 'g sm', 2, 'start') +
+      L('M100,260 C200,260 220,80 300,80 C380,80 440,260 620,260', 'r', 4) + T(336, 68, 'after: higher, sooner, more volume', 'r sm', 4, 'start') +
+      T(800, 120, 'more pavement,', 'k sm', 5) + T(800, 144, 'faster runoff', 'k sm', 5) + Arrow(412, 160, 318, 96, 'y', 6) +
+      T(800, 196, 'a peak alone', 'y sm', 7) + T(800, 218, 'misses the rest', 'y sm', 7);
+  } };
+  FIG['x-flanking'] = { h: 300, cap: 'Flanking inlets back up the sag inlet and limit how far a pond can spread if it clogs.', draw: function () {
+    return L('M60,80 Q450,300 840,80', 'k', 0) + L('M410,194 V226 H490 V194', 'y', 1) + T(450, 250, 'sag inlet', 'y sm', 1) +
+      L('M426,200 l48,20 m0,-20 l-48,20', 'r', 3) + T(450, 274, 'suppose it clogs', 'r sm', 3) +
+      Rise('M215,150 Q450,230 685,150 Z', 'b', 4) + L('M215,150 H685', 'b', 4) +
+      L('M243,170 V196 H283 V170 M617,170 V196 H657 V170', 'g', 5) + T(263, 222, 'flanking inlet', 'g sm', 5) + T(637, 222, 'flanking inlet', 'g sm', 5) +
+      T(450, 44, 'The flanking inlets take over.', 'k', 6) + T(450, 70, 'They catch the flow before it reaches the low point.', 'm sm', 7);
+  } };
+  FIG['x-manhole-spacing'] = { h: 300, cap: 'The larger the pipe, the farther apart access holes may be.', draw: function () {
+    var rows = [['12 to 24 in', 300], ['27 to 36 in', 375], ['39 to 54 in', 450], ['60 in and larger', 900]], s = T(450, 36, 'Maximum access hole spacing', 'k', 0), i, y, w;
+    for (i = 0; i < 4; i++) {
+      y = 62 + i * 48; w = rows[i][1] * 0.52;
+      s += T(285, y + 20, rows[i][0], 'k sm', i + 1, 'end') + Fill('M300,' + y + ' h' + w + ' v28 h' + (-w) + ' Z', 'b', i + 1) + T(312 + w, y + 20, rows[i][1] + ' ft', 'y', i + 1, 'start');
+    }
+    return s + T(450, 280, 'Crews clean the pipe from these, so the limit follows what they can reach.', 'm sm', 5);
+  } };
+  FIG['x-surcharge'] = { h: 320, cap: 'When the hydraulic grade line rises above the gutter, the inlet stops taking water and starts giving it back.', draw: function () {
+    return L('M60,110 H400 M460,110 H840', 'e', 0) + L('M400,110 V250 H460 V110', 'k', 1) + L('M60,200 H400 M60,240 H400 M460,200 H840 M460,240 H840', 'k', 1) +
+      L('M60,150 L400,160 M460,165 L840,180', 'g', 2) + T(70, 140, 'HGL below the gutter: water goes in', 'g sm', 2, 'start') +
+      L('M60,66 L400,82 M460,88 L840,104', 'r', 4) + T(640, 72, 'HGL above the gutter', 'r sm', 4) +
+      Rise('M406,110 V86 H454 V110 Z', 'b', 5) + Arrow(430, 82, 430, 48, 'b', 5) + T(430, 34, 'water comes out', 'r', 6) +
+      T(450, 296, 'Fix it downstream first: bigger pipe, fewer losses, or a lower tailwater.', 'k sm', 7);
+  } };
+  FIG['x-shear-classes'] = { h: 300, cap: 'Permissible shear for grass linings, from the manual. Put your ditch on the same scale.', draw: function () {
+    var cl = ['A', 'B', 'C', 'D', 'E'], v = [3.70, 2.10, 1.00, 0.60, 0.35], s = T(450, 30, 'What grass can take, in lb/ft²', 'k', 0), i, y, w;
+    for (i = 0; i < 5; i++) {
+      y = 52 + i * 40; w = v[i] * 120;
+      s += T(245, y + 19, 'class ' + cl[i], 'k sm', i + 1, 'end') + Fill('M260,' + y + ' h' + w + ' v26 h' + (-w) + ' Z', 'g', i + 1) + T(Math.max(272 + w, 366), y + 19, v[i].toFixed(2), 'g', i + 1, 'start') +
+        T(Math.max(330 + w, 424), y + 19, v[i] > 0.77 ? 'holds' : 'fails', (v[i] > 0.77 ? 'g' : 'r') + ' sm', 7, 'start');
+    }
+    return s + Dash('M352,44 V258', 'r', 6) + T(352, 282, 'the ditch example: 0.77', 'r sm', 6);
+  } };
+  FIG['x-pond-outlet'] = { h: 320, cap: 'A detention outlet works in stages: a small opening for frequent storms, a riser for big ones, a spillway for the rest.', draw: function () {
+    return L('M60,90 L200,250 H840', 'e', 0) + L('M640,250 L690,110 H760 L810,250', 'e', 0) + T(725, 98, 'embankment', 'e sm', 0) +
+      L('M560,250 V130 H600 V250', 'k', 1) + Dash('M600,238 H850', 'k', 1) +
+      Dot(560, 236, 5, 'g', 2) + T(546, 240, 'small opening: frequent storms', 'g sm', 2, 'end') +
+      Rise('M156,200 H560 V250 H200 Z', 'b', 3) + Rise('M95,130 H560 V200 H156 Z', 'b', 4) + T(330, 170, 'big storms rise to the riser and spill in', 'b sm', 5) +
+      Dash('M78,110 H690', 'r', 6) + T(330, 100, 'beyond that: over a protected spillway', 'r sm', 6) +
+      T(450, 300, 'Each storm you check needs its own way out.', 'k', 8) + Arrow(812, 228, 856, 228, 'b', 7);
+  } };
+  FIG['x-performance-curve'] = { h: 320, cap: 'A performance curve shows headwater for every flow, including the flood that tops the road.', draw: function () {
+    return axes(110, 260, 640, 50, 'flow', 'headwater') + L('M110,250 C260,235 380,190 470,110 C520,96 580,90 640,86', 'b', 2) +
+      Dash('M110,110 H640', 'e', 3) + T(200, 100, 'road', 'e sm', 3, 'start') +
+      Dash('M110,150 H640', 'y', 4) + T(650, 155, 'allowable headwater', 'y sm', 4, 'start') +
+      Dash('M419,260 V150', 'g', 5) + Dot(419, 150, 6, 'g', 5) + T(419, 284, 'the most it can take', 'g sm', 5) +
+      Dot(470, 110, 6, 'r', 6) + T(484, 72, 'the road overtops and the curve flattens', 'r sm', 6, 'start') +
+      T(770, 220, 'one curve answers', 'k sm', 7) + T(770, 242, 'every "what if"', 'k sm', 7);
+  } };
+  FIG['x-scour'] = { h: 340, cap: 'Scour has parts that add up: the whole bed lowers, and each pier and abutment digs its own hole.', draw: function () {
+    return L('M60,120 H140 L220,230 H680 L760,120 H840', 'e', 0) + L('M80,90 H820', 'k thick', 0) + L('M360,90 V230 M540,90 V230', 'k thick', 1) +
+      Fill('M176,170 H724 L680,230 H220 Z', 'b', 2) + T(450, 152, 'faster flow', 'b sm', 2) +
+      Dash('M220,230 Q450,266 680,230', 'r', 3) + T(450, 306, 'contraction scour: the whole bed lowers', 'r sm', 3) +
+      Dash('M328,238 Q360,292 392,238 M508,238 Q540,292 572,238', 'y', 5) + T(450, 70, 'pier scour: a hole at each pier', 'y sm', 5) +
+      Dash('M196,200 Q214,262 262,238', 'g', 6) + T(136, 262, 'abutment scour', 'g sm', 6) + T(450, 332, 'Foundations go below the total.', 'k', 7);
+  } };
+  FIG['x-lowchord'] = { h: 290, cap: 'Freeboard is the gap between design high water and the underside of the bridge.', draw: function () {
+    return Box(120, 70, 660, 34, 'k', 0) + T(450, 58, 'bridge deck and beams', 'm sm', 0) + T(792, 110, 'low chord', 'k sm', 1, 'start') +
+      Rise('M60,170 H840 V240 H60 Z', 'b', 2) + L('M60,170 H840', 'b', 2) + T(130, 160, 'design high water', 'b sm', 2, 'start') +
+      Dim(450, 104, 450, 170, 'y', 3) + T(464, 142, 'freeboard', 'y', 3, 'start') +
+      L('M590,165 h70', 'e thick', 4) + T(672, 158, 'room for drift to pass', 'e sm', 4, 'start') +
+      T(450, 272, 'More where the stream carries debris. Ask the district for its number.', 'm sm', 5);
+  } };
+  FIG['x-xs-nvalues'] = { h: 320, cap: 'A cross section is three channels side by side. HEC-RAS computes each and adds them.', draw: function () {
+    return L('M60,90 L180,150 H330 L390,240 H510 L570,150 H740 L840,90', 'e', 0) +
+      Dot(330, 150, 6, 'r', 1) + Dot(570, 150, 6, 'r', 1) + T(330, 100, 'bank station', 'r sm', 1) + T(570, 100, 'bank station', 'r sm', 1) +
+      Rise('M120,120 H790 L740,150 H570 L510,240 H390 L330,150 H180 Z', 'b', 2) + Dash('M330,108 V150 M570,108 V150', 'k', 3) +
+      T(450, 196, 'channel', 'k', 4) + T(450, 220, 'lower n', 'm sm', 4) +
+      T(240, 186, 'left overbank', 'k sm', 5) + T(240, 208, 'rougher: higher n', 'm sm', 5) + T(670, 186, 'right overbank', 'k sm', 5) + T(670, 208, 'rougher: higher n', 'm sm', 5) +
+      T(450, 296, 'Bank stations and n values move the answer more than almost anything else.', 'k sm', 6);
+  } };
+  FIG['x-plan-profile'] = { h: 340, cap: 'A storm drain sheet shows the same system twice: from above and from the side.', draw: function () {
+    return Box(100, 30, 700, 272, 'k', 0) + L('M100,160 H800', 'm thin', 0) +
+      T(116, 54, 'PLAN', 'm sm', 1, 'start') + L('M130,80 H770 M130,124 H770', 'k', 1) + Dot(250, 80, 6, 'y', 2) + Dot(450, 80, 6, 'y', 2) + Dot(650, 80, 6, 'y', 2) +
+      L('M250,80 V102 M450,80 V102 M650,80 V102', 'b', 3) + Dash('M250,102 H770', 'b', 3) +
+      T(116, 184, 'PROFILE', 'm sm', 4, 'start') + L('M130,200 H770', 'e', 4) + L('M250,240 L770,268 M250,256 L770,284', 'k', 4) +
+      L('M250,214 L770,246', 'y', 5) + T(520, 222, 'HGL', 'y sm', 5) + Dash('M250,106 V238 M450,106 V249 M650,106 V260', 'm', 6) +
+      T(450, 326, 'Every structure lines up in both views, with the same numbers as the model.', 'm sm', 7);
+  } };
+
   var STORY = {
     overview: [[1, 'Start with the question that drives everything else: how much water arrives. That is hydrology.'], [3, 'Then size the structure so that amount passes the way the criteria require.'], [5, 'Now ask what happens in a bigger storm. For TxDOT that is the 1% (100-year) check flood.'], [7, 'Compare before and after. If someone upstream or downstream is worse off, the design is not finished.'], [9, 'Last, write down what you assumed and decided, in the report and on the sheets.']],
     scoping: [[1, 'Survey is the layer you can trust most, and the one that costs the most. Ask for what the models need.'], [3, 'LiDAR and aerials fill in the floodplain between survey shots.'], [5, 'Soils and land use feed the runoff coefficient and the curve number.'], [7, 'The FEMA map and effective model tell you what the community already regulates.'], [9, 'These come from different years and agencies. They must sit on one vertical datum or every comparison is off.'], [10, 'Old plans, flood history and a site visit tell you what the numbers cannot.']],
@@ -550,8 +694,36 @@
     glossary: [[1, 'Picture a hundred years as a hundred squares.'], [3, 'A 1% AEP flood has one chance in a hundred of being exceeded in any single year.'], [5, 'It does not arrive on a schedule.'], [8, 'Over the life of a road the chances add up quickly.']]
   };
   Object.keys(MORE_STORY).forEach(function (k) { STORY[k] = MORE_STORY[k]; });
+
+  var STORY4 = {
+    'x-noharm': [[1, 'A project sits on a stream.'], [3, 'Upstream, it must not raise the water on anyone.'], [5, 'Downstream, it must not send more water, or send it faster.'], [7, 'Beside it, it must not push water onto a neighbor.'], [8, 'The comparison runs until proposed and existing match again.']],
+    'x-fieldvisit': [[2, 'An existing crossing. Walk it before you model it.'], [3, 'Drift lines and stains show how high the water has been.'], [5, 'Debris at the inlet and a hole at the outlet show how it really performs.'], [6, 'Ask the maintenance office whether the road has gone under.'], [8, 'Note the channel and what sits downstream. The model will need both.']],
+    'x-aep-ladder': [[0, 'Floods are named by their chance of being exceeded in a year.'], [3, 'A 50% flood is the old 2-year flood. A 10% flood is the 10-year.'], [6, 'The rarer the flood, the bigger it is.'], [7, 'The road class picks one of these to design for. The 1% flood is always checked.'], [8, 'The table in Design criteria gives the frequency for each kind of facility.']],
+    'x-froude': [[1, 'Deep, slow water.'], [3, 'This is subcritical flow. Most Texas streams run this way.'], [4, 'What happens downstream backs up and sets the level, so you compute from downstream up.'], [6, 'Shallow, fast water.'], [8, 'This is supercritical flow. It cannot feel what is downstream, so control comes from upstream.']],
+    'x-manning': [[1, 'Water in a channel.'], [2, 'The area of water is what carries the flow.'], [3, 'The wetted perimeter is where the water rubs on the channel.'], [5, 'Their ratio, the hydraulic radius, says how much water there is for each foot of drag.'], [6, 'Manning ties it together with slope and roughness.']],
+    'x-idf-family': [[1, 'Intensity against duration.'], [2, 'A storm with a 50% chance each year follows the lowest curve.'], [5, 'Rarer storms sit higher at every duration.'], [7, 'Atlas 14 gives each county its own family, as three coefficients per frequency.'], [8, 'Pick the curve for your design frequency, then enter at the time of concentration.']],
+    'x-hyetograph': [[0, 'A design storm spread over 24 hours.'], [2, 'Rain is not steady. For most of the day it is light.'], [3, 'The most intense burst sits in the middle.'], [5, 'This is the balanced pattern TxDOT prefers for hydrograph work. Bar heights here are illustrative.']],
+    'x-runoff-c': [[1, 'The same rain falls on two surfaces.'], [3, 'On pavement nearly all of it runs off. C is close to 1.'], [4, 'On grass much of it soaks in.'], [6, 'Less reaches the gutter, so C is small.'], [7, 'A drainage area with both gets one area-weighted C.']],
+    'x-development': [[1, 'Flow against time at an outfall.'], [2, 'Before the project the hydrograph is low and slow.'], [4, 'More pavement makes it peak higher and sooner, with more total volume.'], [6, 'The peak moves up and to the left.'], [7, 'A peak-only method cannot show timing or volume. That is why storage needs a hydrograph.']],
+    'x-flanking': [[1, 'One inlet at the bottom of a sag.'], [3, 'Debris collects at low points. Suppose it clogs.'], [4, 'Water ponds and spreads up both grades.'], [5, 'Flanking inlets sit a short way up on each side.'], [7, 'They pick up the flow before it reaches the low point, so the pond stops growing.']],
+    'x-manhole-spacing': [[0, 'Crews clean pipes from access holes, so spacing has a limit.'], [2, 'Small pipes: 300 to 375 ft.'], [3, 'Mid-size pipes: 450 ft.'], [4, 'A 60-inch pipe or larger can go 900 ft.'], [5, 'Check the spacing once the layout is set.']],
+    'x-surcharge': [[1, 'An inlet on a street, with the pipe below.'], [2, 'When the hydraulic grade line is below the gutter, water drops in.'], [4, 'Raise the tailwater or add losses and the line climbs.'], [6, 'Above the gutter, the inlet becomes a fountain.'], [7, 'The cause is nearly always downstream of where it shows up.']],
+    'x-shear-classes': [[0, 'How much drag grass can take before it pulls out.'], [2, 'Tall dense grass, class A, takes the most.'], [5, 'Short thin grass, class E, takes very little.'], [6, 'Put the shear from your ditch on the same scale.'], [7, 'Every class that reaches past the line holds. The rest need a stronger lining.']],
+    'x-pond-outlet': [[1, 'A pond with a riser and an outlet pipe under the embankment.'], [2, 'A small low opening lets frequent storms out slowly.'], [3, 'They pond a little and drain down.'], [5, 'Big storms rise to the top of the riser and spill in.'], [6, 'Anything larger must leave over a protected spillway, not over the embankment.'], [8, 'The outlet is designed stage by stage, one storm at a time.']],
+    'x-performance-curve': [[1, 'Headwater against flow for one culvert.'], [2, 'More flow needs more headwater, and the curve steepens.'], [4, 'The allowable headwater caps it.'], [5, 'Where the curve meets the cap is the most flow the culvert can take.'], [6, 'When water reaches the road it spills over, and the curve flattens.'], [7, 'Build this curve for existing and proposed and compare them.']],
+    'x-scour': [[1, 'A bridge over a stream, with two piers.'], [2, 'In a flood the water speeds up through the opening.'], [3, 'Faster water lowers the whole bed across the opening.'], [5, 'Each pier stirs up its own deeper hole.'], [6, 'So does each abutment.'], [7, 'The depths add. Foundations must reach below the total.']],
+    'x-lowchord': [[1, 'The underside of the bridge is the low chord.'], [2, 'Design high water must not touch it.'], [3, 'The gap between them is freeboard.'], [4, 'It gives floating drift room to pass.'], [5, 'The manual gives no single number. Debris-prone streams get more.']],
+    'x-xs-nvalues': [[0, 'A cross section: a channel with a floodplain on each side.'], [1, 'Bank stations mark where the channel ends and the overbanks begin.'], [2, 'In a flood the water covers all three parts.'], [4, 'The channel is deep and fairly smooth.'], [5, 'The overbanks are shallow and rough, so they carry less than their width suggests.'], [6, 'Get the bank stations and n values right before anything else.']],
+    'x-plan-profile': [[1, 'The top half of the sheet is the plan: the road from above.'], [2, 'Inlets sit on the curb line.'], [3, 'Laterals and the trunk line carry the flow away.'], [4, 'The bottom half is the profile: the same pipe from the side.'], [5, 'The hydraulic grade line is drawn on it.'], [7, 'Stations line up between the two, and every number matches the model.']]
+  };
+  Object.keys(STORY4).forEach(function (k) { STORY[k] = STORY4[k]; });
   /* second drawings shown lower on a topic page */
-  var EXTRA = { criteria: ['x-design-check'], culverts: ['x-control'], fema: ['x-sequence'] };
+  var EXTRA = {
+    overview: ['x-noharm'], scoping: ['x-fieldvisit'], criteria: ['x-aep-ladder', 'x-design-check'], basics: ['x-manning', 'x-froude'],
+    rainfall: ['x-idf-family', 'x-hyetograph'], rational: ['x-runoff-c'], hydrograph: ['x-development'], inlets: ['x-flanking'],
+    'storm-drain': ['x-surcharge', 'x-manhole-spacing'], ditches: ['x-shear-classes'], detention: ['x-pond-outlet'],
+    culverts: ['x-control', 'x-performance-curve'], bridges: ['x-lowchord', 'x-scour'], 'hecras-1d': ['x-xs-nvalues'], fema: ['x-sequence'], plans: ['x-plan-profile']
+  };
 
   function svg(id) {
     var f = FIG[id];

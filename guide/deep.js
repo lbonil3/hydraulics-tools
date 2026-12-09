@@ -205,6 +205,107 @@
   Object.keys(EXAMPLES).forEach(function (id) { EXAMPLES[id].topic = id; EXAMPLES[id].fig = FIGS[id]; });
   Object.keys(MORE).forEach(function (k) { EXAMPLES[k] = MORE[k]; });
 
+  /* ---------- live versions of the examples: the same formulas, with the inputs free to move ----------
+     CALC[key](n) returns every number the example shows. guide/test.js checks these against the
+     printed answers and against its own independent copy of each formula. */
+  var G0 = 32.2;
+  function pipeA(D) { return Math.PI * D * D / 4; }
+  var CALC = {
+    rational: function (n) { var i = n.b / Math.pow(Math.max(n.tc, 10) + n.d, n.e); return { i: i, Q: n.C * i * n.A }; },
+    hydrograph: function (n) { var S = 1000 / n.CN - 10, Q = n.P > 0.2 * S ? Math.pow(n.P - 0.2 * S, 2) / (n.P + 0.8 * S) : 0; return { S: S, Q: Q, share: 100 * Q / n.P }; },
+    inlets: function (n) { var T = Math.pow(n.Q * n.n / (0.56 * Math.pow(n.Sx, 5 / 3) * Math.sqrt(n.S)), 3 / 8); return { T: T, d: T * n.Sx, din: T * n.Sx * 12 }; },
+    'storm-drain': function (n) {
+      var A = pipeA(n.D), K = 1.486 / n.n * A * Math.pow(n.D / 4, 2 / 3), Qfull = K * Math.sqrt(n.S), Sf = Math.pow(n.Q / K, 2);
+      return { Qfull: Qfull, V: Qfull / A, Sf: Sf, hf: Sf * n.L, use: 100 * n.Q / Qfull };
+    },
+    ditches: function (n) {
+      function q(d) { var A = (n.b + n.z * d) * d, P = n.b + 2 * d * Math.sqrt(1 + n.z * n.z); return 1.486 / n.n * A * Math.pow(A / P, 2 / 3) * Math.sqrt(n.S); }
+      var lo = 0, hi = 30, k, m;
+      for (k = 0; k < 60; k++) { m = (lo + hi) / 2; if (q(m) < n.Q) lo = m; else hi = m; }
+      var d = (lo + hi) / 2;
+      return { d: d, V: n.Q / ((n.b + n.z * d) * d), tau: 62.4 * d * n.S };
+    },
+    culverts: function (n) {
+      var h = n.HW - n.D / 2, A = h > 0 ? n.Q / (0.5 * Math.sqrt(2 * G0 * h)) : NaN, N = Math.ceil(A / (n.D * n.D));
+      return { h: h, A: A, N: N, V: n.Q / (N * n.D * n.D) };
+    },
+    outfalls: function (n) { var A = pipeA(n.D); return { A: A, V: n.Q / A }; },
+    tc: function (n) { var a = 0.828 * Math.pow(n.Lo * n.N, 0.467) * Math.pow(n.So, -0.235), c = 0.0078 * Math.pow(n.Lc, 0.77) * Math.pow(n.Sc, -0.385); return { tov: a, tch: c, tc: a + c }; },
+    ongrade: function (n) {
+      var LT = 0.6 * Math.pow(n.Q, 0.42) * Math.pow(n.S, 0.3) * Math.pow(1 / (n.n * n.Sx), 0.6), E = n.L >= LT ? 1 : 1 - Math.pow(1 - n.L / LT, 1.8);
+      return { LT: LT, E: E, pct: 100 * E, Qi: E * n.Q, Qb: n.Q - E * n.Q };
+    },
+    sag: function (n) { var d = Math.pow(n.Q / (3 * n.L), 2 / 3), d2 = Math.pow(n.Q / (3 * n.L2), 2 / 3); return { d: d, din: d * 12, T: d / n.Sx, d2: d2, T2: d2 / n.Sx }; },
+    detention: function (n) { var Vs = Math.max(0, 0.5 * n.ti * (n.Qi - n.Qo)); return { Vs: Vs, af: Vs / 43560, area: Vs / n.depth, acres: Vs / n.depth / 43560 }; },
+    backwater: function (n) {
+      function hv(A) { return Math.pow(n.Q / A, 2) / (2 * G0); }
+      return { Vn: n.Q / n.An, Vb: n.Q / n.Ab, hn: hv(n.An), hb: hv(n.Ab), dh: Math.max(0, hv(n.Ab) - hv(n.An)), dh2: hv(n.Ab2) - hv(n.An), ratio: n.An / n.Ab };
+    },
+    riprap: function (n) {
+      var D50 = 0.2 * n.D * Math.pow(n.Q / (Math.sqrt(G0) * Math.pow(n.D, 2.5)), 4 / 3) * (n.D / n.TW) * 12;
+      var table = [[5, 4, 3.5], [6, 4, 3.3], [10, 5, 2.4], [14, 6, 2.2], [20, 7, 2.0], [22, 8, 2.0]], c = -1, i;
+      for (i = 0; i < table.length; i++) if (table[i][0] >= D50) { c = i; break; }
+      return { D50: D50, cls: c + 1, stone: c < 0 ? NaN : table[c][0], len: c < 0 ? NaN : table[c][1] * n.D, thick: c < 0 ? NaN : Math.round(table[c][2] * table[c][0]) };
+    }
+  };
+  /* inputs: [key, label, unit, min, max, step]   outs: [key, label, unit, decimals]   main: the output the chart follows */
+  var LIVE = {
+    rational: { inputs: [['A', 'Drainage area', 'acres', 1, 200, 0.5], ['C', 'Runoff coefficient', '', 0.2, 0.95, 0.01], ['tc', 'Time of concentration', 'min', 5, 60, 1]],
+      outs: [['i', 'Intensity', 'in/hr', 2], ['Q', 'Peak flow', 'cfs', 1]], main: 'Q',
+      verdict: function (n) { return n.tc < 10 ? [false, 'Below 10 minutes the manual says to use 10, so the answer stops changing.'] : n.A > 200 ? [false, 'Past about 200 acres the Rational method no longer applies.'] : null; } },
+    hydrograph: { inputs: [['P', 'Storm depth', 'in', 1, 15, 0.1], ['CN', 'Curve number', '', 40, 98, 1]],
+      outs: [['S', 'Potential retention', 'in', 2], ['Q', 'Runoff depth', 'in', 2], ['share', 'Share of the rain', '%', 0]], main: 'Q' },
+    inlets: { inputs: [['Q', 'Gutter flow', 'cfs', 0.5, 10, 0.1], ['Sx', 'Cross slope', 'ft/ft', 0.01, 0.06, 0.005], ['S', 'Longitudinal grade', 'ft/ft', 0.003, 0.06, 0.001]],
+      outs: [['T', 'Spread', 'ft', 1], ['din', 'Depth at curb', 'in', 1]], main: 'T',
+      verdict: function (n, r) { return r.T <= 6 ? [true, 'Fits inside half of a 12-ft lane, the freeway main lane limit.'] : r.T <= 12 ? [true, 'Fits inside a 12-ft outer lane (major highway). Too wide for freeway main lanes.'] : [false, 'Wider than a 12-ft lane. Move the inlet closer.']; } },
+    'storm-drain': { inputs: [['Q', 'Design flow', 'cfs', 1, 120, 1], ['D', 'Pipe diameter', 'ft', 1.5, 6, 0.5], ['S', 'Pipe slope', 'ft/ft', 0.001, 0.03, 0.001], ['L', 'Length', 'ft', 50, 600, 10]],
+      outs: [['Qfull', 'Full capacity', 'cfs', 1], ['V', 'Full-pipe velocity', 'fps', 1], ['use', 'Capacity used', '%', 0], ['hf', 'Friction loss', 'ft', 2]], main: 'Qfull',
+      verdict: function (n, r) { return n.Q > r.Qfull ? [false, 'The flow is more than the pipe carries full. Upsize or steepen it.'] : r.V < 3 ? [false, 'It fits, but full-pipe velocity is under the 3 fps minimum.'] : r.V > 12 ? [false, 'It fits, but full-pipe velocity is over about 12 fps.'] : [true, 'The flow fits and velocity is inside 3 to 12 fps.']; } },
+    ditches: { inputs: [['Q', 'Design flow', 'cfs', 5, 200, 1], ['b', 'Bottom width', 'ft', 0, 12, 0.5], ['z', 'Side slope (z to 1)', '', 2, 6, 0.5], ['S', 'Grade', 'ft/ft', 0.002, 0.05, 0.001]],
+      outs: [['d', 'Flow depth', 'ft', 2], ['V', 'Velocity', 'fps', 1], ['tau', 'Bed shear', 'lb/ft²', 2]], main: 'tau',
+      verdict: function (n, r) {
+        var cl = [['A', 3.7], ['B', 2.1], ['C', 1.0], ['D', 0.6], ['E', 0.35]].filter(function (c) { return c[1] > r.tau; });
+        return cl.length ? [true, 'Grass of retardance class ' + cl[cl.length - 1][0] + ' or better holds (permissible ' + cl[cl.length - 1][1].toFixed(2) + ' lb/ft²).'] : [false, 'More than class A grass can take (3.70 lb/ft²). Use a stronger lining.'];
+      } },
+    culverts: { inputs: [['Q', 'Design flow', 'cfs', 50, 1500, 10], ['HW', 'Allowable headwater depth', 'ft', 4, 16, 0.5], ['D', 'Box rise and span', 'ft', 3, 10, 1]],
+      outs: [['h', 'Head on the opening', 'ft', 1], ['A', 'Area needed', 'sq ft', 1], ['N', 'Square boxes to try', '', 0], ['V', 'Barrel velocity', 'fps', 1]], main: 'A',
+      verdict: function (n, r) { return !(r.h > 0) ? [false, 'The rise is too tall for this headwater. Use a lower box.'] : r.V > 12 ? [false, 'Barrel velocity is over 12 fps. Expect outlet protection.'] : r.V < 3 ? [false, 'Barrel velocity is under 3 fps. Sediment may settle.'] : [true, 'A place to start HY-8. Velocity is between 3 and 12 fps.']; } },
+    outfalls: { inputs: [['Q', 'Flow', 'cfs', 5, 400, 5], ['D', 'Pipe diameter', 'ft', 1.5, 8, 0.5]],
+      outs: [['A', 'Flow area', 'sq ft', 2], ['V', 'Outlet velocity', 'fps', 1]], main: 'V',
+      verdict: function (n, r) { return r.V > 12 ? [false, 'Over 12 fps, which the manual calls excessive. Plan on a dissipator.'] : r.V < 3 ? [false, 'Under the 3 fps minimum. Sediment may settle in the pipe.'] : [true, 'Under 12 fps, but bare soil still needs protection sized for this velocity.']; } },
+    tc: { inputs: [['Lo', 'Overland length', 'ft', 50, 1200, 10], ['N', 'Kerby retardance N', '', 0, 0, 0, [0.02, 0.1, 0.2, 0.4, 0.6, 0.8]], ['So', 'Overland slope', 'ft/ft', 0.002, 0.1, 0.001], ['Lc', 'Channel length', 'ft', 5280, 40000, 100], ['Sc', 'Channel slope', 'ft/ft', 0.002, 0.02, 0.0005]],
+      outs: [['tov', 'Overland time', 'min', 1], ['tch', 'Channel time', 'min', 1], ['tc', 'Time of concentration', 'min', 1]], main: 'tc' },
+    ongrade: { inputs: [['Q', 'Gutter flow', 'cfs', 0.5, 10, 0.1], ['L', 'Inlet length', 'ft', 5, 40, 1], ['S', 'Longitudinal grade', 'ft/ft', 0.003, 0.06, 0.001], ['Sx', 'Cross slope', 'ft/ft', 0.01, 0.06, 0.005]],
+      outs: [['LT', 'Length to catch it all', 'ft', 1], ['pct', 'Efficiency', '%', 0], ['Qi', 'Captured', 'cfs', 2], ['Qb', 'Bypass', 'cfs', 2]], main: 'Qi',
+      verdict: function (n, r) { return r.E >= 1 ? [true, 'The inlet is long enough to catch all of the flow.'] : null; } },
+    sag: { inputs: [['Q', 'Flow reaching the low point', 'cfs', 1, 20, 0.5], ['L', 'Inlet length', 'ft', 5, 30, 1], ['Sx', 'Cross slope', 'ft/ft', 0.01, 0.06, 0.005]],
+      outs: [['din', 'Ponded depth', 'in', 1], ['T', 'Spread', 'ft', 1]], main: 'T',
+      verdict: function (n, r) { return r.d > 0.5 ? [false, 'Deeper than a typical 6-inch curb. The weir equation no longer describes it: use Drainage Studio.'] : r.T > 12 ? [false, 'Wider than a 12-ft lane. Lengthen the inlet or reduce the flow.'] : [true, 'Inside a 12-ft lane, before any clogging allowance.']; } },
+    detention: { inputs: [['Qi', 'Proposed peak inflow', 'cfs', 10, 500, 5], ['Qo', 'Allowed peak outflow', 'cfs', 5, 400, 5], ['ti', 'Duration of inflow', 's', 600, 14400, 300], ['depth', 'Average pond depth', 'ft', 1, 10, 0.5]],
+      outs: [['Vs', 'Storage', 'cu ft', 0], ['af', 'Storage', 'acre-ft', 2], ['acres', 'Pond footprint', 'acres', 2]], main: 'af',
+      verdict: function (n) { return n.Qo >= n.Qi ? [true, 'Outflow already matches inflow, so no storage is needed.'] : null; } },
+    backwater: { inputs: [['Q', 'Flood flow', 'cfs', 1000, 50000, 500], ['An', 'Natural flow area', 'sq ft', 500, 20000, 100], ['Ab', 'Area under the bridge', 'sq ft', 300, 20000, 100]],
+      outs: [['Vn', 'Natural velocity', 'fps', 1], ['Vb', 'Velocity in the opening', 'fps', 1], ['dh', 'Extra energy needed', 'ft', 2]], main: 'dh',
+      verdict: function (n, r) { return r.ratio <= 1.1 ? [true, 'The opening is about as large as the natural section. Velocity is close to natural.'] : r.ratio >= 1.8 ? [false, 'The opening nearly doubles the natural velocity or worse. Try a longer bridge.'] : null; } },
+    riprap: { inputs: [['Q', 'Flow', 'cfs', 5, 300, 5], ['D', 'Pipe diameter', 'ft', 1.5, 8, 0.5], ['TW', 'Tailwater depth', 'ft', 0.5, 8, 0.1]],
+      outs: [['D50', 'Stone size needed', 'in', 1], ['stone', 'Standard class stone', 'in', 0], ['len', 'Apron length', 'ft', 0], ['thick', 'Apron thickness', 'in', 0]], main: 'D50',
+      verdict: function (n, r) { return r.cls ? [true, 'HEC-14 class ' + r.cls + ' apron.'] : [false, 'Larger than the biggest class in HEC-14 Table 10.1 (22 inches). An apron is the wrong tool: look at a basin or other dissipator.']; } }
+  };
+  Object.keys(LIVE).forEach(function (k) { EXAMPLES[k].live = LIVE[k]; EXAMPLES[k].key = k; });
+  /* Sweep one input across its range and report the main output: the curve the page draws. */
+  function sweep(key, n, inKey, steps) {
+    var lv = LIVE[key], spec = lv.inputs.filter(function (x) { return x[0] === inKey; })[0], pts = [], i, v, m, r;
+    var xs = spec[6] || null;
+    steps = xs ? xs.length - 1 : (steps || 40);
+    for (i = 0; i <= steps; i++) {
+      v = xs ? xs[i] : spec[3] + (spec[4] - spec[3]) * i / steps;
+      m = {}; Object.keys(n).forEach(function (k) { m[k] = n[k]; }); m[inKey] = v;
+      r = CALC[key](m)[lv.main];
+      if (isFinite(r)) pts.push([v, r]);
+    }
+    return pts;
+  }
+
   /* Review comments people actually get, by deliverable, and what fixes them.
      These are collected from practice and are not quotes from TxDOT. Each group points to the
      topic that holds the sourced rule. */
@@ -466,7 +567,7 @@
     if (TEMPLATES[t.id]) t.template = TEMPLATES[t.id];
     if (t.id === 'review-comments') t.library = LIBRARY;
   });
-  var api = { examples: EXAMPLES, clicks: CLICKS, templates: TEMPLATES, library: LIBRARY };
+  var api = { examples: EXAMPLES, clicks: CLICKS, templates: TEMPLATES, library: LIBRARY, calc: CALC, live: LIVE, sweep: sweep };
   root.GuideDeep = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
