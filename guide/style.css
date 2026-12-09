@@ -138,3 +138,34 @@ html.ht-chalk-intro .g-stops::before { transform-origin: left; animation: hc-rul
 /* row labels in the rules table read as text, not as small column headings */
 html.ht-chalk .card table.g-rules tbody th { font: 600 14.5px/1.5 var(--ht-font); color: var(--ink); border-bottom: 1px solid var(--line-soft); }
 html.ht-chalk .card table.g-rules tbody tr:last-child th { border-bottom: 0; }
+
+/* ---------- the chalkboard drawing: slate in both themes, like the culvert profile ---------- */
+html.ht-chalk .card.g-fig { margin: 0; padding: 14px 16px 10px; background: var(--hc-board); border-color: #2c2f35; }
+.g-board { display: block; width: 100%; height: auto; }
+.g-fig figcaption { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-top: 8px; padding-top: 8px; border-top: 1px solid #2c2f35; font: italic 400 15.5px/1.4 var(--hc-serif); color: #b9b3a5; }
+.g-replay { flex: none; background: transparent; color: #58c4dd; border: 1px solid #3a5a66; border-radius: 16px; padding: 5px 12px; font: 500 13px/1 var(--ht-font); cursor: pointer; }
+.g-replay:hover { border-color: #58c4dd; background: rgba(88, 196, 221, .12); }
+.g-board .b { --c: #58c4dd; } .g-board .y { --c: #f4d345; } .g-board .g { --c: #83c167; } .g-board .r { --c: #fc6255; }
+.g-board .e { --c: #c29a6c; } .g-board .k { --c: #ece6d8; } .g-board .m { --c: #8f897c; }
+.g-board path, .g-board circle { fill: none; stroke: var(--c); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.g-board .thick { stroke-width: 4.5; } .g-board .thin { stroke-width: 1; opacity: .55; }
+.g-board .d { stroke-dasharray: 1; stroke-dashoffset: 0; }
+.g-board .dash { stroke-dasharray: 7 7; }
+.g-board .fill { fill: var(--c); fill-opacity: .22; stroke: none; }
+.g-board .fill.solid { fill-opacity: 1; }
+.g-board .fill.y { fill-opacity: .16; }
+.g-board .rise { transform-box: fill-box; transform-origin: 50% 100%; }
+.g-board .flow { stroke-dasharray: 5 13; stroke-width: 2; opacity: .85; }
+.g-board text { fill: var(--c); stroke: none; font: 400 19px/1 var(--hc-serif); }
+.g-board text tspan { fill: var(--c); }
+.g-board text.sm { font-size: 15.5px; font-style: italic; }
+.g-board text.big { font-size: 30px; } .g-board text.huge { font-size: 44px; }
+@keyframes g-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes g-fade { from { opacity: 0; } }
+@keyframes g-rise { from { transform: scaleY(0); opacity: 0; } to { transform: scaleY(1); opacity: 1; } }
+@keyframes g-march { to { stroke-dashoffset: -18; } }
+.g-board.play .d { animation: g-draw .85s cubic-bezier(.4, 0, .2, 1) var(--d, 0s) both; }
+.g-board.play .f { animation: g-fade .6s ease var(--d, 0s) both; }
+.g-board.play .rise { animation: g-rise 1.1s cubic-bezier(.2, .7, .2, 1) var(--d, 0s) both; }
+.g-board.play .flow { animation: g-fade .6s ease var(--d, 0s) both, g-march 1s linear infinite; }
+@media print { html.ht-chalk .card.g-fig { background: #fff; } .g-board path, .g-board circle { stroke: #222; } .g-board text, .g-board text tspan { fill: #222; } .g-board .fill { fill: #888; } .g-replay { display: none; } }

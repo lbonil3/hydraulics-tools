@@ -94,9 +94,23 @@ ok('search: every word must match', L.search('headwater zzzz').length === 0);
 ok('search: glossary terms are found', L.search('hydraulic grade line').some((r) => r.topic.id === 'glossary'));
 ok('search: shows where the words were found', L.search('flanking')[0].hits.length > 0);
 
+// ---- drawings ----
+const Fg = require(path.join(__dirname, 'figures.js'));
+ok('at least 18 topics have a drawing', Fg.ids.length >= 18);
+for (const id of Fg.ids) {
+  ok('drawing ' + id + ' belongs to a topic', ids.includes(id));
+  const f = Fg.svg(id);
+  ok('drawing ' + id + ' has a caption and a size', f.caption.length > 30 && f.width === 900 && f.height >= 200 && f.height <= 360);
+  ok('drawing ' + id + ' has no broken numbers', !/NaN|undefined|Infinity/.test(f.body));
+  ok('drawing ' + id + ' is animated in order', (f.body.match(/data-t="\d+"/g) || []).length >= 8);
+  ok('drawing ' + id + ' carries no script or link', !/<script|href=|on\w+=/i.test(f.body));
+}
+ok('topics without a drawing return nothing', Fg.svg('glossary') === null);
+for (const must of ['culverts', 'bridges', 'hecras-1d', 'hecras-2d', 'swmm', 'ord', 'storm-drain', 'inlets', 'rational', 'fema']) ok('drawing exists for ' + must, Fg.ids.includes(must));
+
 // ---- the page is wired like the other chalk tools ----
 const page = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
-for (const need of ['class="ht-chalk"', '../ui/tokens.css', '../ui/tool.css', '../ui/chalk.css', '../ui/shell.js', '../ui/chalk.js', '../ui/sense.js', 'content.js', 'app.js', 'class="homebtn"']) {
+for (const need of ['class="ht-chalk"', '../ui/tokens.css', '../ui/tool.css', '../ui/chalk.css', '../ui/shell.js', '../ui/chalk.js', '../ui/sense.js', 'content.js', 'figures.js', 'app.js', 'class="homebtn"']) {
   ok('index.html has ' + need, page.includes(need));
 }
 ok('index.html has no inline style attributes', !/\sstyle="/.test(page));

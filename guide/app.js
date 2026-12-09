@@ -141,6 +141,29 @@
   function card(title, small, kids, cls) {
     return el('div', { class: 'card' + (cls ? ' ' + cls : '') }, [el('h3', null, [title, small ? el('small', { text: '  ' + small }) : null])].concat(kids));
   }
+  /* The chalkboard drawing. The SVG text comes from guide/figures.js (our own file), never from the person. */
+  function drawFigure(fig, t) {
+    var NS = 'http://www.w3.org/2000/svg';
+    var svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 ' + fig.width + ' ' + fig.height);
+    svg.setAttribute('class', 'g-board');
+    svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', 'Drawing: ' + fig.caption);
+    svg.setAttribute('data-ht-dark-ok', '');
+    svg.setAttribute('data-chalk-skip', '');
+    svg.innerHTML = fig.body;
+    var parts = svg.querySelectorAll('[data-t]'), last = 0;
+    for (var i = 0; i < parts.length; i++) {
+      var n = +parts[i].getAttribute('data-t');
+      parts[i].style.setProperty('--d', (0.25 + n * 0.32).toFixed(2) + 's');
+      if (n > last) last = n;
+    }
+    function play() { svg.classList.remove('play'); void svg.getBoundingClientRect(); svg.classList.add('play'); }
+    var again = el('button', { type: 'button', class: 'g-replay', text: 'Draw it again', on: { click: play } });
+    var box = el('figure', { class: 'card g-fig', id: 'figure' }, [svg, el('figcaption', null, [el('span', { text: fig.caption }), again])]);
+    play();
+    return box;
+  }
   function drawTopic(t) {
     var out = $('out'); out.textContent = '';
     var idx = G.topics.indexOf(t), ph = phaseOf(t.phase), pr = progress(t, state.done);
@@ -155,6 +178,9 @@
     ]));
 
     out.appendChild(card('In plain words', null, [el('p', { class: 'g-plain', text: t.plain })]));
+
+    var fig = root.GuideFigures && root.GuideFigures.svg(t.id);
+    if (fig) out.appendChild(drawFigure(fig, t));
 
     if (t.steps) {
       var ol = el('ol', { class: 'g-steps' });
