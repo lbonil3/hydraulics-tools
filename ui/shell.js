@@ -14,6 +14,7 @@
   var ROOT = script ? script.src.replace(/ui\/shell\.js(\?.*)?$/, '') : '../';
 
   var TOOLS = [
+    { group: 'Design', name: 'Drainage Design Guide', href: 'guide/', desc: 'TxDOT drainage design, step by step', keys: 'guide manual hdm checklist hec-ras swmm openroads ord hy-8 fema clomr report plan sheets permits' },
     { group: 'Design', name: 'Tc Studio', href: 'rational/', desc: 'Rational peak flow and time of concentration', keys: 'tc rational peak flow hydrology idf' },
     { group: 'Design', name: 'Drainage Studio', href: 'drainage/', desc: 'Gutter spread, inlets and spacing', keys: 'inlet gutter spread hec-22 curb grate sag' },
     { group: 'Design', name: 'Ditch', href: 'ditch-table/', desc: 'Ditch stations and lining', keys: 'ditch channel hec-15 lining manning station' },

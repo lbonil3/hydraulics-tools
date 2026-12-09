@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en" class="ht-chalk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Drainage Guide">
+<meta name="theme-color" content="#1f4e79">
+<meta name="format-detection" content="telephone=no">
+<meta name="description" content="A step-by-step guide to a TxDOT drainage design project: hydrology, storm drains, culverts, bridges, HEC-RAS, SWMM, OpenRoads, FEMA, permits, plan sheets and the drainage report.">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Drainage Design Guide – TxDOT drainage design, start to finish</title>
+<link rel="stylesheet" href="../home-btn.css">
+<link rel="stylesheet" href="../ui/tokens.css">
+<link rel="stylesheet" href="../ui/tool.css">
+<link rel="stylesheet" href="../ui/chalk.css">
+<link rel="stylesheet" href="style.css">
+<script src="../ui/shell.js"></script>
+<script src="../ui/chalk.js"></script>
+<script src="../ui/sense.js" defer></script>
+</head>
+<body>
+<header>
+  <a class="homebtn" href="../" aria-label="Back to Hydraulics Tools home">&#8592; Home</a>
+  <h1>Drainage Design Guide</h1>
+  <span>What to do on a TxDOT drainage design project, in order, with the manual section behind each rule. A guide, not a substitute for the manuals or the district's direction.</span>
+</header>
+
+<nav class="g-path" id="path" aria-label="Project phases"></nav>
+
+<main class="g-main">
+  <aside class="g-side" id="side">
+    <label class="g-search">
+      <span class="g-sr">Search the guide</span>
+      <input type="search" id="q" placeholder="Search: headwater, CLOMR, HGL…" autocomplete="off" spellcheck="false">
+    </label>
+    <div id="nav"></div>
+    <div class="g-project">
+      <label for="proj">Checklist for project</label>
+      <input type="text" id="proj" placeholder="Project name or CSJ" maxlength="80" autocomplete="off">
+      <p id="overall" class="g-overall"></p>
+      <button type="button" id="reset" class="g-link">Clear all check marks</button>
+    </div>
+  </aside>
+  <section class="g-out" id="out" aria-live="polite"></section>
+</main>
+
+<footer class="g-foot">
+  <p>Engineering aid. Rules marked <b>HDM</b>, <b>PDP</b>, <b>TxDOT</b> or <b>Federal</b> were read from the linked source in <span id="reviewed"></span>; manuals change, so open the link before you rely on a number. Rules marked <b>Practice</b> are common practice, not TxDOT numbers: confirm them with the district. Your check marks stay on this device.</p>
+</footer>
+
+<script src="content.js"></script>
+<script src="figures.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
