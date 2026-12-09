@@ -33,10 +33,13 @@
     (topic.criteria || []).forEach(function (c) { parts.push({ where: 'Rule', text: c[0] + ': ' + c[1] }); });
     (topic.watch || []).forEach(function (w) { parts.push({ where: 'Watch out', text: w }); });
     (topic.glossary || []).forEach(function (g) { parts.push({ where: 'Glossary', text: g[0] + ': ' + g[1] }); });
-    if (topic.example) {
-      parts.push({ where: 'Worked example', text: topic.example.title + '. ' + topic.example.answer });
-      topic.example.steps.forEach(function (s) { parts.push({ where: 'Worked example', text: s[0] + ': ' + s[1] }); });
-    }
+    (topic.examples || []).forEach(function (ex) {
+      parts.push({ where: 'Worked example', text: ex.title + '. ' + ex.answer });
+      ex.steps.forEach(function (s) { parts.push({ where: 'Worked example', text: s[0] + ': ' + s[1] }); });
+    });
+    (topic.library || []).forEach(function (g) {
+      g.items.forEach(function (it) { parts.push({ where: 'Review comment, ' + g.group.toLowerCase(), text: it[0] + ' Fix: ' + it[1] }); });
+    });
     if (topic.clicks) topic.clicks.items.forEach(function (s) { parts.push({ where: 'In ' + topic.clicks.program, text: s[0] + '. ' + s[1] }); });
     if (topic.template) parts.push({ where: 'Outline', text: topic.template.title + '. ' + topic.template.text.join(' ') });
     parts.push({ where: 'Summary', text: topic.plain });
@@ -150,7 +153,8 @@
     return el('div', { class: 'card' + (cls ? ' ' + cls : '') }, [el('h3', null, [title, small ? el('small', { text: '  ' + small }) : null])].concat(kids));
   }
   /* The chalkboard drawing. The SVG text comes from guide/figures.js (our own file), never from the person. */
-  function drawFigure(fig, t) {
+  var watcher = null;
+  function drawFigure(fig, first) {
     var NS = 'http://www.w3.org/2000/svg';
     var svg = document.createElementNS(NS, 'svg');
     svg.setAttribute('viewBox', '0 0 ' + fig.width + ' ' + fig.height);
@@ -205,8 +209,9 @@
       kids.push(el('div', { class: 'g-story' }, [el('div', { class: 'g-storytxt' }, [count, said]), el('div', { class: 'g-storybtn' }, [back, fwd])]));
     }
     kids.push(el('figcaption', null, [el('span', { text: fig.caption }), again]));
-    var box = el('figure', { class: 'card g-fig', id: 'figure' }, kids);
-    play();
+    var box = el('figure', { class: 'card g-fig', id: first ? 'figure' : null }, kids);
+    /* Draw when the board scrolls into view, so drawings lower on the page are not missed. */
+    if (watcher) { box.gPlay = play; watcher.observe(box); } else play();
     return box;
   }
   function drawTopic(t) {
@@ -224,8 +229,13 @@
 
     out.appendChild(card('In plain words', null, [el('p', { class: 'g-plain', text: t.plain })]));
 
-    var fig = root.GuideFigures && root.GuideFigures.svg(t.id);
-    if (fig) out.appendChild(drawFigure(fig, t));
+    var GF = root.GuideFigures;
+    if (watcher) watcher.disconnect();
+    watcher = typeof IntersectionObserver === 'function' ? new IntersectionObserver(function (seen) {
+      seen.forEach(function (e) { if (e.isIntersecting) { watcher.unobserve(e.target); e.target.gPlay(); } });
+    }, { threshold: 0.35 }) : null;
+    var fig = GF && GF.svg(t.id);
+    if (fig) out.appendChild(drawFigure(fig, true));
 
     if (t.steps) {
       var ol = el('ol', { class: 'g-steps' });
@@ -251,15 +261,43 @@
       ], 'g-soft'));
     }
 
-    if (t.example) {
-      var ex = t.example;
-      out.appendChild(card('Worked example', ex.title, [
+    (t.examples || []).forEach(function (ex, n) {
+      var exfig = GF && ex.fig && GF.svg(ex.fig);
+      out.appendChild(card('Worked example' + (t.examples.length > 1 ? ' ' + (n + 1) : ''), ex.title, [
+        exfig ? drawFigure(exfig, false) : null,
         el('dl', { class: 'g-given' }, ex.given.reduce(function (a, g) { a.push(el('dt', { text: g[0] })); a.push(el('dd', { text: g[1] })); return a; }, [])),
         el('ol', { class: 'g-work' }, ex.steps.map(function (s) { return el('li', null, [el('b', { text: s[0] }), el('span', { class: 'g-math', text: s[1] })]); })),
         el('p', { class: 'g-answer', text: ex.answer }),
         el('p', { class: 'flag', text: 'The inputs are made up for teaching. Use your own project values. Method: ' + ex.from })
       ], 'g-ex'));
+    });
+
+    if (t.library) {
+      var groups = t.library.map(function (g, n) {
+        var about = topicById(g.topic);
+        return el('details', { class: 'g-lib', open: n === 0 }, [
+          el('summary', null, [el('b', { text: g.group }), el('small', { text: g.items.length + ' comments' })]),
+          el('ul', { class: 'g-libl' }, g.items.map(function (it) {
+            return el('li', null, [el('p', { class: 'g-cmt', text: it[0] }), el('p', { class: 'g-fix' }, [el('i', { text: 'Fix  ' }), it[1]])]);
+          })),
+          about ? el('p', { class: 'g-libmore' }, ['The rules behind these are in ', el('a', { href: '#' + about.id, text: about.title }), '.']) : null
+        ]);
+      });
+      var total = t.library.reduce(function (a, g) { return a + g.items.length; }, 0);
+      var openAll = el('button', { type: 'button', class: 'g-btn', id: 'openall', text: 'Open all', on: { click: function () {
+        var shut = groups.some(function (d) { return !d.open; });
+        groups.forEach(function (d) { d.open = shut; });
+        openAll.textContent = shut ? 'Close all' : 'Open all';
+      } } });
+      out.appendChild(card('The comments, by deliverable', total + ' comments with the fix for each', [openAll].concat(groups).concat([
+        el('p', { class: 'flag', text: 'Collected from common practice, not quoted from TxDOT. Districts differ, so ask for the district\'s own checklist.' })
+      ]), 'g-libcard'));
     }
+
+    ((GF && GF.extra[t.id]) || []).forEach(function (id) {
+      var x = GF.svg(id);
+      if (x) out.appendChild(drawFigure(x, false));
+    });
 
     if (t.criteria) {
       var tb = el('tbody');
@@ -372,6 +410,7 @@
     if (e.key === '/' && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) { e.preventDefault(); $('q').focus(); }
     if (e.key === 'Escape' && document.activeElement === $('q')) { $('q').value = ''; show(); }
   });
+  window.addEventListener('beforeprint', function () { var d = document.querySelectorAll('details.g-lib'); for (var i = 0; i < d.length; i++) d[i].open = true; });
   $('reviewed').textContent = G.reviewed;
   show();
 })(typeof window !== 'undefined' ? window : globalThis);

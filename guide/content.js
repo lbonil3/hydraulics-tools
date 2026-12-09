@@ -76,6 +76,8 @@
     'hec-ras': { label: 'USACE HEC-RAS: downloads and manuals', url: 'https://www.hec.usace.army.mil/software/hec-ras/' },
     'hec-hms': { label: 'USACE HEC-HMS: downloads and manuals', url: 'https://www.hec.usace.army.mil/software/hec-hms/' },
     'swmm': { label: 'EPA Storm Water Management Model (SWMM)', url: 'https://www.epa.gov/water-research/storm-water-management-model-swmm' },
+    'hec-22': { label: 'FHWA HEC-22: Urban Drainage Design Manual, 4th edition (2024)', url: 'https://www.fhwa.dot.gov/engineering/hydraulics/pubs/hif24006.pdf' },
+    'hec-14': { label: 'FHWA HEC-14: Hydraulic Design of Energy Dissipators for Culverts and Channels', url: 'https://www.fhwa.dot.gov/engineering/hydraulics/pubs/06086/hec14.pdf' },
     'fema-msc': { label: 'FEMA Flood Map Service Center', url: 'https://msc.fema.gov/portal/home' },
     'nwp-2026': { label: 'USACE 2026 Nationwide Permits (Federal Register, Jan 8 2026)', url: 'https://www.govinfo.gov/content/pkg/FR-2026-01-08/html/2026-00121.htm' },
     'tceq-cgp': { label: 'TCEQ Construction General Permit TXR150000', url: 'https://www.tceq.texas.gov/permitting/stormwater/construction' }
@@ -457,7 +459,7 @@
         'Ignoring bypass from the upstream block when sizing the sag.'
       ],
       tools: ['inlet', 'tc'],
-      refs: ['hdm-10-4', 'hdm-10-4-pond', 'hdm-10-5', 'hdm-10-6', 'hdm-4-6'],
+      refs: ['hec-22', 'hdm-10-4', 'hdm-10-4-pond', 'hdm-10-5', 'hdm-10-6', 'hdm-4-6'],
       see: ['criteria', 'rational', 'storm-drain', 'ord']
     },
     {
@@ -552,7 +554,7 @@
         ['Easements', 'Identify drainage easement needs during final hydraulic design and feed them to right-of-way.', 'PDP', 'pdp-7-7'],
         ['Storm drain outfall records', 'Outfall considerations and information are kept in the permanent file.', 'HDM', 'hdm-3-5-tables'],
         ['Development draining to TxDOT', 'TxDOT\'s parallel drainage systems are not intended to serve new development. Districts publish their own rules for connections.', 'TxDOT', 'hou-dev'],
-        ['Dissipator design', 'FHWA HEC-14 is the standard reference for energy dissipators and riprap aprons.', 'Federal', 'fhwa-sw']
+        ['Dissipator design', 'FHWA HEC-14 is the standard reference for energy dissipators and riprap aprons.', 'Federal', 'hec-14']
       ],
       watch: [
         'An outfall pipe that ends at the right-of-way line pointed at a fence.',
@@ -560,7 +562,7 @@
         'Tailwater assumed at the pipe invert when the creek runs bank-full in a 5-year storm.'
       ],
       tools: ['culvert2', 'ditch', 'cost'],
-      refs: ['hdm-8-2', 'hdm-4-3', 'pdp-7-7', 'connections', 'hou-dev'],
+      refs: ['hec-14', 'hdm-8-2', 'hdm-4-3', 'pdp-7-7', 'connections', 'hou-dev'],
       see: ['storm-drain', 'culverts', 'permits', 'detention']
     },
     {
@@ -593,7 +595,7 @@
         'A pond that works for the 100-year but lets the 2-year pass through bigger than before.',
         'Counting detention volume as floodplain fill mitigation. They are different things.'
       ],
-      refs: ['hdm-13-4', 'hdm-4-7', 'hdm-4-13', 'pdp-7-7', 'hou-dev'],
+      refs: ['hec-22', 'hdm-13-4', 'hdm-4-7', 'hdm-4-13', 'pdp-7-7', 'hou-dev'],
       see: ['hydrograph', 'swmm', 'outfalls', 'permits']
     },
     {
@@ -1073,7 +1075,38 @@
       ],
       tools: ['tc', 'inlet', 'culvert', 'ditch', 'pm'],
       refs: ['hdm-3-4', 'hh-update', 'pdp-7-7-9', 'hdm-2-4'],
-      see: ['report', 'plans', 'overview']
+      see: ['review-comments', 'report', 'plans', 'overview']
+    },
+    {
+      id: 'review-comments', phase: 'deliver', title: 'Review comments and how to fix them',
+      blurb: 'The comments reviewers write most, by deliverable, with the fix for each.',
+      plain: 'Most review comments are the same few dozen, written again on every project. This page lists them by deliverable with what actually fixes each one. Read the list for a deliverable before you submit it and you will answer most comments before they are written. The comments are collected from practice, not quoted from TxDOT; the rule behind each one is on the linked topic.',
+      steps: [
+        ['Read the whole comment set before changing anything', 'Several comments often share one cause. Fix the cause once.'],
+        ['Sort comments by cause, not by sheet', 'Criteria, inputs, model, or presentation. Inputs and criteria come first because they change everything after them.'],
+        ['Call the reviewer about anything unclear', 'A five-minute call beats a wrong guess and a second review cycle.'],
+        ['Fix the model first', 'Then regenerate the tables, the report and the sheets from it. Never edit a number on a sheet by hand.'],
+        ['Write a response to every comment', 'Say what changed and where to see it: sheet number, report page, model plan name.'],
+        ['Where you disagree, show why', 'Cite the manual section or the calculation. Do not answer with "noted".'],
+        ['Check the same mistake elsewhere', 'If one culvert had no tailwater, check them all before the reviewer does.'],
+        ['Have the checker verify the responses', 'The independent checker confirms each change was made, not just promised.'],
+        ['Send the comment-response table with the resubmittal', 'Keep it through every milestone so closed comments stay closed.']
+      ],
+      criteria: [
+        ['Who reviews', 'The district reviews final hydraulic calculations and reports, then submits to DES-HYD for approval before PS&E submittal.', 'HDM', 'hdm-3-4'],
+        ['Standard comments exist', 'TxDOT\'s H&H checklist for the Preliminary Bridge Layout Review includes prioritized checks and standard comments.', 'TxDOT', 'hh-update'],
+        ['Sheet requirements', 'The PS&E Preparation Manual and PS&E QC Milestone Checklist list the required drainage sheet elements.', 'PDP', 'pdp-7-7-9'],
+        ['Variances', 'Any variance from a standard must be justified in writing.', 'HDM', 'hdm-2-4'],
+        ['The comments below', 'Collected from common practice. Districts differ in emphasis, so ask for the district\'s own checklist.', 'Practice', null]
+      ],
+      watch: [
+        'Answering "will comply" without changing anything.',
+        'Fixing the sheet and leaving the model and report as they were.',
+        'Treating a repeated comment as new. It means the first response did not land.'
+      ],
+      tools: ['pm'],
+      refs: ['hdm-3-4', 'hh-update', 'pdp-7-7-9', 'hdm-2-4'],
+      see: ['qaqc', 'report', 'plans']
     },
     {
       id: 'glossary', phase: 'deliver', title: 'Plain-language glossary',
