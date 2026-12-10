@@ -45,9 +45,10 @@
         ['Gutter equation (FHWA HEC-22), solved for spread', 'T = [ Q × n / (0.56 × Sx^(5/3) × S^(1/2)) ]^(3/8)'],
         ['Put the numbers in', 'T = [ 3.0 × 0.016 / (0.56 × 0.02^1.667 × 0.01^0.5) ]^0.375 = 10.9 ft'],
         ['Depth at the curb: d = T × Sx', 'd = 10.9 × 0.02 = 0.22 ft, about 2.6 inches. Below a 6-inch curb.'],
-        ['Compare with the limit', 'On a major highway with 12-ft lanes the limit is the outer lane: 10.9 ft passes. On freeway main lanes the limit is half the outer lane, 6 ft: it fails, so the inlet must be closer.']
+        ['Compare with the limit', 'This road has the curb at the edge of a 12-ft lane, with no shoulder. On a major highway the limit is the outer lane: 10.9 ft passes. On freeway main lanes the limit is half the outer lane, 6 ft: it fails, so the inlet must be closer.'],
+        ['If there is a shoulder', 'Water covers the shoulder before it reaches the lane. With a 10-ft shoulder, 10.9 ft of spread puts only 0.9 ft in the lane, which passes even the freeway limit.']
       ],
-      answer: 'Spread is 10.9 ft and depth 2.6 inches. Whether that passes depends on the road type.',
+      answer: 'Spread is 10.9 ft and depth 2.6 inches. Whether that passes depends on the road type and on how much shoulder there is.',
       from: 'FHWA HEC-22 gutter flow equation, which HDM Ch. 10, Sec. 6 follows; ponding limits from HDM Ch. 10, Sec. 4.',
       nums: { Q: 3, Sx: 0.02, S: 0.01, n: 0.016 }, expect: { T: 10.9, d: 0.22 }
     },
@@ -83,14 +84,14 @@
       title: 'A first guess at culvert size, before HY-8',
       given: [['Design flow Q', '300 cfs'], ['Allowable headwater depth', '8 ft above the inlet flow line'], ['Largest practical rise D', '5 ft (box culvert)']],
       steps: [
-        ['Head on the opening (assumed here to the middle of the barrel)', 'h = 8 − 5 / 2 = 5.5 ft'],
+        ['Trial head on the opening, measured to the middle of the barrel', 'h = 8 − 5 / 2 = 5.5 ft'],
         ['Orifice form with a coefficient of 0.5: A = Q / (0.5 × √(2 g h))', 'A = 300 / (0.5 × √(64.4 × 5.5)) = 300 / 9.41 = 31.9 sq ft'],
         ['Turn area into barrels', 'One 5 × 5 box is 25 sq ft: not enough. Two 5 × 5 boxes give 50 sq ft. Try 2 – 5 × 5.'],
         ['Barrel velocity for the trial', 'V = 300 / 50 = 6 fps. Between the 3 fps minimum and the 12 fps where outlet protection becomes a concern.'],
         ['Now run it properly', 'Enter the trial in HY-8 with real tailwater. The first guess only chooses where to start.']
       ],
       answer: 'Start HY-8 with two 5 × 5 boxes. Expect to adjust after tailwater and outlet control are included.',
-      from: 'HDM Ch. 8, Sec. 2 describes this orifice-form first estimate with a coefficient of 0.5; open the manual for its exact definition of the head. The half-rise assumption here is ours.',
+      from: 'HDM Ch. 8, Sec. 2 (Design Guidelines and Procedure for Culverts): Equation 8-1 gives the trial head from the allowable headwater and the largest rise, and Equation 8-2 is the orifice form with a coefficient of 0.5, for initial estimates only. The equations are pictures on the manual page, so check the half-rise form used here against Equation 8-1 before relying on it.',
       nums: { Q: 300, HW: 8, D: 5 }, expect: { h: 5.5, A: 31.9, V: 6 }
     },
     outfalls: {
@@ -134,10 +135,11 @@
         ['Efficiency of a shorter inlet: E = 1 − (1 − L / LT)^1.8', 'E = 1 − (1 − 10 / 29.9)^1.8 = 1 − 0.48 = 0.52'],
         ['Captured flow', 'Qi = 0.52 × 3.0 = 1.56 cfs'],
         ['Bypass', 'Qb = 3.0 − 1.56 = 1.44 cfs carries on to the next inlet. Add it to that inlet\'s own runoff.'],
+        ['Check the bypass', 'The manual says bypass usually should not exceed about 0.5 cfs. 1.44 is well over, so this inlet is too short or too far from the last one. A 20-ft opening catches 2.59 cfs and passes 0.41 cfs.'],
         ['Read the result', 'A third of the full length catches half the flow. The first feet of opening do the most work, which is why inlets on grade are rarely sized for 100%.']
       ],
-      answer: 'The 10-ft inlet catches 1.56 cfs (52%) and passes 1.44 cfs downstream.',
-      from: 'FHWA HEC-22 curb-opening equations, which HDM Ch. 10, Sec. 6 follows. A depressed gutter catches more: use Drainage Studio for that case.',
+      answer: 'The 10-ft inlet catches 1.56 cfs (52%) and passes 1.44 cfs, more than the 0.5 cfs the manual wants. Lengthen it to about 20 ft or move it upstream.',
+      from: 'FHWA HEC-22 curb-opening equations, which HDM Ch. 10, Sec. 6 follows; the 0.5 cfs bypass guide is from HDM Ch. 10, Sec. 6. A depressed gutter catches more: use Drainage Studio for that case.',
       nums: { Q: 3, S: 0.01, Sx: 0.02, n: 0.016, L: 10 }, expect: { LT: 29.9, E: 0.52, Qi: 1.56, Qb: 1.44 }
     },
     sag: {
@@ -190,6 +192,7 @@
       title: 'Sizing a riprap apron at a pipe outlet',
       given: [['Flow Q', '60 cfs'], ['Pipe diameter D', '3.0 ft (36-inch)'], ['Tailwater depth TW', '1.2 ft']],
       steps: [
+        ['Check the tailwater range', 'The equation is meant for tailwater between 0.4 × D and 1.0 × D: here 1.2 to 3.0 ft. 1.2 ft is at the low end, so use it as given. If tailwater is unknown, use 0.4 × D.'],
         ['Stone size: D50 = 0.2 × D × (Q / (√g × D^2.5))^(4/3) × (D / TW)', 'Q / (√g × D^2.5) = 60 / (5.67 × 15.59) = 0.678.   0.678^(4/3) = 0.596.'],
         ['Put it together', 'D50 = 0.2 × 3.0 × 0.596 × (3.0 / 1.2) = 0.89 ft, about 10.7 inches'],
         ['Round up to a standard class', 'HEC-14 Table 10.1: class 3 is 10 inches (too small), class 4 is 14 inches. Use class 4.'],
@@ -242,10 +245,12 @@
       return { Vn: n.Q / n.An, Vb: n.Q / n.Ab, hn: hv(n.An), hb: hv(n.Ab), dh: Math.max(0, hv(n.Ab) - hv(n.An)), dh2: hv(n.Ab2) - hv(n.An), ratio: n.An / n.Ab };
     },
     riprap: function (n) {
-      var D50 = 0.2 * n.D * Math.pow(n.Q / (Math.sqrt(G0) * Math.pow(n.D, 2.5)), 4 / 3) * (n.D / n.TW) * 12;
+      /* HEC-14 Sec. 10.2: tailwater is limited to 0.4D to 1.0D in this equation */
+      var TWu = Math.min(n.D, Math.max(0.4 * n.D, n.TW));
+      var D50 = 0.2 * n.D * Math.pow(n.Q / (Math.sqrt(G0) * Math.pow(n.D, 2.5)), 4 / 3) * (n.D / TWu) * 12;
       var table = [[5, 4, 3.5], [6, 4, 3.3], [10, 5, 2.4], [14, 6, 2.2], [20, 7, 2.0], [22, 8, 2.0]], c = -1, i;
       for (i = 0; i < table.length; i++) if (table[i][0] >= D50) { c = i; break; }
-      return { D50: D50, cls: c + 1, stone: c < 0 ? NaN : table[c][0], len: c < 0 ? NaN : table[c][1] * n.D, thick: c < 0 ? NaN : Math.round(table[c][2] * table[c][0]) };
+      return { D50: D50, TWu: TWu, cls: c + 1, stone: c < 0 ? NaN : table[c][0], len: c < 0 ? NaN : table[c][1] * n.D, thick: c < 0 ? NaN : Math.round(table[c][2] * table[c][0]) };
     }
   };
   /* inputs: [key, label, unit, min, max, step]   outs: [key, label, unit, decimals]   main: the output the chart follows */
@@ -257,7 +262,7 @@
       outs: [['S', 'Potential retention', 'in', 2], ['Q', 'Runoff depth', 'in', 2], ['share', 'Share of the rain', '%', 0]], main: 'Q' },
     inlets: { inputs: [['Q', 'Gutter flow', 'cfs', 0.5, 10, 0.1], ['Sx', 'Cross slope', 'ft/ft', 0.01, 0.06, 0.005], ['S', 'Longitudinal grade', 'ft/ft', 0.003, 0.06, 0.001]],
       outs: [['T', 'Spread', 'ft', 1], ['din', 'Depth at curb', 'in', 1]], main: 'T',
-      verdict: function (n, r) { return r.T <= 6 ? [true, 'Fits inside half of a 12-ft lane, the freeway main lane limit.'] : r.T <= 12 ? [true, 'Fits inside a 12-ft outer lane (major highway). Too wide for freeway main lanes.'] : [false, 'Wider than a 12-ft lane. Move the inlet closer.']; } },
+      verdict: function (n, r) { return r.T <= 6 ? [true, 'With the curb at the lane edge: fits inside half of a 12-ft lane, the freeway main lane limit.'] : r.T <= 12 ? [true, 'With the curb at the lane edge: fits inside a 12-ft outer lane (major highway), too wide for freeway main lanes. A shoulder adds its width to what is allowed.'] : [false, 'Wider than a 12-ft lane measured from the curb. Move the inlet closer, unless a shoulder takes up the difference.']; } },
     'storm-drain': { inputs: [['Q', 'Design flow', 'cfs', 1, 120, 1], ['D', 'Pipe diameter', 'ft', 1.5, 6, 0.5], ['S', 'Pipe slope', 'ft/ft', 0.001, 0.03, 0.001], ['L', 'Length', 'ft', 50, 600, 10]],
       outs: [['Qfull', 'Full capacity', 'cfs', 1], ['V', 'Full-pipe velocity', 'fps', 1], ['use', 'Capacity used', '%', 0], ['hf', 'Friction loss', 'ft', 2]], main: 'Qfull',
       verdict: function (n, r) { return n.Q > r.Qfull ? [false, 'The flow is more than the pipe carries full. Upsize or steepen it.'] : r.V < 3 ? [false, 'It fits, but full-pipe velocity is under the 3 fps minimum.'] : r.V > 12 ? [false, 'It fits, but full-pipe velocity is over about 12 fps.'] : [true, 'The flow fits and velocity is inside 3 to 12 fps.']; } },
@@ -277,7 +282,7 @@
       outs: [['tov', 'Overland time', 'min', 1], ['tch', 'Channel time', 'min', 1], ['tc', 'Time of concentration', 'min', 1]], main: 'tc' },
     ongrade: { inputs: [['Q', 'Gutter flow', 'cfs', 0.5, 10, 0.1], ['L', 'Inlet length', 'ft', 5, 40, 1], ['S', 'Longitudinal grade', 'ft/ft', 0.003, 0.06, 0.001], ['Sx', 'Cross slope', 'ft/ft', 0.01, 0.06, 0.005]],
       outs: [['LT', 'Length to catch it all', 'ft', 1], ['pct', 'Efficiency', '%', 0], ['Qi', 'Captured', 'cfs', 2], ['Qb', 'Bypass', 'cfs', 2]], main: 'Qi',
-      verdict: function (n, r) { return r.E >= 1 ? [true, 'The inlet is long enough to catch all of the flow.'] : null; } },
+      verdict: function (n, r) { return r.E >= 1 ? [true, 'The inlet is long enough to catch all of the flow.'] : r.Qb <= 0.5 ? [true, 'Bypass is within the 0.5 cfs the manual gives as the usual limit.'] : [false, 'Bypass is over the 0.5 cfs the manual gives as the usual limit. Lengthen the inlet or reduce the flow reaching it.']; } },
     sag: { inputs: [['Q', 'Flow reaching the low point', 'cfs', 1, 20, 0.5], ['L', 'Inlet length', 'ft', 5, 30, 1], ['Sx', 'Cross slope', 'ft/ft', 0.01, 0.06, 0.005]],
       outs: [['din', 'Ponded depth', 'in', 1], ['T', 'Spread', 'ft', 1]], main: 'T',
       verdict: function (n, r) { return r.d > 0.5 ? [false, 'Deeper than a typical 6-inch curb. The weir equation no longer describes it: use Drainage Studio.'] : r.T > 12 ? [false, 'Wider than a 12-ft lane. Lengthen the inlet or reduce the flow.'] : [true, 'Inside a 12-ft lane, before any clogging allowance.']; } },
@@ -286,10 +291,10 @@
       verdict: function (n) { return n.Qo >= n.Qi ? [true, 'Outflow already matches inflow, so no storage is needed.'] : null; } },
     backwater: { inputs: [['Q', 'Flood flow', 'cfs', 1000, 50000, 500], ['An', 'Natural flow area', 'sq ft', 500, 20000, 100], ['Ab', 'Area under the bridge', 'sq ft', 300, 20000, 100]],
       outs: [['Vn', 'Natural velocity', 'fps', 1], ['Vb', 'Velocity in the opening', 'fps', 1], ['dh', 'Extra energy needed', 'ft', 2]], main: 'dh',
-      verdict: function (n, r) { return r.ratio <= 1.1 ? [true, 'The opening is about as large as the natural section. Velocity is close to natural.'] : r.ratio >= 1.8 ? [false, 'The opening nearly doubles the natural velocity or worse. Try a longer bridge.'] : null; } },
+      verdict: function (n, r) { return r.Vn > 15 || r.Vb > 25 ? [false, 'These velocities are not believable for a flood. The flow areas are too small for this flow: check the inputs.'] : r.ratio <= 1.1 ? [true, 'The opening is about as large as the natural section. Velocity is close to natural.'] : r.ratio >= 1.8 ? [false, 'The opening nearly doubles the natural velocity or worse. Try a longer bridge.'] : null; } },
     riprap: { inputs: [['Q', 'Flow', 'cfs', 5, 300, 5], ['D', 'Pipe diameter', 'ft', 1.5, 8, 0.5], ['TW', 'Tailwater depth', 'ft', 0.5, 8, 0.1]],
       outs: [['D50', 'Stone size needed', 'in', 1], ['stone', 'Standard class stone', 'in', 0], ['len', 'Apron length', 'ft', 0], ['thick', 'Apron thickness', 'in', 0]], main: 'D50',
-      verdict: function (n, r) { return r.cls ? [true, 'HEC-14 class ' + r.cls + ' apron.'] : [false, 'Larger than the biggest class in HEC-14 Table 10.1 (22 inches). An apron is the wrong tool: look at a basin or other dissipator.']; } }
+      verdict: function (n, r) { var lim = r.TWu !== n.TW ? ' Tailwater counted as ' + r.TWu.toFixed(1) + ' ft: the equation only takes 0.4 to 1.0 times the diameter.' : ''; return r.cls ? [true, 'HEC-14 class ' + r.cls + ' apron.' + lim] : [false, 'Larger than the biggest class in HEC-14 Table 10.1 (22 inches). An apron is the wrong tool: look at a basin or other dissipator.']; } }
   };
   Object.keys(LIVE).forEach(function (k) { EXAMPLES[k].live = LIVE[k]; EXAMPLES[k].key = k; });
   /* Sweep one input across its range and report the main output: the curve the page draws. */

@@ -72,8 +72,8 @@ body { margin: 0; }
 a.g-src:hover { background: var(--brand); color: var(--on-brand); }
 .g-src-pdp, .g-src-txdot { border-color: color-mix(in srgb, var(--ok) 55%, transparent); color: var(--ok); }
 a.g-src-pdp:hover, a.g-src-txdot:hover { background: var(--ok); color: var(--on-brand); }
-.g-src-federal { border-color: color-mix(in srgb, var(--earth) 60%, transparent); color: var(--earth); }
-a.g-src-federal:hover { background: var(--earth); color: var(--surface); }
+.g-src-federal, .g-src-state { border-color: color-mix(in srgb, var(--earth) 60%, transparent); color: var(--earth); }
+a.g-src-federal:hover, a.g-src-state:hover { background: var(--earth); color: var(--surface); }
 .g-src-practice { border-color: var(--caution-line); background: var(--caution-bg); color: var(--caution); cursor: help; }
 .card .flag { margin: 12px 0 0; padding: 8px 12px; font-size: 13.5px; }
 

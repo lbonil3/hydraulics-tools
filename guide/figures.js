@@ -56,7 +56,7 @@
     return crossing() +
       Rise('M40,260 V200 H368 L330,260 Z', 'b', 3) + Rise('M570,260 L554,235 H860 V260 Z', 'b', 3) +
       T(170, 232, 'design storm', 'b', 4) + T(170, 252, 'road stays open', 'b sm', 4) +
-      Rise('M40,200 V140 H860 V235 H554 L500,150 H400 L368,200 Z', 'y', 6) +
+      Rise('M40,200 V140 H455 C500,140 520,176 575,178 H860 V235 H554 L500,150 H400 L368,200 Z', 'y', 6) +
       T(190, 128, '1% AEP check flood', 'y', 7) + T(450, 196, 'roadway', 'm sm', 2) +
       Arrow(420, 120, 480, 120, 'y', 8) + T(660, 128, 'where does it go, and who does it reach?', 'y sm', 8);
   } };
@@ -153,7 +153,7 @@
     s += Rise('M286,180 H614 L550,240 H350 Z', 'b', 2) +
       Dim(450, 180, 450, 240, 'k', 4) + T(464, 216, 'depth d', 'k sm', 4, 'start') +
       Dash('M614,180 H760', 'm', 5) + Dim(750, 100, 750, 180, 'g', 5) + T(764, 146, 'freeboard', 'g sm', 5, 'start') +
-      Arrow(370, 256, 530, 256, 'y', 6) + T(450, 282, '<tspan class="y">τ</tspan> = γ · d · S   must be less than what the lining can take', 'k sm', 7) +
+      Arrow(370, 256, 530, 256, 'y', 6) + T(450, 282, 'shear = 62.4 × d × S   must be less than what the lining can take', 'k sm', 7) +
       T(130, 86, 'road side', 'm sm', 0) + T(770, 86, 'right-of-way side', 'm sm', 0);
     return s;
   } };
@@ -521,7 +521,7 @@
       x = 110 + i * 125; c = i === 5 ? 'r' : i === 4 ? 'y' : 'b';
       s += Rise('M' + x + ',250 v' + (-hts[i]) + ' h70 v' + hts[i] + ' Z', c, i + 1) + T(x + 35, 250 - hts[i] - 10, aep[i], c === 'b' ? 'k' : c, i + 1) + T(x + 35, 274, yr[i] + '-year', 'm sm', i + 1);
     }
-    return s + T(645, 62, 'freeway culverts and bridges', 'y sm', 7, 'end') + T(770, 32, 'check flood', 'r sm', 7) + T(450, 306, 'Bar heights are illustrative.', 'm sm', 8);
+    return s + T(700, 62, 'freeway culverts and bridges', 'y sm', 7, 'end') + T(770, 32, 'check flood', 'r sm', 7) + T(450, 306, 'Bar heights are illustrative.', 'm sm', 8);
   } };
   FIG['x-froude'] = { h: 300, cap: 'Two ways water can carry the same flow. Which one you have decides the direction of the calculation.', draw: function () {
     return L('M60,230 H420 M480,230 H840', 'e', 0) +
