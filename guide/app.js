@@ -91,13 +91,35 @@
     return { done: d, total: n };
   }
 
-  var Logic = { cheatRows: cheatRows, reviewList: reviewList, reviewProgress: reviewProgress, stepKey: stepKey, topicById: topicById, progress: progress, overall: overall, search: search, KEY: KEY };
+  /* A lesson is a topic's drawings played in order: the main drawing, the extra ones, then the worked-example drawings.
+     Each walk-through step is one caption. Times are a reading pace: about 55 ms a character, never under 2.6 s. */
+  function lessonFor(topic) {
+    var GF = root.GuideFigures || (typeof require === 'function' ? require('./figures.js') : null);
+    if (!GF) return null;
+    var ids = [];
+    if (GF.svg(topic.id)) ids.push(topic.id);
+    (GF.extra[topic.id] || []).forEach(function (x) { if (ids.indexOf(x) < 0) ids.push(x); });
+    (topic.examples || []).forEach(function (ex) { if (ex.fig && ids.indexOf(ex.fig) < 0) ids.push(ex.fig); });
+    var segs = [{ kind: 'title', text: topic.title + '. ' + topic.blurb, part: -1, step: -1 }], parts = [];
+    ids.forEach(function (id, pi) {
+      var f = GF.svg(id);
+      if (!f || !f.story) return;
+      parts.push({ id: id, caption: f.caption, steps: f.story.length });
+      f.story.forEach(function (st, k) { segs.push({ kind: 'step', text: st[1], part: parts.length - 1, step: k }); });
+    });
+    if (!parts.length) return null;
+    var ms = 0;
+    segs.forEach(function (g) { g.ms = Math.max(2600, 1100 + 55 * g.text.length); ms += g.ms; });
+    return { topic: topic.id, parts: parts, segs: segs, ms: ms, minutes: Math.max(1, Math.round(ms / 60000)) };
+  }
+
+  var Logic = { lessonFor: lessonFor, cheatRows: cheatRows, reviewList: reviewList, reviewProgress: reviewProgress, stepKey: stepKey, topicById: topicById, progress: progress, overall: overall, search: search, KEY: KEY };
   root.GuideLogic = Logic;
   if (typeof module !== 'undefined' && module.exports) module.exports = Logic;
   if (typeof document === 'undefined') return;
 
   /* ---------- state ---------- */
-  var state = { done: {}, project: '', last: '', notes: '', review: {}, skip: {} };
+  var state = { done: {}, project: '', last: '', notes: '', review: {}, skip: {}, model: {}, voice: false };
   try {
     var raw = JSON.parse(localStorage.getItem(KEY) || '{}');
     if (raw && typeof raw === 'object') {
@@ -107,6 +129,8 @@
       if (typeof raw.notes === 'string') state.notes = raw.notes;
       if (raw.review && typeof raw.review === 'object') state.review = raw.review;
       if (raw.skip && typeof raw.skip === 'object') state.skip = raw.skip;
+      if (raw.model && typeof raw.model === 'object') state.model = raw.model;
+      state.voice = raw.voice === true;
     }
   } catch (e) {}
   function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
@@ -160,7 +184,9 @@
       el('li', null, [el('a', { href: '#record', class: view === 'record' ? 'on' : null }, [el('span', { class: 'g-nav-t', text: 'Project record' })])]),
       el('li', null, [el('a', { href: '#case', class: view === 'cases' ? 'on' : null }, [el('span', { class: 'g-nav-t', text: 'Case studies' })])]),
       el('li', null, [el('a', { href: '#cheat', class: view === 'cheat' ? 'on' : null }, [el('span', { class: 'g-nav-t', text: 'Cheat sheets' })])]),
-      el('li', null, [el('a', { href: '#review', class: view === 'review' ? 'on' : null }, [el('span', { class: 'g-nav-t', text: 'Plan review helper' })])])
+      el('li', null, [el('a', { href: '#review', class: view === 'review' ? 'on' : null }, [el('span', { class: 'g-nav-t', text: 'Plan review helper' })])]),
+      el('li', null, [el('a', { href: '#models', class: view === 'models' ? 'on' : null }, [el('span', { class: 'g-nav-t', text: 'Model checklists and warnings' })])]),
+      el('li', null, [el('a', { href: '#lesson', class: view === 'lesson' ? 'on' : null }, [el('span', { class: 'g-nav-t', text: 'Lessons' })])])
     ]));
     if (current && navFor !== current.id) { navFor = current.id; navOpen = {}; navOpen[current.phase] = 1; }
     G.phases.forEach(function (p, i) {
@@ -223,7 +249,7 @@
   }
   /* The chalkboard drawing. The SVG text comes from guide/figures.js (our own file), never from the person. */
   var watcher = null, openFull = null;
-  function drawFigure(fig, first) {
+  function drawFigure(fig, first, quiet) {
     var NS = 'http://www.w3.org/2000/svg';
     var svg = document.createElementNS(NS, 'svg');
     svg.setAttribute('viewBox', '0 0 ' + fig.width + ' ' + fig.height);
@@ -314,7 +340,9 @@
     kids.push(el('figcaption', null, [el('span', { text: fig.caption }), el('span', { class: 'g-figbtn' }, [zoom, again])]));
     var box = el('figure', { class: 'card g-fig', id: first ? 'figure' : null }, kids);
     /* Draw when the board scrolls into view, so drawings lower on the page are not missed. */
-    if (watcher) { box.gPlay = play; watcher.observe(box); } else play();
+    box.gGo = go; box.gPlay = play;
+    if (quiet) return box;
+    if (watcher) watcher.observe(box); else play();
     return box;
   }
 
@@ -412,10 +440,12 @@
         el('a', { class: 'g-btn', href: '#record', text: 'Project record (' + o.done + ' of ' + o.total + ')' })
       ])
     ]));
-    out.appendChild(card('Put it to work', 'three ways to use the guide on a live job', [el('div', { class: 'g-tools' }, [
+    out.appendChild(card('Put it to work', 'five ways to use the guide on a live job', [el('div', { class: 'g-tools' }, [
       el('a', { class: 'g-tool', href: '#case' }, [el('b', { text: 'Case studies' }), el('span', { text: 'Three sample projects followed from scoping to the final report, every number worked.' })]),
       el('a', { class: 'g-tool', href: '#cheat' }, [el('b', { text: 'Cheat sheets' }), el('span', { text: 'The key numbers for each phase on one printable page, each with its source.' })]),
-      el('a', { class: 'g-tool', href: '#review' }, [el('b', { text: 'Plan review helper' }), el('span', { text: 'A pre-submittal checklist built from the comments reviewers write most.' })])
+      el('a', { class: 'g-tool', href: '#review' }, [el('b', { text: 'Plan review helper' }), el('span', { text: 'A pre-submittal checklist built from the comments reviewers write most.' })]),
+      el('a', { class: 'g-tool', href: '#lesson' }, [el('b', { text: 'Lessons' }), el('span', { text: 'Every topic as a short narrated walk through its drawings. Press play and watch.' })]),
+      el('a', { class: 'g-tool', href: '#models' }, [el('b', { text: 'Model checklists and warnings' }), el('span', { text: 'What to gather before HEC-RAS, HY-8 or SWMM, and what their warnings mean.' })])
     ])], 'g-work3'));
     var grid = el('div', { class: 'g-phases' });
     G.phases.forEach(function (p, i) {
@@ -588,6 +618,140 @@
     window.print();
   }
 
+  /* ---------- before you model, and what the warnings mean ---------- */
+  function progFor(topicId) {
+    var M = root.GuideModels, hit = null;
+    if (M) M.programs.forEach(function (p) { if (!hit && p.topics[0] === topicId || (!hit && p.id === 'hecras' && topicId === 'hecras-2d')) hit = p; });
+    return hit;
+  }
+  function drawModels(id) {
+    var out = $('out'); out.textContent = '';
+    var M = root.GuideModels, pg = null;
+    if (!M) return;
+    M.programs.forEach(function (p) { if (p.id === id) pg = p; });
+    if (!pg) {
+      out.appendChild(head('Model checklists and warnings', 'Before you open the software', 'For each program: what to gather first, the settings reviewers look at first, and what the common warnings mean.', [
+        el('p', { class: 'flag', text: 'Rows tagged Practice are common practice, not quotes from the program manuals. Message wording changes between versions, so warnings are described, not quoted.' })
+      ]));
+      M.programs.forEach(function (p) {
+        out.appendChild(el('a', { class: 'card g-hit g-caselink', href: '#models/' + p.id }, [
+          el('h3', null, [p.name]), el('p', { class: 'g-plain', text: p.blurb }),
+          el('p', { class: 'g-pcount', text: p.gather.length + ' things to gather · ' + p.settings.length + ' settings · ' + p.warnings.length + ' warnings explained' })
+        ]));
+      });
+      return;
+    }
+    var count = el('span', { class: 'g-count' });
+    function tally() { var d = 0, n = pg.gather.length + pg.settings.length; pg.gather.concat(pg.settings).forEach(function (r, i) { if (state.model[pg.id + ':' + i]) d++; }); count.textContent = d + ' of ' + n + ' ready'; }
+    out.appendChild(head('Before you model · ' + pg.name, pg.name + ': checklist and warnings', pg.blurb, [
+      el('div', { class: 'g-actions' }, [count, el('a', { class: 'g-btn', href: '#models', text: 'All programs' }), el('button', { type: 'button', class: 'g-btn', text: 'Print', on: { click: function () { window.print(); } } })]),
+      el('p', { class: 'flag', text: 'Click a source tag to open the page it was read from. Rows tagged Practice are common practice, not quotes from the manual: confirm them against your program version.' })
+    ]));
+    function checks(title, small, rows, offset) {
+      var ul = el('ul', { class: 'g-rv g-mdl' });
+      rows.forEach(function (r, i) {
+        var key = pg.id + ':' + (offset + i), idd = 'md-' + pg.id + '-' + (offset + i);
+        var box = el('input', { type: 'checkbox', id: idd, checked: !!state.model[key], on: { change: function () { if (box.checked) state.model[key] = 1; else delete state.model[key]; save(); li.classList.toggle('done', box.checked); tally(); } } });
+        var li = el('li', { class: state.model[key] ? 'done' : null }, [box, el('label', { for: idd }, [el('b', { text: r[0] }), el('span', { text: r[1] })]), el('div', { class: 'g-mdsrc' }, [srcChip(r[2], r[3])])]);
+        ul.appendChild(li);
+      });
+      return card(title, small, [ul], 'g-mdlcard');
+    }
+    var c1 = checks('Gather this first', 'before the first screen', pg.gather, 0); c1.id = 'gather';
+    var c2 = checks('Settings reviewers check first', 'set them on purpose and write them down', pg.settings, pg.gather.length); c2.id = 'settings';
+    var wl = el('div', { class: 'g-warns' }, pg.warnings.map(function (w) {
+      return el('div', { class: 'g-warn' }, [
+        el('h4', null, [w[0]]),
+        el('p', null, [el('i', { text: 'What it means' }), w[1]]),
+        el('p', null, [el('i', { text: 'What to do' }), w[2]]),
+        srcChip(w[3], w[4])
+      ]);
+    }));
+    var c3 = card('Warnings and what they mean', pg.warnings.length + ' common ones', [wl], 'g-warncard'); c3.id = 'warnings';
+    out.appendChild(c1); out.appendChild(c2); out.appendChild(c3);
+    out.appendChild(el('div', { class: 'card g-seealso' }, [el('h3', null, ['Read the topics']), el('div', { class: 'g-shelf' }, pg.topics.map(function (tid) { return el('a', { href: '#' + tid, text: topicById(tid).title }); }))]));
+    out.insertBefore(el('nav', { class: 'g-toc', 'aria-label': 'On this page' }, [el('span', { text: 'On this page' })].concat([['Gather', c1], ['Settings', c2], ['Warnings', c3]].map(function (x) {
+      return el('button', { type: 'button', text: x[0], on: { click: function () { x[1].scrollIntoView({ behavior: 'smooth', block: 'start' }); } } });
+    }))), out.children[1]);
+    tally();
+  }
+
+  /* ---------- lessons: a topic's drawings played back with captions and optional narration ---------- */
+  var lessonStop = null;
+  function drawLessons(id) {
+    var out = $('out'); out.textContent = '';
+    var t = topicById(id), L = t && lessonFor(t), GF = root.GuideFigures;
+    if (!L) {
+      out.appendChild(head('Lessons', 'Watch a topic instead of reading it', 'Each lesson plays a topic\'s drawings in order with captions. Turn narration on to have it read aloud.', []));
+      G.phases.forEach(function (p, i) {
+        var links = [];
+        topicsIn(p.id).forEach(function (tt) { var l = lessonFor(tt); if (l) links.push(el('li', null, [el('a', { href: '#lesson/' + tt.id }, [el('b', { text: '▶  ' + tt.title }), el('span', { text: l.parts.length + (l.parts.length === 1 ? ' drawing' : ' drawings') + ' · about ' + l.minutes + ' min' })])])); });
+        if (links.length) out.appendChild(el('div', { class: 'card g-phase g-lessonlist' }, [el('h3', null, [el('span', { class: 'g-pn', text: String(i + 1) }), p.name]), el('ul', null, links)]));
+      });
+      return;
+    }
+    var idx = G.topics.indexOf(t), nextT = null, k;
+    for (k = idx + 1; k < G.topics.length; k++) if (lessonFor(G.topics[k])) { nextT = G.topics[k]; break; }
+    var figs = L.parts.map(function (p) { var b = drawFigure(GF.svg(p.id), false, true); b.classList.add('g-lfig'); b.hidden = true; return b; });
+    var cap = el('p', { class: 'g-lcap', 'aria-live': 'polite' }), where = el('span', { class: 'g-lwhere' });
+    var titleCard = el('div', { class: 'g-ltitle' }, [el('small', { text: 'Lesson · ' + phaseOf(t.phase).name }), el('b', { text: t.title }), el('span', { text: L.parts.length + (L.parts.length === 1 ? ' drawing' : ' drawings') + ' · about ' + L.minutes + ' min' })]);
+    var endCard = el('div', { class: 'g-ltitle g-lend', hidden: true }, [el('small', { text: 'End of the lesson' }), el('b', { text: t.title }),
+      el('span', { class: 'g-lendbtn' }, [el('a', { class: 'g-btn', href: '#' + t.id, text: 'Open the topic' }), nextT ? el('a', { class: 'g-btn g-primary', href: '#lesson/' + nextT.id, text: 'Next lesson: ' + nextT.title }) : null])]);
+    var bar = el('div', { class: 'g-lbar' }, L.segs.map(function () { return el('i'); }));
+    var at = -1, playing = false, timer = null, speed = 1, token = 0;
+    var bPlay = el('button', { type: 'button', class: 'g-replay g-go', id: 'lplay', text: '▶ Play' });
+    var bBack = el('button', { type: 'button', class: 'g-replay', id: 'lback', text: 'Back' });
+    var bNext = el('button', { type: 'button', class: 'g-replay', id: 'lnext', text: 'Next' });
+    var canSpeak = typeof root.speechSynthesis !== 'undefined' && typeof root.SpeechSynthesisUtterance === 'function';
+    var bVoice = canSpeak ? el('button', { type: 'button', class: 'g-replay', id: 'lvoice', 'aria-pressed': state.voice ? 'true' : 'false', text: state.voice ? 'Narration on' : 'Narration off' }) : null;
+    var bSpeed = el('button', { type: 'button', class: 'g-replay', id: 'lspeed', text: 'Speed 1×' });
+    function hush() { if (timer) { clearTimeout(timer); timer = null; } token++; if (canSpeak) { try { root.speechSynthesis.cancel(); } catch (e) {} } }
+    function showSeg(i) {
+      at = i; var g = L.segs[i], j;
+      for (j = 0; j < bar.children.length; j++) bar.children[j].className = j < i ? 'past' : j === i ? 'now' : '';
+      titleCard.hidden = g.kind !== 'title'; endCard.hidden = true;
+      figs.forEach(function (f, pi) { f.hidden = pi !== g.part; });
+      if (g.kind === 'step') figs[g.part].gGo(g.step);
+      cap.textContent = g.kind === 'title' ? t.blurb : g.text;
+      where.textContent = g.kind === 'title' ? 'Start' : 'Drawing ' + (g.part + 1) + ' of ' + L.parts.length + ' · step ' + (g.step + 1) + ' of ' + L.parts[g.part].steps;
+      bBack.disabled = i < 1;
+    }
+    function finish() {
+      hush(); playing = false; bPlay.textContent = '↺ Play again';
+      figs.forEach(function (f) { f.hidden = true; }); titleCard.hidden = true; endCard.hidden = false;
+      cap.textContent = nextT ? 'That is the lesson. The next one is ' + nextT.title + '.' : 'That is the last lesson.';
+      where.textContent = 'Done'; at = L.segs.length;
+      for (var j = 0; j < bar.children.length; j++) bar.children[j].className = 'past';
+    }
+    function queue() {
+      var g = L.segs[at], mine = ++token, wait = g.ms / speed, done = false;
+      function next() { if (done || mine !== token || !playing) return; done = true; if (timer) { clearTimeout(timer); timer = null; } if (at + 1 < L.segs.length) { showSeg(at + 1); queue(); } else finish(); }
+      if (state.voice && canSpeak) {
+        var u = new root.SpeechSynthesisUtterance(g.kind === 'title' ? g.text : g.text);
+        u.rate = speed; u.lang = 'en-US';
+        u.onend = function () { setTimeout(next, 500); };
+        try { root.speechSynthesis.speak(u); } catch (e) {}
+        timer = setTimeout(next, wait * 2.5 + 2000);   /* in case the browser never reports the end of speech */
+      } else timer = setTimeout(next, wait);
+    }
+    function play() { if (at >= L.segs.length - 0 || at < 0) showSeg(0); playing = true; bPlay.textContent = '❚❚ Pause'; hush(); queue(); }
+    function pause() { playing = false; hush(); bPlay.textContent = '▶ Play'; }
+    function jump(i) { var was = playing; hush(); if (i >= L.segs.length) { finish(); return; } showSeg(Math.max(0, i)); if (was) { playing = true; queue(); } }
+    bPlay.addEventListener('click', function () { if (playing) pause(); else play(); });
+    bBack.addEventListener('click', function () { jump(Math.min(at, L.segs.length) - 1); });
+    bNext.addEventListener('click', function () { jump(at + 1); });
+    if (bVoice) bVoice.addEventListener('click', function () { state.voice = !state.voice; save(); bVoice.textContent = state.voice ? 'Narration on' : 'Narration off'; bVoice.setAttribute('aria-pressed', state.voice ? 'true' : 'false'); if (playing) { hush(); queue(); } else hush(); });
+    bSpeed.addEventListener('click', function () { speed = speed === 1 ? 1.25 : speed === 1.25 ? 1.5 : speed === 1.5 ? 0.75 : 1; bSpeed.textContent = 'Speed ' + speed + '×'; if (playing) { hush(); queue(); } });
+    lessonStop = function () { playing = false; hush(); lessonStop = null; };
+    out.appendChild(head('Lesson · ' + phaseOf(t.phase).name, t.title, t.blurb, [el('div', { class: 'g-actions' }, [el('a', { class: 'g-btn', href: '#' + t.id, text: 'Open the topic' }), el('a', { class: 'g-btn', href: '#lesson', text: 'All lessons' })])]));
+    out.appendChild(el('div', { class: 'card g-lesson', id: 'lesson' }, [
+      bar, el('div', { class: 'g-lstage' }, [titleCard, endCard].concat(figs)),
+      el('div', { class: 'g-lcapbox' }, [where, cap]),
+      el('div', { class: 'g-lctl' }, [bBack, bPlay, bNext, el('span', { class: 'g-lgap' }), bVoice, bSpeed])
+    ]));
+    showSeg(0);
+  }
+
   /* ---------- plan review helper ---------- */
   function drawReview() {
     var out = $('out'); out.textContent = '';
@@ -646,6 +810,8 @@
         pr.total ? el('button', { type: 'button', class: 'g-btn g-primary', id: 'openchk', text: 'Checklist', on: { click: function () { pop($('steps')); } } }) : null,
         pr.total ? el('span', { class: 'g-count', id: 'count', text: pr.done + ' of ' + pr.total + ' steps checked' }) : null,
         el('button', { type: 'button', class: 'g-btn', id: 'openref', text: 'References (' + t.refs.length + ')', on: { click: function () { pop($('sources')); } } }),
+        lessonFor(t) ? el('a', { class: 'g-btn', id: 'openlesson', href: '#lesson/' + t.id, text: '▶ Watch the lesson (' + lessonFor(t).minutes + ' min)' }) : null,
+        progFor(t.id) ? el('a', { class: 'g-btn', href: '#models/' + progFor(t.id).id, text: progFor(t.id).name + ' checklist and warnings' }) : null,
         el('button', { type: 'button', class: 'g-btn', text: 'Print this topic', on: { click: function () { window.print(); } } })
       ])
     ]));
@@ -865,7 +1031,8 @@
   function show() {
     var parts = decodeURIComponent(location.hash.replace(/^#/, '')).split('/'), id = parts[0], sec = parts[1];
     var q = $('q').value.trim(), t = topicById(id);
-    view = t ? 'topic' : id === 'record' ? 'record' : id === 'case' ? 'cases' : id === 'cheat' ? 'cheat' : id === 'review' ? 'review' : 'home';
+    view = t ? 'topic' : id === 'record' ? 'record' : id === 'case' ? 'cases' : id === 'cheat' ? 'cheat' : id === 'review' ? 'review' : id === 'models' ? 'models' : id === 'lesson' ? 'lesson' : 'home';
+    if (lessonStop) lessonStop();
     if (popClose) popClose();
     if (t) { state.last = t.id; save(); }
     document.documentElement.setAttribute('data-gview', q ? 'search' : view);
@@ -875,11 +1042,13 @@
     else if (view === 'cases') drawCases(sec);
     else if (view === 'cheat') drawCheat();
     else if (view === 'review') drawReview();
+    else if (view === 'models') drawModels(sec);
+    else if (view === 'lesson') drawLessons(sec);
     else if (view === 'home') drawHome();
     else drawTopic(t);
-    document.title = (t ? t.title : ({ record: 'Project record', cases: 'Case studies', cheat: 'Cheat sheets', review: 'Plan review helper' })[view] || 'Home') + ' – Drainage Design Guide';
+    document.title = (t ? t.title : ({ record: 'Project record', cases: 'Case studies', cheat: 'Cheat sheets', review: 'Plan review helper', models: 'Model checklists and warnings', lesson: 'Lessons' })[view] || 'Home') + ' – Drainage Design Guide';
     drawDock(t);
-    var target = sec && !q && view !== 'cases' ? document.getElementById(sec) : null;
+    var target = sec && !q && view === 'topic' ? document.getElementById(sec) : null;
     if (target && target.classList.contains('g-popsrc')) { pop(target); return false; }
     if (target) target.scrollIntoView({ block: 'start' });
     return !!target;

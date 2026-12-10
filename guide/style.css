@@ -353,6 +353,43 @@ html.ht-chalk .card table.g-rules tbody tr.g-chtopic th { font: 400 17px/1.3 var
   .g-cc { break-inside: avoid; }
 }
 
+/* ---------- model checklists and warnings ---------- */
+.g-mdl li { grid-template-columns: 26px 1fr auto; align-items: start; }
+.g-mdl label span { font: 400 14.5px/1.5 var(--ht-font); font-style: normal; }
+.g-mdsrc { padding-top: 1px; }
+.g-warns { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 12px; }
+.g-warn { padding: 14px 16px 12px; border: 1px solid var(--line); border-left: 3px solid var(--caution); border-radius: 0 12px 12px 0; background: var(--surface-2, transparent); }
+.g-warn h4 { margin: 0 0 8px; font: 400 18px/1.3 var(--hc-serif); color: var(--ink); }
+.g-warn p { margin: 0 0 8px; font-size: 14.5px; line-height: 1.5; }
+.g-warn p i { display: block; font: 600 11px/1.4 var(--ht-font); font-style: normal; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+html.ht-chalk .card.g-seealso h3 { margin-bottom: 10px; }
+
+/* ---------- lessons ---------- */
+html.ht-chalk .card.g-lesson { padding: 14px 16px 14px; background: var(--hc-board); border-color: #2c2f35; }
+.g-lbar { display: flex; gap: 3px; margin-bottom: 12px; }
+.g-lbar i { flex: 1; height: 4px; border-radius: 2px; background: #33373e; transition: background-color .3s ease; }
+.g-lbar i.past { background: #3f7f90; } .g-lbar i.now { background: #f4d345; }
+.g-lstage { min-height: 200px; display: grid; grid-template-columns: minmax(0, 1fr); }
+.g-lstage > * { min-width: 0; }
+.g-lstage > * { grid-area: 1 / 1; }
+.g-lstage > [hidden] { display: none !important; }
+html.ht-chalk .card.g-fig.g-lfig { margin: 0; padding: 0; border: 0; background: transparent; }
+.g-lfig .g-story, .g-lfig figcaption, .g-lfig .g-swipe { display: none; }
+.g-ltitle { align-self: center; justify-self: center; text-align: center; padding: 50px 20px; display: flex; flex-direction: column; gap: 10px; align-items: center; }
+.g-ltitle small { font: 600 12px/1 var(--ht-font); letter-spacing: .1em; text-transform: uppercase; color: #f4d345; }
+.g-ltitle b { font: 400 40px/1.15 var(--hc-serif); color: #ece6d8; }
+.g-ltitle span { font: italic 400 17px/1.4 var(--hc-serif); color: #b9b3a5; }
+.g-lendbtn { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 8px; font-style: normal; }
+.g-lesson .g-btn { color: #58c4dd; border-color: #3a5a66; } .g-lesson .g-btn.g-primary { color: #101316; background: #58c4dd; border-color: #58c4dd; }
+.g-lcapbox { margin-top: 12px; padding: 12px 16px; border: 1px solid #2c2f35; border-radius: 10px; background: rgba(255, 255, 255, .03); }
+.g-lwhere { display: block; font: 600 11.5px/1 var(--ht-font); letter-spacing: .08em; text-transform: uppercase; color: #f4d345; margin-bottom: 6px; }
+.g-lcap { margin: 0; font: 400 21px/1.45 var(--hc-serif); color: #ece6d8; min-height: 2.9em; }
+.g-lctl { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+.g-lgap { flex: 1; }
+.g-replay[aria-pressed="true"] { background: rgba(244, 211, 69, .14); border-color: #f4d345; color: #f4d345; }
+.g-lessonlist li a b { font-weight: 600; }
+@media print { .g-lctl, .g-lbar { display: none; } }
+
 /* ---------- phones ---------- */
 .g-pan { display: block; }
 .g-swipe, .g-zoom, .g-dock { display: none; }
@@ -556,4 +593,16 @@ html.ht-chalk .card table.g-rules tbody tr.g-chtopic th { font: 400 17px/1.3 var
   .g-rv label b { font-size: 16px; } .g-rv label span { font-size: 15px; }
   .g-rvskip { font-size: 15px; min-height: 40px; } .g-rvskip input { width: 22px; height: 22px; }
   .g-set tbody th { width: auto; }
+}
+@media (max-width: 700px), (max-width: 950px) and (pointer: coarse) {
+  .g-mdl li { grid-template-columns: 34px 1fr; }
+  .g-mdsrc { grid-column: 2; margin-top: 8px; }
+  .g-warns { grid-template-columns: 1fr; }
+  html.ht-chalk .card.g-lesson { padding: 10px; margin-left: -4px; margin-right: -4px; }
+  .g-ltitle { padding: 30px 8px; } .g-ltitle b { font-size: 28px; }
+  .g-lcap { font-size: 18px; min-height: 4.4em; }
+  .g-lctl { flex-wrap: wrap; } .g-lctl .g-go { flex: 1; } .g-lgap { flex-basis: 100%; height: 0; }
+  .g-lessonlist.g-phase ul { display: block; }
+  html.ht-chalk .card.g-lessonlist h3::after { display: none; }
+  html.ht-chalk .card.g-lessonlist h3 { cursor: default; }
 }
