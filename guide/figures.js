@@ -191,7 +191,7 @@
 
   FIG.culverts = { h: 310, cap: 'Headwater builds until it can push the flow through the barrel. Tailwater pushes back from downstream.', draw: function () {
     return crossing() +
-      Rise('M40,260 V200 H368 L330,260 Z', 'b', 3) + Rise('M570,260 L554,235 H860 V260 Z', 'b', 3) +
+      Rise('M40,260 V200 H368 L330,260 Z', 'b', 3) + Rise('M570,260 L554,235 H860 V260 Z', 'b', 6) +
       Flow('M60,240 H338 M338,240 H562 M562,250 H840', 'k', 4) +
       Dim(250, 200, 250, 258, 'y', 5) + T(238, 234, 'HW', 'y', 5, 'end') + T(160, 188, 'headwater', 'y sm', 5) +
       Dim(680, 235, 680, 258, 'g', 6) + T(694, 226, 'TW', 'g', 6, 'start') + T(790, 226, 'tailwater', 'g sm', 6) +
@@ -288,7 +288,25 @@
       T(318, 138, '=', 'k big', 7) + T(582, 138, '=', 'k big', 7) + T(450, 250, '=', 'k big', 7) +
       T(450, 160, 'same flows', 'm sm', 8) + T(450, 180, 'same elevations', 'm sm', 8) + T(450, 200, 'same sizes', 'm sm', 8);
   } };
-  FIG.plans = match; FIG.report = match; FIG.qaqc = match;
+  FIG.plans = match;
+  FIG.report = { h: 300, cap: 'A drainage report answers five questions in order, so someone who never saw the site can follow it.', draw: function () {
+    var names = ['Asked', 'Data', 'Assumed', 'Found', 'Decided'], notes = ['scope and criteria', 'survey, rain, models', 'tailwater, land use', 'existing vs proposed', 'sizes and mitigation'], cs = ['k', 'e', 'y', 'b', 'g'], s = '', i, x;
+    for (i = 0; i < 5; i++) {
+      x = 45 + i * 165;
+      s += Box(x, 80, 140, 66, cs[i], i * 2) + T(x + 70, 120, names[i], cs[i], i * 2) + T(x + 70, 174, notes[i], 'm sm', i * 2 + 1);
+      if (i < 4) s += Arrow(x + 144, 113, x + 161, 113, 'k', i * 2 + 1);
+    }
+    return s + T(450, 248, 'Signed and sealed, and written for the engineer who inherits it.', 'k', 10);
+  } };
+  FIG.qaqc = { h: 300, cap: 'A second engineer checks the work, and every comment is closed with a change you can point to.', draw: function () {
+    return Ring(230, 120, 50, 'b', 0) + T(230, 126, 'designer', 'b', 1) +
+      Ring(670, 120, 50, 'g', 2) + T(670, 126, 'checker', 'g', 3) +
+      Arrow(292, 104, 608, 104, 'k', 4) + T(450, 92, 'calculations, model, sheets', 'k sm', 4) +
+      Arrow(608, 138, 292, 138, 'r', 5) + T(450, 162, 'comments', 'r sm', 5) +
+      Arrow(230, 200, 670, 200, 'y', 6) + T(450, 224, 'fixes, and where to see each one', 'y sm', 6) +
+      L('M690,190 l12,14 l24,-30', 'g thick', 7) +
+      T(450, 276, 'Checked by someone who did not do the work, with initials and date.', 'k', 8);
+  } };
 
 
   FIG.scoping = { h: 300, cap: 'Collect every layer before calculating, and put them all on one vertical datum.', draw: function () {
@@ -617,7 +635,7 @@
       Fill('M176,170 H724 L680,230 H220 Z', 'b', 2) + T(450, 152, 'faster flow', 'b sm', 2) +
       Dash('M220,230 Q450,266 680,230', 'r', 3) + T(450, 306, 'contraction scour: the whole bed lowers', 'r sm', 3) +
       Dash('M328,238 Q360,292 392,238 M508,238 Q540,292 572,238', 'y', 5) + T(450, 70, 'pier scour: a hole at each pier', 'y sm', 5) +
-      Dash('M196,200 Q214,262 262,238', 'g', 6) + T(136, 262, 'abutment scour', 'g sm', 6) + T(450, 332, 'Foundations go below the total.', 'k', 7);
+      Dash('M196,200 Q214,262 262,238 M704,200 Q686,262 638,238', 'g', 6) + T(136, 262, 'abutment scour', 'g sm', 6) + T(450, 332, 'Foundations go below the total.', 'k', 7);
   } };
   FIG['x-lowchord'] = { h: 290, cap: 'Freeboard is the gap between design high water and the underside of the bridge.', draw: function () {
     return Box(120, 70, 660, 34, 'k', 0) + T(450, 58, 'bridge deck and beams', 'm sm', 0) + T(792, 110, 'low chord', 'k sm', 1, 'start') +
@@ -670,7 +688,9 @@
     swp3: [[1, 'A construction slope draining to a stream.'], [2, 'Clearing leaves bare soil.'], [3, 'The first rain carries that soil downhill.'], [6, 'A perimeter control at the bottom stops the sediment. It goes in before clearing starts.'], [7, 'Cleaner water passes on to the stream.'], [8, 'As each area is finished it is stabilized, and the source of sediment is gone.']],
     ord: [[0, 'A curbed roadway in plan view.'], [3, 'Catchments: the patches of pavement that drain to each inlet.'], [6, 'Inlets on the curb line, each a node in the model.'], [7, 'Laterals take each inlet to the trunk line.'], [9, 'The trunk carries everything to the outfall, which is the first thing you place.']]
   };
-  STORY.plans = STORY.report = STORY.qaqc = [[1, 'The model is where the numbers are born.'], [3, 'The report explains them.'], [5, 'The plan sheets build them.'], [8, 'The same flows, elevations and sizes must appear in all three. Pick ten and trace them.']];
+  STORY.plans = [[1, 'The model is where the numbers are born.'], [3, 'The report explains them.'], [5, 'The plan sheets build them.'], [8, 'The same flows, elevations and sizes must appear in all three. Pick ten and trace them.']];
+  STORY.report = [[1, 'Start with what you were asked to do, and the criteria.'], [3, 'Then the data you used: survey, rainfall, earlier models.'], [5, 'Say what you assumed. Reviewers look here first.'], [7, 'Show what you found, existing against proposed.'], [9, 'End with what you decided, and why.'], [10, 'It is signed and sealed, and written for someone who never saw the site.']];
+  STORY.qaqc = [[1, 'The designer finishes the calculations.'], [3, 'A second engineer, who did not do the work, checks them.'], [4, 'Everything goes over: calculations, model and sheets.'], [5, 'Comments come back.'], [6, 'Each one gets a fix, and a note saying where to see it.'], [8, 'The checker confirms the fixes and signs with initials and a date.']];
 
 
   var MORE_STORY = {
@@ -691,7 +711,7 @@
     'x-control': [[2, 'The same culvert, drawn twice.'], [3, 'Sometimes the entrance cannot take water as fast as the barrel could carry it.'], [5, 'That is inlet control. Only the entrance shape and the headwater matter.'], [6, 'Other times the barrel is full and the water downstream pushes back.'], [8, 'That is outlet control. Length, roughness and tailwater all count.'], [9, 'You cannot tell which by looking, so both are computed and the higher headwater governs.']],
     'x-sequence': [[1, 'Start by re-running FEMA\'s own model and matching its published answers.'], [3, 'Bring in better survey or flows if the old ones are out of date.'], [5, 'Correct it to show what is really on the ground today. This is your baseline.'], [7, 'Copy the baseline and add only the project.'], [9, 'The difference between the last two is the project\'s effect.']],
     'review-comments': [[1, 'A submittal comes back from review.'], [3, 'Each mark is a question about one number or one assumption.'], [4, 'Find what caused it. One cause often explains several comments.'], [6, 'Fix the model first, then everything that copies from it.'], [8, 'Then answer plainly: what changed, and where to see it.']],
-    glossary: [[1, 'Picture a hundred years as a hundred squares.'], [3, 'A 1% AEP flood has one chance in a hundred of being exceeded in any single year.'], [5, 'It does not arrive on a schedule.'], [8, 'Over the life of a road the chances add up quickly.']]
+    glossary: [[1, 'Picture one year as a hundred equally likely squares.'], [3, 'A 1% AEP flood has one chance in a hundred of being exceeded in any single year.'], [5, 'It does not arrive on a schedule.'], [8, 'Over the life of a road the chances add up quickly.']]
   };
   Object.keys(MORE_STORY).forEach(function (k) { STORY[k] = MORE_STORY[k]; });
 

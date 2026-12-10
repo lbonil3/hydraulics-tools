@@ -149,7 +149,7 @@ html.ht-chalk .card.g-fig { margin: 0; padding: 14px 16px 10px; background: var(
 .g-board .e { --c: #c29a6c; } .g-board .k { --c: #ece6d8; } .g-board .m { --c: #8f897c; }
 .g-board path, .g-board circle { fill: none; stroke: var(--c); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
 .g-board .thick { stroke-width: 4.5; } .g-board .thin { stroke-width: 1; opacity: .55; }
-.g-board .d { stroke-dasharray: 1; stroke-dashoffset: 0; }
+.g-board .d { stroke-dasharray: 1 1.2; stroke-dashoffset: 0; }
 .g-board .dash { stroke-dasharray: 7 7; }
 .g-board .fill { fill: var(--c); fill-opacity: .22; stroke: none; }
 .g-board .fill.solid { fill-opacity: 1; }
@@ -160,7 +160,8 @@ html.ht-chalk .card.g-fig { margin: 0; padding: 14px 16px 10px; background: var(
 .g-board text tspan { fill: var(--c); }
 .g-board text.sm { font-size: 15.5px; font-style: italic; }
 .g-board text.big { font-size: 30px; } .g-board text.huge { font-size: 44px; }
-@keyframes g-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+/* start a little past the end of the dash: at exactly 1 a round cap leaves a stray dot where the stroke will begin */
+@keyframes g-draw { from { stroke-dashoffset: 1.1; } to { stroke-dashoffset: 0; } }
 @keyframes g-fade { from { opacity: 0; } }
 @keyframes g-rise { from { transform: scaleY(0); opacity: 0; } to { transform: scaleY(1); opacity: 1; } }
 @keyframes g-march { to { stroke-dashoffset: -18; } }
