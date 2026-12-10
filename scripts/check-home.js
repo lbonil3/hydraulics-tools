@@ -19,19 +19,19 @@ if (/<(input|form)\b/i.test(html)) fail('home should not add search or forms');
 if (/recently/i.test(html)) fail('home should not add a recently-used section');
 
 const groups = [
-  { title: 'Design', hrefs: ['guide/index.html', 'rational/index.html', 'drainage/index.html', 'ditch-table/index.html', 'xs-ditch/index.html', 'culvert/index.html', 'culvert-claude/index.html'] },
+  { title: 'Design', hrefs: ['guide/index.html', 'essence/index.html', 'rational/index.html', 'drainage/index.html', 'ditch-table/index.html', 'xs-ditch/index.html', 'culvert/index.html', 'culvert-claude/index.html'] },
   { title: 'Estimating', hrefs: ['bid-cost/index.html', 'bid-estimator/index.html', 'pm/index.html'] },
   { title: 'Pursuits &amp; compliance', hrefs: ['swp3-builder/index.html', 'precert/index.html', 'swp3-game/index.html', 'flow-game/index.html'] },
 ];
 const hrefs = groups.flatMap((g) => g.hrefs);
 /* The two radars moved to their own app (https://lbonil3.github.io/radars/); their folders stay here only as a rollback by direct URL. */
-if (hrefs.length !== 14) fail('expected 14 home cards (radars split, + TxDOT Precertification, + Culvert Claude, + XS Ditch, + Drainage Design Guide), check-home lists ' + hrefs.length);
+if (hrefs.length !== 15) fail('expected 15 home cards (radars split, + TxDOT Precertification, + Culvert Claude, + XS Ditch, + Drainage Design Guide, + Essence of Hydraulics), check-home lists ' + hrefs.length);
 for (const gone of ['opportunity-radar/', 'national-radar/', 'tool-radar', 'tool-national', 'Opportunity Radar', 'National Radar']) {
   if (html.includes(gone)) fail('removed radar card is back on home: ' + gone);
 }
 if (/\.tool-(radar|national) \.icon/.test(css)) fail('unused radar icon styles still in home.css');
-const classes = ['tool-guide', 'tool-tc', 'tool-drainage', 'tool-bid-cost', 'tool-bid-estimator', 'tool-pm', 'tool-ditch', 'tool-xs-ditch', 'tool-culvert', 'tool-culvert-claude', 'tool-swp3', 'tool-precert', 'tool-swp3-game', 'tool-flow-game'];
-const names = ['Drainage Design Guide', 'Tc Studio', 'Drainage Studio', 'Bid Cost', 'Bid Estimator', 'Project Tracker', 'Ditch', 'XS Ditch', 'Culvert Studio', 'Culvert Claude', 'SWP3 Builder', 'TxDOT Precertification', 'SWP3 Designer (Game)', 'Storm Designer (Game)'];
+const classes = ['tool-guide', 'tool-essence', 'tool-tc', 'tool-drainage', 'tool-bid-cost', 'tool-bid-estimator', 'tool-pm', 'tool-ditch', 'tool-xs-ditch', 'tool-culvert', 'tool-culvert-claude', 'tool-swp3', 'tool-precert', 'tool-swp3-game', 'tool-flow-game'];
+const names = ['Drainage Design Guide', 'Essence of Hydraulics', 'Tc Studio', 'Drainage Studio', 'Bid Cost', 'Bid Estimator', 'Project Tracker', 'Ditch', 'XS Ditch', 'Culvert Studio', 'Culvert Claude', 'SWP3 Builder', 'TxDOT Precertification', 'SWP3 Designer (Game)', 'Storm Designer (Game)'];
 
 let cursor = 0;
 for (const g of groups) {

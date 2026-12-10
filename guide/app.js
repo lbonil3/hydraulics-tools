@@ -187,7 +187,7 @@
       el('li', null, [el('a', { href: '#review', class: view === 'review' ? 'on' : null }, [el('span', { class: 'g-nav-t', text: 'Plan review helper' })])]),
       el('li', null, [el('a', { href: '#models', class: view === 'models' ? 'on' : null }, [el('span', { class: 'g-nav-t', text: 'Model checklists and warnings' })])]),
       el('li', null, [el('a', { href: '#lesson', class: view === 'lesson' ? 'on' : null }, [el('span', { class: 'g-nav-t', text: 'Lessons' })])]),
-      el('li', null, [el('a', { href: '#essence', class: view === 'essence' ? 'on' : null }, [el('span', { class: 'g-nav-t', text: 'Essence of hydraulics' })])]),
+      el('li', null, [el('a', { href: '../essence/' }, [el('span', { class: 'g-nav-t', text: 'Essence of Hydraulics ↗' })])]),
       el('li', null, [el('a', { href: '#terms', class: view === 'glossary' ? 'on' : null }, [el('span', { class: 'g-nav-t', text: 'Picture glossary' })])])
     ]));
     if (current && navFor !== current.id) { navFor = current.id; navOpen = {}; navOpen[current.phase] = 1; }
@@ -442,9 +442,9 @@
         el('a', { class: 'g-btn', href: '#record', text: 'Project record (' + o.done + ' of ' + o.total + ')' })
       ])
     ]));
-    if (root.GuideEssence) out.appendChild(el('a', { class: 'card g-essdoor', href: '#essence' }, [
-      el('small', { text: 'Start here · ' + root.GuideEssence.chapters.length + ' short chapters' }), el('b', { text: 'Essence of hydraulics' }),
-      el('span', { text: 'The six ideas behind everything in this guide, each built from an empty board. Watch, then drag the drawing yourself.' }), el('i', { text: '▶ Watch chapter 1' })]));
+    if (root.EssenceCatalog) out.appendChild(el('a', { class: 'card g-essdoor', href: '../essence/' }, [
+      el('small', { text: 'Start here · ' + root.EssenceCatalog.chapters.length + ' narrated chapters' }), el('b', { text: 'Essence of Hydraulics' }),
+      el('span', { text: 'The ideas behind everything in this guide, from rainfall to scour, each built from an empty board in its own app. Watch, then drag the drawing yourself.' }), el('i', { text: '▶ Open the course' })]));
     var glossTile = root.GuideGlossary ? el('a', { class: 'g-tool', href: '#terms' }, [el('b', { text: 'Picture glossary' }), el('span', { text: root.GuideGlossary.terms.length + ' terms in plain language, each with a small moving picture.' })]) : null;
     out.appendChild(card('Put it to work', 'ways to use the guide on a live job', [el('div', { class: 'g-tools' }, [
       el('a', { class: 'g-tool', href: '#case' }, [el('b', { text: 'Case studies' }), el('span', { text: 'Three sample projects followed from scoping to the final report, every number worked.' })]),
@@ -799,125 +799,12 @@
     showSeg(0);
   }
 
-  /* ---------- Essence of hydraulics: one drawing per chapter, driven by numbers (see essence.js) ---------- */
-  function drawEssence(id) {
-    var out = $('out'); out.textContent = '';
-    var E = root.GuideEssence, ch = E && E.byId(id);
-    if (!E) return;
-    if (!ch) {
-      out.appendChild(head('Essence of hydraulics', 'Six ideas, built from nothing', 'Watch these in order before anything else. Each chapter starts with an empty board, builds one idea a piece at a time, lets the equation fall out of the picture, then hands you the drawing to drag. All numbers are made up for teaching.', []));
-      out.appendChild(card('What the colors mean', 'the same in every chapter', [el('ul', { class: 'g-eleg' }, E.legend.map(function (l) { return el('li', { class: 'c-' + l[0] }, [el('i'), l[1]]); }))], 'g-elegcard'));
-      out.appendChild(el('div', { class: 'card g-phase g-lessonlist g-esslist' }, [el('ol', null, E.chapters.map(function (c) {
-        return el('li', null, [el('a', { href: '#essence/' + c.id }, [el('b', { text: c.n + '.  ' + c.title }), el('span', { text: c.blurb + ' About ' + E.minutes(c) + ' min.' })])]);
-      }))]));
-      return;
-    }
-    var nextC = E.chapters[E.chapters.indexOf(ch) + 1] || null, t = topicById(ch.topic), N = ch.beats.length;
-    var calm = root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    svg.setAttribute('viewBox', '0 0 ' + E.W + ' ' + E.H); svg.setAttribute('class', 'g-board g-ess'); svg.setAttribute('role', 'img'); svg.setAttribute('tabindex', '0'); svg.setAttribute('aria-label', ch.title);
-    svg.setAttribute('data-ht-dark-ok', ''); svg.setAttribute('data-chalk-skip', '');
-    var cap = el('p', { class: 'g-lcap', 'aria-live': 'polite' }), where = el('span', { class: 'g-lwhere' }), badge = el('span', { class: 'g-ebadge', hidden: true });
-    var readout = el('div', { class: 'g-eread' }), endBox = el('div', { class: 'g-lendbtn g-eend', hidden: true }, [
-      t ? el('a', { class: 'g-btn', href: '#' + t.id, text: 'Open the topic: ' + t.title }) : null,
-      nextC ? el('a', { class: 'g-btn g-primary', href: '#essence/' + nextC.id, text: 'Next: ' + nextC.title }) : el('a', { class: 'g-btn g-primary', href: '#lesson', text: 'On to the topic lessons' })]);
-    var bar = el('div', { class: 'g-lbar' }, ch.beats.map(function () { return el('i'); }));
-    var bPlay = el('button', { type: 'button', class: 'g-replay g-go', id: 'eplay', text: '▶ Play' });
-    var bBack = el('button', { type: 'button', class: 'g-replay', id: 'eback', text: 'Back' });
-    var bNext = el('button', { type: 'button', class: 'g-replay', id: 'enext', text: 'Next' });
-    var canSpeak = Narrator.can;
-    var bVoice = canSpeak ? el('button', { type: 'button', class: 'g-replay', id: 'evoice', 'aria-pressed': state.voice ? 'true' : 'false', text: state.voice ? 'Narration on' : 'Narration off' }) : null;
-    var bSpeed = el('button', { type: 'button', class: 'g-replay', id: 'espeed', text: 'Speed 1×' });
-    var at = -1, from = E.stateAt(ch, -1), to = from, cur = from, t0 = 0, dur = 1, playing = false, timer = null, token = 0, speed = 1, alive = true, raf = null, dragging = false, lastRead = '';
-    function now() { return root.performance ? root.performance.now() : Date.now(); }
-    function beat() { return ch.beats[at] || {}; }
-    function settled() { return now() >= t0 + dur; }
-    function paint() {
-      var n = now(), f = calm ? 1 : Math.max(0, Math.min(1, (n - t0) / dur));
-      cur = E.mix(from, to, E.ease(f));
-      cur._t = calm ? 0 : n / 1000;
-      cur._h = beat().explore && f >= 1 ? beat().explore : null;
-      svg.innerHTML = ch.render(cur);
-      var rd = ch.read(cur), key = JSON.stringify(rd);
-      if (key !== lastRead) { lastRead = key; readout.textContent = ''; rd.forEach(function (r) { readout.appendChild(el('span', { class: 'c-' + r[2] }, [el('small', { text: r[0] }), el('b', { text: r[1] })])); }); }
-      if (cur._h && !svg.classList.contains('grab')) svg.classList.add('grab'); else if (!cur._h && svg.classList.contains('grab')) svg.classList.remove('grab');
-    }
-    function loop() { if (!alive) return; paint(); if (!calm) raf = root.requestAnimationFrame(loop); }
-    function hush() { if (timer) { clearTimeout(timer); timer = null; } token++; Narrator.stop(); }
-    function clip(i) { return 'audio/essence/' + ch.id + '-' + (i < 9 ? '0' : '') + (i + 1) + '.mp3'; }
-    function readMs(text) { return Math.max(2600, text.split(/\s+/).length * 400); }
-    /* show beat i. A "what if" beat shows its question first, holds, then moves. */
-    function go(i, instant) {
-      hush(); at = i; var b = ch.beats[i], mine = token, hold = b.ask && !instant ? 2400 / speed : 0, j;
-      from = {}; for (j in cur) if (j.charAt(0) !== '_') from[j] = cur[j];
-      to = E.stateAt(ch, i); if (b.explore && instant) from = to;
-      dur = instant || calm ? 1 : (b.ms || 1600) / speed; t0 = now() + hold;
-      for (j = 0; j < bar.children.length; j++) bar.children[j].className = j < i ? 'past' : j === i ? 'now' : '';
-      where.textContent = 'Step ' + (i + 1) + ' of ' + N;
-      badge.hidden = !(b.ask || b.explore); badge.textContent = b.explore ? 'Your turn' : 'What if';
-      badge.className = 'g-ebadge' + (b.explore ? ' turn' : '');
-      cap.textContent = hold ? b.ask : b.say;
-      bBack.disabled = i < 1; bNext.disabled = i >= N - 1; endBox.hidden = i < N - 1;
-      if (i >= N - 1) bPlay.textContent = '↺ Play again';
-      /* the narration (recording or voice) and the reading time both have to finish before the next beat */
-      var voiced = state.voice && canSpeak && !instant, told = !voiced, timed = false, moved = false;
-      function next() {
-        if (moved || mine !== token || !alive || !playing || !told || !timed) return;
-        moved = true; if (timer) { clearTimeout(timer); timer = null; }
-        if (b.explore || i >= N - 1) { playing = false; bPlay.textContent = i >= N - 1 ? '↺ Play again' : '▶ Continue'; return; }
-        go(i + 1);
-      }
-      if (voiced) Narrator.play(clip(i), b.ask ? [b.ask, b.say] : [b.say], speed, function () { if (mine !== token) return; setTimeout(function () { told = true; next(); }, 700); });
-      var wait = hold + (voiced ? dur : Math.max(dur, readMs(b.say) / speed));
-      timer = setTimeout(function () {
-        if (mine !== token || !alive) return;
-        timed = true; next();
-        if (!told) timer = setTimeout(function () { if (mine === token) { told = true; next(); } }, wait * 3 + 20000);   /* in case the end of the narration is never reported */
-      }, wait);
-      if (hold) setTimeout(function () { if (mine === token && alive) cap.textContent = b.say; }, hold);
-      if (calm) paint();
-    }
-    function play() { playing = true; bPlay.textContent = '❚❚ Pause'; go(at >= N - 1 ? 0 : at + 1 > 0 && !settled() ? at : at + 1); }
-    function pause() { playing = false; hush(); bPlay.textContent = '▶ Play'; t0 = Math.min(t0, now()); }
-    bPlay.addEventListener('click', function () { if (playing) pause(); else { if (at >= N - 1) { cur = E.stateAt(ch, -1); } play(); } });
-    bBack.addEventListener('click', function () { if (at > 0) { cur = E.stateAt(ch, at - 2); go(at - 1, false); } });
-    bNext.addEventListener('click', function () { if (at < N - 1) { cur = E.stateAt(ch, at); go(at + 1); } });
-    if (bVoice) bVoice.addEventListener('click', function () { state.voice = !state.voice; save(); bVoice.textContent = state.voice ? 'Narration on' : 'Narration off'; bVoice.setAttribute('aria-pressed', state.voice ? 'true' : 'false'); if (!state.voice) Narrator.stop(); });
-    bSpeed.addEventListener('click', function () { speed = speed === 1 ? 1.25 : speed === 1.25 ? 1.5 : speed === 1.5 ? 0.75 : 1; bSpeed.textContent = 'Speed ' + speed + '×'; });
-    /* explore: drag the yellow dot (or use the arrow keys) */
-    function spot(ev) { var m = svg.getScreenCTM(); if (!m) return null; var q = svg.createSVGPoint(); q.x = ev.clientX; q.y = ev.clientY; return q.matrixTransform(m.inverse()); }
-    function move(x, y) { var H = ch.handles[beat().explore]; H.set(to, x, y); from = to; t0 = 0; if (calm) paint(); }
-    svg.addEventListener('pointerdown', function (ev) {
-      if (!beat().explore || !settled()) return;
-      var q = spot(ev), h = ch.handles[beat().explore].at(cur);
-      if (!q || Math.abs(q.x - h[0]) > 90 || Math.abs(q.y - h[1]) > 90) return;
-      dragging = true; try { svg.setPointerCapture(ev.pointerId); } catch (e) {} ev.preventDefault(); move(q.x, q.y);
-    });
-    svg.addEventListener('pointermove', function (ev) { if (!dragging) return; var q = spot(ev); if (q) move(q.x, q.y); ev.preventDefault(); });
-    function drop() { dragging = false; }
-    svg.addEventListener('pointerup', drop); svg.addEventListener('pointercancel', drop);
-    svg.addEventListener('keydown', function (ev) {
-      var d = { ArrowUp: [0, -8], ArrowDown: [0, 8], ArrowLeft: [-12, 0], ArrowRight: [12, 0] }[ev.key];
-      if (!d || !beat().explore || !settled()) return;
-      var h = ch.handles[beat().explore].at(cur); ev.preventDefault(); move(h[0] + d[0], h[1] + d[1]);
-    });
-    lessonStop = function () { alive = false; playing = false; hush(); if (raf && root.cancelAnimationFrame) root.cancelAnimationFrame(raf); lessonStop = null; };
-    out.appendChild(head('Essence of hydraulics · chapter ' + ch.n + ' of ' + E.chapters.length, ch.title, ch.blurb, [el('div', { class: 'g-actions' }, [el('a', { class: 'g-btn', href: '#essence', text: 'All chapters' }), t ? el('a', { class: 'g-btn', href: '#' + t.id, text: 'Open the topic' }) : null])]));
-    out.appendChild(el('div', { class: 'card g-lesson g-esscard', id: 'essence' }, [
-      bar, el('div', { class: 'g-lstage' }, [svg]), readout,
-      el('div', { class: 'g-lcapbox' }, [el('div', { class: 'g-ewhere' }, [where, badge]), cap, endBox]),
-      el('div', { class: 'g-lctl' }, [bBack, bPlay, bNext, el('span', { class: 'g-lgap' }), bVoice, bSpeed])
-    ]));
-    root.GuideEssencePlayer = { go: function (i, instant) { cur = E.stateAt(ch, i - 1); go(i, instant); if (instant) { t0 = 0; paint(); } }, at: function () { return at; }, state: function () { return cur; }, n: N };
-    go(0); loop();
-  }
-
   /* ---------- glossary: one sentence and one tiny looping drawing per term ---------- */
   function drawGlossary(id) {
     var out = $('out'); out.textContent = '';
     var Z = root.GuideGlossary; if (!Z) return;
     var calm = root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches, live = [], alive = true, last = 0, raf = null;
-    out.appendChild(head('Picture glossary', 'The words, each with a moving picture', Z.terms.length + ' terms you will meet in this guide, in plain language. The wording is the guide\'s own. Colors mean the same as in Essence of hydraulics.', [el('div', { class: 'g-actions' }, [el('a', { class: 'g-btn', href: '#essence', text: 'Essence of hydraulics' }), el('a', { class: 'g-btn', href: '#glossary', text: 'Abbreviations list' })])]));
+    out.appendChild(head('Picture glossary', 'The words, each with a moving picture', Z.terms.length + ' terms you will meet in this guide, in plain language. The wording is the guide\'s own. Colors mean the same as in Essence of Hydraulics.', [el('div', { class: 'g-actions' }, [el('a', { class: 'g-btn', href: '../essence/', text: 'Essence of Hydraulics' }), el('a', { class: 'g-btn', href: '#glossary', text: 'Abbreviations list' })])]));
     var grid = el('div', { class: 'g-gloss' });
     var seen = root.IntersectionObserver ? new root.IntersectionObserver(function (es) { es.forEach(function (e) { e.target.gOn = e.isIntersecting; }); }, { rootMargin: '80px' }) : null;
     Z.terms.forEach(function (x) {
@@ -1000,7 +887,7 @@
         pr.total ? el('span', { class: 'g-count', id: 'count', text: pr.done + ' of ' + pr.total + ' steps checked' }) : null,
         el('button', { type: 'button', class: 'g-btn', id: 'openref', text: 'References (' + t.refs.length + ')', on: { click: function () { pop($('sources')); } } }),
         t.id === 'glossary' && root.GuideGlossary ? el('a', { class: 'g-btn', href: '#terms', text: 'Picture glossary: ' + root.GuideGlossary.terms.length + ' terms that move' }) : null,
-        root.GuideEssence && root.GuideEssence.forTopic(t.id) ? el('a', { class: 'g-btn', id: 'openessence', href: '#essence/' + root.GuideEssence.forTopic(t.id).id, text: '▶ See the idea built from scratch' }) : null,
+        essenceFor(t.id).length ? el('a', { class: 'g-btn', id: 'openessence', href: '../essence/#' + essenceFor(t.id)[0].id, text: '▶ See the idea built from scratch' + (essenceFor(t.id).length > 1 ? ' (' + essenceFor(t.id).length + ' chapters)' : '') }) : null,
         lessonFor(t) ? el('a', { class: 'g-btn', id: 'openlesson', href: '#lesson/' + t.id, text: '▶ Watch the lesson (' + lessonFor(t).minutes + ' min)' }) : null,
         progFor(t.id) ? el('a', { class: 'g-btn', href: '#models/' + progFor(t.id).id, text: progFor(t.id).name + ' checklist and warnings' }) : null,
         el('button', { type: 'button', class: 'g-btn', text: 'Print this topic', on: { click: function () { window.print(); } } })
@@ -1223,12 +1110,17 @@
     });
   }
 
+  /* chapters of Essence of Hydraulics (essence/catalog.js) that teach a topic */
+  function essenceFor(id) { return root.EssenceCatalog ? root.EssenceCatalog.chapters.filter(function (c) { return c.topic === id; }) : []; }
+
   /* ---------- routing ---------- */
   var view = 'topic';
   function show() {
     var parts = decodeURIComponent(location.hash.replace(/^#/, '')).split('/'), id = parts[0], sec = parts[1];
     var q = $('q').value.trim(), t = topicById(id);
-    view = t ? 'topic' : id === 'record' ? 'record' : id === 'case' ? 'cases' : id === 'cheat' ? 'cheat' : id === 'review' ? 'review' : id === 'models' ? 'models' : id === 'lesson' ? 'lesson' : id === 'essence' ? 'essence' : id === 'terms' ? 'glossary' : 'home';
+    view = t ? 'topic' : id === 'record' ? 'record' : id === 'case' ? 'cases' : id === 'cheat' ? 'cheat' : id === 'review' ? 'review' : id === 'models' ? 'models' : id === 'lesson' ? 'lesson' : id === 'terms' ? 'glossary' : 'home';
+    /* Essence of Hydraulics moved to its own app; old links still land there */
+    if (id === 'essence') { location.replace('../essence/' + (sec ? '#' + sec : '')); return; }
     if (lessonStop) lessonStop();
     if (popClose) popClose();
     if (t) { state.last = t.id; save(); }
@@ -1241,11 +1133,10 @@
     else if (view === 'review') drawReview();
     else if (view === 'models') drawModels(sec);
     else if (view === 'lesson') drawLessons(sec);
-    else if (view === 'essence') drawEssence(sec);
     else if (view === 'glossary') drawGlossary(sec);
     else if (view === 'home') drawHome();
     else drawTopic(t);
-    document.title = (t ? t.title : ({ record: 'Project record', cases: 'Case studies', cheat: 'Cheat sheets', review: 'Plan review helper', models: 'Model checklists and warnings', lesson: 'Lessons', essence: 'Essence of hydraulics', glossary: 'Picture glossary' })[view] || 'Home') + ' – Drainage Design Guide';
+    document.title = (t ? t.title : ({ record: 'Project record', cases: 'Case studies', cheat: 'Cheat sheets', review: 'Plan review helper', models: 'Model checklists and warnings', lesson: 'Lessons', glossary: 'Picture glossary' })[view] || 'Home') + ' – Drainage Design Guide';
     drawDock(t);
     var target = sec && !q && view === 'topic' ? document.getElementById(sec) : null;
     if (target && target.classList.contains('g-popsrc')) { pop(target); return false; }

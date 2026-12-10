@@ -364,58 +364,15 @@ ok('index.html loads models.js before app.js', page.indexOf('models.js') > 0 && 
 for (const need of ['function drawModels', 'function drawLessons', "'#lesson/'", "'#models/'", 'SpeechSynthesisUtterance', 'synth.cancel', 'lessonStop']) ok('app.js has ' + need, appSrc.includes(need));
 ok('narration is off until the reader turns it on', /state\.voice = raw\.voice === true/.test(appSrc) && /voice: false/.test(appSrc));
 
-// ---- essence of hydraulics ----
-const E = require(path.join(__dirname, 'essence.js'));
+// ---- Essence of Hydraulics lives in its own app (essence/, tested by essence/test.js); the guide links to it ----
 {
-  const mine = {
-    rain: (p) => ({ Q: p.C * p.i * p.A }),
-    ditch: (p) => { const r = calc.ditches({ Q: p.Q, b: p.b, z: p.z, S: p.S, n: p.n }); return { d: r.d, V: r.V, tau: r.tau }; },
-    gutter: (p) => { const a = calc.inlets({ Q: p.Q, n: p.n, Sx: p.Sx, S: p.S }), LT = calc.ongrade({ Q: p.Q, L: p.L, S: p.S, Sx: p.Sx, n: p.n }).LT, Ef = 1 - Math.pow(1 - Math.min(1, p.L / LT), 1.8); return { T: a.T, d: a.d, Qi: Ef * p.Q, Qb: p.Q - Ef * p.Q }; },
-    pipe: (p) => { const hf = calc['storm-drain']({ Q: p.Q, D: p.D, n: p.n, S: 0.001, L: p.L }).hf; return { hf: hf, least: Math.min(6.3 - p.TW - hf, 6.6 - p.TW - 2 * hf, 6.9 - p.TW - 3 * hf) }; },
-    culvert: (p) => { const h = Math.pow(p.Q / (0.5 * p.D * p.D), 2) / 64.4; return { HW: p.D / 2 + h, V: p.Q / (p.D * p.D) }; },
-    pond: (p) => ({ Vs: 0.5 * p.ti * (p.Qi - p.Qo) })
-  };
-  const bad = /NaN|undefined|Infinity|\[object/;
-  const colors = E.legend.map((l) => l[0]);
-  ok('essence has six chapters in order', E.chapters.length === 6 && E.chapters.every((c, i) => c.n === i + 1));
-  ok('essence legend gives one meaning to each of five colors', colors.length === 5 && new Set(colors).size === 5);
-  for (const ch of E.chapters) {
-    const id = 'essence ' + ch.id;
-    ok(id + ' links to a real topic', ids.includes(ch.topic) && E.forTopic(ch.topic) === ch);
-    ok(id + ' has 9 to 13 beats, each with a sentence', ch.beats.length >= 9 && ch.beats.length <= 13 && ch.beats.every((b) => typeof b.say === 'string' && b.say.length > 30 && /[.?]$/.test(b.say)));
-    ok(id + ' starts from an empty board', ch.render(E.stateAt(ch, -1)).replace(/\s/g, '') === '');
-    ok(id + ' has at least one "what if" and exactly one drag-to-explore beat', ch.beats.filter((b) => b.ask).length >= 1 && ch.beats.filter((b) => b.explore).length === 1);
-    ok(id + ' asks no quiz question (a "what if" is answered at once)', ch.beats.every((b) => !b.ask || (/^What if/.test(b.ask) && b.say.length > 40)));
-    ok(id + ' shows its equation only after the picture is built', ch.beats.findIndex((b) => b.to.e > 0) >= 3);
-    ok(id + ' ends by saying what the simple picture leaves to the real method', ch.beats[ch.beats.length - 1].say.length > 80);
-    ok(id + ' only moves numbers it declared', ch.beats.every((b) => Object.keys(b.to).every((k) => k in ch.init)));
-    let prev = null;
-    ch.beats.forEach((b, i) => {
-      const p = E.stateAt(ch, i), f = ch.facts(p), m = mine[ch.id](p);
-      for (const k of Object.keys(m)) ok(id + ' beat ' + (i + 1) + ': ' + k + ' matches the independent formula', near(f[k], m[k], 1e-6));
-      for (const fr of [0.25, 0.5, 1]) {
-        const q = E.mix(E.stateAt(ch, i - 1), p, E.ease(fr)); q._t = 1.3; q._h = fr === 1 ? b.explore : null;
-        const svg = ch.render(q);
-        ok(id + ' beat ' + (i + 1) + ' draws cleanly at ' + fr, typeof svg === 'string' && !bad.test(svg) && (svg.match(/<text/g) || []).length === (svg.match(/<\/text>/g) || []).length);
-        ok(id + ' beat ' + (i + 1) + ' read-outs are clean at ' + fr, ch.read(q).every((r) => r.length === 3 && !bad.test(r[1]) && colors.concat('k').includes(r[2])));
-      }
-      if (b.explore) {
-        const H = ch.handles[b.explore], q = E.stateAt(ch, i);
-        ok(id + ' explore handle exists and is drawn', !!H && /class="y eh"/.test(ch.render(Object.assign({ _h: b.explore, _t: 0 }, q))));
-        for (const xy of [[-500, -500], [2000, 2000], [450, 250]]) {
-          const r = Object.assign({}, q); H.set(r, xy[0], xy[1]);
-          const at = H.at(r), svg = ch.render(Object.assign({ _t: 0, _h: b.explore }, r));
-          ok(id + ' dragging to ' + xy.join(',') + ' stays on the board with clean numbers', at[0] >= 0 && at[0] <= E.W && at[1] >= 0 && at[1] <= E.H && !bad.test(svg) && !bad.test(JSON.stringify(ch.read(r))));
-        }
-      }
-      (ch.claims || []).filter((c) => c[0] === i).forEach((c) => ok(id + ' beat ' + (i + 1) + ': what the narration says is true of the numbers', c[1](p, f, prev) === true));
-      prev = f;
-    });
-    ok(id + ' backs its "what if" answers with a checked claim', (ch.claims || []).length >= 2);
-  }
-  ok('index.html loads essence.js after deep.js and before app.js', page.indexOf('essence.js') > page.indexOf('deep.js') && page.indexOf('essence.js') < page.indexOf('app.js'));
-  for (const need of ['function drawEssence', "'#essence/'", "id === 'essence'", 'prefers-reduced-motion', 'setPointerCapture', 'ArrowUp']) ok('app.js has ' + need, appSrc.includes(need));
-  ok('essence drawing lets the page scroll except while a handle is offered', /\.g-ess \{ touch-action: pan-y/.test(cssSrc) && /\.g-ess\.grab \{ touch-action: none/.test(cssSrc));
+  const CAT = require(path.join(__dirname, '..', 'essence', 'catalog.js'));
+  ok('the old in-guide essence player is gone', !fs.existsSync(path.join(__dirname, 'essence.js')) && !appSrc.includes('function drawEssence'));
+  ok('old #essence links are sent to the new app', /if \(id === 'essence'\) \{ location\.replace\('\.\.\/essence\/' \+ \(sec \? '#' \+ sec : ''\)\); return; \}/.test(appSrc));
+  ok('the menu, home page and topic pages link to the new app', (appSrc.match(/'\.\.\/essence\/'/g) || []).length >= 3 && appSrc.includes("'../essence/#' + essenceFor(t.id)[0].id"));
+  ok('every essence chapter belongs to a real guide topic', CAT.chapters.every((c) => ids.includes(c.topic)));
+  ok('index.html loads the essence catalog and drawing kit (the picture glossary uses the kit)', page.indexOf('../essence/catalog.js') > 0 && page.indexOf('../essence/essence.js') > page.indexOf('../essence/catalog.js') && page.indexOf('../essence/essence.js') < page.indexOf('glossary.js'));
+  ok('glossary drawing lets the page scroll', /\.g-ess \{ touch-action: pan-y/.test(cssSrc));
 }
 
 // ---- glossary and "why this rule exists" ----
@@ -446,11 +403,11 @@ const E = require(path.join(__dirname, 'essence.js'));
   }
   ok('why notes cover most rules (' + notes + ')', notes === W.count && notes >= 150);
   ok('every topic with design rules has at least one why note', G.topics.filter((t) => (t.criteria || []).length >= 5).every((t) => W.why[t.id] && Object.keys(W.why[t.id]).length >= 2));
-  ok('index.html loads why.js and glossary.js before app.js', page.indexOf('why.js') > 0 && page.indexOf('glossary.js') > page.indexOf('essence.js') && page.indexOf('glossary.js') < page.indexOf('app.js'));
+  ok('index.html loads why.js and glossary.js before app.js', page.indexOf('why.js') > 0 && page.indexOf('glossary.js') > page.indexOf('../essence/essence.js') && page.indexOf('glossary.js') < page.indexOf('app.js'));
   for (const need of ['function drawGlossary', "id === 'terms'", 'g-whybtn', 'not manual text']) ok('app.js has ' + need, appSrc.includes(need));
 }
 
-// ---- narration: voice choice, pauses, recorded files ----
+// ---- lesson narration: voice choice and pauses ----
 {
   const v = (name, lang) => ({ name, lang });
   ok('narration prefers a natural or enhanced voice over the default', L.pickVoice([v('Fred', 'en-US'), v('Samantha (Enhanced)', 'en-US'), v('Albert', 'en-US')]).name === 'Samantha (Enhanced)' && L.pickVoice([v('Microsoft David', 'en-US'), v('Microsoft Aria Online (Natural)', 'en-US')]).name === 'Microsoft Aria Online (Natural)');
@@ -458,14 +415,6 @@ const E = require(path.join(__dirname, 'essence.js'));
   ok('narration is spoken one sentence at a time', L.sentences('It is 0.35 here. Why? Because C fell.').length === 3 && L.sentences('No full stop').length === 1);
   ok('browser voice is slowed and softened', /u\.rate = 0\.9 \* speed/.test(appSrc) && /u\.pitch = 0\.94/.test(appSrc));
   ok('a missing recording falls back to the voice', /a\.onerror = function \(\) \{ missing\[url\] = 1;[^}]*talk\(parts, speed, done\)/.test(appSrc));
-  const N = require(path.join(__dirname, '..', 'scripts', 'narration-script.js')), built = N.build(), rows = N.rows();
-  ok('one recording per beat, named chapter-NN.mp3', rows.length === E.chapters.reduce((a, c) => a + c.beats.length, 0) && rows.every((r) => /^[a-z]+-\d\d\.mp3$/.test(r.file)) && new Set(rows.map((r) => r.file)).size === rows.length);
-  ok('app.js asks for the same file names', /'audio\/essence\/' \+ ch\.id \+ '-' \+ \(i < 9 \? '0' : ''\) \+ \(i \+ 1\) \+ '\.mp3'/.test(appSrc));
-  for (const name of Object.keys(built)) ok('guide/audio/' + name + ' matches the narration in essence.js (run node scripts/narration-script.js)', fs.readFileSync(path.join(__dirname, 'audio', name), 'utf8') === built[name]);
-  const clips = fs.readdirSync(path.join(__dirname, 'audio', 'essence')).filter((f) => /\.mp3$/i.test(f));
-  ok('every recording in guide/audio/essence is one the script asks for', clips.every((f) => rows.some((r) => r.file === f)));
-  ok('recordings are real MP3 files of a sensible size', clips.every((f) => { const b = fs.readFileSync(path.join(__dirname, 'audio', 'essence', f)); return b.length > 20000 && b.length < 1500000 && (b.slice(0, 3).toString() === 'ID3' || (b[0] === 0xff && (b[1] & 0xe0) === 0xe0)); }));
-  ok('what-if recordings carry the question, a pause, then the answer', rows.filter((r) => /\[pause 2 seconds\]/.test(r.text)).length === E.chapters.reduce((a, c) => a + c.beats.filter((b) => b.ask).length, 0));
 }
 
 console.log(fail ? fail + ' FAILED, ' + pass + ' passed' : 'guide ok (' + pass + ' checks)');

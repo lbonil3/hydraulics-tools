@@ -597,7 +597,7 @@
     }
   };
 
-  G.topics.forEach(function (t) {
+  if (G) G.topics.forEach(function (t) {   /* the Essence app loads deep.js for its formulas without the guide content */
     var list = Object.keys(EXAMPLES).filter(function (k) { return EXAMPLES[k].topic === t.id; }).map(function (k) { return EXAMPLES[k]; });
     if (list.length) { t.examples = list; t.example = list[0]; }
     if (CLICKS[t.id]) t.clicks = CLICKS[t.id];
