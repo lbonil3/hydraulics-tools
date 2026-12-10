@@ -1,9 +1,9 @@
 /* Glossary: each term in one plain sentence with a tiny looping drawing (240 by 130).
    draw(w, t): w swings smoothly 0 → 1 → 0 every few seconds, t is the clock in seconds.
-   Colors follow the same legend as essence.js. Definitions are the guide's plain wording, not manual text. */
+   Colors follow the same legend as Essence of Hydraulics (essence/essence.js), whose drawing kit this file borrows. Definitions are the guide's plain wording, not manual text. */
 (function (root) {
   'use strict';
-  var E = root.GuideEssence || (typeof require === 'function' ? require('./essence.js') : null), K = E.kit;
+  var E = root.Essence || (typeof require === 'function' ? require('../essence/essence.js') : null), K = E.kit;
   var P = K.P, M = K.M, arrow = K.arrow, flow = K.flow, dot = K.dot;
   function ground(pts) { return P(M(pts), 'e thick'); }
   function water(pts, a) { return P(M(pts) + ' Z', 'fill b', a == null ? 1 : a) ; }
