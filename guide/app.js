@@ -123,6 +123,8 @@
       ol.appendChild(el('li', null, [a]));
     });
     box.appendChild(ol);
+    var cur = ol.querySelector('.g-stop.on');
+    if (cur && ol.scrollWidth > ol.clientWidth) ol.scrollLeft = cur.parentNode.offsetLeft - (ol.clientWidth - cur.parentNode.offsetWidth) / 2;
   }
 
   /* ---------- side list ---------- */
@@ -195,7 +197,23 @@
         parts[i].classList.toggle('hid', n > upto);
         if (n > from && n <= upto) { parts[i].style.setProperty('--d', ((n - from - 1) * 0.28).toFixed(2) + 's'); parts[i].classList.add('now'); }
       }
+      follow();
       tell();
+    }
+    /* On a phone the drawing is wider than the screen: slide it so the part just drawn is in view. */
+    function follow() {
+      if (pan.scrollWidth <= pan.clientWidth + 2) return;
+      var lo = Infinity, hi = -Infinity, now = svg.querySelectorAll('.now');
+      for (var i = 0; i < now.length; i++) {
+        var b; try { b = now[i].getBBox(); } catch (e) { continue; }
+        if (!b.width && !b.height) continue;
+        lo = Math.min(lo, b.x); hi = Math.max(hi, b.x + b.width);
+      }
+      if (lo > hi) return;
+      var k = pan.scrollWidth / fig.width, left = lo * k - 14, right = hi * k + 14, to;
+      if (right - left > pan.clientWidth) to = left; else to = (left + right - pan.clientWidth) / 2;
+      to = Math.max(0, Math.min(pan.scrollWidth - pan.clientWidth, to));
+      if (pan.scrollTo) pan.scrollTo({ left: to, behavior: 'smooth' }); else pan.scrollLeft = to;
     }
     function tell() {
       if (!story) return;
@@ -205,7 +223,11 @@
       fwd.textContent = at < 0 ? 'Walk me through it' : at === story.length - 1 ? 'Start over' : 'Next';
     }
     var again = el('button', { type: 'button', class: 'g-replay', text: 'Draw it again', on: { click: play } });
-    var kids = [svg];
+    var pan = el('div', { class: 'g-pan' }, [svg]);
+    var zoom = el('button', { type: 'button', class: 'g-replay g-zoom', text: 'Fit to screen', on: { click: function () {
+      var fit = box.classList.toggle('fit'); zoom.textContent = fit ? 'Make it bigger' : 'Fit to screen'; pan.scrollLeft = 0;
+    } } });
+    var kids = [pan, el('p', { class: 'g-swipe', text: 'Slide the drawing sideways to see all of it.' })];
     if (story) {
       said = el('p', { class: 'g-said', id: 'said', 'aria-live': 'polite' });
       count = el('span', { class: 'g-stepn', id: 'stepn' });
@@ -213,7 +235,7 @@
       fwd = el('button', { type: 'button', class: 'g-replay g-go', id: 'stepnext', on: { click: function () { go(at < 0 || at === story.length - 1 ? 0 : at + 1); } } });
       kids.push(el('div', { class: 'g-story' }, [el('div', { class: 'g-storytxt' }, [count, said]), el('div', { class: 'g-storybtn' }, [back, fwd])]));
     }
-    kids.push(el('figcaption', null, [el('span', { text: fig.caption }), again]));
+    kids.push(el('figcaption', null, [el('span', { text: fig.caption }), el('span', { class: 'g-figbtn' }, [zoom, again])]));
     var box = el('figure', { class: 'card g-fig', id: first ? 'figure' : null }, kids);
     /* Draw when the board scrolls into view, so drawings lower on the page are not missed. */
     if (watcher) { box.gPlay = play; watcher.observe(box); } else play();
@@ -566,6 +588,35 @@
     });
   }
 
+  /* ---------- phone: a bar at the bottom of the screen, and the topic list as a sheet ---------- */
+  var dock = null, dPrev, dNext, dMenu;
+  function menu(open) {
+    document.documentElement.classList.toggle('g-menu', open);
+    if (dMenu) { dMenu.setAttribute('aria-expanded', open ? 'true' : 'false'); dMenu.lastChild.textContent = open ? 'Close' : 'Topics'; }
+    if (open) { var on = $('nav').querySelector('a.on'); $('side').scrollTop = on ? Math.max(0, on.offsetTop - 140) : 0; }
+  }
+  function drawDock(t) {
+    if (!dock) {
+      dMenu = el('button', { type: 'button', class: 'g-dk g-dkmenu', 'aria-controls': 'side', 'aria-expanded': 'false', on: { click: function () { menu(!document.documentElement.classList.contains('g-menu')); } } }, [el('i', { text: '☰', 'aria-hidden': 'true' }), el('span', { text: 'Topics' })]);
+      dPrev = el('a', { class: 'g-dk' }, [el('i', { text: '‹', 'aria-hidden': 'true' }), el('span', { text: 'Back' })]);
+      dNext = el('a', { class: 'g-dk' }, [el('span', { text: 'Next' }), el('i', { text: '›', 'aria-hidden': 'true' })]);
+      dock = el('nav', { class: 'g-dock', id: 'dock', 'aria-label': 'Move through the guide' }, [
+        dPrev, dMenu,
+        el('button', { type: 'button', class: 'g-dk', on: { click: function () { menu(false); window.scrollTo({ top: 0, behavior: 'smooth' }); } } }, [el('i', { text: '↑', 'aria-hidden': 'true' }), el('span', { text: 'Top' })]),
+        dNext
+      ]);
+      document.body.appendChild(dock);
+      $('nav').addEventListener('click', function (e) { if (e.target.closest && e.target.closest('a')) menu(false); });
+    }
+    var idx = t ? G.topics.indexOf(t) : -1;
+    var prev = t ? G.topics[idx - 1] : null, next = t ? G.topics[idx + 1] : G.topics[0];
+    if (view === 'record') next = null;
+    [[dPrev, prev || (t ? { id: 'home', title: 'Guide home' } : null)], [dNext, next]].forEach(function (x) {
+      if (x[1]) { x[0].setAttribute('href', '#' + x[1].id); x[0].setAttribute('aria-label', (x[0] === dPrev ? 'Back: ' : 'Next: ') + x[1].title); x[0].classList.remove('off'); x[0].removeAttribute('aria-disabled'); }
+      else { x[0].removeAttribute('href'); x[0].classList.add('off'); x[0].setAttribute('aria-disabled', 'true'); }
+    });
+  }
+
   /* ---------- routing ---------- */
   var view = 'topic';
   function show() {
@@ -579,11 +630,12 @@
     else if (view === 'home') drawHome();
     else drawTopic(t);
     document.title = (t ? t.title : view === 'record' ? 'Project record' : 'Home') + ' – Drainage Design Guide';
+    drawDock(t);
     var target = sec && !q ? document.getElementById(sec) : null;
     if (target) target.scrollIntoView({ block: 'start' });
     return !!target;
   }
-  window.addEventListener('hashchange', function () { $('q').value = ''; if (!show()) window.scrollTo(0, 0); });
+  window.addEventListener('hashchange', function () { menu(false); $('q').value = ''; if (!show()) window.scrollTo(0, 0); });
   $('q').addEventListener('input', show);
   $('proj').value = state.project;
   $('proj').addEventListener('input', function () { state.project = $('proj').value; save(); if (view === 'record') { var h = document.querySelector('.g-title'); if (h) h.textContent = state.project || 'Unnamed project'; } });
@@ -599,6 +651,7 @@
   });
   document.addEventListener('keydown', function (e) {
     if (e.key === '/' && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) { e.preventDefault(); $('q').focus(); }
+    if (e.key === 'Escape') menu(false);
     if (e.key === 'Escape' && document.activeElement === $('q')) { $('q').value = ''; show(); }
   });
   window.addEventListener('beforeprint', function () { var d = document.querySelectorAll('details.g-lib'); for (var i = 0; i < d.length; i++) d[i].open = true; });
