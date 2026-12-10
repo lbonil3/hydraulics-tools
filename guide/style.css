@@ -390,6 +390,37 @@ html.ht-chalk .card.g-fig.g-lfig { margin: 0; padding: 0; border: 0; background:
 .g-lessonlist li a b { font-weight: 600; }
 @media print { .g-lctl, .g-lbar { display: none; } }
 
+/* ---------- essence of hydraulics ---------- */
+.c-b { --c: #58c4dd; } .c-y { --c: #f4d345; } .c-g { --c: #83c167; } .c-r { --c: #fc6255; } .c-e { --c: #c29a6c; } .c-k { --c: #ece6d8; }
+.g-ess { touch-action: pan-y; user-select: none; -webkit-user-select: none; outline: none; border-radius: 8px; }
+.g-ess.grab { touch-action: none; cursor: grab; }
+.g-ess:focus-visible { outline: 2px solid #f4d345; outline-offset: 2px; }
+.g-board.g-ess text { font-size: 24px; } .g-board.g-ess text.sm { font-size: 20px; font-style: italic; } .g-board.g-ess text.eq { font-size: 33px; }
+.g-board.g-ess .ef { stroke-dasharray: 5 13; stroke-width: 2; }
+.g-board.g-ess .eh { stroke-width: 2; }
+.g-eread { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; min-height: 52px; }
+.g-eread span { display: flex; flex-direction: column; gap: 3px; padding: 6px 12px; border: 1px solid #2c2f35; border-radius: 8px; background: rgba(255, 255, 255, .03); }
+.g-eread small { font: 600 10.5px/1 var(--ht-font); letter-spacing: .07em; text-transform: uppercase; color: #8f897c; }
+.g-eread b { font: 400 20px/1.1 var(--hc-serif); color: var(--c); font-variant-numeric: tabular-nums; }
+.g-ewhere { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+.g-ebadge { font: 700 11px/1 var(--ht-font); letter-spacing: .08em; text-transform: uppercase; padding: 4px 8px; border-radius: 99px; color: #101316; background: #f4d345; }
+.g-ebadge.turn { background: #83c167; }
+.g-eend { justify-content: flex-start; margin-top: 12px; }
+.g-eend[hidden] { display: none; }
+.g-eleg { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 22px; }
+.g-eleg li { display: flex; align-items: center; gap: 8px; font-size: 14.5px; }
+.g-eleg i { width: 22px; height: 6px; border-radius: 3px; background: var(--c); }
+html.ht-chalk .card.g-elegcard { background: var(--hc-board); border-color: #2c2f35; color: #ece6d8; }
+html.ht-chalk .card.g-elegcard h3, html.ht-chalk .card.g-elegcard h3 small { color: #ece6d8; }
+.g-esslist ol { list-style: none; margin: 0; padding: 0; }
+html.ht-chalk a.card.g-essdoor { display: flex; flex-direction: column; gap: 6px; padding: 18px 20px; text-decoration: none; background: var(--hc-board); border-color: #2c2f35; transition: border-color .2s ease, transform .2s ease; }
+html.ht-chalk a.card.g-essdoor:hover { border-color: #58c4dd; transform: translateY(-1px); }
+.g-essdoor small { font: 600 11.5px/1 var(--ht-font); letter-spacing: .1em; text-transform: uppercase; color: #f4d345; }
+.g-essdoor b { font: 400 30px/1.15 var(--hc-serif); color: #ece6d8; }
+.g-essdoor span { font: italic 400 16.5px/1.4 var(--hc-serif); color: #b9b3a5; max-width: 62ch; }
+.g-essdoor i { font: 600 14px/1 var(--ht-font); font-style: normal; color: #58c4dd; margin-top: 4px; }
+@media print { .g-eread, .g-essdoor { display: none; } }
+
 /* ---------- phones ---------- */
 .g-pan { display: block; }
 .g-swipe, .g-zoom, .g-dock { display: none; }
