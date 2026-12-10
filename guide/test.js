@@ -462,6 +462,9 @@ const E = require(path.join(__dirname, 'essence.js'));
   ok('one recording per beat, named chapter-NN.mp3', rows.length === E.chapters.reduce((a, c) => a + c.beats.length, 0) && rows.every((r) => /^[a-z]+-\d\d\.mp3$/.test(r.file)) && new Set(rows.map((r) => r.file)).size === rows.length);
   ok('app.js asks for the same file names', /'audio\/essence\/' \+ ch\.id \+ '-' \+ \(i < 9 \? '0' : ''\) \+ \(i \+ 1\) \+ '\.mp3'/.test(appSrc));
   for (const name of Object.keys(built)) ok('guide/audio/' + name + ' matches the narration in essence.js (run node scripts/narration-script.js)', fs.readFileSync(path.join(__dirname, 'audio', name), 'utf8') === built[name]);
+  const clips = fs.readdirSync(path.join(__dirname, 'audio', 'essence')).filter((f) => /\.mp3$/i.test(f));
+  ok('every recording in guide/audio/essence is one the script asks for', clips.every((f) => rows.some((r) => r.file === f)));
+  ok('recordings are real MP3 files of a sensible size', clips.every((f) => { const b = fs.readFileSync(path.join(__dirname, 'audio', 'essence', f)); return b.length > 20000 && b.length < 1500000 && (b.slice(0, 3).toString() === 'ID3' || (b[0] === 0xff && (b[1] & 0xe0) === 0xe0)); }));
   ok('what-if recordings carry the question, a pause, then the answer', rows.filter((r) => /\[pause 2 seconds\]/.test(r.text)).length === E.chapters.reduce((a, c) => a + c.beats.filter((b) => b.ask).length, 0));
 }
 
