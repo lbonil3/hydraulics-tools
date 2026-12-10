@@ -75,6 +75,12 @@
     'streamstats': { label: 'USGS StreamStats', url: 'https://streamstats.usgs.gov/ss/' },
     'fhwa-sw': { label: 'FHWA hydraulics software (HY-8, Hydraulic Toolbox)', url: 'https://www.fhwa.dot.gov/engineering/hydraulics/software.cfm' },
     'hec-ras': { label: 'USACE HEC-RAS: downloads and manuals', url: 'https://www.hec.usace.army.mil/software/hec-ras/' },
+    'ras-trouble': { label: "HEC-RAS User's Manual: Troubleshooting with HEC-RAS", url: 'https://www.hec.usace.army.mil/confluence/rasdocs/rasum/latest/troubleshooting-with-hec-ras' },
+    'ras-stability': { label: "HEC-RAS User's Manual (6.1): Model stability for 1D unsteady flow", url: 'https://www.hec.usace.army.mil/confluence/rasdocs/rasum/6.1/performing-a-1d-unsteady-flow-analysis/model-accuracy-stability-and-sensitivity/model-stability' },
+    'ras-2d-step': { label: "HEC-RAS 2D User's Manual: Selecting an appropriate grid size and time step", url: 'https://www.hec.usace.army.mil/confluence/rasdocs/r2dum/latest/running-a-model-with-2d-flow-areas/selecting-an-appropriate-grid-size-and-time-step' },
+    'ras-2d-options': { label: "HEC-RAS 2D User's Manual: 2D computation options and tolerances", url: 'https://www.hec.usace.army.mil/confluence/rasdocs/r2dum/latest/running-a-model-with-2d-flow-areas/2d-computation-options-and-tolerances' },
+    'fhwa-hy8': { label: 'FHWA HY-8 culvert hydraulic analysis program: download and notes', url: 'https://www.fhwa.dot.gov/engineering/hydraulics/software/hy8' },
+    'swmm-manual': { label: "EPA SWMM User's Manual, version 5.2 (2022)", url: 'https://www.epa.gov/system/files/documents/2022-04/swmm-users-manual-version-5.2.pdf' },
     'hec-hms': { label: 'USACE HEC-HMS: downloads and manuals', url: 'https://www.hec.usace.army.mil/software/hec-hms/' },
     'swmm': { label: 'EPA Storm Water Management Model (SWMM)', url: 'https://www.epa.gov/water-research/storm-water-management-model-swmm' },
     'hec-22': { label: 'FHWA HEC-22: Urban Drainage Design Manual, 4th edition (2024)', url: 'https://www.fhwa.dot.gov/engineering/hydraulics/pubs/hif24006.pdf' },
@@ -671,7 +677,7 @@
         'No overtopping analysis. Reviewers want to know which flood goes over the road.'
       ],
       tools: ['culvert', 'culvert2', 'tc', 'est'],
-      refs: ['hdm-8-2', 'hdm-8-2-proc', 'hdm-8-3', 'hdm-4-6', 'hdm-3-5-tables', 'bcc-hds', 'fhwa-sw'],
+      refs: ['hdm-8-2', 'hdm-8-2-proc', 'hdm-8-3', 'hdm-4-6', 'hdm-3-5-tables', 'bcc-hds', 'fhwa-sw', 'fhwa-hy8'],
       see: ['criteria', 'outfalls', 'bridges', 'fema', 'plans']
     },
     {
@@ -749,7 +755,7 @@
         'No ineffective flow areas at the bridge, so the model conveys water through the embankment shadow.',
         'Cross sections that do not reach high ground, so the model builds a vertical wall.'
       ],
-      refs: ['hdm-5-5', 'hdm-9-4', 'hdm-3-5-tables', 'hdm-4-3', 'hec-ras'],
+      refs: ['hdm-5-5', 'hdm-9-4', 'hdm-3-5-tables', 'hdm-4-3', 'hec-ras', 'ras-trouble', 'ras-stability'],
       see: ['bridges', 'hecras-2d', 'fema', 'report']
     },
     {
@@ -782,7 +788,7 @@
         'Comparing 2D proposed against 1D existing.',
         'Showing depth maps but no difference maps.'
       ],
-      refs: ['hdm-9-4-2d', 'hdm-9-4', 'hh-update', 'hec-ras', 'fhwa-sw'],
+      refs: ['hdm-9-4-2d', 'hdm-9-4', 'hh-update', 'hec-ras', 'fhwa-sw', 'ras-2d-step', 'ras-2d-options'],
       see: ['hecras-1d', 'bridges', 'swmm', 'fema']
     },
     {
@@ -817,7 +823,7 @@
         'Subcatchment width used as a tuning knob with no note.',
         'A model nobody else can open because the version and scenario names were not recorded.'
       ],
-      refs: ['hh-update', 'hou-dev', 'hdm-4-7', 'hdm-4-6', 'swmm'],
+      refs: ['hh-update', 'hou-dev', 'hdm-4-7', 'hdm-4-6', 'swmm', 'swmm-manual'],
       see: ['storm-drain', 'detention', 'hydrograph', 'hecras-2d']
     },
 

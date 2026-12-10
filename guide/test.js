@@ -313,5 +313,43 @@ ok('index.html loads cases.js before app.js', page.indexOf('cases.js') > 0 && pa
 for (const need of ['function drawCases', 'function drawCheat', 'function drawReview', 'function pop(', "'#case'", "'#cheat'", "'#review'", "id: 'openchk'", "id: 'openref'", 'g-popsrc', 'beforeprint']) ok('app.js has ' + need, appSrc.includes(need));
 for (const need of ['#out > .g-popsrc { display: none; }', '@media print { #out > .g-popsrc { display: block; }', '.g-popbox', 'html.g-poon #out > *:not(.g-po)']) ok('style.css has ' + need, cssSrc.includes(need));
 
+
+// ---- before-you-model checklists and software warnings: same sourcing rule as the topics ----
+const M = require(path.join(__dirname, 'models.js'));
+ok('three programs: HEC-RAS, HY-8, SWMM', M.programs.map((p) => p.id).join() === 'hecras,hy8,swmm');
+const tagOk = (src, ref) => ['HDM', 'PDP', 'TxDOT', 'Federal', 'State', 'Practice'].includes(src) && (src === 'Practice' ? ref === null : !!G.refs[ref]);
+for (const pg of M.programs) {
+  ok('program ' + pg.id + ' has a name, blurb and topics', pg.name.length > 2 && pg.blurb.length > 15 && pg.topics.length >= 2 && pg.topics.every((t) => ids.includes(t)));
+  ok('program ' + pg.id + ' has enough rows', pg.gather.length >= 5 && pg.settings.length >= 4 && pg.warnings.length >= 6);
+  for (const r of pg.gather.concat(pg.settings)) ok(pg.id + ' check "' + r[0].slice(0, 40) + '" has a reason and a source', r.length === 4 && r[0].length > 12 && r[1].length > 30 && tagOk(r[2], r[3]));
+  for (const w of pg.warnings) ok(pg.id + ' warning "' + w[0].slice(0, 40) + '" has a meaning, a fix and a source', w.length === 5 && w[0].length > 12 && w[1].length > 30 && w[2].length > 30 && tagOk(w[3], w[4]));
+  ok('program ' + pg.id + ' has at least two sourced rows', pg.gather.concat(pg.settings).filter((r) => r[2] !== 'Practice').length + pg.warnings.filter((w) => w[3] !== 'Practice').length >= 2);
+}
+{
+  // numbers quoted from sources must stay as read
+  const all = JSON.stringify(M.programs);
+  ok('Courant limits as read from the HEC-RAS 2D manual', /C of 1\.0 or less \(3\.0 at most\)\. Diffusion wave: 2\.0 or less \(5\.0 at most\)/.test(all));
+  ok('base flow guidance as read from the HEC-RAS manual', /about 1% of the peak and raise it as needed up to 10%/.test(all));
+  ok('HY-8 rows reuse the culvert rules word for word', rule('culverts', 'Outlet velocity').length > 10 && all.includes(rule('culverts', 'Outlet velocity')) && all.includes(rule('culverts', 'ORD is not')));
+  ok('no SWMM message number is quoted as if read from EPA', !/WARNING \d\d|ERROR \d\d\d/.test(all));
+}
+
+// ---- lessons ----
+let lessons = 0;
+for (const t of G.topics) {
+  const ls = L.lessonFor(t);
+  ok('lesson exists for ' + t.id, !!ls && ls.parts.length >= 1);
+  if (!ls) continue;
+  lessons++;
+  ok('lesson ' + t.id + ' opens with a title and then plays every step of every drawing', ls.segs[0].kind === 'title' && ls.segs.length === 1 + ls.parts.reduce((a, p) => a + p.steps, 0));
+  ok('lesson ' + t.id + ' uses only drawings that exist, none twice', ls.parts.every((p) => Fg.all.includes(p.id)) && new Set(ls.parts.map((p) => p.id)).size === ls.parts.length);
+  ok('lesson ' + t.id + ' captions are the walk-through text, in order', ls.segs.slice(1).every((g) => Fg.svg(ls.parts[g.part].id).story[g.step][1] === g.text));
+  ok('lesson ' + t.id + ' gives each caption time to be read', ls.segs.every((g) => g.ms >= 2600 && g.ms >= 55 * g.text.length) && ls.minutes >= 1);
+}
+ok('every topic has a lesson', lessons === G.topics.length);
+ok('index.html loads models.js before app.js', page.indexOf('models.js') > 0 && page.indexOf('models.js') < page.indexOf('app.js'));
+for (const need of ['function drawModels', 'function drawLessons', "'#lesson/'", "'#models/'", 'SpeechSynthesisUtterance', 'speechSynthesis.cancel', 'lessonStop']) ok('app.js has ' + need, appSrc.includes(need));
+ok('narration is off until the reader turns it on', /state\.voice = raw\.voice === true/.test(appSrc) && /voice: false/.test(appSrc));
+
 console.log(fail ? fail + ' FAILED, ' + pass + ' passed' : 'guide ok (' + pass + ' checks)');
 process.exit(fail ? 1 : 0);
