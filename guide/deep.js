@@ -172,6 +172,22 @@
       from: 'FHWA HEC-22 preliminary storage estimate (triangular hydrograph method). HDM Ch. 4, Sec. 7 requires the hydrograph method for the actual design.',
       nums: { Qi: 80, Qo: 50, ti: 3600, depth: 4 }, expect: { Vs: 54000, af: 1.24, area: 13500 }
     },
+    clark: {
+      topic: 'hydrograph', fig: 'x-clark',
+      title: 'Building a Clark unit hydrograph by hand',
+      given: [['Drainage area A', '2.0 sq mi'], ['Time of concentration Tc', '1.0 hour'], ['Storage coefficient R', '1.5 hours'], ['Time step', '15 minutes (0.25 hour)'], ['Runoff', '1 inch, all at once (that is what "unit" means)']],
+      steps: [
+        ['Translation: how much area has arrived after the first step', 'Default time-area curve: share = 1.414 × (t / Tc)^1.5 = 1.414 × 0.25^1.5 = 0.177 of the basin.'],
+        ['Turn that share into a flow', 'One inch on one square mile in one hour is 645.33 cfs. So 0.177 × 2.0 × 645.33 / 0.25 = 912 cfs arrives in the first 15 minutes.'],
+        ['Attenuation: the reservoir coefficients', 'CA = step / (R + half a step) = 0.25 / (1.5 + 0.125) = 0.154.   CB = 1 − CA = 0.846.'],
+        ['Route the first step', 'Outflow = CA × inflow + CB × last outflow = 0.154 × 912 + 0.846 × 0 = 140 cfs at the end of the step, an average of 70 cfs over it.'],
+        ['Repeat for every step', 'Each step adds the newly arrived area and keeps 0.846 of what was already leaving. The averages peak at 601 cfs, 1 hour after the start.'],
+        ['Check the volume and the ratio', 'The area under the finished curve is 1.00 inch over the basin. R / (Tc + R) = 1.5 / 2.5 = 0.6.']
+      ],
+      answer: 'A unit hydrograph that peaks at about 601 cfs per inch of runoff after 1 hour, with a long tail. Double R to 3 hours and the peak drops to about 351 cfs.',
+      from: 'Clark unit hydrograph as described in the HEC-HMS Technical Reference Manual: default time-area curve, then linear reservoir routing. HEC-HMS does this arithmetic for you.',
+      nums: { A: 2, Tc: 1, R: 1.5, dt: 0.25 }, expect: { share: 0.177, I1: 912, CA: 0.154, Qp: 601, X: 0.6 }
+    },
     backwater: {
       topic: 'bridges', fig: 'x-backwater',
       title: 'A quick feel for bridge backwater, before HEC-RAS',
@@ -240,6 +256,19 @@
     },
     sag: function (n) { var d = Math.pow(n.Q / (3 * n.L), 2 / 3), d2 = Math.pow(n.Q / (3 * n.L2), 2 / 3); return { d: d, din: d * 12, T: d / n.Sx, d2: d2, T2: d2 / n.Sx }; },
     detention: function (n) { var Vs = Math.max(0, 0.5 * n.ti * (n.Qi - n.Qo)); return { Vs: Vs, af: Vs / 43560, area: Vs / n.depth, acres: Vs / n.depth / 43560 }; },
+    /* Clark unit hydrograph (HEC-HMS Technical Reference Manual): default time-area curve, then a linear reservoir.
+       Returns the period-average ordinates in cfs per inch of runoff. A in sq mi, Tc, R and dt in hours. */
+    clark: function (n) {
+      function share(t) { var x = Math.min(1, t / n.Tc); return x <= 0.5 ? 1.414 * Math.pow(x, 1.5) : 1 - 1.414 * Math.pow(1 - x, 1.5); }
+      var CA = n.dt / (n.R + 0.5 * n.dt), CB = 1 - CA, O = 0, prev = 0, Fp = 0, Qp = 0, tp = 0, vol = 0, ord = [], j, F, I, avg, I1 = 0;
+      for (j = 1; j <= 4000; j++) {
+        F = share(j * n.dt); I = (F - Fp) * n.A * 645.33 / n.dt; Fp = F; if (j === 1) I1 = I;
+        O = CA * I + CB * prev; avg = (O + prev) / 2; prev = O; ord.push(avg); vol += avg * n.dt;
+        if (avg > Qp) { Qp = avg; tp = j * n.dt; }
+        if (j * n.dt > n.Tc && O < 0.0005 * Qp) break;
+      }
+      return { share: share(n.dt), I1: I1, CA: CA, CB: CB, Qp: Qp, tp: tp, X: n.R / (n.Tc + n.R), inches: vol / (n.A * 645.33), ord: ord };
+    },
     backwater: function (n) {
       function hv(A) { return Math.pow(n.Q / A, 2) / (2 * G0); }
       return { Vn: n.Q / n.An, Vb: n.Q / n.Ab, hn: hv(n.An), hb: hv(n.Ab), dh: Math.max(0, hv(n.Ab) - hv(n.An)), dh2: hv(n.Ab2) - hv(n.An), ratio: n.An / n.Ab };
@@ -289,6 +318,9 @@
     detention: { inputs: [['Qi', 'Proposed peak inflow', 'cfs', 10, 500, 5], ['Qo', 'Allowed peak outflow', 'cfs', 5, 400, 5], ['ti', 'Duration of inflow', 's', 600, 14400, 300], ['depth', 'Average pond depth', 'ft', 1, 10, 0.5]],
       outs: [['Vs', 'Storage', 'cu ft', 0], ['af', 'Storage', 'acre-ft', 2], ['acres', 'Pond footprint', 'acres', 2]], main: 'af',
       verdict: function (n) { return n.Qo >= n.Qi ? [true, 'Outflow already matches inflow, so no storage is needed.'] : null; } },
+    clark: { inputs: [['A', 'Drainage area', 'sq mi', 0.5, 10, 0.5], ['Tc', 'Time of concentration', 'hr', 0.5, 6, 0.25], ['R', 'Storage coefficient', 'hr', 0.25, 8, 0.25]],
+      outs: [['Qp', 'Unit hydrograph peak', 'cfs/in', 0], ['tp', 'Time of the peak', 'hr', 2], ['X', 'R / (Tc + R)', '', 2]], main: 'Qp',
+      verdict: function (n, r) { return r.X <= 0.3 ? [true, 'A low ratio: a sharp, fast hydrograph, the kind a paved basin gives.'] : r.X >= 0.75 ? [true, 'A high ratio: a broad, slow hydrograph, the kind flat ground with a lot of storage gives.'] : null; } },
     backwater: { inputs: [['Q', 'Flood flow', 'cfs', 1000, 50000, 500], ['An', 'Natural flow area', 'sq ft', 500, 20000, 100], ['Ab', 'Area under the bridge', 'sq ft', 300, 20000, 100]],
       outs: [['Vn', 'Natural velocity', 'fps', 1], ['Vb', 'Velocity in the opening', 'fps', 1], ['dh', 'Extra energy needed', 'ft', 2]], main: 'dh',
       verdict: function (n, r) { return r.Vn > 15 || r.Vb > 25 ? [false, 'These velocities are not believable for a flood. The flow areas are too small for this flow: check the inputs.'] : r.ratio <= 1.1 ? [true, 'The opening is about as large as the natural section. Velocity is close to natural.'] : r.ratio >= 1.8 ? [false, 'The opening nearly doubles the natural velocity or worse. Try a longer bridge.'] : null; } },
@@ -429,7 +461,7 @@
       items: [
         ['Basin model', 'Add subbasins, reaches, junctions and reservoirs and connect them downstream. Enter each subbasin area.'],
         ['Loss method', 'SCS Curve Number: curve number and percent impervious. Do not count impervious area twice.'],
-        ['Transform method', 'SCS Unit Hydrograph: lag time in minutes, and the peak rate factor you chose.'],
+        ['Transform method', 'SCS Unit Hydrograph: lag time in minutes, and the peak rate factor you chose. Or Clark Unit Hydrograph: time of concentration and storage coefficient, both in hours.'],
         ['Routing', 'A routing method for each reach; storage-discharge or outlet structures for each reservoir.'],
         ['Meteorologic model', 'Frequency Storm for a balanced storm: enter the Atlas 14 depths for each duration, the storm duration and the intensity position.'],
         ['Control specifications', 'Start and end time long enough for the hydrograph to finish, and the time interval.'],

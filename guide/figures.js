@@ -459,6 +459,23 @@
       Fill('M100,270 L260,70 L380,145 Z', 'y', 5) + T(246, 172, 'storage', 'y', 5) +
       T(770, 104, 'Vs = ½ × ti × (Qi − Qo)', 'k sm', 6) + T(770, 136, '½ × 3,600 s × 30 cfs', 'm sm', 7) + T(770, 184, '54,000 cu ft', 'y big', 8) + T(770, 214, '1.24 acre-feet', 'y', 8);
   } };
+  FIG['x-clark'] = { h: 350, cap: 'Clark builds the unit hydrograph in two moves: let the runoff arrive, then pass it through storage. R decides how much the storage flattens it.', draw: function () {
+    var x0 = 90, y0 = 290, sx = 118, sy = 0.128, dt = 0.125, A = 2, Tc = 1;
+    function share(t) { var x = Math.min(1, t / Tc); return x <= 0.5 ? 1.414 * Math.pow(x, 1.5) : 1 - 1.414 * Math.pow(1 - x, 1.5); }
+    function curve(R) {
+      var CA = R ? dt / (R + 0.5 * dt) : 1, O = 0, Fp = 0, d = 'M' + x0 + ',' + y0, j, F, I;
+      for (j = 1; j * dt <= 6; j++) { F = share(j * dt); I = (F - Fp) * A * 645.33 / dt; Fp = F; O = CA * I + (1 - CA) * O; if (R || j * dt <= Tc + dt) d += ' L' + (x0 + j * dt * sx).toFixed(1) + ',' + (y0 - O * sy).toFixed(1); }
+      return d;
+    }
+    return axes(x0, y0, 810, 50, 'time (hours)', 'flow') +
+      T(322, 44, '1 inch of runoff, all at once', 'y sm', 1, 'start') + Arrow(300, 26, 300, 58, 'y', 1) +
+      Dash(curve(0), 'k', 2) + T(236, 96, 'translation only:', 'k sm', 3, 'start') + T(236, 118, 'all of it has arrived by Tc', 'k sm', 3, 'start') +
+      Dash('M' + (x0 + sx) + ',' + y0 + ' V268', 'm', 3) + T(x0 + sx, 314, 'Tc = 1 hr', 'm sm', 3) +
+      L('M560,60 V112 H640 V60', 'e', 4) + Fill('M560,84 H640 V112 H560 Z', 'b', 4) + Arrow(600, 38, 600, 76, 'k', 4) + Arrow(640, 104, 684, 104, 'b', 4) + T(700, 80, 'then through', 'e sm', 4, 'start') + T(700, 102, 'storage, R', 'e sm', 4, 'start') +
+      L(curve(1.5), 'b thick', 5) + T(330, 196, 'Clark unit hydrograph, R = 1.5 hr', 'b', 6, 'start') + T(330, 220, 'peak 601 cfs, long tail', 'b sm', 6, 'start') +
+      L(curve(3), 'g', 7) + T(520, 262, 'R = 3 hr: flatter, peak 351 cfs', 'g sm', 7, 'start') +
+      T(450, 338, 'each step: outflow = CA × inflow + CB × last outflow,   CA = Δt / (R + ½ Δt),   CB = 1 − CA', 'm sm', 8);
+  } };
   FIG['x-backwater'] = { h: 350, cap: 'Seen from above. The flood speeds up to get through the opening, and the energy for that comes from a rise upstream.', draw: function () {
     var s = L('M60,60 H840 M60,280 H840', 'e', 0) + Fill('M440,60 H480 V116 H440 Z', 'e', 1) + Fill('M440,280 H480 V224 H440 Z', 'e', 1) +
       L('M440,60 V116 H480 V60 M440,280 V224 H480 V280', 'k', 1) + T(520, 86, 'road fill', 'e sm', 1, 'start'), y0 = [90, 130, 170, 210, 250], yo = [130, 150, 170, 190, 210], i;
@@ -704,6 +721,7 @@
     'x-ditch': [[1, 'A grass ditch with a 4-ft bottom and 4 to 1 sides.'], [2, 'Manning gives the depth that carries 40 cfs on this grade.'], [4, 'Depth gives area, and area gives velocity.'], [5, 'Deeper, steeper water drags harder on the bed. That drag is shear stress.'], [8, 'Compare it with what the grass can take.']],
     'x-culvert-size': [[0, 'The road embankment, seen from upstream.'], [1, 'The water may rise 8 ft above the culvert flow line and no more.'], [3, 'The push on the opening is the head, measured here to the middle of the barrel.'], [5, 'The orifice equation turns flow and head into an area. One box falls short.'], [7, 'Two boxes give room to spare, and a velocity to check.']],
     'x-outlet': [[2, 'A 36-inch pipe running full at 60 cfs.'], [4, 'Flow over area gives the speed of the water leaving the pipe.'], [7, 'On the manual\'s scale, 8.5 fps is under the 12 fps it calls excessive.'], [8, 'But bare soil gives way at far lower speeds.'], [9, 'So the outlet still gets protection.']],
+    'x-clark': [[1, 'Start with one inch of runoff over the whole basin, all at once.'], [3, 'First move: translation. The runoff simply arrives, nearest ground first. It is all there by the time of concentration.'], [4, 'Second move: pass that through a reservoir that stands for all the storage in the basin.'], [6, 'What comes out is lower and later, with a long tail. That is the Clark unit hydrograph.'], [7, 'A larger storage coefficient R flattens it more.'], [8, 'The arithmetic is one line, repeated every time step.']],
     'x-detention': [[1, 'Flow against time at the outfall.'], [2, 'After the project, runoff peaks at 80 cfs.'], [3, 'Downstream can take 50 cfs, the existing peak.'], [5, 'While more comes in than goes out, the difference has to wait somewhere. That area is the storage.'], [8, 'For a first estimate, treat it as a triangle.']],
     'x-backwater': [[0, 'A flood moving down a wide floodplain, seen from above.'], [1, 'The road fill blocks it except at the bridge.'], [2, 'All of the flow squeezes through the opening and spreads out again.'], [4, 'Half the area means twice the speed.'], [5, 'Speed costs energy. The velocity head measures it in feet of water.'], [7, 'The extra energy comes from the water rising upstream. That rise is backwater.']],
     'x-riprap': [[1, 'A pipe outlet, seen from above.'], [2, 'The apron flares so the jet can spread.'], [3, 'It is covered in rock heavy enough that the jet cannot move it.'], [4, 'HEC-14 gives the stone size from flow, pipe size and tailwater. Round up to a standard class.'], [5, 'The class sets the apron length.'], [7, 'It also sets how thick the rock layer must be.']],
