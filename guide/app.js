@@ -128,14 +128,21 @@
   }
 
   /* ---------- side list ---------- */
+  var navOpen = {}, navFor = null;
   function drawNav(current) {
     var box = $('nav'); box.textContent = '';
     box.appendChild(el('ul', { class: 'g-nav-l g-nav-top' }, [
       el('li', null, [el('a', { href: '#home', class: view === 'home' ? 'on' : null }, [el('span', { class: 'g-nav-t', text: 'Guide home' })])]),
       el('li', null, [el('a', { href: '#record', class: view === 'record' ? 'on' : null }, [el('span', { class: 'g-nav-t', text: 'Project record' })])])
     ]));
+    if (current && navFor !== current.id) { navFor = current.id; navOpen = {}; navOpen[current.phase] = 1; }
     G.phases.forEach(function (p, i) {
-      box.appendChild(el('h2', { class: 'g-nav-h' }, [el('span', { text: String(i + 1) }), p.name]));
+      var d = 0, n = 0;
+      topicsIn(p.id).forEach(function (t) { var pr = progress(t, state.done); d += pr.done; n += pr.total; });
+      /* On a phone each phase is one row that opens (see style.css); on a desktop the list is always open. */
+      var h = el('h2', { class: 'g-nav-h' + (navOpen[p.id] ? '' : ' shut'), on: { click: function () { if (navOpen[p.id]) delete navOpen[p.id]; else navOpen[p.id] = 1; h.classList.toggle('shut', !navOpen[p.id]); } } },
+        [el('span', { text: String(i + 1) }), p.name, el('small', { class: 'g-nav-c', text: topicsIn(p.id).length + ' topics · ' + d + '/' + n })]);
+      box.appendChild(h);
       var ul = el('ul', { class: 'g-nav-l' });
       topicsIn(p.id).forEach(function (t) {
         var pr = progress(t, state.done);
@@ -160,7 +167,7 @@
     return el('div', { class: 'card' + (cls ? ' ' + cls : '') }, [el('h3', null, [title, small ? el('small', { text: '  ' + small }) : null])].concat(kids));
   }
   /* The chalkboard drawing. The SVG text comes from guide/figures.js (our own file), never from the person. */
-  var watcher = null;
+  var watcher = null, openFull = null;
   function drawFigure(fig, first) {
     var NS = 'http://www.w3.org/2000/svg';
     var svg = document.createElementNS(NS, 'svg');
@@ -224,9 +231,23 @@
     }
     var again = el('button', { type: 'button', class: 'g-replay', text: 'Draw it again', on: { click: play } });
     var pan = el('div', { class: 'g-pan' }, [svg]);
-    var zoom = el('button', { type: 'button', class: 'g-replay g-zoom', text: 'Fit to screen', on: { click: function () {
-      var fit = box.classList.toggle('fit'); zoom.textContent = fit ? 'Make it bigger' : 'Fit to screen'; pan.scrollLeft = 0;
-    } } });
+    /* Phone: the drawing fills the whole screen, turned sideways when the phone is upright. The figure moves to <body> so no card clips it. */
+    var slot = null;
+    function full(on) {
+      if (on === !!slot) return;
+      if (on) {
+        if (watcher) watcher.unobserve(box);
+        slot = document.createComment('figure'); box.parentNode.replaceChild(slot, box); document.body.appendChild(box);
+        box.classList.add('full'); document.documentElement.classList.add('g-full'); openFull = full;
+      } else {
+        box.classList.remove('full'); document.documentElement.classList.remove('g-full'); openFull = null;
+        if (slot.parentNode) slot.parentNode.replaceChild(box, slot); else if (box.parentNode) box.parentNode.removeChild(box);
+        slot = null;
+      }
+      zoom.textContent = on ? 'Close' : 'Full screen'; pan.scrollLeft = 0;
+      if (at >= 0) { for (var i = 0; i < parts.length; i++) parts[i].classList.remove('now'); }
+    }
+    var zoom = el('button', { type: 'button', class: 'g-replay g-zoom', text: 'Full screen', on: { click: function () { full(!slot); } } });
     var kids = [pan, el('p', { class: 'g-swipe', text: 'Slide the drawing sideways to see all of it.' })];
     if (story) {
       said = el('p', { class: 'g-said', id: 'said', 'aria-live': 'polite' });
@@ -342,11 +363,13 @@
       topicsIn(p.id).forEach(function (t) { var pr = progress(t, state.done); d += pr.done; n += pr.total; });
       var bar = el('span', { class: 'g-bar' }, [el('i')]);
       bar.firstChild.style.setProperty('width', (n ? Math.round(100 * d / n) : 0) + '%');
-      grid.appendChild(el('div', { class: 'card g-phase' }, [
-        el('h3', null, [el('span', { class: 'g-pn', text: String(i + 1) }), p.name, el('small', { text: '  ' + p.note })]),
+      var pc = el('div', { class: 'card g-phase' + (last && last.phase === p.id ? '' : ' shut') });
+      grid.appendChild(pc);
+      [
+        el('h3', { on: { click: function () { pc.classList.toggle('shut'); } } }, [el('span', { class: 'g-pn', text: String(i + 1) }), p.name, el('small', { text: '  ' + p.note })]),
         bar, el('p', { class: 'g-pcount', text: d + ' of ' + n + ' steps checked' }),
         el('ul', null, topicsIn(p.id).map(function (t) { return el('li', null, [el('a', { href: '#' + t.id }, [el('b', { text: t.title }), el('span', { text: t.blurb })])]); }))
-      ]));
+      ].forEach(function (k) { pc.appendChild(k); });
     });
     out.appendChild(grid);
     function shelf(title, small, links) { return card(title, small, [el('div', { class: 'g-shelf' }, links)], 'g-shelfcard'); }
@@ -602,7 +625,7 @@
       dNext = el('a', { class: 'g-dk' }, [el('span', { text: 'Next' }), el('i', { text: '›', 'aria-hidden': 'true' })]);
       dock = el('nav', { class: 'g-dock', id: 'dock', 'aria-label': 'Move through the guide' }, [
         dPrev, dMenu,
-        el('button', { type: 'button', class: 'g-dk', on: { click: function () { menu(false); window.scrollTo({ top: 0, behavior: 'smooth' }); } } }, [el('i', { text: '↑', 'aria-hidden': 'true' }), el('span', { text: 'Top' })]),
+        el('button', { type: 'button', class: 'g-dk', id: 'dfind', on: { click: function () { menu(false); document.documentElement.classList.add('g-find'); window.scrollTo(0, 0); $('q').focus(); } } }, [el('i', { text: '⌕', 'aria-hidden': 'true' }), el('span', { text: 'Search' })]),
         dNext
       ]);
       document.body.appendChild(dock);
@@ -624,6 +647,7 @@
     var q = $('q').value.trim(), t = topicById(id);
     view = t ? 'topic' : id === 'record' ? 'record' : 'home';
     if (t) { state.last = t.id; save(); }
+    document.documentElement.setAttribute('data-gview', q ? 'search' : view);
     drawPath(t); drawNav(t);
     if (q) drawSearch(q);
     else if (view === 'record') drawRecord();
@@ -635,8 +659,9 @@
     if (target) target.scrollIntoView({ block: 'start' });
     return !!target;
   }
-  window.addEventListener('hashchange', function () { menu(false); $('q').value = ''; if (!show()) window.scrollTo(0, 0); });
+  window.addEventListener('hashchange', function () { if (openFull) openFull(false); menu(false); $('q').value = ''; if (!show()) window.scrollTo(0, 0); });
   $('q').addEventListener('input', show);
+  $('q').addEventListener('blur', function () { if (!$('q').value.trim()) document.documentElement.classList.remove('g-find'); });
   $('proj').value = state.project;
   $('proj').addEventListener('input', function () { state.project = $('proj').value; save(); if (view === 'record') { var h = document.querySelector('.g-title'); if (h) h.textContent = state.project || 'Unnamed project'; } });
   $('reset').addEventListener('click', function () {
@@ -651,7 +676,7 @@
   });
   document.addEventListener('keydown', function (e) {
     if (e.key === '/' && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) { e.preventDefault(); $('q').focus(); }
-    if (e.key === 'Escape') menu(false);
+    if (e.key === 'Escape') { menu(false); if (openFull) openFull(false); }
     if (e.key === 'Escape' && document.activeElement === $('q')) { $('q').value = ''; show(); }
   });
   window.addEventListener('beforeprint', function () { var d = document.querySelectorAll('details.g-lib'); for (var i = 0; i < d.length; i++) d[i].open = true; });

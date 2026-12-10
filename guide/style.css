@@ -224,6 +224,7 @@ html.ht-chalk .card .card.g-fig { margin: 0 0 16px; }
 .g-toc button { background: transparent; border: 1px solid var(--line); border-radius: 14px; padding: 5px 11px; font: 500 13px/1 var(--ht-font); color: var(--ink); cursor: pointer; }
 .g-toc button:hover { border-color: var(--brand); color: var(--brand-strong); }
 .g-nav-top { margin-bottom: 6px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+.g-nav-c { display: none; }
 
 /* ---------- live calculator ---------- */
 .g-live { margin: 16px 0 14px; padding: 16px 18px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2, transparent); }
@@ -292,7 +293,7 @@ html.ht-chalk .card.g-phase { margin: 0; }
 .g-pan { display: block; }
 .g-swipe, .g-zoom, .g-dock { display: none; }
 .g-figbtn { display: flex; gap: 8px; flex: none; }
-@media (max-width: 700px) {
+@media (max-width: 700px), (max-width: 950px) and (pointer: coarse) {
   /* the bar scrolls away with the page, so the reading area is the whole screen */
   html.ht-chalk header.ht-bar { position: static; padding-top: max(8px, env(safe-area-inset-top)); padding-bottom: 8px; }
   header.ht-bar > span:not(.tabs):not(.ht-offline):not(.ht-actions) { display: none; }
@@ -355,10 +356,8 @@ html.ht-chalk .card.g-phase { margin: 0; }
   html.ht-chalk .card.g-fig { padding: 10px 10px 10px; }
   .g-pan { overflow-x: auto; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; margin: 0 -10px; padding: 0 10px; }
   .g-pan .g-board { width: 680px; max-width: none; }
-  .g-fig.fit .g-pan .g-board { width: 100%; }
   .g-swipe { display: block; margin: 6px 0 0; font: 500 12px/1.3 var(--ht-font); letter-spacing: .02em; color: #8f897c; text-align: center; }
   .g-swipe::before { content: "↔  "; color: #58c4dd; }
-  .g-fig.fit .g-swipe { display: none; }
   .g-zoom { display: inline-block; }
   .g-fig figcaption { flex-direction: column; align-items: stretch; gap: 10px; }
   .g-figbtn { justify-content: flex-end; }
@@ -416,6 +415,64 @@ html.ht-chalk .card.g-phase { margin: 0; }
   .g-rec input { width: 22px; height: 22px; flex: none; margin-top: 0; }
   .g-sign p { flex-wrap: wrap; } .g-sign i.short { flex: 1 0 120px; }
   .g-foot { padding: 0 12px 20px; }
+}
+@media (max-width: 700px), (max-width: 950px) and (pointer: coarse) {
+  /* nothing to scroll past: on a topic the phases and the search box live behind the bottom bar */
+  html[data-gview="topic"] .g-path, html[data-gview="record"] .g-path, html[data-gview="search"] .g-path { display: none; }
+  html[data-gview="topic"]:not(.g-find) .g-side, html[data-gview="record"]:not(.g-find) .g-side { display: none; }
+  html.g-menu[data-gview] .g-side { display: block; }
+  html[data-gview="home"] .g-path { display: none; }
+
+  /* the topic list: six rows, one open */
+  .g-nav-h { align-items: center; margin: 8px 0 0; padding: 13px 12px; min-height: 52px; box-sizing: border-box; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); cursor: pointer; font-size: 19px; -webkit-tap-highlight-color: transparent; }
+  .g-nav-h .g-nav-c { display: inline; margin-left: auto; font: 500 12.5px/1 var(--ht-font); font-style: normal; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .g-nav-h::after { content: "⌄"; flex: none; margin-left: 4px; font: 400 20px/1 system-ui, sans-serif; font-style: normal; color: var(--brand); transition: transform .2s ease; transform: rotate(180deg); }
+  .g-nav-h.shut::after { transform: none; }
+  .g-nav-h.shut + .g-nav-l { display: none; }
+  .g-nav-h + .g-nav-l { padding: 4px 0 6px; }
+
+  /* home: continue, then six phases that open */
+  .g-stats { display: none; }
+  .g-hero .g-blurb { font-size: 16px; }
+  .g-hero .g-actions { flex-direction: column; align-items: stretch; }
+  .g-hero .g-actions .g-btn { text-align: center; padding: 14px 16px; font-size: 16px; border-radius: 14px; }
+  .g-phases { gap: 8px; }
+  html.ht-chalk .card.g-phase { padding: 0 14px; }
+  .g-phase h3 { display: flex; align-items: center; flex-wrap: wrap; margin: 0; padding: 14px 0; border: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  html.ht-chalk .card.g-phase h3 { margin: 0; }
+  html.ht-chalk .card.g-phase h3::after { content: "⌄"; display: block; opacity: 1; animation: none; position: static; width: auto; height: auto; background: none; margin-left: auto; font: 400 20px/1 system-ui, sans-serif; color: var(--brand); transform: rotate(180deg); transition: transform .2s ease; }
+  html.ht-chalk .card.g-phase.shut h3::after { transform: none; }
+  .g-phase h3 small { order: 3; flex-basis: 100%; margin: 4px 0 0 35px; }
+  .g-phase.shut ul, .g-phase.shut .g-pcount { display: none; }
+  .g-phase.shut .g-bar { margin-bottom: 14px; }
+  .g-phase ul { padding-bottom: 8px; }
+  .g-shelf { flex-wrap: nowrap; overflow-x: auto; margin: 0 -14px; padding: 2px 14px 4px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .g-shelf::-webkit-scrollbar { display: none; }
+  .g-shelf a { flex: none; }
+  .g-dk i { font-size: 21px; }
+}
+@media (max-width: 900px) and (hover: none), (max-width: 700px) {
+  /* a drawing on the whole screen */
+  html.g-full { overflow: hidden; }
+  html.g-full .g-dock { display: none; }
+  html.ht-chalk .card.g-fig.full { position: fixed; z-index: 90; inset: 0; margin: 0; border: 0; border-radius: 0; box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: minmax(0, 1fr) auto; gap: 8px 10px; align-items: center; animation: g-fade .25s ease both;
+    padding: max(10px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); }
+  .g-fig.full .g-pan { grid-column: 1 / -1; align-self: stretch; min-height: 0; overflow: hidden; margin: 0; padding: 0; }
+  .g-fig.full .g-pan .g-board { width: 100%; height: 100%; }
+  .g-fig.full .g-swipe, .g-fig.full figcaption > span:first-child { display: none; }
+  .g-fig.full .g-story { grid-column: 1; flex-direction: row; align-items: center; margin: 0; padding: 6px 10px; gap: 10px; }
+  .g-fig.full .g-stepn { margin-bottom: 3px; }
+  .g-fig.full .g-said { min-height: 2.7em; font-size: 15.5px; line-height: 1.35; }
+  .g-fig.full .g-storybtn { flex: none; }
+  .g-fig.full .g-replay.g-go { flex: none; min-width: 84px; padding-left: 14px; padding-right: 14px; }
+  .g-fig.full figcaption { grid-column: 2; grid-row: 2; justify-self: end; margin: 0; padding: 0; border: 0; }
+  .g-fig.full figcaption .g-replay:not(.g-zoom) { display: none; }
+  .g-zoom { display: inline-block; }
+}
+@media (max-width: 700px) and (orientation: portrait) {
+  /* phone held upright: turn the drawing a quarter turn so it uses the long side */
+  html.ht-chalk .card.g-fig.full { inset: auto; top: 0; left: 100vw; width: 100vh; width: 100dvh; height: 100vw; transform: rotate(90deg); transform-origin: top left;
+    padding: max(10px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)) max(14px, env(safe-area-inset-top)); }
 }
 @keyframes g-sheet { from { opacity: 0; transform: translateY(14px); } }
 @media (max-width: 700px) and (prefers-reduced-motion: reduce) { html.g-menu .g-side { animation: none; } }
