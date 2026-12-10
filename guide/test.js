@@ -361,7 +361,7 @@ for (const t of G.topics) {
 }
 ok('every topic has a lesson', lessons === G.topics.length);
 ok('index.html loads models.js before app.js', page.indexOf('models.js') > 0 && page.indexOf('models.js') < page.indexOf('app.js'));
-for (const need of ['function drawModels', 'function drawLessons', "'#lesson/'", "'#models/'", 'SpeechSynthesisUtterance', 'speechSynthesis.cancel', 'lessonStop']) ok('app.js has ' + need, appSrc.includes(need));
+for (const need of ['function drawModels', 'function drawLessons', "'#lesson/'", "'#models/'", 'SpeechSynthesisUtterance', 'synth.cancel', 'lessonStop']) ok('app.js has ' + need, appSrc.includes(need));
 ok('narration is off until the reader turns it on', /state\.voice = raw\.voice === true/.test(appSrc) && /voice: false/.test(appSrc));
 
 // ---- essence of hydraulics ----
@@ -448,6 +448,21 @@ const E = require(path.join(__dirname, 'essence.js'));
   ok('every topic with design rules has at least one why note', G.topics.filter((t) => (t.criteria || []).length >= 5).every((t) => W.why[t.id] && Object.keys(W.why[t.id]).length >= 2));
   ok('index.html loads why.js and glossary.js before app.js', page.indexOf('why.js') > 0 && page.indexOf('glossary.js') > page.indexOf('essence.js') && page.indexOf('glossary.js') < page.indexOf('app.js'));
   for (const need of ['function drawGlossary', "id === 'terms'", 'g-whybtn', 'not manual text']) ok('app.js has ' + need, appSrc.includes(need));
+}
+
+// ---- narration: voice choice, pauses, recorded files ----
+{
+  const v = (name, lang) => ({ name, lang });
+  ok('narration prefers a natural or enhanced voice over the default', L.pickVoice([v('Fred', 'en-US'), v('Samantha (Enhanced)', 'en-US'), v('Albert', 'en-US')]).name === 'Samantha (Enhanced)' && L.pickVoice([v('Microsoft David', 'en-US'), v('Microsoft Aria Online (Natural)', 'en-US')]).name === 'Microsoft Aria Online (Natural)');
+  ok('narration prefers US English, then any English, and copes with none', L.pickVoice([v('Daniel', 'en-GB'), v('Alex', 'en-US')]).name === 'Alex' && L.pickVoice([v('Thomas', 'fr-FR'), v('Daniel', 'en-GB')]).name === 'Daniel' && L.pickVoice([v('Thomas', 'fr-FR')]) === null && L.pickVoice([]) === null);
+  ok('narration is spoken one sentence at a time', L.sentences('It is 0.35 here. Why? Because C fell.').length === 3 && L.sentences('No full stop').length === 1);
+  ok('browser voice is slowed and softened', /u\.rate = 0\.9 \* speed/.test(appSrc) && /u\.pitch = 0\.94/.test(appSrc));
+  ok('a missing recording falls back to the voice', /a\.onerror = function \(\) \{ missing\[url\] = 1;[^}]*talk\(parts, speed, done\)/.test(appSrc));
+  const N = require(path.join(__dirname, '..', 'scripts', 'narration-script.js')), built = N.build(), rows = N.rows();
+  ok('one recording per beat, named chapter-NN.mp3', rows.length === E.chapters.reduce((a, c) => a + c.beats.length, 0) && rows.every((r) => /^[a-z]+-\d\d\.mp3$/.test(r.file)) && new Set(rows.map((r) => r.file)).size === rows.length);
+  ok('app.js asks for the same file names', /'audio\/essence\/' \+ ch\.id \+ '-' \+ \(i < 9 \? '0' : ''\) \+ \(i \+ 1\) \+ '\.mp3'/.test(appSrc));
+  for (const name of Object.keys(built)) ok('guide/audio/' + name + ' matches the narration in essence.js (run node scripts/narration-script.js)', fs.readFileSync(path.join(__dirname, 'audio', name), 'utf8') === built[name]);
+  ok('what-if recordings carry the question, a pause, then the answer', rows.filter((r) => /\[pause 2 seconds\]/.test(r.text)).length === E.chapters.reduce((a, c) => a + c.beats.filter((b) => b.ask).length, 0));
 }
 
 console.log(fail ? fail + ' FAILED, ' + pass + ' passed' : 'guide ok (' + pass + ' checks)');
