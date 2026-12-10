@@ -155,7 +155,7 @@ ok('there is a phone layout', /@media \(max-width: 760px\)/.test(cssSrc));
   for (const name of Object.keys(built)) ok('essence/audio/' + name + ' matches the narration in the chapters (run node scripts/narration-script.js)', fs.readFileSync(path.join(__dirname, 'audio', name), 'utf8') === built[name]);
   const clips = fs.readdirSync(path.join(__dirname, 'audio')).filter((f) => /\.mp3$/i.test(f));
   ok('every recording in essence/audio is one the script asks for', clips.every((f) => rows.some((r) => r.file === f)));
-  ok('every beat of the recorded chapters has its MP3', rows.filter((r) => r.recorded).every((r) => clips.includes(r.file)) && rows.filter((r) => r.recorded).length === 68);
+  ok('every beat of the recorded chapters has its MP3', rows.filter((r) => r.recorded).every((r) => clips.includes(r.file)) && rows.filter((r) => r.recorded).length >= 273);
   ok('recordings are real MP3 files of a sensible size', clips.every((f) => { const b = fs.readFileSync(path.join(__dirname, 'audio', f)); return b.length > 20000 && b.length < 1500000 && (b.slice(0, 3).toString() === 'ID3' || (b[0] === 0xff && (b[1] & 0xe0) === 0xe0)); }));
   ok('what-if recordings carry the question, a pause, then the answer', rows.filter((r) => /\[pause 2 seconds\]/.test(r.text)).length === E.chapters.reduce((a, c) => a + c.beats.filter((b) => b.ask).length, 0));
   ok('the recording guide says the app plays at 1.5x', /1\.5× by default/.test(built['README.md']));

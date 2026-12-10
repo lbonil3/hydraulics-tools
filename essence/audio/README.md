@@ -4,7 +4,7 @@ The app plays a recorded MP3 for each step when the file exists in `essence/audi
 
 ## What still needs recording
 
-The 68 files for the first six chapters (rain, ditch, gutter, pipe, culvert, pond) are already recorded. **205 new files** are needed for 20 new chapters. They are all in `narration-new.csv`, and in the script below under the chapters marked *new*.
+Nothing. All 273 files are recorded. If a chapter's words change, re-record just the files whose text changed, and add any new chapter to the RECORDED list in `scripts/narration-script.js` once its files arrive.
 
 ## Speed
 
@@ -38,7 +38,7 @@ Put the MP3s in `essence/audio/`. On GitHub: open that folder, choose **Add file
 
 ## The script (273 files)
 
-### Chapter 1: What "100-year" really means (*new*)
+### Chapter 1: What "100-year" really means (recorded)
 
 | File | What to say |
 | --- | --- |
@@ -69,7 +69,7 @@ Put the MP3s in `essence/audio/`. On GitHub: open that folder, choose **Add file
 | `ditch-09.mp3` | Your turn. Drag the yellow dot at the low end of the ditch to tilt it. Watch the depth, the speed and the pull on the lining. |
 | `ditch-10.mp3` | That is Manning's equation. Every ditch, gutter and pipe flowing partly full in this guide is this same tug of war. |
 
-### Chapter 3: Three heights that add up (*new*)
+### Chapter 3: Three heights that add up (recorded)
 
 | File | What to say |
 | --- | --- |
@@ -84,7 +84,7 @@ Put the MP3s in `essence/audio/`. On GitHub: open that folder, choose **Add file
 | `energy-09.mp3` | Your turn. Drag the yellow dot on the bank of the narrow part to change its width. The three heights trade places, and their total stays the same. |
 | `energy-10.mp3` | That is the energy equation. Real water also loses a little energy to friction and at every bend and structure, so the real energy line always slopes down. And squeeze too hard and the flow cannot fit through at all. That limit is critical flow, the next chapter. |
 
-### Chapter 4: Calm or rushing (*new*)
+### Chapter 4: Calm or rushing (recorded)
 
 | File | What to say |
 | --- | --- |
@@ -116,7 +116,7 @@ Put the MP3s in `essence/audio/`. On GitHub: open that folder, choose **Add file
 | `rain-11.mp3` | Your turn. Drag the yellow dot on the peak up and down. You are changing C, the share that runs off. |
 | `rain-12.mp3` | That is the rational method: Q equals C times i times A. In real work the rain rate comes from the county rainfall curve, read at the time of concentration. |
 
-### Chapter 6: Short storms hit harder (*new*)
+### Chapter 6: Short storms hit harder (recorded)
 
 | File | What to say |
 | --- | --- |
@@ -132,7 +132,7 @@ Put the MP3s in `essence/audio/`. On GitHub: open that folder, choose **Add file
 | `idf-10.mp3` | Your turn. Drag the yellow dot along the curve to change the duration. Watch the rate fall and the depth in the gauge grow. |
 | `idf-11.mp3` | So rainfall comes as a family of curves, one for each county and storm frequency, built from NOAA Atlas 14. Read the rate at your time of concentration, and never use less than ten minutes. |
 
-### Chapter 7: The longest trip (*new*)
+### Chapter 7: The longest trip (recorded)
 
 | File | What to say |
 | --- | --- |
@@ -147,7 +147,7 @@ Put the MP3s in `essence/audio/`. On GitHub: open that folder, choose **Add file
 | `tc-09.mp3` | Your turn. Drag the yellow dot at the top of the slope to change the overland length. |
 | `tc-10.mp3` | In real watersheds sheet flow soon gathers into rills and ditches, so the overland leg is kept short. The guide lists the equation for each kind of leg, and the rainfall rate is read at the total. |
 
-### Chapter 8: How much rain runs off (*new*)
+### Chapter 8: How much rain runs off (recorded)
 
 | File | What to say |
 | --- | --- |
@@ -162,7 +162,7 @@ Put the MP3s in `essence/audio/`. On GitHub: open that folder, choose **Add file
 | `cn-09.mp3` | Your turn. Drag the yellow dot along the curve to change the rain. |
 | `cn-10.mp3` | This runoff depth is what a hydrograph method spreads out over time, which the next chapter shows. The curve number itself comes from the soil group and the land cover, read from the published tables. |
 
-### Chapter 9: Adding up the storm (*new*)
+### Chapter 9: Adding up the storm (recorded)
 
 | File | What to say |
 | --- | --- |
@@ -177,7 +177,7 @@ Put the MP3s in `essence/audio/`. On GitHub: open that folder, choose **Add file
 | `unit-09.mp3` | Your turn. Drag the yellow dot at the bottom of the middle block to change how much runs off in it. |
 | `unit-10.mp3` | Real unit hydrographs are curved, and the blocks are much shorter, but the idea is exactly this: scale, shift and add. HEC-HMS does that arithmetic for every block of the design storm. |
 
-### Chapter 10: The watershed as a slow drain (*new*)
+### Chapter 10: The watershed as a slow drain (recorded)
 
 | File | What to say |
 | --- | --- |
@@ -192,7 +192,7 @@ Put the MP3s in `essence/audio/`. On GitHub: open that folder, choose **Add file
 | `clark-09.mp3` | Your turn. Drag the yellow dot on the reservoir up for more storage, down for less. |
 | `clark-10.mp3` | So Clark needs just two numbers for a watershed: the time of concentration and R. The guide's hydrograph topic says where they come from, and HEC-HMS does this arithmetic for the whole storm. |
 
-### Chapter 11: Borrowing from gauged streams (*new*)
+### Chapter 11: Borrowing from gauged streams (recorded)
 
 | File | What to say |
 | --- | --- |
@@ -223,7 +223,7 @@ Put the MP3s in `essence/audio/`. On GitHub: open that folder, choose **Add file
 | `gutter-10.mp3` | Your turn. In the top drawing, drag the yellow dot at the edge of the water. More flow, more spread, more bypass. |
 | `gutter-11.mp3` | That is inlet design: place inlets so the spread stays inside its limit, and account for every bit of bypass at the next one down. |
 
-### Chapter 13: The low point (*new*)
+### Chapter 13: The low point (recorded)
 
 | File | What to say |
 | --- | --- |
@@ -254,7 +254,7 @@ Put the MP3s in `essence/audio/`. On GitHub: open that folder, choose **Add file
 | `pipe-10.mp3` | Your turn. Drag the yellow dot at the creek up and down and watch the whole system answer. |
 | `pipe-11.mp3` | That is why the guide has you start at the outfall and work upstream, and why the tailwater you assume matters so much. Real designs also add a small loss at every manhole, which this picture leaves out. |
 
-### Chapter 15: Where the pipe ends (*new*)
+### Chapter 15: Where the pipe ends (recorded)
 
 | File | What to say |
 | --- | --- |
@@ -286,7 +286,7 @@ Put the MP3s in `essence/audio/`. On GitHub: open that folder, choose **Add file
 | `pond-11.mp3` | Your turn. Drag the yellow dot on the red limit line and watch the pond. |
 | `pond-12.mp3` | This triangle gives a first size for laying out the site. The final design sends the whole storm through the pond step by step to confirm it. |
 
-### Chapter 17: Step by step through time (*new*)
+### Chapter 17: Step by step through time (recorded)
 
 | File | What to say |
 | --- | --- |
@@ -301,7 +301,7 @@ Put the MP3s in `essence/audio/`. On GitHub: open that folder, choose **Add file
 | `route-09.mp3` | Your turn. Drag the yellow dot on the outlet to change its size, and watch the outflow curve and the highest water. |
 | `route-10.mp3` | Detention ponds are checked exactly this way. SWMM does the same bookkeeping for every pipe, manhole and pond in a network at once, which is how it shows flooding that rises and falls through a storm. |
 
-### Chapter 18: When gravity cannot help (*new*)
+### Chapter 18: When gravity cannot help (recorded)
 
 | File | What to say |
 | --- | --- |
@@ -333,7 +333,7 @@ Put the MP3s in `essence/audio/`. On GitHub: open that folder, choose **Add file
 | `culvert-11.mp3` | Your turn. Drag the yellow dot on the pool. You are asking: how much flow would it take to back water up this high? |
 | `culvert-12.mp3` | This is the simplest picture, where the entrance is the bottleneck. Long, flat or drowned culverts can be held back from the outlet end instead. HY-8 checks both and uses whichever is higher. |
 
-### Chapter 20: When the outlet is in charge (*new*)
+### Chapter 20: When the outlet is in charge (recorded)
 
 | File | What to say |
 | --- | --- |
@@ -349,7 +349,7 @@ Put the MP3s in `essence/audio/`. On GitHub: open that folder, choose **Add file
 | `outlet-10.mp3` | Your turn. Drag the yellow dot on the downstream water and watch which end takes over. |
 | `outlet-11.mp3` | HY-8 does exactly this for every flow: it works out the inlet answer and the outlet answer, then reports the higher. That is why a culvert report always says which control governs. |
 
-### Chapter 21: Squeezing a river (*new*)
+### Chapter 21: Squeezing a river (recorded)
 
 | File | What to say |
 | --- | --- |
@@ -365,7 +365,7 @@ Put the MP3s in `essence/audio/`. On GitHub: open that folder, choose **Add file
 | `bridge-10.mp3` | Your turn. Drag the yellow dot to make the bridge opening wider or narrower, and watch the water upstream. |
 | `bridge-11.mp3` | This is only a feel for the size of the answer. Real backwater adds the losses as the flow squeezes in and spreads out again, which is why bridges are modeled in HEC-RAS. |
 
-### Chapter 22: The river digs back (*new*)
+### Chapter 22: The river digs back (recorded)
 
 | File | What to say |
 | --- | --- |
@@ -381,7 +381,7 @@ Put the MP3s in `essence/audio/`. On GitHub: open that folder, choose **Add file
 | `scour-10.mp3` | Your turn. Drag the yellow dot on the right abutment to make the opening wider or narrower. |
 | `scour-11.mp3` | This is the core idea of contraction scour. HEC-18 builds on it with the real grain size and with sand carried in from upstream, then adds the scour around each pier and abutment. |
 
-### Chapter 23: One section at a time (*new*)
+### Chapter 23: One section at a time (recorded)
 
 | File | What to say |
 | --- | --- |
@@ -396,7 +396,7 @@ Put the MP3s in `essence/audio/`. On GitHub: open that folder, choose **Add file
 | `step-09.mp3` | Your turn. Drag the yellow dot at the river end and watch how far upstream the change reaches. |
 | `step-10.mp3` | This is why a HEC-RAS model starts well downstream of the bridge or culvert you care about. Even if the starting level is a guess, the error fades before the steps reach your structure. |
 
-### Chapter 24: When water picks its own path (*new*)
+### Chapter 24: When water picks its own path (recorded)
 
 | File | What to say |
 | --- | --- |
@@ -411,7 +411,7 @@ Put the MP3s in `essence/audio/`. On GitHub: open that folder, choose **Add file
 | `split-09.mp3` | Your turn. Drag the yellow dot along the low path to change how much it can carry. |
 | `split-10.mp3` | A one-dimensional model has to be told this split in advance. A 2D model, such as HEC-RAS 2D, finds it by itself: it strikes this same balance between every pair of neighboring cells in its mesh. |
 
-### Chapter 25: The floodway (*new*)
+### Chapter 25: The floodway (recorded)
 
 | File | What to say |
 | --- | --- |
@@ -426,7 +426,7 @@ Put the MP3s in `essence/audio/`. On GitHub: open that folder, choose **Add file
 | `floodway-09.mp3` | Your turn. Drag the yellow dot to move the edge of the fill, and watch the rise. |
 | `floodway-10.mp3` | The guide's FEMA topic covers the rest: the flood zones on the map, when a no-rise study is needed, and when a map revision such as a CLOMR is required. |
 
-### Chapter 26: Letting dirt fall out (*new*)
+### Chapter 26: Letting dirt fall out (recorded)
 
 | File | What to say |
 | --- | --- |

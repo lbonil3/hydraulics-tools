@@ -10,8 +10,10 @@ const root = path.join(__dirname, '..', 'essence');
 const E = require(path.join(root, 'essence.js'));
 for (const f of ['ch-basics.js', 'ch-hydro.js', 'ch-road.js', 'ch-cross.js', 'ch-flood.js']) require(path.join(root, f));
 const dir = path.join(root, 'audio');
-/* chapters whose 68 MP3s were recorded in December 2026; their narration text must not change */
-const RECORDED = ['rain', 'ditch', 'gutter', 'pipe', 'culvert', 'pond'];
+/* chapters whose MP3s are recorded (all 273 files, December 2026). If you change a beat's words in one
+   of these, its MP3 must be recorded again. A new chapter stays out of this list until its MP3s arrive. */
+const RECORDED = ['odds', 'ditch', 'energy', 'critical', 'rain', 'idf', 'tc', 'cn', 'unit', 'clark', 'regress', 'gutter', 'sag', 'pipe', 'riprap',
+  'pond', 'route', 'pump', 'culvert', 'outlet', 'bridge', 'scour', 'step', 'split', 'floodway', 'settle'];
 
 function rows() {
   const out = [];
@@ -27,8 +29,9 @@ function build() {
     'The app plays a recorded MP3 for each step when the file exists in `essence/audio/`. ' +
     'When a file is missing it falls back to the browser\'s own voice, so recordings can be added a chapter at a time.\n\n' +
     '## What still needs recording\n\n' +
-    'The ' + (R.length - fresh.length) + ' files for the first six chapters (' + RECORDED.join(', ') + ') are already recorded. ' +
-    '**' + fresh.length + ' new files** are needed for ' + freshCh.length + ' new chapters. They are all in `narration-new.csv`, and in the script below under the chapters marked *new*.\n\n' +
+    (fresh.length ? 'The ' + (R.length - fresh.length) + ' files for the recorded chapters are done. ' +
+      '**' + fresh.length + ' new files** are needed for ' + freshCh.length + ' new chapters. They are all in `narration-new.csv`, and in the script below under the chapters marked *new*.\n\n'
+      : 'Nothing. All ' + R.length + ' files are recorded. If a chapter\'s words change, re-record just the files whose text changed, and add any new chapter to the RECORDED list in `scripts/narration-script.js` once its files arrive.\n\n') +
     '## Speed\n\n' +
     'Record at a normal, calm pace (about 135 to 145 words a minute), the same as the first recordings. ' +
     'The app plays everything at **1.5× by default** without changing the pitch, and the viewer can pick 1×, 1.25×, 1.5×, 1.75× or 2×. ' +
