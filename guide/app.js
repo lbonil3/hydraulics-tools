@@ -69,13 +69,35 @@
     return out;
   }
 
-  var Logic = { stepKey: stepKey, topicById: topicById, progress: progress, overall: overall, search: search, KEY: KEY };
+  /* Cheat sheet rows for a phase: the rules that carry a number, unless all are asked for. Each row keeps its source tag. */
+  function cheatRows(phaseId, all) {
+    var rows = [];
+    G.topics.forEach(function (t) {
+      if (t.phase !== phaseId) return;
+      (t.criteria || []).forEach(function (c) { if (all || /\d/.test(c[1])) rows.push({ topic: t, what: c[0], rule: c[1], src: c[2], ref: c[3] || null }); });
+    });
+    return rows;
+  }
+  /* Plan review helper: one check per library comment. The fix is the thing to verify; the comment is what it avoids. */
+  function reviewList() {
+    var lib = (root.GuideDeep && root.GuideDeep.library) || (typeof require === 'function' ? require('./deep.js').library : []);
+    return lib.map(function (g, gi) {
+      return { group: g.group, topic: g.topic, index: gi, items: g.items.map(function (it, i) { return { key: 'rv:' + gi + ':' + i, check: it[1], avoids: it[0] }; }) };
+    });
+  }
+  function reviewProgress(review, skip) {
+    var d = 0, n = 0;
+    reviewList().forEach(function (g) { if (skip[g.index]) return; g.items.forEach(function (it) { n++; if (review[it.key]) d++; }); });
+    return { done: d, total: n };
+  }
+
+  var Logic = { cheatRows: cheatRows, reviewList: reviewList, reviewProgress: reviewProgress, stepKey: stepKey, topicById: topicById, progress: progress, overall: overall, search: search, KEY: KEY };
   root.GuideLogic = Logic;
   if (typeof module !== 'undefined' && module.exports) module.exports = Logic;
   if (typeof document === 'undefined') return;
 
   /* ---------- state ---------- */
-  var state = { done: {}, project: '', last: '', notes: '' };
+  var state = { done: {}, project: '', last: '', notes: '', review: {}, skip: {} };
   try {
     var raw = JSON.parse(localStorage.getItem(KEY) || '{}');
     if (raw && typeof raw === 'object') {
@@ -83,6 +105,8 @@
       if (typeof raw.project === 'string') state.project = raw.project;
       if (typeof raw.last === 'string') state.last = raw.last;
       if (typeof raw.notes === 'string') state.notes = raw.notes;
+      if (raw.review && typeof raw.review === 'object') state.review = raw.review;
+      if (raw.skip && typeof raw.skip === 'object') state.skip = raw.skip;
     }
   } catch (e) {}
   function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
@@ -133,7 +157,10 @@
     var box = $('nav'); box.textContent = '';
     box.appendChild(el('ul', { class: 'g-nav-l g-nav-top' }, [
       el('li', null, [el('a', { href: '#home', class: view === 'home' ? 'on' : null }, [el('span', { class: 'g-nav-t', text: 'Guide home' })])]),
-      el('li', null, [el('a', { href: '#record', class: view === 'record' ? 'on' : null }, [el('span', { class: 'g-nav-t', text: 'Project record' })])])
+      el('li', null, [el('a', { href: '#record', class: view === 'record' ? 'on' : null }, [el('span', { class: 'g-nav-t', text: 'Project record' })])]),
+      el('li', null, [el('a', { href: '#case', class: view === 'cases' ? 'on' : null }, [el('span', { class: 'g-nav-t', text: 'Case studies' })])]),
+      el('li', null, [el('a', { href: '#cheat', class: view === 'cheat' ? 'on' : null }, [el('span', { class: 'g-nav-t', text: 'Cheat sheets' })])]),
+      el('li', null, [el('a', { href: '#review', class: view === 'review' ? 'on' : null }, [el('span', { class: 'g-nav-t', text: 'Plan review helper' })])])
     ]));
     if (current && navFor !== current.id) { navFor = current.id; navOpen = {}; navOpen[current.phase] = 1; }
     G.phases.forEach(function (p, i) {
@@ -162,6 +189,34 @@
   function refLink(key) {
     var r = G.refs[key];
     return el('a', { href: r.url, target: '_blank', rel: 'noopener noreferrer', text: r.label });
+  }
+  function srcChip(src, refKey) {
+    var ref = refKey && G.refs[refKey];
+    return ref
+      ? el('a', { class: 'g-src g-src-' + src.toLowerCase(), href: ref.url, target: '_blank', rel: 'noopener noreferrer', title: ref.label + ' (opens the source)', text: src })
+      : el('span', { class: 'g-src g-src-' + src.toLowerCase(), title: SRC_NOTE[src], text: src });
+  }
+  /* A pop-up window for a card that is kept out of the page flow (checklist, references).
+     The card itself moves into the window and back, so check marks and printing keep working. */
+  var popClose = null;
+  function pop(node) {
+    if (popClose) popClose();
+    var title = node.getAttribute('data-pop') || '', slot = document.createComment('pop');
+    node.parentNode.replaceChild(slot, node);
+    var x = el('button', { type: 'button', class: 'g-popx', 'aria-label': 'Close', text: '×', on: { click: function () { popClose(); } } });
+    var wrap = el('div', { class: 'g-pop', on: { click: function (e) { if (e.target === wrap) popClose(); } } }, [
+      el('div', { class: 'g-popbox', role: 'dialog', 'aria-modal': 'true', 'aria-label': title }, [el('div', { class: 'g-pophead' }, [el('b', { text: title }), x]), el('div', { class: 'g-popbody' }, [node])])
+    ]);
+    var back = document.activeElement;
+    document.body.appendChild(wrap); document.documentElement.classList.add('g-popon');
+    popClose = function () {
+      popClose = null;
+      if (wrap.parentNode) wrap.parentNode.removeChild(wrap);
+      if (slot.parentNode) slot.parentNode.replaceChild(node, slot);
+      document.documentElement.classList.remove('g-popon');
+      if (back && back.focus && document.body.contains(back)) back.focus();
+    };
+    x.focus();
   }
   function card(title, small, kids, cls) {
     return el('div', { class: 'card' + (cls ? ' ' + cls : '') }, [el('h3', null, [title, small ? el('small', { text: '  ' + small }) : null])].concat(kids));
@@ -357,6 +412,11 @@
         el('a', { class: 'g-btn', href: '#record', text: 'Project record (' + o.done + ' of ' + o.total + ')' })
       ])
     ]));
+    out.appendChild(card('Put it to work', 'three ways to use the guide on a live job', [el('div', { class: 'g-tools' }, [
+      el('a', { class: 'g-tool', href: '#case' }, [el('b', { text: 'Case studies' }), el('span', { text: 'Three sample projects followed from scoping to the final report, every number worked.' })]),
+      el('a', { class: 'g-tool', href: '#cheat' }, [el('b', { text: 'Cheat sheets' }), el('span', { text: 'The key numbers for each phase on one printable page, each with its source.' })]),
+      el('a', { class: 'g-tool', href: '#review' }, [el('b', { text: 'Plan review helper' }), el('span', { text: 'A pre-submittal checklist built from the comments reviewers write most.' })])
+    ])], 'g-work3'));
     var grid = el('div', { class: 'g-phases' });
     G.phases.forEach(function (p, i) {
       var d = 0, n = 0;
@@ -418,6 +478,163 @@
     })));
   }
 
+  /* ---------- case studies ---------- */
+  function head(crumb, title, blurb, kids) {
+    return el('div', { class: 'g-head' }, [el('p', { class: 'g-crumb', text: crumb }), el('h2', { class: 'g-title', text: title }), el('p', { class: 'g-blurb', text: blurb })].concat(kids || []));
+  }
+  function newWatcher() {
+    if (watcher) watcher.disconnect();
+    watcher = typeof IntersectionObserver === 'function' ? new IntersectionObserver(function (seen) {
+      seen.forEach(function (e) { if (e.isIntersecting) { watcher.unobserve(e.target); e.target.gPlay(); } });
+    }, { threshold: 0.35 }) : null;
+  }
+  var EXTRA_IN = { n: ["Manning's n", ''], L2: ['Longer inlet to compare', 'ft'], Ab2: ['Area under the proposed bridge', 'sq ft'] };
+  function drawCases(id) {
+    var out = $('out'); out.textContent = '';
+    var K = root.GuideCases, D = root.GuideDeep, GF = root.GuideFigures, cs = null;
+    if (!K || !D) return;
+    K.cases.forEach(function (c) { if (c.id === id) cs = c; });
+    if (!cs) {
+      out.appendChild(head('Case studies', 'Three sample projects, start to finish', 'Each one follows a made-up TxDOT job from scoping to the final report: what was decided, every calculation, and the sheets that came out of it.', [
+        el('p', { class: 'flag', text: 'Teaching projects. The roads, flows and limits are invented. Nothing here is a TxDOT criterion: the sourced rules are in the topics each step links to.' })
+      ]));
+      K.cases.forEach(function (c, i) {
+        var n = K.run(c).length;
+        out.appendChild(el('a', { class: 'card g-hit g-caselink', href: '#case/' + c.id }, [
+          el('h3', null, [el('span', { class: 'g-pn', text: String(i + 1) }), c.title]),
+          el('p', { class: 'g-plain', text: c.blurb }),
+          el('p', { class: 'g-pcount', text: c.stages.length + ' stages · ' + n + ' calculations · ' + c.set.length + ' sheets' })
+        ]));
+      });
+      return;
+    }
+    newWatcher();
+    var res = K.run(cs), used = {};
+    out.appendChild(head('Case study · made-up teaching project', cs.title, cs.blurb, [
+      el('div', { class: 'g-actions' }, [el('a', { class: 'g-btn', href: '#case', text: 'All case studies' }), el('button', { type: 'button', class: 'g-btn', text: 'Print this case', on: { click: function () { window.print(); } } })]),
+      el('p', { class: 'flag', text: 'Every input on this page is invented for teaching. Limits marked "assumed" are not TxDOT numbers: open the linked topic for the sourced rule before using any of this on a real job.' })
+    ]));
+    out.appendChild(card('The job', null, [el('dl', { class: 'g-given' }, cs.facts.reduce(function (a, g) { a.push(el('dt', { text: g[0] })); a.push(el('dd', { text: g[1] })); return a; }, []))]));
+    var stageNodes = [];
+    cs.stages.forEach(function (st, si) {
+      var ph = phaseOf(st.phase), kids = [];
+      st.text.forEach(function (p) { kids.push(el('p', { class: 'g-plain', text: p })); });
+      var figId = null;
+      st.topics.forEach(function (tid) { if (!figId && GF && !used[tid] && GF.svg(tid)) figId = tid; });
+      if (figId && st.calcs) { used[figId] = 1; kids.push(drawFigure(GF.svg(figId), false)); }
+      res.forEach(function (r) {
+        if (r.stage !== si) return;
+        var lv = D.live[r.key], ex = D.examples[r.key], given = [];
+        lv.inputs.forEach(function (i) { if (r.n[i[0]] != null) { given.push(el('dt', { text: i[1] })); given.push(el('dd', { text: fmt(r.n[i[0]], Math.round(r.n[i[0]]) === r.n[i[0]] ? 0 : Math.max(1, decimals(i[5]))) + (i[2] ? ' ' + i[2] : '') })); } });
+        Object.keys(EXTRA_IN).forEach(function (k) { if (r.n[k] != null && !lv.inputs.some(function (i) { return i[0] === k; })) { given.push(el('dt', { text: EXTRA_IN[k][0] })); given.push(el('dd', { text: r.n[k] + (EXTRA_IN[k][1] ? ' ' + EXTRA_IN[k][1] : '') })); } });
+        if (r.key === 'rational') { given.push(el('dt', { text: 'Rainfall curve (made up)' })); given.push(el('dd', { text: 'i = ' + r.n.b + ' / (tc + ' + r.n.d + ')^' + r.n.e })); }
+        kids.push(el('div', { class: 'g-cc', id: 'calc-' + r.id }, [
+          el('h4', null, [r.title]),
+          el('dl', { class: 'g-given' }, given),
+          el('div', { class: 'g-tiles' }, lv.outs.map(function (o) { return el('div', { class: 'g-tile' + (o[0] === lv.main ? ' main' : '') }, [el('small', { text: o[1] }), el('b', { text: fmt(r.r[o[0]], o[3]) }), el('i', { text: o[2] })]); })),
+          el('p', { class: 'g-answer', text: r.note }),
+          el('p', { class: 'g-ccmore' }, [el('a', { href: '#' + ex.topic + '/ex-' + r.key, text: 'How this is calculated, with sliders' })])
+        ]));
+      });
+      kids.push(el('h4', { class: 'g-dech', text: 'Decided at this stage' }));
+      kids.push(el('ul', { class: 'g-dec' }, st.decide.map(function (d) { return el('li', { text: d }); })));
+      kids.push(el('p', { class: 'g-stfoot' }, [el('span', { text: 'Sheets: ' })].concat(st.sheets.map(function (x) { return el('em', { text: x }); })).concat([el('span', { text: ' Read more: ' })]).concat(st.topics.map(function (tid) { return el('a', { href: '#' + tid, text: topicById(tid).title }); }))));
+      var c = card('Stage ' + (si + 1) + ': ' + st.title, ph.name, kids, 'g-stage');
+      c.id = 'stage-' + (si + 1); stageNodes.push([String(si + 1) + ' ' + st.title, c]);
+      out.appendChild(c);
+    });
+    var tb = el('tbody');
+    cs.set.forEach(function (r) { tb.appendChild(el('tr', null, [el('th', { scope: 'row', text: r[0] }), el('td', { text: r[1] })])); });
+    var setCard = card('The sheets this project ends with', 'what each one shows for this job', [el('table', { class: 'g-rules g-set' }, [tb])]);
+    setCard.id = 'sheets'; out.appendChild(setCard);
+    out.insertBefore(el('nav', { class: 'g-toc', 'aria-label': 'Stages' }, [el('span', { text: 'Stages' })].concat(stageNodes.concat([['Sheets', setCard]]).map(function (x) {
+      return el('button', { type: 'button', text: x[0], on: { click: function () { x[1].scrollIntoView({ behavior: 'smooth', block: 'start' }); } } });
+    }))), out.children[1]);
+  }
+
+  /* ---------- cheat sheets ---------- */
+  var cheatAll = false;
+  function drawCheat() {
+    var out = $('out'); out.textContent = '';
+    out.appendChild(head('Cheat sheets', 'Key numbers, phase by phase', 'One printable sheet per phase. Every row keeps its source tag: click a tag to open the manual page it was read from.', [
+      el('div', { class: 'g-actions' }, [
+        el('button', { type: 'button', class: 'g-btn', id: 'cheatall', text: cheatAll ? 'Show only rows with a number' : 'Show every rule', on: { click: function () { cheatAll = !cheatAll; drawCheat(); } } }),
+        el('button', { type: 'button', class: 'g-btn', text: 'Print all six', on: { click: function () { window.print(); } } })
+      ]),
+      el('p', { class: 'flag', text: 'A summary, not the manual. Rows tagged Practice are common practice, not TxDOT numbers. Manuals change: open the source before you rely on a number.' })
+    ]));
+    var nodes = [];
+    G.phases.forEach(function (p, i) {
+      var rows = cheatRows(p.id, cheatAll), tb = el('tbody'), lastT = null;
+      rows.forEach(function (r) {
+        if (r.topic !== lastT) { lastT = r.topic; tb.appendChild(el('tr', { class: 'g-chtopic' }, [el('th', { colspan: '3', scope: 'colgroup' }, [el('a', { href: '#' + r.topic.id, text: r.topic.title })])])); }
+        tb.appendChild(el('tr', null, [el('th', { scope: 'row', text: r.what }), el('td', { text: r.rule }), el('td', { class: 'g-srccell' }, [srcChip(r.src, r.ref)])]));
+      });
+      var c = card('Phase ' + (i + 1) + ': ' + p.name, rows.length + ' rows', [
+        el('table', { class: 'g-rules g-cheat' }, [tb]),
+        el('p', { class: 'g-chfoot' }, [el('button', { type: 'button', class: 'g-btn', text: 'Print this sheet', on: { click: function () { printOnly(c); } } }), el('span', { text: 'Drainage Design Guide · sources read ' + G.reviewed })])
+      ], 'g-cheatcard');
+      c.id = 'cheat-' + p.id; nodes.push([p.name, c]); out.appendChild(c);
+    });
+    out.insertBefore(el('nav', { class: 'g-toc', 'aria-label': 'Phases' }, [el('span', { text: 'Jump to' })].concat(nodes.map(function (x) {
+      return el('button', { type: 'button', text: x[0], on: { click: function () { x[1].scrollIntoView({ behavior: 'smooth', block: 'start' }); } } });
+    }))), out.children[1]);
+  }
+  function printOnly(node) {
+    var h = document.documentElement;
+    node.classList.add('g-po'); h.classList.add('g-poon');
+    function done() { node.classList.remove('g-po'); h.classList.remove('g-poon'); window.removeEventListener('afterprint', done); }
+    window.addEventListener('afterprint', done);
+    window.print();
+  }
+
+  /* ---------- plan review helper ---------- */
+  function drawReview() {
+    var out = $('out'); out.textContent = '';
+    var list = reviewList(), pr = reviewProgress(state.review, state.skip);
+    var count = el('span', { class: 'g-count', id: 'rvcount' });
+    function tally() { var p = reviewProgress(state.review, state.skip); count.textContent = p.done + ' of ' + p.total + ' checks done'; }
+    out.appendChild(head('Plan review helper', state.project ? 'Pre-submittal check: ' + state.project : 'Pre-submittal check', 'Go through this before the plans leave your desk. Each check is the fix for a comment reviewers write often, so a clean pass here is a shorter comment list later.', [
+      el('div', { class: 'g-actions' }, [count,
+        el('button', { type: 'button', class: 'g-btn', text: 'Print as a QC record', on: { click: function () { window.print(); } } }),
+        el('button', { type: 'button', class: 'g-btn', id: 'rvclear', text: 'Start a new review', on: { click: function (e) {
+          var b = e.currentTarget;
+          if (b.getAttribute('data-sure') !== '1') { b.setAttribute('data-sure', '1'); b.textContent = 'Click again to clear every check'; setTimeout(function () { b.removeAttribute('data-sure'); b.textContent = 'Start a new review'; }, 4000); return; }
+          state.review = {}; state.skip = {}; save(); drawReview();
+        } } })
+      ]),
+      el('p', { class: 'flag', text: 'Collected from common practice, not quoted from TxDOT. Use the district\'s own checklist where it has one; this does not replace an independent QC review.' })
+    ]));
+    void pr;
+    list.forEach(function (g) {
+      var sub = el('small'), ul = el('ul', { class: 'g-rv' });
+      function label() { var d = 0; g.items.forEach(function (it) { if (state.review[it.key]) d++; }); sub.textContent = state.skip[g.index] ? '  not in this submittal' : '  ' + d + ' of ' + g.items.length; }
+      g.items.forEach(function (it) {
+        var id = it.key.replace(/:/g, '-');
+        var box = el('input', { type: 'checkbox', id: id, checked: !!state.review[it.key], on: { change: function () {
+          if (box.checked) state.review[it.key] = 1; else delete state.review[it.key];
+          save(); li.classList.toggle('done', box.checked); label(); tally();
+        } } });
+        var li = el('li', { class: state.review[it.key] ? 'done' : null }, [box, el('label', { for: id }, [el('b', { text: it.check }), el('span', { text: 'Avoids: “' + it.avoids + '”' })])]);
+        ul.appendChild(li);
+      });
+      var skip = el('input', { type: 'checkbox', id: 'rvskip-' + g.index, checked: !!state.skip[g.index], on: { change: function () {
+        if (skip.checked) state.skip[g.index] = 1; else delete state.skip[g.index];
+        save(); c.classList.toggle('skipped', skip.checked); label(); tally();
+      } } });
+      var c = el('div', { class: 'card g-rvcard' + (state.skip[g.index] ? ' skipped' : '') }, [
+        el('h3', null, [g.group, sub]),
+        el('p', { class: 'g-rvskip' }, [skip, el('label', { for: 'rvskip-' + g.index, text: 'Not part of this submittal' }), el('a', { href: '#' + g.topic, text: 'Open the topic' })]),
+        ul
+      ]);
+      label(); out.appendChild(c);
+    });
+    tally();
+    out.appendChild(el('div', { class: 'card g-sign' }, [['Reviewed by', 'Date'], ['Second check by', 'Date']].map(function (r) {
+      return el('p', null, [el('span', { text: r[0] }), el('i'), el('span', { text: r[1] }), el('i', { class: 'short' })]);
+    })));
+  }
+
   function drawTopic(t) {
     var out = $('out'); out.textContent = '';
     var idx = G.topics.indexOf(t), ph = phaseOf(t.phase), pr = progress(t, state.done);
@@ -426,7 +643,9 @@
       el('h2', { class: 'g-title', text: t.title }),
       el('p', { class: 'g-blurb', text: t.blurb }),
       el('div', { class: 'g-actions' }, [
+        pr.total ? el('button', { type: 'button', class: 'g-btn g-primary', id: 'openchk', text: 'Checklist', on: { click: function () { pop($('steps')); } } }) : null,
         pr.total ? el('span', { class: 'g-count', id: 'count', text: pr.done + ' of ' + pr.total + ' steps checked' }) : null,
+        el('button', { type: 'button', class: 'g-btn', id: 'openref', text: 'References (' + t.refs.length + ')', on: { click: function () { pop($('sources')); } } }),
         el('button', { type: 'button', class: 'g-btn', text: 'Print this topic', on: { click: function () { window.print(); } } })
       ])
     ]));
@@ -455,7 +674,9 @@
         var li = el('li', { class: state.done[key] ? 'done' : null }, [box, el('label', { for: id }, [el('b', { text: s[0] }), el('span', { text: s[1] })])]);
         ol.appendChild(li);
       });
-      out.appendChild(card('Do this, in order', 'check each one off as you finish it', [ol]));
+      var stepCard = card('Do this, in order', 'check each one off as you finish it', [ol], 'g-popsrc');
+      stepCard.setAttribute('data-pop', 'Checklist: ' + t.title);
+      out.appendChild(stepCard);
     }
 
     if (t.clicks) {
@@ -509,10 +730,7 @@
     if (t.criteria) {
       var tb = el('tbody');
       t.criteria.forEach(function (c) {
-        var src = c[2], ref = c[3] && G.refs[c[3]];
-        var chip = ref
-          ? el('a', { class: 'g-src g-src-' + src.toLowerCase(), href: ref.url, target: '_blank', rel: 'noopener noreferrer', title: ref.label + ' (opens the source)', text: src })
-          : el('span', { class: 'g-src g-src-' + src.toLowerCase(), title: SRC_NOTE[src], text: src });
+        var chip = srcChip(c[2], c[3]);
         tb.appendChild(el('tr', null, [el('th', { scope: 'row', text: c[0] }), el('td', { text: c[1] }), el('td', { class: 'g-srccell' }, [chip])]));
       });
       out.appendChild(card('Numbers and rules to meet', 'click a source tag to open the manual page', [
@@ -548,7 +766,9 @@
       }))]));
     }
 
-    out.appendChild(card('Where this comes from', 'opens in a new tab', [el('ul', { class: 'g-refs' }, t.refs.map(function (k) { return el('li', null, [refLink(k)]); }))], 'cite'));
+    var refCard = card('Where this comes from', 'opens in a new tab', [el('ul', { class: 'g-refs' }, t.refs.map(function (k) { return el('li', null, [refLink(k)]); }))], 'cite g-popsrc');
+    refCard.setAttribute('data-pop', 'References: ' + t.title);
+    out.appendChild(refCard);
 
     /* shortcuts to the parts of this page */
     var secs = [], kidsNow = out.children, firstExtra = true, ci, node, label, h3;
@@ -568,7 +788,7 @@
     }
     if (secs.length > 2) {
       out.insertBefore(el('nav', { class: 'g-toc', 'aria-label': 'On this page' }, [el('span', { text: 'On this page' })].concat(secs.map(function (x) {
-        return el('button', { type: 'button', text: x[0], on: { click: function () { x[1].scrollIntoView({ behavior: 'smooth', block: 'start' }); } } });
+        return el('button', { type: 'button', text: x[0], on: { click: function () { if (x[1].classList.contains('g-popsrc')) pop(x[1]); else x[1].scrollIntoView({ behavior: 'smooth', block: 'start' }); } } });
       }))), out.children[1]);
     }
 
@@ -633,7 +853,7 @@
     }
     var idx = t ? G.topics.indexOf(t) : -1;
     var prev = t ? G.topics[idx - 1] : null, next = t ? G.topics[idx + 1] : G.topics[0];
-    if (view === 'record') next = null;
+    if (view !== 'topic' && view !== 'home') next = null;
     [[dPrev, prev || (t ? { id: 'home', title: 'Guide home' } : null)], [dNext, next]].forEach(function (x) {
       if (x[1]) { x[0].setAttribute('href', '#' + x[1].id); x[0].setAttribute('aria-label', (x[0] === dPrev ? 'Back: ' : 'Next: ') + x[1].title); x[0].classList.remove('off'); x[0].removeAttribute('aria-disabled'); }
       else { x[0].removeAttribute('href'); x[0].classList.add('off'); x[0].setAttribute('aria-disabled', 'true'); }
@@ -645,17 +865,22 @@
   function show() {
     var parts = decodeURIComponent(location.hash.replace(/^#/, '')).split('/'), id = parts[0], sec = parts[1];
     var q = $('q').value.trim(), t = topicById(id);
-    view = t ? 'topic' : id === 'record' ? 'record' : 'home';
+    view = t ? 'topic' : id === 'record' ? 'record' : id === 'case' ? 'cases' : id === 'cheat' ? 'cheat' : id === 'review' ? 'review' : 'home';
+    if (popClose) popClose();
     if (t) { state.last = t.id; save(); }
     document.documentElement.setAttribute('data-gview', q ? 'search' : view);
     drawPath(t); drawNav(t);
     if (q) drawSearch(q);
     else if (view === 'record') drawRecord();
+    else if (view === 'cases') drawCases(sec);
+    else if (view === 'cheat') drawCheat();
+    else if (view === 'review') drawReview();
     else if (view === 'home') drawHome();
     else drawTopic(t);
-    document.title = (t ? t.title : view === 'record' ? 'Project record' : 'Home') + ' – Drainage Design Guide';
+    document.title = (t ? t.title : ({ record: 'Project record', cases: 'Case studies', cheat: 'Cheat sheets', review: 'Plan review helper' })[view] || 'Home') + ' – Drainage Design Guide';
     drawDock(t);
-    var target = sec && !q ? document.getElementById(sec) : null;
+    var target = sec && !q && view !== 'cases' ? document.getElementById(sec) : null;
+    if (target && target.classList.contains('g-popsrc')) { pop(target); return false; }
     if (target) target.scrollIntoView({ block: 'start' });
     return !!target;
   }
@@ -676,10 +901,10 @@
   });
   document.addEventListener('keydown', function (e) {
     if (e.key === '/' && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) { e.preventDefault(); $('q').focus(); }
-    if (e.key === 'Escape') { menu(false); if (openFull) openFull(false); }
+    if (e.key === 'Escape') { if (popClose) popClose(); menu(false); if (openFull) openFull(false); }
     if (e.key === 'Escape' && document.activeElement === $('q')) { $('q').value = ''; show(); }
   });
-  window.addEventListener('beforeprint', function () { var d = document.querySelectorAll('details.g-lib'); for (var i = 0; i < d.length; i++) d[i].open = true; });
+  window.addEventListener('beforeprint', function () { if (popClose) popClose(); var d = document.querySelectorAll('details.g-lib'); for (var i = 0; i < d.length; i++) d[i].open = true; });
   $('reviewed').textContent = G.reviewed;
   show();
 })(typeof window !== 'undefined' ? window : globalThis);
