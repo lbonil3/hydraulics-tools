@@ -351,5 +351,91 @@ ok('index.html loads models.js before app.js', page.indexOf('models.js') > 0 && 
 for (const need of ['function drawModels', 'function drawLessons', "'#lesson/'", "'#models/'", 'SpeechSynthesisUtterance', 'speechSynthesis.cancel', 'lessonStop']) ok('app.js has ' + need, appSrc.includes(need));
 ok('narration is off until the reader turns it on', /state\.voice = raw\.voice === true/.test(appSrc) && /voice: false/.test(appSrc));
 
+// ---- essence of hydraulics ----
+const E = require(path.join(__dirname, 'essence.js'));
+{
+  const mine = {
+    rain: (p) => ({ Q: p.C * p.i * p.A }),
+    ditch: (p) => { const r = calc.ditches({ Q: p.Q, b: p.b, z: p.z, S: p.S, n: p.n }); return { d: r.d, V: r.V, tau: r.tau }; },
+    gutter: (p) => { const a = calc.inlets({ Q: p.Q, n: p.n, Sx: p.Sx, S: p.S }), LT = calc.ongrade({ Q: p.Q, L: p.L, S: p.S, Sx: p.Sx, n: p.n }).LT, Ef = 1 - Math.pow(1 - Math.min(1, p.L / LT), 1.8); return { T: a.T, d: a.d, Qi: Ef * p.Q, Qb: p.Q - Ef * p.Q }; },
+    pipe: (p) => { const hf = calc['storm-drain']({ Q: p.Q, D: p.D, n: p.n, S: 0.001, L: p.L }).hf; return { hf: hf, least: Math.min(6.3 - p.TW - hf, 6.6 - p.TW - 2 * hf, 6.9 - p.TW - 3 * hf) }; },
+    culvert: (p) => { const h = Math.pow(p.Q / (0.5 * p.D * p.D), 2) / 64.4; return { HW: p.D / 2 + h, V: p.Q / (p.D * p.D) }; },
+    pond: (p) => ({ Vs: 0.5 * p.ti * (p.Qi - p.Qo) })
+  };
+  const bad = /NaN|undefined|Infinity|\[object/;
+  const colors = E.legend.map((l) => l[0]);
+  ok('essence has six chapters in order', E.chapters.length === 6 && E.chapters.every((c, i) => c.n === i + 1));
+  ok('essence legend gives one meaning to each of five colors', colors.length === 5 && new Set(colors).size === 5);
+  for (const ch of E.chapters) {
+    const id = 'essence ' + ch.id;
+    ok(id + ' links to a real topic', ids.includes(ch.topic) && E.forTopic(ch.topic) === ch);
+    ok(id + ' has 9 to 13 beats, each with a sentence', ch.beats.length >= 9 && ch.beats.length <= 13 && ch.beats.every((b) => typeof b.say === 'string' && b.say.length > 30 && /[.?]$/.test(b.say)));
+    ok(id + ' starts from an empty board', ch.render(E.stateAt(ch, -1)).replace(/\s/g, '') === '');
+    ok(id + ' has at least one "what if" and exactly one drag-to-explore beat', ch.beats.filter((b) => b.ask).length >= 1 && ch.beats.filter((b) => b.explore).length === 1);
+    ok(id + ' asks no quiz question (a "what if" is answered at once)', ch.beats.every((b) => !b.ask || (/^What if/.test(b.ask) && b.say.length > 40)));
+    ok(id + ' shows its equation only after the picture is built', ch.beats.findIndex((b) => b.to.e > 0) >= 3);
+    ok(id + ' ends by saying what the simple picture leaves to the real method', ch.beats[ch.beats.length - 1].say.length > 80);
+    ok(id + ' only moves numbers it declared', ch.beats.every((b) => Object.keys(b.to).every((k) => k in ch.init)));
+    let prev = null;
+    ch.beats.forEach((b, i) => {
+      const p = E.stateAt(ch, i), f = ch.facts(p), m = mine[ch.id](p);
+      for (const k of Object.keys(m)) ok(id + ' beat ' + (i + 1) + ': ' + k + ' matches the independent formula', near(f[k], m[k], 1e-6));
+      for (const fr of [0.25, 0.5, 1]) {
+        const q = E.mix(E.stateAt(ch, i - 1), p, E.ease(fr)); q._t = 1.3; q._h = fr === 1 ? b.explore : null;
+        const svg = ch.render(q);
+        ok(id + ' beat ' + (i + 1) + ' draws cleanly at ' + fr, typeof svg === 'string' && !bad.test(svg) && (svg.match(/<text/g) || []).length === (svg.match(/<\/text>/g) || []).length);
+        ok(id + ' beat ' + (i + 1) + ' read-outs are clean at ' + fr, ch.read(q).every((r) => r.length === 3 && !bad.test(r[1]) && colors.concat('k').includes(r[2])));
+      }
+      if (b.explore) {
+        const H = ch.handles[b.explore], q = E.stateAt(ch, i);
+        ok(id + ' explore handle exists and is drawn', !!H && /class="y eh"/.test(ch.render(Object.assign({ _h: b.explore, _t: 0 }, q))));
+        for (const xy of [[-500, -500], [2000, 2000], [450, 250]]) {
+          const r = Object.assign({}, q); H.set(r, xy[0], xy[1]);
+          const at = H.at(r), svg = ch.render(Object.assign({ _t: 0, _h: b.explore }, r));
+          ok(id + ' dragging to ' + xy.join(',') + ' stays on the board with clean numbers', at[0] >= 0 && at[0] <= E.W && at[1] >= 0 && at[1] <= E.H && !bad.test(svg) && !bad.test(JSON.stringify(ch.read(r))));
+        }
+      }
+      (ch.claims || []).filter((c) => c[0] === i).forEach((c) => ok(id + ' beat ' + (i + 1) + ': what the narration says is true of the numbers', c[1](p, f, prev) === true));
+      prev = f;
+    });
+    ok(id + ' backs its "what if" answers with a checked claim', (ch.claims || []).length >= 2);
+  }
+  ok('index.html loads essence.js after deep.js and before app.js', page.indexOf('essence.js') > page.indexOf('deep.js') && page.indexOf('essence.js') < page.indexOf('app.js'));
+  for (const need of ['function drawEssence', "'#essence/'", "id === 'essence'", 'prefers-reduced-motion', 'setPointerCapture', 'ArrowUp']) ok('app.js has ' + need, appSrc.includes(need));
+  ok('essence drawing lets the page scroll except while a handle is offered', /\.g-ess \{ touch-action: pan-y/.test(cssSrc) && /\.g-ess\.grab \{ touch-action: none/.test(cssSrc));
+}
+
+// ---- glossary and "why this rule exists" ----
+{
+  const Z = require(path.join(__dirname, 'glossary.js')), W = require(path.join(__dirname, 'why.js'));
+  ok('glossary has at least 24 terms with unique ids and names', Z.terms.length >= 24 && new Set(Z.terms.map((x) => x.id)).size === Z.terms.length && new Set(Z.terms.map((x) => x.term)).size === Z.terms.length);
+  for (const x of Z.terms) {
+    ok('glossary ' + x.id + ' is one or two plain sentences', x.say.length >= 40 && x.say.length <= 240 && /\.$/.test(x.say));
+    ok('glossary ' + x.id + ' links to a real topic', ids.includes(x.topic));
+    const frames = [0, 0.7, 1.3, 2.9, 4.4, 61.2].map((t) => x.draw(Z.swing(t), t));
+    ok('glossary ' + x.id + ' draws cleanly through its loop', frames.every((f) => f.length > 60 && !/NaN|undefined|Infinity/.test(f)));
+    ok('glossary ' + x.id + ' actually moves', new Set(frames).size >= 3);
+    ok('glossary ' + x.id + ' states no criterion', !/\b(must not exceed|shall|required by|TxDOT requires)\b/i.test(x.say));
+  }
+  let notes = 0;
+  for (const tid of Object.keys(W.why)) {
+    const tp = L.topicById(tid);
+    ok('why notes: topic ' + tid + ' exists', !!tp);
+    for (const what of Object.keys(W.why[tid])) {
+      const c = tp && (tp.criteria || []).find((r) => r[0] === what), note = W.why[tid][what];
+      notes++;
+      ok('why ' + tid + ' / ' + what + ' belongs to a real rule', !!c);
+      ok('why ' + tid + ' / ' + what + ' is a short plain explanation', note.length >= 50 && note.length <= 330 && /\.$/.test(note));
+      const nums = (note.replace(/\b[12]D\b/g, '').match(/\d[\d.,]*\d|\d/g) || []);
+      ok('why ' + tid + ' / ' + what + ' adds no number of its own', !!c && nums.every((n) => (c[0] + ' ' + c[1]).includes(n)));
+      ok('why ' + tid + ' / ' + what + ' does not claim to quote a manual', !/\b(HDM|the manual says|TxDOT requires|per TxDOT)\b/.test(note));
+    }
+  }
+  ok('why notes cover most rules (' + notes + ')', notes === W.count && notes >= 150);
+  ok('every topic with design rules has at least one why note', G.topics.filter((t) => (t.criteria || []).length >= 5).every((t) => W.why[t.id] && Object.keys(W.why[t.id]).length >= 2));
+  ok('index.html loads why.js and glossary.js before app.js', page.indexOf('why.js') > 0 && page.indexOf('glossary.js') > page.indexOf('essence.js') && page.indexOf('glossary.js') < page.indexOf('app.js'));
+  for (const need of ['function drawGlossary', "id === 'terms'", 'g-whybtn', 'not manual text']) ok('app.js has ' + need, appSrc.includes(need));
+}
+
 console.log(fail ? fail + ' FAILED, ' + pass + ' passed' : 'guide ok (' + pass + ' checks)');
 process.exit(fail ? 1 : 0);

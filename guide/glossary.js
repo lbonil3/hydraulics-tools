@@ -1,0 +1,73 @@
+/* Glossary: each term in one plain sentence with a tiny looping drawing (240 by 130).
+   draw(w, t): w swings smoothly 0 → 1 → 0 every few seconds, t is the clock in seconds.
+   Colors follow the same legend as essence.js. Definitions are the guide's plain wording, not manual text. */
+(function (root) {
+  'use strict';
+  var E = root.GuideEssence || (typeof require === 'function' ? require('./essence.js') : null), K = E.kit;
+  var P = K.P, M = K.M, arrow = K.arrow, flow = K.flow, dot = K.dot;
+  function ground(pts) { return P(M(pts), 'e thick'); }
+  function water(pts, a) { return P(M(pts) + ' Z', 'fill b', a == null ? 1 : a) ; }
+  function line(a, b, cls) { return P(M([a, b]), cls); }
+  function pipeRun(t, full) { return P('M20 92 L220 104 M20 66 L220 78', 'e') + water([[20, 92], [220, 104], [220, 104 - 26 * full], [20, 92 - 26 * full]]) + flow('M26 82 L214 94', 'b', 1, t, 50); }
+
+  var TERMS = [
+    { id: 'aep', term: 'Annual exceedance probability (AEP)', topic: 'criteria', say: 'The chance that a flood this big or bigger happens in any one year. A 1% AEP flood is the "100-year" flood: a 1 in 100 chance every year, not once a century.',
+      draw: function (w, t) { var s = '', hit = Math.floor(t / 1.2) * 37 % 100, i; for (i = 0; i < 100; i++) s += dot(24 + (i % 20) * 10.1, 30 + Math.floor(i / 20) * 17, i === hit ? 5 : 2.6, i === hit ? 'r' : 'm'); return s; } },
+    { id: 'c', term: 'Runoff coefficient (C)', topic: 'rational', say: 'The share of the rain that runs off instead of soaking in. Near 1 for pavement, much lower for grass.',
+      draw: function (w, t) { var s = ground([[10, 80], [230, 80]]), k; for (k = 0; k < 5; k++) s += flow(M([[40 + k * 40, 12], [34 + k * 40, 72]]), 'y', 0.9, t, 60) + arrow(34 + k * 40, 86, 34 + k * 40, 86 + 30 * (1 - w), 'r', (1 - w) * 2); return s + line([20, 74], [220, 74], 'b' + (w > 0.5 ? ' thick' : '')) + flow('M20 66 L220 66', 'b', 0.3 + 0.7 * w, t, 40); } },
+    { id: 'tc', term: 'Time of concentration', topic: 'rational', say: 'How long water takes to travel from the farthest point of the drainage area to the outlet.',
+      draw: function (w, t) { var u = (t % 4) / 4, x = 30 + 180 * u, y = 34 + 60 * u; return P('M20 30 L30 34 L210 94 L232 94', 'e thick') + line([30, 20], [210, 80], 'm dash') + dot(x, y - 8, 6, 'b') + dot(210, 86, 3, 'e'); } },
+    { id: 'i', term: 'Rainfall intensity', topic: 'rainfall', say: 'How hard it is raining, in inches per hour. Short bursts are intense. Long storms are gentler on average.',
+      draw: function (w, t) { var s = ground([[10, 110], [230, 110]]), k, n = 3 + Math.round(6 * w); for (k = 0; k < n; k++) s += flow(M([[30 + k * (190 / n), 14], [22 + k * (190 / n), 102]]), 'y', 1, t, 50 + 60 * w); return s; } },
+    { id: 'hydrograph', term: 'Hydrograph', topic: 'hydrograph', say: 'A graph of flow against time at one point: the rise, the peak and the fall of a flood.',
+      draw: function (w, t) { var u = (t % 5) / 5; return P('M24 16 L24 108 L226 108', 'm') + P('M24 108 C70 108 70 30 104 30 C140 30 150 100 222 106', 'b thin') + P('M24 108 C70 108 70 30 104 30 C140 30 150 100 222 106', 'b thick', 1, Math.min(1, 0.02 + u * 1.4)); } },
+    { id: 'peak', term: 'Peak flow', topic: 'hydro-method', say: 'The highest flow rate a storm produces at a point. Pipes, culverts and bridges are sized for it.',
+      draw: function (w) { return P('M24 16 L24 108 L226 108', 'm') + P('M24 108 C70 108 70 30 104 30 C140 30 150 100 222 106', 'b') + line([24, 30], [104, 30], 'm dash') + dot(104, 30, 4 + 4 * w, 'b'); } },
+    { id: 'spread', term: 'Spread (ponded width)', topic: 'inlets', say: 'How far gutter water reaches out from the curb onto the road.',
+      draw: function (w) { var T = 70 + 90 * w, d = T * 0.16; return P('M10 50 L36 50 L36 100 L226 70', 'e thick') + water([[36, 100], [36, 100 - d], [36 + T, 100 - d]]) + P(M([[36, 100 - d - 12], [36 + T, 100 - d - 12]]) + M([[36, 100 - d - 18], [36, 100 - d - 6]]) + M([[36 + T, 100 - d - 18], [36 + T, 100 - d - 6]]), 'y'); } },
+    { id: 'bypass', term: 'Bypass (carryover)', topic: 'inlets', say: 'Gutter flow an inlet on a slope does not catch. It continues downhill to the next inlet.',
+      draw: function (w, t) { return P('M10 50 L90 50 L90 30 L150 30 L150 50 L230 50', 'e thick') + water([[10, 50], [230, 50], [230, 66], [150, 66], [90, 84], [10, 84]]) + flow('M16 66 L88 66', 'b', 1, t, 60) + flow('M154 58 L226 58', 'r', 1, t, 60) + arrow(100, 62, 112, 38, 'g') + arrow(122, 62, 134, 38, 'g'); } },
+    { id: 'sag', term: 'Sag', topic: 'inlets', say: 'A low point in the road profile. Water arrives from both sides and can only leave through the inlet.',
+      draw: function (w, t) { var h = 6 + 16 * w, x = h * 4.2; return P('M10 30 Q120 150 230 30', 'e thick') + water([[120 - x * 1.6, 90 - h], [120 + x * 1.6, 90 - h], [120 + x, 90 - h * 0.2], [120, 90], [120 - x, 90 - h * 0.2]]) + flow('M30 44 Q76 82 104 86', 'b', 1, t, 40) + flow('M210 44 Q164 82 136 86', 'b', 1, t, 40) + arrow(120, 92, 120, 118, 'g'); } },
+    { id: 'crossslope', term: 'Cross slope', topic: 'inlets', say: 'The sideways tilt of the pavement that sends rain toward the gutter.',
+      draw: function (w, t) { var r = 10 + 26 * w; return P(M([[20, 100], [220, 100 - r]]), 'e thick') + line([20, 100], [220, 100], 'm dash') + flow(M([[214, 92 - r], [26, 92]]), 'b', 1, t, 20 + 60 * w) + P(M([[220, 100], [220, 100 - r]]), 'y'); } },
+    { id: 'normal', term: 'Normal depth', topic: 'basics', say: 'The steady depth water settles to in a long, even channel, where the pull of gravity and the drag of the bed balance.',
+      draw: function (w, t) { var d = 34 - 14 * w, r = 14 + 30 * w; return ground([[14, 70], [226, 70 + r]]) + water([[20, 70.6], [220, 70 + r * 0.97], [220, 70 + r - d], [20, 70 - d]]) + flow(M([[26, 70 - d / 2], [214, 70 + r - d / 2]]), 'b', 1, t, 30 + 60 * w) + P(M([[120, 70 + r / 2], [120, 70 + r / 2 - d]]), 'y thick'); } },
+    { id: 'n', term: 'Manning\'s n (roughness)', topic: 'basics', say: 'A number for how much a surface drags on the water. Smooth concrete is low. Tall grass and brush are high.',
+      draw: function (w, t) { var s = ground([[14, 100], [226, 100]]), k, h = 3 + 14 * w; for (k = 0; k < 14; k++) s += P(M([[26 + k * 15, 100], [30 + k * 15, 100 - h]]), 'r'); return s + water([[14, 100], [226, 100], [226, 56 - 12 * w], [14, 56 - 12 * w]]) + flow(M([[20, 74], [220, 74]]), 'b', 1, t, 80 - 55 * w); } },
+    { id: 'radius', term: 'Wetted perimeter and hydraulic radius', topic: 'basics', say: 'The wetted perimeter is the length of bed and bank touching the water. Area divided by it is the hydraulic radius: how much water each foot of wall has to drag on.',
+      draw: function (w) { var d = 20 + 36 * w, x = d * 0.9; return P('M30 30 L84 100 L156 100 L210 30', 'e') + water([[84 - x, 100 - d], [84, 100], [156, 100], [156 + x, 100 - d]]) + P(M([[84 - x, 100 - d], [84, 100], [156, 100], [156 + x, 100 - d]]), 'r thick'); } },
+    { id: 'shear', term: 'Shear stress', topic: 'ditches', say: 'The pull of moving water on the channel bed. If it is stronger than the lining can stand, the ditch erodes.',
+      draw: function (w, t) { var d = 18 + 22 * w; return ground([[14, 70], [226, 100]]) + water([[20, 71], [220, 99], [220, 99 - d], [20, 71 - d]]) + flow(M([[26, 70 - d / 2], [214, 98 - d / 2]]), 'b', 1, t, 50) + arrow(90, 92, 90 + 30 + 50 * w, 92 + (30 + 50 * w) * 0.14, 'r thick'); } },
+    { id: 'freeboard', term: 'Freeboard', topic: 'bridges', say: 'Spare height between the design water surface and the thing you must not reach, such as a bridge beam or the top of a ditch.',
+      draw: function (w, t) { var y = 84 - 16 * w + 2 * Math.sin(t * 3); return P('M20 34 L220 34 M20 44 L220 44', 'e thick') + P('M40 44 L40 118 M200 44 L200 118', 'e') + water([[10, 118], [230, 118], [230, y], [10, y]]) + line([10, y], [230, y], 'b') + P(M([[120, 46], [120, y - 2]]) + M([[112, 46], [128, 46]]) + M([[112, y - 2], [128, y - 2]]), 'y'); } },
+    { id: 'hgl', term: 'Hydraulic grade line (HGL)', topic: 'storm-drain', say: 'The level water would rise to in an open standpipe at each point along a full pipe. If it rises above the street, water comes out.',
+      draw: function (w, t) { var a = 46 - 22 * w, b = 60 - 8 * w; return pipeRun(t, 1) + P('M70 20 L70 69 M86 20 L86 70', 'e') + water([[70, 69], [86, 70], [86, a + 3], [70, a + 3]]) + P(M([[20, a - 4], [220, b]]), 'y thick') + dot(78, a + 3, 3, 'y'); } },
+    { id: 'tailwater', term: 'Tailwater', topic: 'outfalls', say: 'The water level in the stream or pond at the downstream end of a pipe or culvert.',
+      draw: function (w, t) { var y = 96 - 46 * w; return P('M10 60 L120 60 L140 112 L230 112', 'e thick') + P('M30 74 L128 80 M30 92 L134 98', 'e') + flow('M34 84 L128 90', 'b', 1, t, 40) + water([[140, 112], [230, 112], [230, y], [140 - (112 - y) * 0.38, y]]) + line([140 - (112 - y) * 0.38, y], [230, y], 'y thick'); } },
+    { id: 'headwater', term: 'Headwater', topic: 'culverts', say: 'The depth of water that builds up on the upstream side of a culvert to push the flow through it.',
+      draw: function (w, t) { var y = 84 - 44 * w; return water([[10, 112], [92, 112], [92, y], [10, y]]) + P('M92 112 L92 72 L116 36 L150 36 L174 72 L174 112', 'e thick') + line([10, 112], [230, 112], 'e thick') + line([92, 72], [174, 72], 'e') + water([[92, 112], [174, 112], [174, 92], [92, Math.max(72, y)]]) + water([[174, 112], [230, 112], [230, 98], [174, 98]]) + flow('M16 104 L226 104', 'b', 1, t, 30 + 50 * w) + P(M([[28, 112], [28, y]]), 'y thick'); } },
+    { id: 'inletcontrol', term: 'Inlet control', topic: 'culverts', say: 'The entrance is the bottleneck. The barrel could carry more than the opening lets in, so it runs partly full.',
+      draw: function (w, t) { return water([[10, 100], [70, 100], [70, 36], [10, 36]]) + P('M70 100 L70 60 L190 76 L190 116', 'e thick') + line([10, 100], [70, 100], 'e thick') + line([70, 100], [230, 116], 'e thick') + water([[70, 100], [190, 116], [190, 104], [100, 82], [70, 62]]) + flow('M76 92 L186 108', 'b', 1, t, 90) + dot(70, 80, 5 + 3 * w, 'r'); } },
+    { id: 'outletcontrol', term: 'Outlet control', topic: 'culverts', say: 'The barrel and the water level downstream are the bottleneck. The culvert runs full and friction along its whole length matters.',
+      draw: function (w, t) { return water([[10, 100], [70, 100], [70, 30], [10, 30]]) + P('M70 100 L70 66 L190 70 L190 104', 'e thick') + line([10, 100], [230, 104], 'e thick') + water([[70, 100], [190, 104], [190, 70], [70, 66]]) + water([[190, 104], [230, 104], [230, 52], [190, 52]]) + flow('M76 84 L186 88', 'b', 1, t, 35) + dot(190, 86, 5 + 3 * w, 'r'); } },
+    { id: 'critical', term: 'Critical depth', topic: 'basics', say: 'The depth where flow changes from slow and deep to fast and shallow, such as at the brink of a drop.',
+      draw: function (w, t) { return P('M10 70 L120 70 L226 112', 'e thick') + water([[10, 70], [120, 70], [226, 112], [226, 100], [120, 46], [10, 34]]) + flow('M16 54 L112 58', 'b', 1, t, 25) + flow('M124 62 L222 104', 'b', 1, t, 110) + P(M([[120, 70], [120, 46]]), 'y thick') + dot(120, 46, 3 + 2 * w, 'y'); } },
+    { id: 'jump', term: 'Hydraulic jump', topic: 'outfalls', say: 'Where fast, shallow water meets slow, deep water and abruptly piles up in a churning roll, burning off energy.',
+      draw: function (w, t) { var x = 104 + 10 * Math.sin(t * 2); return ground([[10, 104], [230, 104]]) + water([[10, 104], [230, 104], [230, 56], [x + 26, 56], [x, 90], [10, 92]]) + flow('M14 98 L' + (x - 4) + ' 98', 'b', 1, t, 120) + flow('M' + (x + 30) + ' 80 L226 80', 'b', 1, t, 25) + P('M' + (x + 4) + ' 84 q10 -20 22 -8 q-8 8 -14 4', 'r'); } },
+    { id: 'backwater', term: 'Backwater', topic: 'bridges', say: 'The rise in water level upstream of something that squeezes the flow, such as a bridge or culvert.',
+      draw: function (w, t) { var r = 20 * w; return ground([[10, 108], [230, 108]]) + water([[10, 108], [230, 108], [230, 70], [150, 70], [130, 70 - r], [10, 70 - r]]) + line([10, 70], [130, 70], 'm dash') + P('M136 30 L136 108 M150 30 L150 108', 'e thick') + flow('M16 92 L226 92', 'b', 1, t, 40) + P(M([[60, 70], [60, 70 - r]]), 'y thick'); } },
+    { id: 'detention', term: 'Detention', topic: 'detention', say: 'Holding runoff in a pond for a while and letting it out slowly, so the peak downstream is no higher than before.',
+      draw: function (w, t) { var h = 8 + 44 * w; return P('M20 40 L40 40 L60 104 L170 104 L190 40 L206 40', 'e thick') + water([[60, 104], [170, 104], [170 + h * 0.31, 104 - h], [60 - h * 0.31, 104 - h]]) + flow('M4 30 L52 60', 'b', 1, t, 90) + P('M172 98 L230 98', 'e') + flow('M176 92 L228 92', 'g', 1, t, 25); } },
+    { id: 'scour', term: 'Scour', topic: 'bridges', say: 'Erosion of the stream bed around a pier or abutment during a flood. It is the main way floods bring bridges down.',
+      draw: function (w, t) { var d = 26 * w; return water([[10, 84], [230, 84], [230, 30], [10, 30]]) + P('M10 84 L84 84 Q120 ' + (84 + d * 2) + ' 156 84 L230 84', 'e thick') + P('M110 14 L110 ' + (118) + ' M130 14 L130 118', 'e thick') + flow('M14 56 L104 56', 'b', 1, t, 60) + flow('M136 56 L226 56', 'b', 1, t, 60) + P('M96 ' + (80 + d * 0.4) + ' q10 10 12 -2', 'r', w * 2); } },
+    { id: 'bfe', term: 'Base flood elevation (BFE)', topic: 'fema', say: 'The water surface elevation of the 1% annual chance flood on a FEMA map. Floodplain rules are written around it.',
+      draw: function (w) { var y = 100 - 46 * w; return water([[30 + (y - 30) * 0.5, y], [210 - (y - 30) * 0.5, y], [150, 110], [90, 110]].concat([]), 1) + P('M10 30 L30 30 L90 110 L150 110 L210 30 L230 30', 'e thick') + line([14, 54], [226, 54], 'r dash') ; } },
+    { id: 'floodway', term: 'Floodway', topic: 'fema', say: 'The channel and the strip beside it that must stay open to carry the base flood. Fill placed there pushes water onto others.',
+      draw: function (w, t) { return P('M10 50 L50 50 L80 84 L104 84 L112 108 L128 108 L136 84 L160 84 L190 50 L230 50', 'e thick') + water([[36, 62], [204, 62], [160, 84], [136, 84], [128, 108], [112, 108], [104, 84], [80, 84]], 1) + P('M84 30 L84 112 M156 30 L156 112', 'r dash') + arrow(100, 22, 140, 22, 'r', 0.4 + 0.6 * w) + arrow(140, 22, 100, 22, 'r', 0.4 + 0.6 * w); } }
+  ];
+  function byId(id) { for (var i = 0; i < TERMS.length; i++) if (TERMS[i].id === id) return TERMS[i]; return null; }
+  var api = { terms: TERMS, byId: byId, W: 240, H: 130, swing: function (t) { return 0.5 - 0.5 * Math.cos(t * Math.PI / 2); } };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  root.GuideGlossary = api;
+})(typeof window !== 'undefined' ? window : globalThis);
