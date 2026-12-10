@@ -257,5 +257,61 @@ for (const need of ['html[data-gview="topic"] .g-path', '.g-nav-h.shut + .g-nav-
 ok('folding only happens inside phone rules', cssSrc.slice(0, cssSrc.indexOf('/* ---------- phones ---------- */')).indexOf('.shut') < 0 && phone.indexOf('.shut') > phone.indexOf('@media (max-width: 700px)'));
 ok('index.html sets the phone viewport', page.includes('width=device-width') && page.includes('viewport-fit=cover'));
 
+
+// ---- case studies: every number is recomputed with the independent formulas above ----
+const K = require(path.join(__dirname, 'cases.js'));
+ok('three case studies with unique ids', K.cases.length >= 3 && new Set(K.cases.map((c) => c.id)).size === K.cases.length);
+const usedKeys = new Set();
+for (const cs of K.cases) {
+  ok('case ' + cs.id + ' has a title, blurb, facts and a sheet list', cs.title.length > 15 && cs.blurb.length > 40 && cs.facts.length >= 4 && cs.set.length >= 5);
+  ok('case ' + cs.id + ' says it is made up and labels its assumed limits', cs.facts.some((f) => /made up/.test(f[1])) && cs.facts.some((f) => /^Assumed for this teaching project$/.test(f[0]) && /real job/.test(f[1])));
+  ok('case ' + cs.id + ' walks at least five phases, starting with scope and ending with deliverables', G.phases.filter((p) => cs.stages.some((st) => st.phase === p.id)).length >= 5 && cs.stages[0].phase === 'start' && cs.stages[cs.stages.length - 1].phase === 'deliver');
+  for (const st of cs.stages) {
+    ok('case ' + cs.id + ' stage "' + st.title + '" is complete', G.phases.some((p) => p.id === st.phase) && st.text.length >= 1 && st.decide.length >= 1 && st.sheets.length >= 1 && st.topics.length >= 1 && st.topics.every((t) => ids.includes(t)));
+    for (const sh of st.sheets) ok('case ' + cs.id + ' sheet "' + sh + '" is in the final set or is a report', /report|started/i.test(sh) || cs.set.some((r) => r[0] === sh));
+  }
+  const res = K.run(cs);
+  ok('case ' + cs.id + ' has at least 3 calculations', res.length >= 3 && new Set(res.map((r) => r.id)).size === res.length);
+  for (const r of res) {
+    usedKeys.add(r.key);
+    ok('case ' + cs.id + ' calc ' + r.id + ' uses a known method with a live calculator', typeof calc[r.key] === 'function' && !!D.live[r.key] && !!D.examples[r.key]);
+    const mine = calc[r.key](r.n);
+    for (const k of Object.keys(mine)) ok('case ' + cs.id + ' calc ' + r.id + ': ' + k + ' matches the independent formula', typeof r.r[k] === 'number' && isFinite(r.r[k]) && near(r.r[k], mine[k], 1e-6));
+    ok('case ' + cs.id + ' calc ' + r.id + ': the conclusion in the text holds for the numbers', r.ok === true);
+    ok('case ' + cs.id + ' calc ' + r.id + ': the note is a sentence with real numbers', r.note.length > 20 && !/NaN|undefined|Infinity/.test(r.note) && /\d/.test(r.note));
+    for (const i of D.live[r.key].inputs) ok('case ' + cs.id + ' calc ' + r.id + ' gives input ' + i[0], typeof r.n[i[0]] === 'number' && isFinite(r.n[i[0]]));
+  }
+}
+ok('together the case studies use every worked method', Object.keys(D.examples).every((k) => usedKeys.has(k)));
+{
+  const u = K.run(K.cases[0]).reduce((a, r) => (a[r.id] = r, a), {});
+  ok('case 1: bypass is carried to the low point', near(u.low.n.Q, u.grade.r.Qb + u.q2.r.Q, 1e-9));
+  ok('case 1: the trunk carries all four areas', near(u.pipe.n.Q, 4 * u.q2.r.Q, 1e-9) && near(u.rock.n.Q, u.pipe.n.Q, 1e-9));
+  ok('case 1: riprap tailwater is inside the range the equation allows', u.rock.n.TW >= 0.4 * u.rock.n.D && u.rock.n.TW <= u.rock.n.D);
+  const c2 = K.run(K.cases[1]).reduce((a, r) => (a[r.id] = r, a), {});
+  ok('case 2: the Rational flows use the computed time of concentration', near(c2.q10.n.tc, c2.tc.r.tc, 1e-9) && near(c2.q100.n.tc, c2.tc.r.tc, 1e-9) && near(c2.box5.n.Q, c2.q100.r.Q, 1e-9));
+}
+
+// ---- cheat sheets: every row keeps its source ----
+for (const p of G.phases) {
+  const rows = L.cheatRows(p.id, false), all = L.cheatRows(p.id, true);
+  ok('cheat sheet ' + p.id + ' has rows', rows.length >= 5 && all.length >= rows.length);
+  ok('cheat sheet ' + p.id + ' shows only rows with a number unless all are asked for', rows.every((r) => /\d/.test(r.rule)));
+  for (const r of all) ok('cheat row "' + r.what + '" has a source', ['HDM', 'PDP', 'TxDOT', 'Federal', 'State', 'Practice'].includes(r.src) && (r.src === 'Practice' ? r.ref === null : !!G.refs[r.ref]) && r.topic.phase === p.id);
+}
+ok('cheat sheets cover every rule in the guide', G.phases.reduce((a, p) => a + L.cheatRows(p.id, true).length, 0) === G.topics.reduce((a, t) => a + (t.criteria || []).length, 0));
+
+// ---- plan review helper ----
+const rv = L.reviewList();
+ok('review helper has one check per library comment', rv.length === lib.length && rv.reduce((a, g) => a + g.items.length, 0) === nc);
+ok('review helper keys are unique', new Set(rv.flatMap((g) => g.items.map((i) => i.key))).size === nc);
+ok('review helper checks are the fixes', rv.every((g, gi) => ids.includes(g.topic) && g.items.every((it, i) => it.check === lib[gi].items[i][1] && it.avoids === lib[gi].items[i][0])));
+ok('review progress counts checks and leaves out skipped groups', L.reviewProgress({}, {}).total === nc && L.reviewProgress({ 'rv:0:0': 1 }, {}).done === 1 && L.reviewProgress({ 'rv:0:0': 1 }, { 0: 1 }).done === 0 && L.reviewProgress({}, { 0: 1 }).total === nc - lib[0].items.length);
+
+// ---- wiring for the new pages and the pop-up windows ----
+ok('index.html loads cases.js before app.js', page.indexOf('cases.js') > 0 && page.indexOf('cases.js') < page.indexOf('app.js'));
+for (const need of ['function drawCases', 'function drawCheat', 'function drawReview', 'function pop(', "'#case'", "'#cheat'", "'#review'", "id: 'openchk'", "id: 'openref'", 'g-popsrc', 'beforeprint']) ok('app.js has ' + need, appSrc.includes(need));
+for (const need of ['#out > .g-popsrc { display: none; }', '@media print { #out > .g-popsrc { display: block; }', '.g-popbox', 'html.g-poon #out > *:not(.g-po)']) ok('style.css has ' + need, cssSrc.includes(need));
+
 console.log(fail ? fail + ' FAILED, ' + pass + ' passed' : 'guide ok (' + pass + ' checks)');
 process.exit(fail ? 1 : 0);
