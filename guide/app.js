@@ -102,7 +102,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var SRC_NOTE = {
     HDM: 'TxDOT Hydraulic Design Manual', PDP: 'TxDOT Project Development Process Manual',
-    TxDOT: 'Other TxDOT guidance', Federal: 'Federal publication', Practice: 'Common practice, not a TxDOT number. Confirm with the district.'
+    TxDOT: 'Other TxDOT guidance', Federal: 'Federal publication', State: 'Texas state agency page', Practice: 'Common practice, not a TxDOT number. Confirm with the district.'
   };
   function phaseOf(id) { for (var i = 0; i < G.phases.length; i++) if (G.phases[i].id === id) return G.phases[i]; return null; }
   function topicsIn(phaseId) { return G.topics.filter(function (t) { return t.phase === phaseId; }); }

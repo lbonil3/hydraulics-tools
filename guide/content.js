@@ -6,6 +6,7 @@
      src 'PDP'      TxDOT Project Development Process Manual, Ch. 7 Sec. 7.7
      src 'TxDOT'    other TxDOT guidance (ORD workflow manual, H&H program update, district guidance)
      src 'Federal'  FHWA / FEMA / USACE / NOAA / EPA publications
+     src 'State'    Texas state agency pages (TCEQ)
      src 'Practice' common engineering practice, NOT a TxDOT number: confirm with the district
    Do not add a TxDOT number here without a ref to the page it came from. */
 (function (root) {
@@ -185,7 +186,7 @@
         ['Storm drains on interstates and controlled-access main lanes', 'Inlets, pipe and roadside ditches: 10% AEP (10-year). Inlets for depressed roadways: 2% AEP (50-year).', 'HDM', 'hdm-4-6'],
         ['Storm drains on other highways and frontage roads', 'Inlets, pipe and roadside ditches: recommended 20% AEP (5-year), options 50% or 10%. Inlets for depressed roadways: recommended 4% (25-year), option 2%.', 'HDM', 'hdm-4-6'],
         ['Places with no overflow relief', 'Storm drains at underpasses, depressed roadways and similar spots with no overflow relief should be designed for the 2% AEP event.', 'HDM', 'hdm-4-6'],
-        ['Sag points', 'Storm drains that drain sag points: minimum 50-year storm.', 'PDP', 'pdp-7-7'],
+        ['Sag points', 'Storm drains that drain sag points: minimum 50-year storm. This is stricter than the 25-year that Table 4-2 recommends for depressed-roadway inlets on other highways, so settle which one applies with the district before sizing.', 'PDP', 'pdp-7-7'],
         ['Check flood', '1% AEP (100-year) for all facilities. It is not a capacity target: the 100-year flow does not have to fit in the pipe. You show where the overflow goes and that it does not create significant risk.', 'HDM', 'hdm-4-6'],
         ['Check flood tailwater', 'Consider the receiving stream\'s 100-year level: it can raise the hydraulic grade line or reverse flow.', 'HDM', 'hdm-4-6']
       ],
@@ -205,7 +206,7 @@
         ['Continuity: Q = V × A', 'Flow rate equals average velocity times flow area. Squeeze the area and the velocity goes up.'],
         ['Manning: how much a channel or pipe carries', 'V = (1.486 / n) × R^(2/3) × S^(1/2). Rougher (bigger n) or flatter (smaller S) means slower.'],
         ['Hydraulic radius R = area ÷ wetted perimeter', 'A measure of how efficiently the shape carries water.'],
-        ['Energy: depth plus velocity head', 'Velocity head is V² / 2g. Total energy drops in the direction of flow by the friction and structure losses.'],
+        ['Energy: elevation plus depth plus velocity head', 'Total energy at a point is the flow line elevation, plus the depth, plus the velocity head V² / 2g. It drops in the direction of flow by the friction and structure losses.'],
         ['Friction loss = friction slope × length', 'The friction slope comes from Manning\'s equation rearranged for the flow you have.'],
         ['Froude number tells you which way control works', 'Below 1.0 is subcritical (calm, deep): controlled from downstream. Above 1.0 is supercritical (fast, shallow).'],
         ['Compute subcritical profiles from downstream to upstream', 'That is why a storm drain HGL starts at the outfall and a HEC-RAS model needs a downstream boundary.'],
@@ -319,7 +320,7 @@
         ['Time pattern of the storm', 'Acceptable: NRCS, balanced storm, Texas storm. Continued use of NRCS Type II and III is no longer recommended; the balanced storm is preferred.', 'HDM', 'hdm-4-13'],
         ['Areal reduction', 'Negligible for drainage areas under 10 square miles; larger areas need adjustment.', 'HDM', 'hdm-4-13'],
         ['Houston District development reviews', 'Partial duration series values are required for developments discharging to TxDOT right-of-way in the Houston District.', 'TxDOT', 'hou-dev'],
-        ['NOAA Atlas 15', 'The national replacement for Atlas 14 was still being finalized in late 2026 (final expected 2027). Until TxDOT directs otherwise, the manual\'s source remains Atlas 14. Check status before starting a new job.', 'Federal', 'atlas15']
+        ['NOAA Atlas 15', 'The national replacement for Atlas 14 was not final in late 2026. NOAA\'s page gives publication for the lower 48 states as no earlier than September 2027. Until TxDOT directs otherwise, the manual\'s source remains Atlas 14. Check status before starting a new job.', 'Federal', 'atlas15']
       ],
       watch: [
         'Using pre-2018 rainfall (TP-40, Hydro-35, or old EBDLKUP coefficients) out of an old spreadsheet.',
@@ -339,7 +340,7 @@
         ['Compute tc', 'NRCS method (sum of the three travel times) or Kerby-Kirpich, whichever fits the watershed.'],
         ['Apply the 10-minute floor', 'If tc comes out under 10 minutes, use 10.'],
         ['Compute intensity', 'From the county e, b, d coefficients at the design AEP.'],
-        ['Choose C', 'From the urban table by land use, the rural equation (relief + soil + cover + storage), or an area-weighted composite for mixed land use.'],
+        ['Choose C', 'From the urban table by land use, the rural equation (relief + soil + cover + surface), or an area-weighted composite for mixed land use.'],
         ['Compute Q = CiA for the design storm and the 100-year', 'Area in acres, i in inches per hour, Q in cfs.'],
         ['For a storm drain, carry tc down the system', 'At each junction the governing tc is the longest of the inlet times plus pipe travel time. Flows are not simply added.'],
         ['Check the assumptions', 'If storage shows up (detention, big ponding), switch to a hydrograph method.']
@@ -350,7 +351,7 @@
         ['Sheet flow length', 'Sheet flow usually becomes shallow concentrated flow after about 100 feet.', 'HDM', 'hdm-4-11'],
         ['Kerby-Kirpich range', 'Watersheds of 0.25 to 150 sq mi, main channel 1 to 50 miles long, slopes 0.002 to 0.02 ft/ft.', 'HDM', 'hdm-4-11'],
         ['NRCS method', 'For small watersheds where most flow is overland, so storm drains do not dominate the timing.', 'HDM', 'hdm-4-11'],
-        ['Rural C', 'C = Cr + Ci + Cv + Cs (relief, soil infiltration, vegetal cover, surface storage), Table 4-11.', 'HDM', 'hdm-4-12'],
+        ['Rural C', 'C = Cr + Ci + Cv + Cs (relief, soil infiltration, vegetal cover, surface), Table 4-11.', 'HDM', 'hdm-4-12'],
         ['Frequency factor', 'In ORD, keep "Use Rational Method Frequency Factors" set to False and do not allow C above 1.0.', 'TxDOT', 'ord-du'],
         ['Runoff for storm drains', 'Storm drain runoff is covered in Ch. 10, Sec. 3.', 'HDM', 'hdm-10-3']
       ],
@@ -430,10 +431,10 @@
       steps: [
         ['Get the roadway geometry', 'Cross slope, longitudinal grade, gutter and lane widths, curb type, superelevation transitions, and every low point from the profile.'],
         ['Set the allowable ponded width', 'By roadway type (see criteria).'],
-        ['Place the must-have inlets first', 'Upstream of sags, intersections, gore islands, superelevation transitions, driveways, crosswalks and curb ramps.'],
+        ['Place the must-have inlets first', 'Upstream of sags, intersections, gore islands, superelevation transitions, driveways, crosswalks and curb ramps. At intersections, ramps, driveways, crosswalks and curb ramps they should catch all of the flow.'],
         ['Size sag inlets', 'Treat a sag as the end of the line. Apply a clogging allowance and add flanking inlets where ponding would be serious.'],
         ['Space the on-grade inlets', 'Start at the high point. Go downhill until spread reaches the limit, place an inlet, compute what it catches and what bypasses, repeat.'],
-        ['Carry bypass flow downstream', 'Bypass from each inlet adds to the next one. It must be zero at the must-capture locations.'],
+        ['Carry bypass flow downstream', 'Bypass from each inlet adds to the next one. Keep it to about 0.5 cfs or less, and to zero at the must-capture locations.'],
         ['Check the 100-year', 'Where does water go when the inlets are overwhelmed? It should follow the street or ditch, not enter buildings or cross main lanes.'],
         ['Number every inlet and tabulate', 'Station, offset, type, length, drainage area, C, tc, Q, spread, capture, bypass.']
       ],
@@ -442,7 +443,10 @@
         ['Ponding: major highways (two or more lanes each way)', 'Up to the full width of the outer lane.', 'HDM', 'hdm-10-4-pond'],
         ['Ponding: minor highways', 'Width and depth must let one lane of traffic in each direction pass safely.', 'HDM', 'hdm-10-4-pond'],
         ['Depth at the curb', 'Flow depth should not exceed the curb height.', 'HDM', 'hdm-10-4-pond'],
-        ['Must-capture locations', 'Inlets upstream of sags, intersections, gore islands, superelevation transitions, driveways, crosswalks and curb ramps should capture 100% of the flow.', 'HDM', 'hdm-10-5'],
+        ['Where inlets go first', 'Place inlets upstream of sags, street intersections, gore islands, superelevation transitions, driveways, crosswalks and curb ramps.', 'HDM', 'hdm-10-5'],
+        ['Must-capture locations', 'Inlets at intersections, ramps, driveways, crosswalks and curb ramps should be designed to capture 100% of the flow.', 'HDM', 'hdm-10-5'],
+        ['Bypass on grade', 'Bypass (carryover) from an inlet on grade usually should not exceed about 0.5 cfs, and it must be picked up at another named point in the system.', 'HDM', 'hdm-10-6'],
+        ['Where the ponded width is measured', 'The limits are written in terms of the outer traffic lane. Where there is a shoulder or a gutter, water covers that first, so the spread you compute from the curb may be the shoulder width plus the allowed part of the lane. Confirm how the district measures it.', 'Practice', null],
         ['Sag slope', 'At a sag vertical curve, approximate the longitudinal slope as one-half of the tangent grade.', 'HDM', 'hdm-10-5'],
         ['Sag clogging', 'Grate inlets in sags: safety factor of about 2 (half the grate assumed clogged). Curb inlets: somewhat lower.', 'HDM', 'hdm-10-5'],
         ['Flanking inlets', 'On each side of a sag inlet where significant ponding can occur (underpasses, sag curves). Analyze as on-grade inlets 50 or 100 ft from the low point.', 'HDM', 'hdm-10-5'],
@@ -695,11 +699,11 @@
         ['Velocity', 'Through-bridge velocity should generally replicate the natural channel.', 'HDM', 'hdm-9-3'],
         ['Skew and bents', 'Standard skews are 15, 30 and 45 degrees. Align bents with flood flow; keep them out of the low-flow channel where avoidable.', 'HDM', 'hdm-9-3'],
         ['Flow along the embankment', 'Should generally not exceed about 800 ft.', 'HDM', 'hdm-9-3'],
-        ['Scour', 'Scour analysis is required for new bridges, replacements and widenings (FHWA requirement). Countermeasure design needs Bridge Division Geotechnical Section approval.', 'HDM', 'hdm-9-3'],
+        ['Scour', 'Scour analysis is required for new bridges, replacements and widenings. Take scour calculations and stream stability questions to the Geotechnical Manual and the Bridge Division Geotechnical Section.', 'HDM', 'hdm-9-3'],
         ['Scour tools', 'TxDOT recommends its Scour Analysis Spreadsheet. The FHWA Hydraulic Toolbox is acceptable. The HEC-RAS scour routine is not recommended.', 'TxDOT', 'hh-update'],
         ['Modeling', 'TxDOT recommends computer programs for bridge backwater; HEC-RAS is the most common model in Texas.', 'PDP', 'pdp-7-7-9'],
         ['Hydraulic data sheet', 'Each bridge and bridge-class culvert must have its own.', 'PDP', 'pdp-7-7-9'],
-        ['Coastal bridges', 'Tidal and surge crossings follow HDM Chapter 15, not riverine methods alone.', 'HDM', 'hdm-15']
+        ['Coastal bridges', 'Tidal and surge crossings follow HDM Chapter 15, not riverine methods alone. It recommends at least one foot of freeboard for coastal bridges, and two feet where the design rests on a Level 1 analysis.', 'HDM', 'hdm-15']
       ],
       watch: [
         'A longer bridge on a higher profile that still blocks more floodplain because the approach fill grew.',
@@ -909,6 +913,7 @@
       ],
       criteria: [
         ['Permit', 'TPDES Construction General Permit TXR150000 (TCEQ).', 'HDM', 'hdm-3-5-tables'],
+        ['Who needs coverage', 'Disturbing 5 acres or more is a large construction activity; 1 to under 5 acres is a small one. Under 1 acre is not covered unless it is part of a larger common plan. The current permit took effect March 5, 2023.', 'State', 'tceq-cgp'],
         ['Layout sheets show', 'Drainage patterns, slopes after grading, disturbed and undisturbed areas, discharge points, disturbed acres to each discharge point, major BMP locations, surface waters and wetlands, names of receiving waters.', 'HDM', 'hdm-3-5-tables'],
         ['Summary sheet shows', 'Nature of the activity, total area, sequence of soil-disturbing work and BMP installation, controls for tracking and stored materials, other pollutant sources.', 'HDM', 'hdm-3-5-tables'],
         ['Sediment basin trigger', 'State why a basin is not feasible where more than 10 disturbed acres drain to one discharge point.', 'HDM', 'hdm-3-5-tables'],

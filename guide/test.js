@@ -33,7 +33,7 @@ for (const t of G.topics) {
   ok(t.id + ' step keys are unique', new Set(keys).size === keys.length);
   for (const c of t.criteria || []) {
     ok(t.id + ' rule is complete: ' + c[0], c.length === 4 && c[0] && c[1]);
-    ok(t.id + ' rule has a known source tag: ' + c[0], ['HDM', 'PDP', 'TxDOT', 'Federal', 'Practice'].includes(c[2]));
+    ok(t.id + ' rule has a known source tag: ' + c[0], ['HDM', 'PDP', 'TxDOT', 'Federal', 'State', 'Practice'].includes(c[2]));
     // A rule attributed to TxDOT or a federal agency must link to the page it came from.
     if (c[2] === 'Practice') ok(t.id + ' practice rule claims no source: ' + c[0], c[3] === null);
     else ok(t.id + ' sourced rule links to its source: ' + c[0], !!G.refs[c[3]]);
@@ -224,6 +224,12 @@ for (const id of Object.keys(D.examples)) {
   }
 }
 ok('rational live: tc below 10 minutes is held at 10', near(D.calc.rational(Object.assign({}, D.examples.rational.nums, { tc: 5 })).i, D.calc.rational(Object.assign({}, D.examples.rational.nums, { tc: 10 })).i, 1e-9));
+ok('riprap: tailwater above the pipe diameter is counted as the diameter (HEC-14 range)', Math.abs(D.calc.riprap({ Q: 60, D: 3, TW: 8 }).D50 - D.calc.riprap({ Q: 60, D: 3, TW: 3 }).D50) < 1e-9);
+ok('riprap: tailwater below 0.4 D is counted as 0.4 D', Math.abs(D.calc.riprap({ Q: 60, D: 3, TW: 0.5 }).D50 - D.calc.riprap({ Q: 60, D: 3, TW: 1.2 }).D50) < 1e-9);
+ok('riprap live: says when the tailwater was limited', /0\.4 to 1\.0/.test(D.live.riprap.verdict({ Q: 60, D: 3, TW: 8 }, D.calc.riprap({ Q: 60, D: 3, TW: 8 }))[1]));
+ok('on-grade live: bypass over 0.5 cfs fails', D.live.ongrade.verdict({}, D.calc.ongrade(D.examples.ongrade.nums))[0] === false);
+ok('on-grade live: a 20-ft inlet brings bypass under 0.5 cfs', D.live.ongrade.verdict({}, D.calc.ongrade(Object.assign({}, D.examples.ongrade.nums, { L: 20 })))[0] === true);
+ok('backwater live: absurd velocities are flagged', D.live.backwater.verdict({}, D.calc.backwater({ Q: 50000, An: 500, Ab: 300, Ab2: 3000 }))[0] === false);
 ok('riprap live: beyond the table says so', D.live.riprap.verdict({}, D.calc.riprap({ Q: 300, D: 2, TW: 0.5 }))[0] === false);
 ok('ditch live: permissible shears match the rules table', ['3.70', '2.10', '1.00', '0.60', '0.35'].every((x) => rule('ditches', 'Grass').includes(x)));
 ok('new topics are present', ids.includes('basics') && ids.includes('milestones'));
