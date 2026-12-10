@@ -78,7 +78,11 @@
       'Curve number range': 'The curve number folds soil and cover into one figure. Values beyond the practical range mean either open water or a mistake.',
       'Climatic adjustment of CN': 'Dry regions soak up more than the standard tables assume. The floor keeps the adjustment from erasing runoff altogether.',
       'Peak rate factor': 'This sets how peaky the basin response is. Flat, swampy ground and steep ground behave very differently, and the default suits only one kind.',
-      'Time step': 'If the steps are too coarse the model steps right over the peak and reports a lower flow than really occurs.'
+      'Time step': 'If the steps are too coarse the model steps right over the peak and reports a lower flow than really occurs.',
+      'Clark unit hydrograph: what it models': 'A basin does two things to runoff: it takes time to deliver it, and its channels and low ground hold some back for a while. Keeping the two apart lets each be set from something you can estimate.',
+      'Clark: what Tc and R do': 'Tc only says when the water shows up. R says how long the basin holds on to it, and holding water back is what lowers a peak.',
+      'Clark: where R comes from': 'R cannot be measured off a map the way a flow path can. It has to come from basins nearby whose floods were actually recorded.',
+      'Clark on a TxDOT job': 'Two sound transforms can give different peaks for the same basin. Agreeing the method first avoids redoing the hydrology after review.'
     },
     regression: {
       'Where regression is reliable': 'Most gaged streams are larger basins, so the fit is best where the data are.',

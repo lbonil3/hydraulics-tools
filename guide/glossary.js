@@ -21,6 +21,14 @@
       draw: function (w, t) { var s = ground([[10, 110], [230, 110]]), k, n = 3 + Math.round(6 * w); for (k = 0; k < n; k++) s += flow(M([[30 + k * (190 / n), 14], [22 + k * (190 / n), 102]]), 'y', 1, t, 50 + 60 * w); return s; } },
     { id: 'hydrograph', term: 'Hydrograph', topic: 'hydrograph', say: 'A graph of flow against time at one point: the rise, the peak and the fall of a flood.',
       draw: function (w, t) { var u = (t % 5) / 5; return P('M24 16 L24 108 L226 108', 'm') + P('M24 108 C70 108 70 30 104 30 C140 30 150 100 222 106', 'b thin') + P('M24 108 C70 108 70 30 104 30 C140 30 150 100 222 106', 'b thick', 1, Math.min(1, 0.02 + u * 1.4)); } },
+    { id: 'uh', term: 'Unit hydrograph', topic: 'hydrograph', say: 'The hydrograph that one inch of runoff over the whole basin would make at the outlet. Scale and add it for each burst of rain to get the full flood.',
+      draw: function (w, t) { var k = 0.4 + 0.6 * w; return P('M24 16 L24 108 L226 108', 'm') + P('M40 14 L40 30 M34 24 L40 30 L46 24', 'y') + P('M24 108 C56 108 60 ' + (108 - 70 * k) + ' 86 ' + (108 - 70 * k) + ' C120 ' + (108 - 70 * k) + ' 140 104 222 107', 'b thick') + P('M24 108 C56 108 60 38 86 38 C120 38 140 104 222 107', 'b thin'); } },
+    { id: 'clark', term: 'Clark unit hydrograph', topic: 'hydrograph', say: 'A unit hydrograph built in two moves: runoff arrives over the time of concentration, then passes through storage. The storage coefficient R sets how much the peak is flattened.',
+      draw: function (w, t) {
+        var R = 0.4 + 2.2 * w, dt = 0.1, CA = dt / (R + dt / 2), O = 0, Fp = 0, d = 'M24 108', q = 'M24 108', j, x, F, I;
+        for (j = 1; j <= 50; j++) { x = Math.min(1, j * dt); F = x <= 0.5 ? 1.414 * Math.pow(x, 1.5) : 1 - 1.414 * Math.pow(1 - x, 1.5); I = (F - Fp) / dt; Fp = F; O = CA * I + (1 - CA) * O; d += ' L' + (24 + j * 4).toFixed(1) + ' ' + (108 - O * 62).toFixed(1); if (j <= 11) q += ' L' + (24 + j * 4) + ' ' + (108 - I * 62).toFixed(1); }
+        return P('M24 16 L24 108 L226 108', 'm') + P(q, 'm dash') + P(d, 'b thick') + P('M176 20 L176 50 L214 50 L214 20', 'e') + P('M176 ' + (46 - 22 * w) + ' L214 ' + (46 - 22 * w) + ' L214 50 L176 50 Z', 'fill b');
+      } },
     { id: 'peak', term: 'Peak flow', topic: 'hydro-method', say: 'The highest flow rate a storm produces at a point. Pipes, culverts and bridges are sized for it.',
       draw: function (w) { return P('M24 16 L24 108 L226 108', 'm') + P('M24 108 C70 108 70 30 104 30 C140 30 150 100 222 106', 'b') + line([24, 30], [104, 30], 'm dash') + dot(104, 30, 4 + 4 * w, 'b'); } },
     { id: 'spread', term: 'Spread (ponded width)', topic: 'inlets', say: 'How far gutter water reaches out from the curb onto the road.',

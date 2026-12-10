@@ -125,6 +125,14 @@ for (const id of Fg.all) {
 const D = require(path.join(__dirname, 'deep.js'));
 const near = (a, b, tol) => Math.abs(a - b) <= (tol || 0.006) * Math.max(1, Math.abs(b)) + 1e-9;
 const calc = {
+  // Clark unit hydrograph, written a different way from deep.js: arrays first, then the peak
+  clark(n) {
+    const cum = (t) => { const x = Math.min(1, t / n.Tc); return x <= 0.5 ? 1.414 * x ** 1.5 : 1 - 1.414 * (1 - x) ** 1.5; };
+    const k = n.dt / (n.R + n.dt / 2), end = [0];
+    for (let j = 1; j <= 3000; j++) end.push(k * (cum(j * n.dt) - cum((j - 1) * n.dt)) * n.A * 645.33 / n.dt + (1 - k) * end[j - 1]);
+    const avg = end.slice(1).map((v, i) => (v + end[i]) / 2), Qp = Math.max(...avg);
+    return { share: cum(n.dt), I1: cum(n.dt) * n.A * 645.33 / n.dt, CA: k, Qp, tp: (avg.indexOf(Qp) + 1) * n.dt, X: n.R / (n.Tc + n.R) };
+  },
   rational(n) { const i = n.b / Math.pow(n.tc + n.d, n.e); return { i, Q: n.C * i * n.A }; },
   hydrograph(n) { const S = 1000 / n.CN - 10; return { S, Q: Math.pow(n.P - 0.2 * S, 2) / (n.P + 0.8 * S) }; },
   inlets(n) { const T = Math.pow(n.Q * n.n / (0.56 * Math.pow(n.Sx, 5 / 3) * Math.sqrt(n.S)), 3 / 8); return { T, d: T * n.Sx }; },
@@ -223,6 +231,11 @@ for (const id of Object.keys(D.examples)) {
     }
   }
 }
+ok('clark: one inch in gives one inch out', near(D.calc.clark(D.examples.clark.nums).inches, 1, 0.002) && D.calc.clark({ A: 5, Tc: 3, R: 0.5, dt: 0.25 }).inches > 0.995);
+ok('clark: doubling R to 3 hours drops the peak to about 351 cfs, as the example says', near(D.calc.clark(Object.assign({}, D.examples.clark.nums, { R: 3 })).Qp, 351, 0.006));
+ok('clark: a larger R lowers the peak and a larger Tc delays it (HEC-HMS guide)', D.calc.clark({ A: 2, Tc: 1, R: 3, dt: 0.25 }).Qp < D.calc.clark({ A: 2, Tc: 1, R: 1, dt: 0.25 }).Qp && D.calc.clark({ A: 2, Tc: 2, R: 1.5, dt: 0.25 }).tp > D.calc.clark({ A: 2, Tc: 1, R: 1.5, dt: 0.25 }).tp);
+ok('clark drawing quotes the example peaks', /601 cfs/.test(Fg.svg('x-clark').body) && /351 cfs/.test(Fg.svg('x-clark').body));
+ok('clark rules cite the HEC-HMS pages they were read from', L.topicById('hydrograph').criteria.filter((c) => /^Clark/.test(c[0])).length === 5 && L.topicById('hydrograph').criteria.filter((c) => /^Clark/.test(c[0]) && c[2] === 'Federal' && /^hms-clark/.test(c[3])).length === 4);
 ok('rational live: tc below 10 minutes is held at 10', near(D.calc.rational(Object.assign({}, D.examples.rational.nums, { tc: 5 })).i, D.calc.rational(Object.assign({}, D.examples.rational.nums, { tc: 10 })).i, 1e-9));
 ok('riprap: tailwater above the pipe diameter is counted as the diameter (HEC-14 range)', Math.abs(D.calc.riprap({ Q: 60, D: 3, TW: 8 }).D50 - D.calc.riprap({ Q: 60, D: 3, TW: 3 }).D50) < 1e-9);
 ok('riprap: tailwater below 0.4 D is counted as 0.4 D', Math.abs(D.calc.riprap({ Q: 60, D: 3, TW: 0.5 }).D50 - D.calc.riprap({ Q: 60, D: 3, TW: 1.2 }).D50) < 1e-9);

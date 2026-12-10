@@ -82,6 +82,8 @@
     'fhwa-hy8': { label: 'FHWA HY-8 culvert hydraulic analysis program: download and notes', url: 'https://www.fhwa.dot.gov/engineering/hydraulics/software/hy8' },
     'swmm-manual': { label: "EPA SWMM User's Manual, version 5.2 (2022)", url: 'https://www.epa.gov/system/files/documents/2022-04/swmm-users-manual-version-5.2.pdf' },
     'hec-hms': { label: 'USACE HEC-HMS: downloads and manuals', url: 'https://www.hec.usace.army.mil/software/hec-hms/' },
+    'hms-clark': { label: 'HEC-HMS Technical Reference Manual: Clark unit hydrograph model', url: 'https://www.hec.usace.army.mil/confluence/hmsdocs/hmstrm/transform/clark-unit-hydrograph-model' },
+    'hms-clark-tcr': { label: 'HEC-HMS guide: how Tc and R change the Clark hydrograph', url: 'https://www.hec.usace.army.mil/confluence/hmsdocs/hmsguides/applying-transform-methods-in-hec-hms/estimating-clark-unit-hydrograph-parameters/time-of-concentration-and-storage-coefficient-impacts-to-the-hydrograph' },
     'swmm': { label: 'EPA Storm Water Management Model (SWMM)', url: 'https://www.epa.gov/water-research/storm-water-management-model-swmm' },
     'hec-22': { label: 'FHWA HEC-22: Urban Drainage Design Manual, 4th edition (2024)', url: 'https://www.fhwa.dot.gov/engineering/hydraulics/pubs/hif24006.pdf' },
     'hec-14': { label: 'FHWA HEC-14: Hydraulic Design of Energy Dissipators for Culverts and Channels', url: 'https://www.fhwa.dot.gov/engineering/hydraulics/pubs/06086/hec14.pdf' },
@@ -371,14 +373,14 @@
       see: ['rainfall', 'inlets', 'storm-drain', 'ditches']
     },
     {
-      id: 'hydrograph', phase: 'hydro', title: 'Hydrograph method (NRCS) and HEC-HMS',
+      id: 'hydrograph', phase: 'hydro', title: 'Hydrograph method (NRCS, Clark) and HEC-HMS',
       blurb: 'When you need volume and timing, not just a peak.',
-      plain: 'A hydrograph shows flow over time. You need one whenever storage matters: detention ponds, routing through a lake or wide floodplain, combining streams that peak at different times, or feeding an unsteady HEC-RAS or SWMM model. The usual tool is HEC-HMS with NRCS curve number losses and a unit hydrograph.',
+      plain: 'A hydrograph shows flow over time. You need one whenever storage matters: detention ponds, routing through a lake or wide floodplain, combining streams that peak at different times, or feeding an unsteady HEC-RAS or SWMM model. The usual tool is HEC-HMS with NRCS curve number losses and a unit hydrograph. The unit hydrograph is the shape one inch of runoff takes at the outlet. The two you will meet most are the NRCS dimensionless shape, set by a lag time, and the Clark unit hydrograph, set by a time of concentration and a storage coefficient.',
       steps: [
         ['Subdivide the watershed only where it matters', 'Break at ponds, confluences, land use changes and points of interest. More subbasins is not more accurate.'],
         ['Build the design storm', 'Atlas 14 depths, 24-hour duration to start, balanced or Texas storm pattern. Reduce for area only above 10 square miles.'],
         ['Set losses', 'NRCS curve number from soil group (A to D) and land cover, or initial and constant rate, or Green and Ampt.'],
-        ['Set the transform', 'NRCS dimensionless unit hydrograph with lag time from tc, or another accepted transform. Record the peak rate factor you used.'],
+        ['Set the transform', 'NRCS dimensionless unit hydrograph with lag time from tc, or the Clark unit hydrograph with a time of concentration and a storage coefficient R. Record the peak rate factor (NRCS) or where Tc and R came from (Clark).'],
         ['Route between subbasins', 'Channel routing in reaches, reservoir routing through ponds and lakes.'],
         ['Run existing and proposed for each AEP', 'Same storm, same parameters, only the things the project changes are different.'],
         ['Sanity-check the peak', 'Against regression equations, a nearby gage, or FEMA flows. Explain big differences.'],
@@ -390,14 +392,20 @@
         ['Curve number range', 'Practical range 30 to 98, by hydrologic soil group and cover; initial abstraction generally 0.2S.', 'HDM', 'hdm-4-13'],
         ['Climatic adjustment of CN', 'The manual allows a regional adjustment; the adjusted CN should not fall below the dry-condition value or 60, whichever is greater.', 'HDM', 'hdm-4-13'],
         ['Peak rate factor', 'The 2019 manual update added guidance on the unit hydrograph peak rate factor. Read it before accepting the software default.', 'HDM', 'hdm-notice'],
+        ['Clark unit hydrograph: what it models', 'Two things in turn: translation, the movement of runoff to the outlet with delay but no flattening, then attenuation, modeled as a linear reservoir at the outlet.', 'Federal', 'hms-clark'],
+        ['Clark: the two inputs', 'Time of concentration Tc and storage coefficient R, both in hours in HEC-HMS. A time-area curve is optional because the program supplies a default.', 'Federal', 'hms-clark'],
+        ['Clark: what Tc and R do', 'A larger Tc shifts the hydrograph later. A larger R flattens it, lowers the peak and stretches the falling limb. A smaller R narrows it and raises the peak.', 'Federal', 'hms-clark-tcr'],
+        ['Clark: where R comes from', 'Usually from a regional regression on the ratio R / (Tc + R), which tends to stay fairly constant within a region. Small ratios give sharp hydrographs (urban), large ratios broad ones (flat, swampy).', 'Federal', 'hms-clark'],
+        ['Clark on a TxDOT job', 'Clark is common in local flood studies and in FEMA models you may inherit. Before choosing it for a new design, confirm with the district that the method and your source for Tc and R are accepted.', 'Practice', null],
         ['Time step', 'Small enough to define the rising limb: a common rule is no more than about one-fifth of the lag time.', 'Practice', null]
       ],
       watch: [
         'Leaving the default Type II or Type III storm in an old template.',
         'A curve number picked to hit a target flow. Reviewers check it against the soils map.',
+        'A Clark storage coefficient borrowed from another region, or tuned to hit a flow, with no source written down.',
         'Comparing existing and proposed runs that use different storms or time steps.'
       ],
-      refs: ['hdm-4-13', 'hdm-notice', 'hec-hms', 'atlas14'],
+      refs: ['hdm-4-13', 'hdm-notice', 'hec-hms', 'hms-clark', 'hms-clark-tcr', 'atlas14'],
       see: ['rainfall', 'detention', 'swmm', 'hecras-1d']
     },
     {

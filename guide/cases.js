@@ -215,7 +215,10 @@
           calcs: [
             { id: 'run', key: 'hydrograph', title: 'How much of the storm runs off', n: { P: 9.5, CN: 78 },
               note: function (r) { return f(r.Q, 2) + ' in of the 9.5 in storm runs off, about ' + f(r.share, 0) + '%. The hydrograph model turns that depth into a peak flow to set beside the effective study.'; },
-              check: function (r) { return r.share > 55 && r.share < 85; } }
+              check: function (r) { return r.share > 55 && r.share < 85; } },
+            { id: 'clark', key: 'clark', title: 'Reading one subbasin of the effective model', n: { A: 6, Tc: 2.5, R: 4, dt: 0.25 },
+              note: function (r, n) { return 'The effective HEC-HMS model uses the Clark unit hydrograph. For its ' + f(n.A, 0) + ' sq mi upper subbasin, Tc ' + f(n.Tc, 1) + ' hr and R ' + f(n.R, 1) + ' hr give a unit peak of ' + f(r.Qp, 0) + ' cfs per inch at ' + f(r.tp, 2) + ' hr. R / (Tc + R) is ' + f(r.X, 2) + ', a broad hydrograph that fits this flat, rural basin. The same transform and values are kept for the proposed run.'; },
+              check: function (r) { return r.X > 0.55 && r.X < 0.7 && Math.abs(r.inches - 1) < 0.005 && r.tp > 2; } }
           ],
           decide: ['Effective flows and the independent estimate are tabulated side by side, and the difference is explained.'],
           sheets: ['Hydrologic data sheet']
