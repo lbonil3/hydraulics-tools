@@ -113,7 +113,7 @@
     return { topic: topic.id, parts: parts, segs: segs, ms: ms, minutes: Math.max(1, Math.round(ms / 60000)) };
   }
 
-  var Logic = { lessonFor: lessonFor, cheatRows: cheatRows, reviewList: reviewList, reviewProgress: reviewProgress, stepKey: stepKey, topicById: topicById, progress: progress, overall: overall, search: search, KEY: KEY };
+  var Logic = { lessonFor: lessonFor, pickVoice: pickVoice, sentences: sentences, cheatRows: cheatRows, reviewList: reviewList, reviewProgress: reviewProgress, stepKey: stepKey, topicById: topicById, progress: progress, overall: overall, search: search, KEY: KEY };
   root.GuideLogic = Logic;
   if (typeof module !== 'undefined' && module.exports) module.exports = Logic;
   if (typeof document === 'undefined') return;
@@ -683,6 +683,49 @@
     tally();
   }
 
+  /* ---------- narration: a recorded MP3 when one exists, otherwise the calmest voice the browser has ----------
+     Recorded files live in guide/audio/ (see guide/audio/README.md for names and the script).
+     The browser voice is slowed a little, pitched slightly down, and spoken one sentence at a time so it breathes. */
+  function pickVoice(list) {
+    var VOICE_ORDER = [/natural/i, /neural/i, /premium|enhanced/i, /^(samantha|ava|allison|susan|zoe|evan|nathan|tom)\b/i, /google us english/i, /aria|jenny|guy/i, /samantha|karen|moira|daniel/i];
+    var en = (list || []).filter(function (v) { return /^en[-_]/i.test(v.lang || ''); }), us = en.filter(function (v) { return /^en[-_]US/i.test(v.lang); }), pool = us.length ? us : en, i;
+    function named(re) { return pool.filter(function (v) { return re.test(v.name || ''); })[0]; }
+    for (i = 0; i < VOICE_ORDER.length; i++) if (named(VOICE_ORDER[i])) return named(VOICE_ORDER[i]);
+    return pool[0] || null;
+  }
+  function sentences(text) { return String(text).replace(/([.!?]["')]*)\s+/g, '$1\u0001').split('\u0001').map(function (x) { return x.trim(); }).filter(Boolean); }
+  var Narrator = (function () {
+    var synth = root.speechSynthesis, canTalk = typeof synth !== 'undefined' && typeof root.SpeechSynthesisUtterance === 'function', canFile = typeof root.Audio === 'function';
+    var audio = null, missing = {}, run = 0, gap = null;
+    function stop() { run++; if (gap) { clearTimeout(gap); gap = null; } if (audio) { try { audio.pause(); } catch (e) {} audio = null; } if (canTalk) { try { synth.cancel(); } catch (e) {} } }
+    /* parts: sentences groups spoken in order with a longer pause between groups */
+    function talk(parts, speed, done) {
+      if (!canTalk) { if (done) done(); return; }
+      var mine = run, voice = pickVoice(synth.getVoices()), list = [];
+      parts.forEach(function (p, i) { sentences(p).forEach(function (x, k) { list.push([x, k === 0 && i > 0 ? 900 : 260]); }); });
+      (function next(i) {
+        if (mine !== run) return;
+        if (i >= list.length) { if (done) done(); return; }
+        var u = new root.SpeechSynthesisUtterance(list[i][0]);
+        if (voice) { u.voice = voice; u.lang = voice.lang; } else u.lang = 'en-US';
+        u.rate = 0.9 * speed; u.pitch = 0.94; u.volume = 1;
+        u.onend = u.onerror = function () { if (mine !== run) return; gap = setTimeout(function () { next(i + 1); }, (list[i + 1] ? list[i + 1][1] : 0) / speed); };
+        try { synth.speak(u); } catch (e) { if (done) done(); }
+      })(0);
+    }
+    /* play the recording at url if there is one; if it is missing, speak the parts instead */
+    function play(url, parts, speed, done) {
+      stop();
+      if (!url || missing[url] || !canFile) { talk(parts, speed, done); return; }
+      var mine = run, a = new root.Audio(url); audio = a;
+      a.preload = 'auto'; a.playbackRate = speed;
+      a.onended = function () { if (mine === run) { audio = null; if (done) done(); } };
+      a.onerror = function () { missing[url] = 1; if (mine === run) { audio = null; talk(parts, speed, done); } };
+      var pr = a.play(); if (pr && pr.catch) pr.catch(function () {});
+    }
+    return { can: canTalk || canFile, play: play, stop: stop };
+  })();
+
   /* ---------- lessons: a topic's drawings played back with captions and optional narration ---------- */
   var lessonStop = null;
   function drawLessons(id) {
@@ -709,10 +752,10 @@
     var bPlay = el('button', { type: 'button', class: 'g-replay g-go', id: 'lplay', text: '▶ Play' });
     var bBack = el('button', { type: 'button', class: 'g-replay', id: 'lback', text: 'Back' });
     var bNext = el('button', { type: 'button', class: 'g-replay', id: 'lnext', text: 'Next' });
-    var canSpeak = typeof root.speechSynthesis !== 'undefined' && typeof root.SpeechSynthesisUtterance === 'function';
+    var canSpeak = Narrator.can;
     var bVoice = canSpeak ? el('button', { type: 'button', class: 'g-replay', id: 'lvoice', 'aria-pressed': state.voice ? 'true' : 'false', text: state.voice ? 'Narration on' : 'Narration off' }) : null;
     var bSpeed = el('button', { type: 'button', class: 'g-replay', id: 'lspeed', text: 'Speed 1×' });
-    function hush() { if (timer) { clearTimeout(timer); timer = null; } token++; if (canSpeak) { try { root.speechSynthesis.cancel(); } catch (e) {} } }
+    function hush() { if (timer) { clearTimeout(timer); timer = null; } token++; Narrator.stop(); }
     function showSeg(i) {
       at = i; var g = L.segs[i], j;
       for (j = 0; j < bar.children.length; j++) bar.children[j].className = j < i ? 'past' : j === i ? 'now' : '';
@@ -734,11 +777,8 @@
       var g = L.segs[at], mine = ++token, wait = g.ms / speed, done = false;
       function next() { if (done || mine !== token || !playing) return; done = true; if (timer) { clearTimeout(timer); timer = null; } if (at + 1 < L.segs.length) { showSeg(at + 1); queue(); } else finish(); }
       if (state.voice && canSpeak) {
-        var u = new root.SpeechSynthesisUtterance(g.kind === 'title' ? g.text : g.text);
-        u.rate = speed; u.lang = 'en-US';
-        u.onend = function () { setTimeout(next, 500); };
-        try { root.speechSynthesis.speak(u); } catch (e) {}
-        timer = setTimeout(next, wait * 2.5 + 2000);   /* in case the browser never reports the end of speech */
+        Narrator.play(null, [g.text], speed, function () { if (mine === token) setTimeout(next, 700); });
+        timer = setTimeout(next, wait * 3 + 4000);   /* in case the browser never reports the end of speech */
       } else timer = setTimeout(next, wait);
     }
     function play() { if (at >= L.segs.length - 0 || at < 0) showSeg(0); playing = true; bPlay.textContent = '❚❚ Pause'; hush(); queue(); }
@@ -785,7 +825,7 @@
     var bPlay = el('button', { type: 'button', class: 'g-replay g-go', id: 'eplay', text: '▶ Play' });
     var bBack = el('button', { type: 'button', class: 'g-replay', id: 'eback', text: 'Back' });
     var bNext = el('button', { type: 'button', class: 'g-replay', id: 'enext', text: 'Next' });
-    var canSpeak = typeof root.speechSynthesis !== 'undefined' && typeof root.SpeechSynthesisUtterance === 'function';
+    var canSpeak = Narrator.can;
     var bVoice = canSpeak ? el('button', { type: 'button', class: 'g-replay', id: 'evoice', 'aria-pressed': state.voice ? 'true' : 'false', text: state.voice ? 'Narration on' : 'Narration off' }) : null;
     var bSpeed = el('button', { type: 'button', class: 'g-replay', id: 'espeed', text: 'Speed 1×' });
     var at = -1, from = E.stateAt(ch, -1), to = from, cur = from, t0 = 0, dur = 1, playing = false, timer = null, token = 0, speed = 1, alive = true, raf = null, dragging = false, lastRead = '';
@@ -803,13 +843,8 @@
       if (cur._h && !svg.classList.contains('grab')) svg.classList.add('grab'); else if (!cur._h && svg.classList.contains('grab')) svg.classList.remove('grab');
     }
     function loop() { if (!alive) return; paint(); if (!calm) raf = root.requestAnimationFrame(loop); }
-    function hush() { if (timer) { clearTimeout(timer); timer = null; } token++; if (canSpeak) { try { root.speechSynthesis.cancel(); } catch (e) {} } }
-    function say(text, then) {
-      if (!(state.voice && canSpeak)) return false;
-      var u = new root.SpeechSynthesisUtterance(text); u.rate = speed; u.lang = 'en-US'; if (then) u.onend = then;
-      try { root.speechSynthesis.speak(u); } catch (e) { return false; }
-      return true;
-    }
+    function hush() { if (timer) { clearTimeout(timer); timer = null; } token++; Narrator.stop(); }
+    function clip(i) { return 'audio/essence/' + ch.id + '-' + (i < 9 ? '0' : '') + (i + 1) + '.mp3'; }
     function readMs(text) { return Math.max(2600, text.split(/\s+/).length * 400); }
     /* show beat i. A "what if" beat shows its question first, holds, then moves. */
     function go(i, instant) {
@@ -824,16 +859,22 @@
       cap.textContent = hold ? b.ask : b.say;
       bBack.disabled = i < 1; bNext.disabled = i >= N - 1; endBox.hidden = i < N - 1;
       if (i >= N - 1) bPlay.textContent = '↺ Play again';
-      function after() {
-        if (mine !== token || !alive) return;
-        if (hold) cap.textContent = b.say;
-        if (!playing) { if (!hold) say(b.say); else say(b.say); return; }
-        if (b.explore || i >= N - 1) { playing = false; bPlay.textContent = i >= N - 1 ? '↺ Play again' : '▶ Continue'; say(b.say); return; }
-        var done = false, wait = Math.max(dur, readMs(b.say) / speed);
-        function next() { if (done || mine !== token || !playing) return; done = true; if (timer) { clearTimeout(timer); timer = null; } go(i + 1); }
-        if (say(b.say, function () { setTimeout(next, 600); })) timer = setTimeout(next, wait * 2.5 + 2000); else timer = setTimeout(next, wait);
+      /* the narration (recording or voice) and the reading time both have to finish before the next beat */
+      var voiced = state.voice && canSpeak && !instant, told = !voiced, timed = false, moved = false;
+      function next() {
+        if (moved || mine !== token || !alive || !playing || !told || !timed) return;
+        moved = true; if (timer) { clearTimeout(timer); timer = null; }
+        if (b.explore || i >= N - 1) { playing = false; bPlay.textContent = i >= N - 1 ? '↺ Play again' : '▶ Continue'; return; }
+        go(i + 1);
       }
-      if (hold) { say(b.ask); timer = setTimeout(after, hold); } else after();
+      if (voiced) Narrator.play(clip(i), b.ask ? [b.ask, b.say] : [b.say], speed, function () { if (mine !== token) return; setTimeout(function () { told = true; next(); }, 700); });
+      var wait = hold + (voiced ? dur : Math.max(dur, readMs(b.say) / speed));
+      timer = setTimeout(function () {
+        if (mine !== token || !alive) return;
+        timed = true; next();
+        if (!told) timer = setTimeout(function () { if (mine === token) { told = true; next(); } }, wait * 3 + 20000);   /* in case the end of the narration is never reported */
+      }, wait);
+      if (hold) setTimeout(function () { if (mine === token && alive) cap.textContent = b.say; }, hold);
       if (calm) paint();
     }
     function play() { playing = true; bPlay.textContent = '❚❚ Pause'; go(at >= N - 1 ? 0 : at + 1 > 0 && !settled() ? at : at + 1); }
@@ -841,7 +882,7 @@
     bPlay.addEventListener('click', function () { if (playing) pause(); else { if (at >= N - 1) { cur = E.stateAt(ch, -1); } play(); } });
     bBack.addEventListener('click', function () { if (at > 0) { cur = E.stateAt(ch, at - 2); go(at - 1, false); } });
     bNext.addEventListener('click', function () { if (at < N - 1) { cur = E.stateAt(ch, at); go(at + 1); } });
-    if (bVoice) bVoice.addEventListener('click', function () { state.voice = !state.voice; save(); bVoice.textContent = state.voice ? 'Narration on' : 'Narration off'; bVoice.setAttribute('aria-pressed', state.voice ? 'true' : 'false'); if (!state.voice) { try { root.speechSynthesis.cancel(); } catch (e) {} } });
+    if (bVoice) bVoice.addEventListener('click', function () { state.voice = !state.voice; save(); bVoice.textContent = state.voice ? 'Narration on' : 'Narration off'; bVoice.setAttribute('aria-pressed', state.voice ? 'true' : 'false'); if (!state.voice) Narrator.stop(); });
     bSpeed.addEventListener('click', function () { speed = speed === 1 ? 1.25 : speed === 1.25 ? 1.5 : speed === 1.5 ? 0.75 : 1; bSpeed.textContent = 'Speed ' + speed + '×'; });
     /* explore: drag the yellow dot (or use the arrow keys) */
     function spot(ev) { var m = svg.getScreenCTM(); if (!m) return null; var q = svg.createSVGPoint(); q.x = ev.clientX; q.y = ev.clientY; return q.matrixTransform(m.inverse()); }
