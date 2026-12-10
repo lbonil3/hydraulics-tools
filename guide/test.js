@@ -239,5 +239,15 @@ const appSrc = fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8');
 for (const need of ['function drawHome', 'function drawRecord', 'function liveBox', "'#record'", 'g-toc']) ok('app.js has ' + need, appSrc.includes(need));
 ok('index.html has no inline style attributes', !/\sstyle="/.test(page));
 
+// ---- phones: bottom bar, topic sheet, drawings you can slide ----
+const cssSrc = fs.readFileSync(path.join(__dirname, 'style.css'), 'utf8');
+for (const need of ['function drawDock', 'function menu', "class: 'g-pan'", 'function follow', 'g-zoom']) ok('app.js has ' + need, appSrc.includes(need));
+const phone = cssSrc.slice(cssSrc.indexOf('/* ---------- phones ---------- */'));
+ok('style.css has a phone section', phone.length > 2000 && phone.includes('@media (max-width: 700px)'));
+for (const need of ['.g-dock', 'html.g-menu .g-side', '.g-pan .g-board', 'env(safe-area-inset-bottom)', '.g-rules thead { display: none; }']) ok('phone css has ' + need, phone.includes(need));
+ok('the bottom bar is hidden unless the phone rules turn it on', /\.g-swipe, \.g-zoom, \.g-dock \{ display: none; \}/.test(phone) && phone.indexOf('.g-dock { display: none; }') < phone.indexOf('@media (max-width: 700px)'));
+ok('text boxes are 16px on phones so iOS does not zoom the page', /\.g-search input \{ font-size: 16px/.test(phone) && /\.g-notes textarea \{ font-size: 16px/.test(phone) && /\.g-lvrow select \{ font-size: 16px/.test(phone));
+ok('index.html sets the phone viewport', page.includes('width=device-width') && page.includes('viewport-fit=cover'));
+
 console.log(fail ? fail + ' FAILED, ' + pass + ' passed' : 'guide ok (' + pass + ' checks)');
 process.exit(fail ? 1 : 0);
