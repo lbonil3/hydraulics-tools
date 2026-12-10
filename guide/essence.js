@@ -464,7 +464,7 @@
   function forTopic(id) { for (var i = 0; i < CH.length; i++) if (CH[i].topic === id) return CH[i]; return null; }
   function minutes(ch) { var w = 0; ch.beats.forEach(function (b) { w += ((b.ask || '') + ' ' + b.say).split(/\s+/).length; }); return Math.max(1, Math.round(w / 150 + ch.beats.length * 2 / 60)); }
 
-  var api = { chapters: CH, legend: LEGEND, stateAt: stateAt, mix: mix, ease: ease, byId: byId, forTopic: forTopic, minutes: minutes, W: 900, H: 500 };
+  var api = { chapters: CH, legend: LEGEND, stateAt: stateAt, mix: mix, ease: ease, kit: { P: P, T: T, M: M, arrow: arrow, flow: flow, dot: dot, cl: cl }, byId: byId, forTopic: forTopic, minutes: minutes, W: 900, H: 500 };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.GuideEssence = api;
 })(typeof window !== 'undefined' ? window : globalThis);

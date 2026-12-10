@@ -405,5 +405,37 @@ const E = require(path.join(__dirname, 'essence.js'));
   ok('essence drawing lets the page scroll except while a handle is offered', /\.g-ess \{ touch-action: pan-y/.test(cssSrc) && /\.g-ess\.grab \{ touch-action: none/.test(cssSrc));
 }
 
+// ---- glossary and "why this rule exists" ----
+{
+  const Z = require(path.join(__dirname, 'glossary.js')), W = require(path.join(__dirname, 'why.js'));
+  ok('glossary has at least 24 terms with unique ids and names', Z.terms.length >= 24 && new Set(Z.terms.map((x) => x.id)).size === Z.terms.length && new Set(Z.terms.map((x) => x.term)).size === Z.terms.length);
+  for (const x of Z.terms) {
+    ok('glossary ' + x.id + ' is one or two plain sentences', x.say.length >= 40 && x.say.length <= 240 && /\.$/.test(x.say));
+    ok('glossary ' + x.id + ' links to a real topic', ids.includes(x.topic));
+    const frames = [0, 0.7, 1.3, 2.9, 4.4, 61.2].map((t) => x.draw(Z.swing(t), t));
+    ok('glossary ' + x.id + ' draws cleanly through its loop', frames.every((f) => f.length > 60 && !/NaN|undefined|Infinity/.test(f)));
+    ok('glossary ' + x.id + ' actually moves', new Set(frames).size >= 3);
+    ok('glossary ' + x.id + ' states no criterion', !/\b(must not exceed|shall|required by|TxDOT requires)\b/i.test(x.say));
+  }
+  let notes = 0;
+  for (const tid of Object.keys(W.why)) {
+    const tp = L.topicById(tid);
+    ok('why notes: topic ' + tid + ' exists', !!tp);
+    for (const what of Object.keys(W.why[tid])) {
+      const c = tp && (tp.criteria || []).find((r) => r[0] === what), note = W.why[tid][what];
+      notes++;
+      ok('why ' + tid + ' / ' + what + ' belongs to a real rule', !!c);
+      ok('why ' + tid + ' / ' + what + ' is a short plain explanation', note.length >= 50 && note.length <= 330 && /\.$/.test(note));
+      const nums = (note.replace(/\b[12]D\b/g, '').match(/\d[\d.,]*\d|\d/g) || []);
+      ok('why ' + tid + ' / ' + what + ' adds no number of its own', !!c && nums.every((n) => (c[0] + ' ' + c[1]).includes(n)));
+      ok('why ' + tid + ' / ' + what + ' does not claim to quote a manual', !/\b(HDM|the manual says|TxDOT requires|per TxDOT)\b/.test(note));
+    }
+  }
+  ok('why notes cover most rules (' + notes + ')', notes === W.count && notes >= 150);
+  ok('every topic with design rules has at least one why note', G.topics.filter((t) => (t.criteria || []).length >= 5).every((t) => W.why[t.id] && Object.keys(W.why[t.id]).length >= 2));
+  ok('index.html loads why.js and glossary.js before app.js', page.indexOf('why.js') > 0 && page.indexOf('glossary.js') > page.indexOf('essence.js') && page.indexOf('glossary.js') < page.indexOf('app.js'));
+  for (const need of ['function drawGlossary', "id === 'terms'", 'g-whybtn', 'not manual text']) ok('app.js has ' + need, appSrc.includes(need));
+}
+
 console.log(fail ? fail + ' FAILED, ' + pass + ' passed' : 'guide ok (' + pass + ' checks)');
 process.exit(fail ? 1 : 0);

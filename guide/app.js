@@ -187,7 +187,8 @@
       el('li', null, [el('a', { href: '#review', class: view === 'review' ? 'on' : null }, [el('span', { class: 'g-nav-t', text: 'Plan review helper' })])]),
       el('li', null, [el('a', { href: '#models', class: view === 'models' ? 'on' : null }, [el('span', { class: 'g-nav-t', text: 'Model checklists and warnings' })])]),
       el('li', null, [el('a', { href: '#lesson', class: view === 'lesson' ? 'on' : null }, [el('span', { class: 'g-nav-t', text: 'Lessons' })])]),
-      el('li', null, [el('a', { href: '#essence', class: view === 'essence' ? 'on' : null }, [el('span', { class: 'g-nav-t', text: 'Essence of hydraulics' })])])
+      el('li', null, [el('a', { href: '#essence', class: view === 'essence' ? 'on' : null }, [el('span', { class: 'g-nav-t', text: 'Essence of hydraulics' })])]),
+      el('li', null, [el('a', { href: '#terms', class: view === 'glossary' ? 'on' : null }, [el('span', { class: 'g-nav-t', text: 'Picture glossary' })])])
     ]));
     if (current && navFor !== current.id) { navFor = current.id; navOpen = {}; navOpen[current.phase] = 1; }
     G.phases.forEach(function (p, i) {
@@ -444,12 +445,14 @@
     if (root.GuideEssence) out.appendChild(el('a', { class: 'card g-essdoor', href: '#essence' }, [
       el('small', { text: 'Start here · ' + root.GuideEssence.chapters.length + ' short chapters' }), el('b', { text: 'Essence of hydraulics' }),
       el('span', { text: 'The six ideas behind everything in this guide, each built from an empty board. Watch, then drag the drawing yourself.' }), el('i', { text: '▶ Watch chapter 1' })]));
-    out.appendChild(card('Put it to work', 'five ways to use the guide on a live job', [el('div', { class: 'g-tools' }, [
+    var glossTile = root.GuideGlossary ? el('a', { class: 'g-tool', href: '#terms' }, [el('b', { text: 'Picture glossary' }), el('span', { text: root.GuideGlossary.terms.length + ' terms in plain language, each with a small moving picture.' })]) : null;
+    out.appendChild(card('Put it to work', 'ways to use the guide on a live job', [el('div', { class: 'g-tools' }, [
       el('a', { class: 'g-tool', href: '#case' }, [el('b', { text: 'Case studies' }), el('span', { text: 'Three sample projects followed from scoping to the final report, every number worked.' })]),
       el('a', { class: 'g-tool', href: '#cheat' }, [el('b', { text: 'Cheat sheets' }), el('span', { text: 'The key numbers for each phase on one printable page, each with its source.' })]),
       el('a', { class: 'g-tool', href: '#review' }, [el('b', { text: 'Plan review helper' }), el('span', { text: 'A pre-submittal checklist built from the comments reviewers write most.' })]),
       el('a', { class: 'g-tool', href: '#lesson' }, [el('b', { text: 'Lessons' }), el('span', { text: 'Every topic as a short narrated walk through its drawings. Press play and watch.' })]),
-      el('a', { class: 'g-tool', href: '#models' }, [el('b', { text: 'Model checklists and warnings' }), el('span', { text: 'What to gather before HEC-RAS, HY-8 or SWMM, and what their warnings mean.' })])
+      el('a', { class: 'g-tool', href: '#models' }, [el('b', { text: 'Model checklists and warnings' }), el('span', { text: 'What to gather before HEC-RAS, HY-8 or SWMM, and what their warnings mean.' })]),
+      glossTile
     ])], 'g-work3'));
     var grid = el('div', { class: 'g-phases' });
     G.phases.forEach(function (p, i) {
@@ -868,6 +871,35 @@
     go(0); loop();
   }
 
+  /* ---------- glossary: one sentence and one tiny looping drawing per term ---------- */
+  function drawGlossary(id) {
+    var out = $('out'); out.textContent = '';
+    var Z = root.GuideGlossary; if (!Z) return;
+    var calm = root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches, live = [], alive = true, last = 0, raf = null;
+    out.appendChild(head('Picture glossary', 'The words, each with a moving picture', Z.terms.length + ' terms you will meet in this guide, in plain language. The wording is the guide\'s own. Colors mean the same as in Essence of hydraulics.', [el('div', { class: 'g-actions' }, [el('a', { class: 'g-btn', href: '#essence', text: 'Essence of hydraulics' }), el('a', { class: 'g-btn', href: '#glossary', text: 'Abbreviations list' })])]));
+    var grid = el('div', { class: 'g-gloss' });
+    var seen = root.IntersectionObserver ? new root.IntersectionObserver(function (es) { es.forEach(function (e) { e.target.gOn = e.isIntersecting; }); }, { rootMargin: '80px' }) : null;
+    Z.terms.forEach(function (x) {
+      var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), t = topicById(x.topic);
+      svg.setAttribute('viewBox', '0 0 ' + Z.W + ' ' + Z.H); svg.setAttribute('class', 'g-board g-ess g-mini'); svg.setAttribute('aria-hidden', 'true');
+      svg.setAttribute('data-ht-dark-ok', ''); svg.setAttribute('data-chalk-skip', '');
+      svg.innerHTML = x.draw(Z.swing(1.3), 1.3); svg.gOn = !seen; svg.gTerm = x;
+      if (seen) seen.observe(svg);
+      live.push(svg);
+      grid.appendChild(el('div', { class: 'card g-term', id: 'term-' + x.id }, [svg, el('h3', { text: x.term }), el('p', { text: x.say }), t ? el('a', { href: '#' + t.id, text: 'In the guide: ' + t.title }) : null]));
+    });
+    out.appendChild(grid);
+    function loop(now) {
+      if (!alive) return;
+      if (now - last > 33) { last = now; var t = now / 1000; live.forEach(function (svg) { if (svg.gOn) svg.innerHTML = svg.gTerm.draw(Z.swing(t), t); }); }
+      raf = root.requestAnimationFrame(loop);
+    }
+    lessonStop = function () { alive = false; if (seen) seen.disconnect(); if (raf && root.cancelAnimationFrame) root.cancelAnimationFrame(raf); lessonStop = null; };
+    if (!calm && root.requestAnimationFrame) raf = root.requestAnimationFrame(loop);
+    var target = id && document.getElementById('term-' + id);
+    if (target) { target.classList.add('on'); setTimeout(function () { target.scrollIntoView({ block: 'center' }); }, 0); } else root.scrollTo(0, 0);
+  }
+
   /* ---------- plan review helper ---------- */
   function drawReview() {
     var out = $('out'); out.textContent = '';
@@ -926,6 +958,7 @@
         pr.total ? el('button', { type: 'button', class: 'g-btn g-primary', id: 'openchk', text: 'Checklist', on: { click: function () { pop($('steps')); } } }) : null,
         pr.total ? el('span', { class: 'g-count', id: 'count', text: pr.done + ' of ' + pr.total + ' steps checked' }) : null,
         el('button', { type: 'button', class: 'g-btn', id: 'openref', text: 'References (' + t.refs.length + ')', on: { click: function () { pop($('sources')); } } }),
+        t.id === 'glossary' && root.GuideGlossary ? el('a', { class: 'g-btn', href: '#terms', text: 'Picture glossary: ' + root.GuideGlossary.terms.length + ' terms that move' }) : null,
         root.GuideEssence && root.GuideEssence.forTopic(t.id) ? el('a', { class: 'g-btn', id: 'openessence', href: '#essence/' + root.GuideEssence.forTopic(t.id).id, text: '▶ See the idea built from scratch' }) : null,
         lessonFor(t) ? el('a', { class: 'g-btn', id: 'openlesson', href: '#lesson/' + t.id, text: '▶ Watch the lesson (' + lessonFor(t).minutes + ' min)' }) : null,
         progFor(t.id) ? el('a', { class: 'g-btn', href: '#models/' + progFor(t.id).id, text: progFor(t.id).name + ' checklist and warnings' }) : null,
@@ -1014,7 +1047,13 @@
       var tb = el('tbody');
       t.criteria.forEach(function (c) {
         var chip = srcChip(c[2], c[3]);
-        tb.appendChild(el('tr', null, [el('th', { scope: 'row', text: c[0] }), el('td', { text: c[1] }), el('td', { class: 'g-srccell' }, [chip])]));
+        var why = root.GuideWhy && root.GuideWhy.get(t.id, c[0]), note = null, ask = null;
+        if (why) {
+          note = el('p', { class: 'g-why', hidden: true }, [el('b', { text: 'Why this rule exists. ' }), why, el('small', { text: ' The guide\'s plain reasoning, not manual text.' })]);
+          ask = el('button', { type: 'button', class: 'g-whybtn', 'aria-expanded': 'false', text: 'Why?' });
+          (function (note, ask) { ask.addEventListener('click', function () { note.hidden = !note.hidden; ask.setAttribute('aria-expanded', note.hidden ? 'false' : 'true'); ask.textContent = note.hidden ? 'Why?' : 'Hide why'; }); })(note, ask);
+        }
+        tb.appendChild(el('tr', null, [el('th', { scope: 'row', text: c[0] }), el('td', null, [c[1], ask ? ' ' : null, ask, note]), el('td', { class: 'g-srccell' }, [chip])]));
       });
       out.appendChild(card('Numbers and rules to meet', 'click a source tag to open the manual page', [
         el('table', { class: 'g-rules' }, [el('thead', null, [el('tr', null, [el('th', { text: 'What' }), el('th', { text: 'The rule' }), el('th', { text: 'Source' })])]), tb]),
@@ -1148,7 +1187,7 @@
   function show() {
     var parts = decodeURIComponent(location.hash.replace(/^#/, '')).split('/'), id = parts[0], sec = parts[1];
     var q = $('q').value.trim(), t = topicById(id);
-    view = t ? 'topic' : id === 'record' ? 'record' : id === 'case' ? 'cases' : id === 'cheat' ? 'cheat' : id === 'review' ? 'review' : id === 'models' ? 'models' : id === 'lesson' ? 'lesson' : id === 'essence' ? 'essence' : 'home';
+    view = t ? 'topic' : id === 'record' ? 'record' : id === 'case' ? 'cases' : id === 'cheat' ? 'cheat' : id === 'review' ? 'review' : id === 'models' ? 'models' : id === 'lesson' ? 'lesson' : id === 'essence' ? 'essence' : id === 'terms' ? 'glossary' : 'home';
     if (lessonStop) lessonStop();
     if (popClose) popClose();
     if (t) { state.last = t.id; save(); }
@@ -1162,16 +1201,17 @@
     else if (view === 'models') drawModels(sec);
     else if (view === 'lesson') drawLessons(sec);
     else if (view === 'essence') drawEssence(sec);
+    else if (view === 'glossary') drawGlossary(sec);
     else if (view === 'home') drawHome();
     else drawTopic(t);
-    document.title = (t ? t.title : ({ record: 'Project record', cases: 'Case studies', cheat: 'Cheat sheets', review: 'Plan review helper', models: 'Model checklists and warnings', lesson: 'Lessons', essence: 'Essence of hydraulics' })[view] || 'Home') + ' – Drainage Design Guide';
+    document.title = (t ? t.title : ({ record: 'Project record', cases: 'Case studies', cheat: 'Cheat sheets', review: 'Plan review helper', models: 'Model checklists and warnings', lesson: 'Lessons', essence: 'Essence of hydraulics', glossary: 'Picture glossary' })[view] || 'Home') + ' – Drainage Design Guide';
     drawDock(t);
     var target = sec && !q && view === 'topic' ? document.getElementById(sec) : null;
     if (target && target.classList.contains('g-popsrc')) { pop(target); return false; }
     if (target) target.scrollIntoView({ block: 'start' });
     return !!target;
   }
-  window.addEventListener('hashchange', function () { if (openFull) openFull(false); menu(false); $('q').value = ''; if (!show()) window.scrollTo(0, 0); });
+  window.addEventListener('hashchange', function () { if (openFull) openFull(false); menu(false); $('q').value = ''; if (!show() && view !== 'glossary') window.scrollTo(0, 0); });
   $('q').addEventListener('input', show);
   $('q').addEventListener('blur', function () { if (!$('q').value.trim()) document.documentElement.classList.remove('g-find'); });
   $('proj').value = state.project;
