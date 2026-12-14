@@ -387,9 +387,10 @@ console.log('ok');
   assert.strictEqual(L.resolveExample(shipped, '730-6001', 'FULL - WIDTH MOWING').diagram, 'roadside-maint');
   assert.strictEqual(ex('400-6025').diagram, 'deep-excav');
   // Four-digit special specs share the first three digits but are not that Item.
-  assert.strictEqual(L.resolveExample(shipped, '4021-6001', 'TIP TESTING(DRILL SHAFT)').diagram, 'special-item');
-  assert.strictEqual(L.resolveExample(shipped, '4008-6001', 'TRENCH DRAIN').diagram, 'special-item');
-  assert.strictEqual(L.resolveExample(shipped, '5061-7001', 'SUBSURFACE UTIL LOCATE (NON-PAVED AREA)').diagram, 'special-item');
+  // (they may borrow a standard drawing by their wording, but always through a special-spec rule)
+  assert.ok(/^ss-/.test(L.resolveExample(shipped, '4021-6001', 'TIP TESTING(DRILL SHAFT)').id));
+  assert.ok(/^ss-/.test(L.resolveExample(shipped, '4008-6001', 'TRENCH DRAIN').id));
+  assert.ok(/^ss-/.test(L.resolveExample(shipped, '5061-7001', 'SUBSURFACE UTIL LOCATE (NON-PAVED AREA)').id));
 
   // Samples are the CSV min/median/max, Houston first. Not invented bid lines.
   function csvIndex(file) {
@@ -813,7 +814,21 @@ console.log('ok');
   assert.ok(/dry dock/.test(words('vessel-work', 'EA', 'DRY DOCKING')));
   assert.ok(/144 glass fibers/.test(words('wire', 'LF', 'FO CBL (144 SMF) (INS ONLY)')));
   assert.ok(/solid line/.test(words('marking', 'LF', 'MULTIPOLYMER PAV MRK (W)(4")(SLD)')) && /multipolymer/.test(words('marking', 'LF', 'MULTIPOLYMER PAV MRK (W)(4")(SLD)')));
-  assert.ok(/no standard drawing/.test(words('special-item', 'EA', 'CATENARY ASSEMBLY CA-06')));
+  assert.ok(/no standard drawing/.test(words('special-item', 'EA', 'SOFTWARE PACKAGE')));
+  assert.ok(generic < 250, 'special specs left on the general card: ' + generic);
+  // special-only work gets its own picture, matched by its wording
+  const kindOf = function (code, desc) { return L.resolveExample(catalog, code, desc).diagram; };
+  assert.strictEqual(kindOf('5193-6105', 'CATENARY ASSEMBLY CA-06'), 'catenary');
+  assert.strictEqual(kindOf('5195-6015', 'FURN&INST#15 LH POTO 136# WD,SW STD IN'), 'rail-track');
+  assert.strictEqual(kindOf('4233-6001', "BORE 22' TUNNEL W/SEG LIN"), 'tunnel');
+  assert.strictEqual(kindOf('4233-6009', 'INCLINOMETERS'), 'monitor');
+  assert.strictEqual(kindOf('2001-7001', 'SNOW AND ICE CONTROL (TRUCK)'), 'snow-ice');
+  assert.strictEqual(kindOf('7011-7003', 'CARPET CLEANING'), 'building-care');
+  assert.strictEqual(kindOf('7040-7001', 'TRENCH EXCAVATION PROTECTION'), 'trench-protect');
+  assert.strictEqual(kindOf('4122-6024', 'THERMO PIPE(24")(PP)(TY S)(TY II)'), 'thermo');
+  assert.strictEqual(kindOf('8000-7008', 'AGGR (TY B GR 4) (PICKUP)'), 'material-supply', 'earlier special rules still win');
+  assert.ok(/switch points/.test(words('rail-track', 'EA', 'FURN&INST#15 LH POTO 136# WD,SW STD IN')));
+  assert.ok(/train/.test(words('catenary', 'EA', 'HANGER HA-100')) && /crossarm/.test(words('catenary', 'EA', 'PH(3) SINGLE X-ARM CONST')));
   console.log('ok special-spec examples (' + n + ' codes, ' + generic + ' with the general card)');
 }
 
