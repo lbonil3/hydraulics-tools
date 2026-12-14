@@ -171,7 +171,7 @@ body.example-open{overflow:hidden}
   .example-dialog{border-radius:12px;max-height:min(84vh,760px);padding-bottom:0;width:min(860px,100%)}
 }
 @media (min-width:1280px){
-  :root{--bc-panel:min(500px,38vw)}
+  :root{--bc-panel:min(560px,40vw)}
   body.example-open{overflow:auto}
   body.example-open .bc-main{margin-right:var(--bc-panel)}
   .example-sheet{inset:var(--bc-sticky-top,57px) 0 0 auto;width:var(--bc-panel);display:block;z-index:20}

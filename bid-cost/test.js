@@ -321,6 +321,11 @@ console.log('ok');
   assert.strictEqual(three.typical, 120);
   assert.ok(/class="bc-measure"/.test(html) && /class="bc-dim"/.test(html), 'measured part is marked for tracing');
   assert.ok(/bc-art-light/.test(html) && /bc-art-dark/.test(html), 'day and night drawings');
+  // the drawing is built up in layers and every shape carries a role, so it can be drawn in order
+  assert.ok(/<div class="bc-art">/.test(html) && /class="bc-replay"/.test(html), 'replay button beside the drawing');
+  ['bc-head', 'bc-body', 'bc-mbox', 'bc-legend'].forEach(function (g) { assert.ok(html.indexOf('<g class="' + g + '">') !== -1, g); });
+  ['this', 'other', 'ground', 'lead'].forEach(function (r) { assert.ok(html.indexOf('data-m="' + r + '"') !== -1, 'role ' + r); });
+  assert.ok(!/<(rect|path|circle|ellipse|polygon|line|text)\b(?![^>]*data-m=)[^>]*>/.test(html.slice(html.indexOf('<svg'), html.lastIndexOf('</svg>'))), 'every shape has a role');
   assert.ok(html.indexOf('LF') !== -1);
   assert.ok(html.indexOf('Item 400') !== -1);
   assert.ok(html.indexOf('$70.00') !== -1);

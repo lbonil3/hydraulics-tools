@@ -59,8 +59,8 @@
     return lines.map(function (s, i) { return t(x, y + i * 12.5, s, mode, { bold: i === 0, anchor: anchor }); }).join('');
   }
   function lead(x1, y1, x2, y2, mode) {
-    return '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="' + ink(mode) + '" stroke-width="1"/>' +
-      '<circle cx="' + x2 + '" cy="' + y2 + '" r="2" fill="' + ink(mode) + '"/>';
+    return '<line data-m="lead" x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="' + ink(mode) + '" stroke-width="1"/>' +
+      '<circle data-m="lead" cx="' + x2 + '" cy="' + y2 + '" r="2" fill="' + ink(mode) + '"/>';
   }
   function rect(x, y, w, h, mode, extra) { return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" ' + st(mode, extra) + '/>'; }
   function path(d, mode, extra) { return '<path d="' + d + '" ' + st(mode, extra) + '/>'; }
@@ -202,14 +202,16 @@
     if (flags.other) key('other', 'Paid under another item');
     if (flags.ref) key('ref', 'Existing / for reference');
     used = saved;
+    // Four layers, so the drawing can be built up in order: heading, picture, measuring box, key.
     return '<svg viewBox="0 0 540 266" role="img">' +
       '<title>' + xml(title) + '</title>' +
-      '<rect width="540" height="266" fill="' + C.bg + '"/>' +
-      t(14, 24, heading, null, { bold: true, size: 13, fill: C.thisLine }) +
+      '<rect data-m="bg" width="540" height="266" fill="' + C.bg + '"/>' +
+      '<g class="bc-head">' + t(14, 24, heading, null, { bold: true, size: 13, fill: C.thisLine }) +
       '<rect x="' + (526 - 62) + '" y="9" width="62" height="21" rx="10.5" fill="' + C.thisLine + '"/>' +
-      t(495, 24, 'Unit: ' + (unit || '—'), null, { anchor: 'middle', bold: true, size: 11, fill: C.white }) +
-      body + m +
-      line('M12 238 H528', '#d5dce5', 1) + legend +
+      t(495, 24, 'Unit: ' + (unit || '—'), null, { anchor: 'middle', bold: true, size: 11, fill: C.white }) + '</g>' +
+      '<g class="bc-body">' + body + '</g>' +
+      '<g class="bc-mbox">' + m + '</g>' +
+      '<g class="bc-legend">' + line('M12 238 H528', '#d5dce5', 1) + legend + '</g>' +
       '</svg>';
   }
 
@@ -397,6 +399,8 @@
       soil(G) +
       rect(176, 162, 194, 26, 'other') + t(300, 179, 'outlet pipe: other item', 'other', { anchor: 'middle' }) +
       rect(cx - 40, G + 6, 80, 108, 'this') + '<rect x="' + (cx - 32) + '" y="' + (G + 6) + '" width="64" height="100" fill="' + C.white + '" stroke="' + C.thisLine + '"/>' + top +
+      '<rect x="' + (cx - 31) + '" y="' + (G + 76) + '" width="62" height="29" fill="' + C.water + '" fill-opacity="0.8"/>' +
+      arrow(cx - 6, G + 84, cx + 70, G + 84, '#3b82c4') +
       (sz.box ? t(cx, 150, sz.box.label, 'this', { anchor: 'middle', bold: true, size: 10 }) : '') +
       lead(242, 118, cx + 38, 128, 'this') +
       note(246, 114, words(['THIS PRICE', 'whole inlet' + (type ? ', type ' + type : ''), grate ? 'with frame and grate' : 'with its lid']), 'this'),
@@ -479,7 +483,7 @@
     return frame(unit, opt.title, 'Section through the ground',
       soil(170) + rect(12, 170 - th, 358, th, 'this') + grass(20, 232, 170 - th, 8) +
       t(120, 170 - th / 2 + 4, opt.layer, 'this', { anchor: 'middle', bold: true }) + t(120, 200, 'existing ground', 'ref', { anchor: 'middle' }) +
-      (sz.thick && !veh ? vdim(214, 170 - th, 170, sz.thick, C.ink) : '') +
+      (sz.thick && !veh ? vdim(196, 170 - th, 170, sz.thick, C.ink, 'left') : '') +
       '<rect x="240" y="58" width="130" height="64" rx="4" fill="' + C.bg + '"/>' + lead(252, 124, 244, 170 - th / 2, 'this') + note(246, 72, words(['THIS PRICE', opt.what, sz.thick && !veh ? sz.thick + ' deep' : veh ? 'measured in the truck' : '']), 'this'),
       measure(unit, u === 'CY' ? (veh ? ['Volume measured in the', 'delivery truck.'] : ['Volume placed.']) : u === 'STA' ? ['Length along the road', 'in 100 ft stations.'] : ['Surface area covered,', 'at the depth in the', 'bid description.']));
   }
@@ -638,8 +642,8 @@
         rect(12, by - 44, x - 12 + 6, 26, 'other') + rect(x + b.w - 6, by - 50, 370 - (x + b.w - 6), 34, 'other') + t(50, by - 27, 'pipe', 'other', { anchor: 'middle' }) + t(310, by - 29, 'pipes: other items', 'other', { anchor: 'middle' }) +
         rect(x, y, b.w, b.h, 'this') + '<rect x="' + (x + 7) + '" y="' + (y + 7) + '" width="' + (b.w - 14) + '" height="' + (b.h - 14) + '" fill="' + C.white + '" stroke="' + C.thisLine + '"/>' +
         t(cx, y + b.h / 2 + 4, sz.box ? sz.box.label : 'box', 'this', { anchor: 'middle', bold: true, size: 10 }) +
-        lead(242, 112, x + b.w - 6, y + 4, 'this') +
-        note(246, 100, words(['THIS PRICE', 'whole junction box', has(sz, 'PJB') ? 'precast (type PJB)' : cip ? 'cast in place' : '', 'with digging, backfill']), 'this'),
+        lead(242, 122, x + b.w - 6, y + 4, 'this') +
+        note(246, 112, words(['THIS PRICE', 'whole junction box', has(sz, 'PJB') ? 'precast (type PJB)' : cip ? 'cast in place' : '', 'with digging, backfill']), 'this'),
         measure(unit, ['Each complete junction', 'box.']));
     },
 
@@ -704,7 +708,7 @@
         rect(92, G + 12, 96, 104, 'other') + '<rect x="100" y="' + (G + 12) + '" width="80" height="96" fill="' + C.white + '" stroke="none"/>' +
         t(140, 160, bridge ? 'bridge drain' : 'inlet or manhole', 'other', { anchor: 'middle' }) + t(140, 173, bridge ? 'below' : 'Item 465', 'other', { anchor: 'middle', bold: !bridge }) +
         rect(92, G - 4, 96, 16, 'this') + bars +
-        lead(242, 66, 184, G - 2, 'this') + note(246, 62, words(['THIS PRICE', 'the ' + name + ' only', sz.dia ? sz.dia + ' diameter' : sz.box ? sz.box.label : '', 'installed']), 'this'),
+        lead(242, 52, 184, G - 2, 'this') + note(246, 46, words(['THIS PRICE', 'the ' + name + ' only', sz.dia ? sz.dia + ' diameter' : sz.box ? sz.box.label : '', 'installed']), 'this'),
         measure(unit, ['Each one bought on its', 'own, not as part of a', 'complete inlet.']));
     },
 
@@ -908,7 +912,7 @@
         (emb
           ? path('M70 160 L110 112 H170 L210 160 Z', 'this') + t(140, 142, 'berm (fill)', 'this', { anchor: 'middle', bold: true })
           : path('M60 160 L92 204 H188 L220 160 Z', 'this') + t(140, 186, 'basin (dug out)', 'this', { anchor: 'middle', bold: true })) +
-        note(226, 96, ['THIS PRICE', emb ? 'placing the soil' : 'digging the soil'], 'this'),
+        lead(240, 122, emb ? 176 : 196, emb ? 128 : 172, 'this') + note(244, 112, ['THIS PRICE', emb ? 'placing the soil' : 'digging the soil'], 'this'),
         measure(unit, has(sz, 'VEH') ? ['Volume measured in', 'the truck.'] : ['Volume measured in', 'place.']));
     },
 
@@ -2259,6 +2263,30 @@
     '#f6f8fb': '#fbfaf6', '#1f4e79': '#1c758a', '#3b82c4': '#2a8fa8', '#c5d8ee': '#cfe8ee', '#a9d3f2': '#b5dfe9',
     '#cfe1f2': '#d9edf1', '#1d2733': '#24272c', '#5b6877': '#666257', '#fffffe': '#ffffff'
   };
+  /* Each shape and label gets a role from its color, so chalk-motion.js can build the picture in
+     the order a person would draw it: ground first, then what is there already, then the work paid
+     elsewhere, then the work this price pays for, then the labels. */
+  const ROLE = {};
+  [['this', '#1f4e79 #c5d8ee #3b82c4 #cfe1f2'], ['other', '#c47b12 #fff4dc #8a5a00'],
+    ['ground', '#efe6d3 #8b7a5c #9aa3ad #c9b48a #4f8a3d #5f8f4e #a9d3f2'],
+    ['ref', '#e1e5ea #7b8794 #5b6877 #b9bfc7 #6f7782 #6f7780 #d5dce5 #e6eaee #22282f #3a4250'],
+    ['mark', '#b3261e #c0392b #f2c230 #f08a24']].forEach(function (r) { r[1].split(' ').forEach(function (c) { ROLE[c] = r[0]; }); });
+  function colorOf(attrs, name) { const m = attrs.match(new RegExp('\\s' + name + '="(#[0-9a-fA-F]{6})"')); return m ? m[1].toLowerCase() : null; }
+  function tagRoles(svg) {
+    return svg.replace(/<(rect|path|circle|ellipse|polygon|polyline|line|text)\b(?![^>]*\sdata-m=)([^>]*)>/g, function (all, tag, attrs) {
+      let role;
+      if (tag === 'text') {
+        const f = colorOf(attrs, 'fill');
+        role = f === '#1d2733' ? 'ink' : f === '#ffffff' ? 'ink' : (ROLE[f] || 'ink');
+        if (role === 'ground') role = 'ref';
+      } else {
+        const s = colorOf(attrs, 'stroke'), f = colorOf(attrs, 'fill');
+        role = (s && ROLE[s]) || (f && ROLE[f]) || 'misc';
+        if (f === '#ffffff' && !s) role = 'misc';
+      }
+      return '<' + tag + ' data-m="' + role + '"' + attrs + '>';
+    });
+  }
   function recolor(svg, map) { return svg.replace(/#[0-9a-fA-F]{6}\b/g, function (m) { return map[m.toLowerCase()] || m; }); }
 
   /** scheme 'light' draws for the day page; anything else draws for the chalkboard. */
@@ -2266,7 +2294,7 @@
     const draw = DRAW[kind] || DRAW.unknown;
     used = {};
     try {
-      return recolor(draw(unit || '—', sizeOf(desc)), scheme === 'light' ? PAPER : CHALK);
+      return recolor(tagRoles(draw(unit || '—', sizeOf(desc))), scheme === 'light' ? PAPER : CHALK);
     } finally {
       used = null;
     }
