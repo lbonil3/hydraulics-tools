@@ -186,7 +186,8 @@
         (first.let_date_min && first.let_date_max ? ', lettings ' + xml(first.let_date_min) + ' to ' + xml(first.let_date_max) : '') +
         '. These are summary prices. Individual projects are not shown.</p>'
       : '<p class="example-source">No low, typical, or high price is stored for this code.</p>';
-    return exampleSvgPair(example.diagram, unitText, desc) +
+    return '<div class="bc-art">' + exampleSvgPair(example.diagram, unitText, desc) +
+      '<button type="button" class="bc-replay" title="Draw it again, slowly">\u21bb Replay</button></div>' +
       '<p class="example-unit"><strong>Bid unit: ' + xml(unitText) + '.</strong> ' + xml(example.unit_how) + '</p>' +
       cards + formula + source +
       '<div class="example-cols">' +

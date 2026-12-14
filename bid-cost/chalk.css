@@ -122,29 +122,24 @@ html.bc-chalk .example-panel svg .bc-measure .bc-dim { stroke: var(--caution); s
 
 /* motion: the drawing is laid down piece by piece, rows settle in */
 @keyframes bc-rule { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-@keyframes bc-lay { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 @keyframes bc-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes bc-slide { from { opacity: 0; transform: translateX(18px); } to { opacity: 1; transform: none; } }
-html.bc-chalk .example-panel svg > * { animation: bc-lay .5s cubic-bezier(.2,.7,.2,1) both; }
-html.bc-chalk .example-panel svg > *:nth-child(n+4) { animation-delay: .08s; }
-html.bc-chalk .example-panel svg > *:nth-child(n+7) { animation-delay: .16s; }
-html.bc-chalk .example-panel svg > *:nth-child(n+10) { animation-delay: .24s; }
-html.bc-chalk .example-panel svg > *:nth-child(n+14) { animation-delay: .32s; }
-html.bc-chalk .example-panel svg > *:nth-child(n+19) { animation-delay: .40s; }
-html.bc-chalk .example-panel svg > *:nth-child(n+25) { animation-delay: .48s; }
-html.bc-chalk .example-panel svg > *:nth-child(n+32) { animation-delay: .56s; }
-html.bc-chalk .example-panel > *:not(svg) { animation: bc-fade .45s ease .3s both; }
-@keyframes bc-trace { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+html.bc-chalk .example-panel > *:not(.bc-art) { animation: bc-fade .45s ease .3s both; }
+/* the drawing is built piece by piece by chalk-motion.js; Replay draws it again, slower */
+html.bc-chalk .bc-art { position: relative; }
+html.bc-chalk .bc-replay { position: absolute; right: 7px; bottom: 5px; padding: 1px 9px; font: 500 11.5px/1.4 var(--ht-font, system-ui); color: var(--muted); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; cursor: pointer; opacity: .75; transition: opacity .2s ease, color .2s ease, border-color .2s ease; }
+html.bc-chalk .bc-art:hover .bc-replay, html.bc-chalk .bc-replay:focus-visible { opacity: 1; }
+html.bc-chalk .bc-replay:hover { color: var(--brand); border-color: var(--brand); }
+@media (prefers-reduced-motion: reduce) { html.bc-chalk .bc-replay { display: none; } }
 @keyframes bc-dot { from { left: 0%; } to { left: var(--p); } }
 @keyframes bc-typ { from { left: 0%; transform: translateX(0); opacity: 0; } to { left: var(--p); transform: translateX(calc(var(--p) * -1)); opacity: 1; } }
 @keyframes bc-axis { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-html.bc-chalk .example-panel svg .bc-trace { stroke-dasharray: 1; animation: bc-trace 1s cubic-bezier(.4,0,.2,1) .55s both; }
 html.bc-chalk .bc-nline-axis { animation: bc-axis .5s cubic-bezier(.2,.7,.2,1) .3s both; }
 html.bc-chalk .bc-nline-dot { animation: bc-dot .8s cubic-bezier(.65,0,.35,1) .7s both; }
 html.bc-chalk .bc-nline-typ { animation: bc-typ .8s cubic-bezier(.65,0,.35,1) .7s both; }
 html.bc-chalk .bc-nline-still .bc-nline-axis { animation: none; }
 /* stepping between codes: the drawing morphs (chalk-motion.js), so nothing fades or redraws */
-html.bc-chalk .example-panel svg.bc-morph > *, html.bc-chalk .example-panel.bc-stepping > * { animation: none; }
+html.bc-chalk .example-panel.bc-stepping > * { animation: none; }
 
 html.bc-chalk .item-section.open .item-body tbody tr { animation: bc-fade .3s ease both; }
 html.bc-chalk .item-section.open .item-body tbody tr:nth-child(2) { animation-delay: .03s; }

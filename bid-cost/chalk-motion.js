@@ -70,16 +70,109 @@
     return true;
   }
 
-  /* The part the unit counts gets drawn by hand: dimension lines and the little
-     "how it is measured" figure. pathLength lets one dash stand for the whole outline. */
-  function trace(panel) {
-    if (calm.matches) return;
-    var els = panel.querySelectorAll('svg .bc-dim, svg .bc-measure > *:not(text):not(g)');
-    for (var i = 0; i < els.length; i++) {
-      if (els[i].hasAttribute('stroke-dasharray') || !els[i].hasAttribute('stroke')) continue;
-      els[i].setAttribute('pathLength', '1');
-      els[i].classList.add('bc-trace');
+  /* ---------- building a drawing, the way it would be drawn on a board ----------
+     example-art.js tags every shape with a role (data-m). The picture is laid down in order:
+     the heading, the ground, what is already there, the work paid under other items, then the
+     work THIS price pays for (outline first, then its fill, then one pulse so the eye finds it),
+     then the labels and their leader lines, then the measuring box, then the key.
+     Web Animations with fill "backwards": each piece is hidden until its turn, and when the
+     animation ends the shape is left exactly as drawn (nothing is rewritten). */
+  var SHAPES = 'rect,path,circle,ellipse,polygon,polyline,line';
+  var PACE = 1;   // 1 = normal; the replay button can slow it down
+  function q(el, sel) { return Array.prototype.slice.call(el.querySelectorAll(sel)); }
+  function role(el) { return el.getAttribute('data-m') || 'misc'; }
+  function isShape(el) { return SHAPES.indexOf(el.tagName.toLowerCase()) !== -1; }
+  function stroked(el) { var s = el.getAttribute('stroke'); return s && s !== 'none' && !el.hasAttribute('stroke-dasharray'); }
+  function filled(el) { var f = el.getAttribute('fill'); return f !== 'none'; }
+  function ms(x) { return x * PACE; }
+
+  function anim(el, frames, delay, dur, easing) {
+    if (!el.animate) return null;
+    return el.animate(frames, { delay: ms(delay), duration: ms(dur), easing: easing || 'cubic-bezier(.4,0,.2,1)', fill: 'backwards' });
+  }
+  /** Outline drawn by a moving pen, then the fill comes in behind it. */
+  function drawShape(el, delay, dur) {
+    if (stroked(el) && el.tagName.toLowerCase() !== 'text') {
+      el.setAttribute('pathLength', '1');
+      anim(el, [{ strokeDasharray: '1 1', strokeDashoffset: 1 }, { strokeDasharray: '1 1', strokeDashoffset: 0 }], delay, dur, 'cubic-bezier(.45,0,.25,1)');
+      if (filled(el)) {
+        var end = el.getAttribute('fill-opacity') || '1';
+        anim(el, [{ fillOpacity: 0 }, { fillOpacity: end }], delay + dur * 0.55, dur * 0.6, 'ease-out');
+      }
+    } else {
+      // dashed or unstroked shapes: wipe in from the left
+      anim(el, [{ clipPath: 'inset(-4px 100% -4px -4px)', opacity: 0.2 }, { clipPath: 'inset(-4px -4px -4px -4px)', opacity: 1 }], delay, dur, 'cubic-bezier(.45,0,.25,1)');
     }
+  }
+  /** A label is written left to right. */
+  function write(el, delay) {
+    var n = (el.textContent || '').length;
+    anim(el, [{ clipPath: 'inset(-6px 100% -6px -6px)' }, { clipPath: 'inset(-6px -6px -6px -6px)' }], delay, Math.min(520, 160 + n * 14), 'linear');
+  }
+  function fade(el, delay, dur) { anim(el, [{ opacity: 0 }, { opacity: 1 }], delay, dur || 300, 'ease-out'); }
+  /** One soft pulse on the paid work, the 3b1b "indicate". */
+  function indicate(el, delay) {
+    var w = parseFloat(el.getAttribute('stroke-width') || '0');
+    if (!w || !el.animate) return;
+    el.animate([{ strokeWidth: w }, { strokeWidth: w * 2.2, offset: 0.4 }, { strokeWidth: w }], { delay: ms(delay), duration: ms(620), easing: 'ease-in-out' });
+  }
+  /** Stagger a group over at most `span` ms. Returns when the group is done. */
+  function series(list, t, span, each) {
+    if (!list.length) return t;
+    var step = list.length > 1 ? Math.min(70, span / (list.length - 1)) : 0;
+    list.forEach(function (el, i) { each(el, t + i * step); });
+    return t + (list.length - 1) * step;
+  }
+
+  function build(svg) {
+    if (!svg || calm.matches || !svg.animate) return 0;
+    var head = svg.querySelector('.bc-head'), body = svg.querySelector('.bc-body');
+    var mbox = svg.querySelector('.bc-mbox'), legend = svg.querySelector('.bc-legend');
+    if (!body) return 0;
+    var t = 0;
+    if (head) {
+      q(head, 'text').forEach(function (el, i) { write(el, i * 120); });
+      q(head, 'rect').forEach(function (el) { el.style.transformBox = 'fill-box'; el.style.transformOrigin = 'center'; anim(el, [{ opacity: 0, transform: 'scale(.6)' }, { opacity: 1, transform: 'scale(1)' }], 120, 380, 'cubic-bezier(.3,1.4,.5,1)'); });
+      t = 180;
+    }
+    var all = q(body, '*').filter(function (el) { return el.tagName.toLowerCase() !== 'g'; });
+    function pick(r, kind) { return all.filter(function (el) { return role(el) === r && (kind === 'text' ? el.tagName.toLowerCase() === 'text' : isShape(el)); }); }
+    var labels = [];
+    [['ground', 360, 360], ['ref', 420, 340], ['misc', 420, 300], ['other', 520, 420], ['this', 620, 520], ['mark', 420, 260]].forEach(function (ph) {
+      var shapes = pick(ph[0]), texts = pick(ph[0], 'text');
+      if (!shapes.length && !texts.length) return;
+      var end = series(shapes, t, ph[2], function (el, at) { drawShape(el, at, ph[1]); });
+      if (shapes.length) end += ph[1] * 0.75;
+      if (ph[0] === 'this') { var pulse = end + 80; shapes.forEach(function (el) { indicate(el, pulse); }); }
+      series(texts, end - 120, 260, function (el, at) { write(el, at); });
+      t = Math.max(t, end - 60);
+    });
+    // leader lines grow from the label to the part, then the plain-ink notes are written
+    var leads = all.filter(function (el) { return role(el) === 'lead'; });
+    leads.forEach(function (el) { if (el.tagName.toLowerCase() === 'circle') fade(el, t + 280, 200); else drawShape(el, t, 320); });
+    labels = all.filter(function (el) { return role(el) === 'ink' && el.tagName.toLowerCase() === 'text'; });
+    t = series(labels, t + 60, 300, function (el, at) { write(el, at); }) + 260;
+    if (mbox) {
+      var parts = q(mbox, '*').filter(function (el) { return el.tagName.toLowerCase() !== 'g'; });
+      var figure = q(mbox, '.bc-measure *').filter(function (el) { return el.tagName.toLowerCase() !== 'g'; });
+      var frameParts = parts.filter(function (el) { return figure.indexOf(el) === -1; });
+      frameParts.filter(isShape).forEach(function (el) { fade(el, t, 300); });
+      var mt = series(frameParts.filter(function (el) { return el.tagName.toLowerCase() === 'text'; }).slice(0, 2), t + 120, 120, function (el, at) { write(el, at); });
+      var ft = series(figure.filter(isShape), mt + 200, 260, function (el, at) { drawShape(el, at, 640); });
+      q(mbox, '.bc-measure text').forEach(function (el) { write(el, ft + 420); });
+      series(frameParts.filter(function (el) { return el.tagName.toLowerCase() === 'text'; }).slice(2), ft + 520, 200, function (el, at) { write(el, at); });
+      t = ft + 760;
+    }
+    if (legend) fade(legend, t, 420);
+    return t + 420;
+  }
+  function stop(svg) {
+    if (svg && svg.getAnimations) svg.getAnimations({ subtree: true }).forEach(function (a) { a.cancel(); });
+  }
+  function replay(panel, slow) {
+    PACE = slow ? 1.8 : 1;
+    q(panel, 'svg.bc-art-light, svg.bc-art-dark').forEach(function (svg) { stop(svg); build(svg); });
+    PACE = 1;
   }
 
   function total(panel, animate) {
@@ -136,13 +229,21 @@
       if (fresh && morph(old[c], fresh)) morphed = true;
     });
     panel.classList.toggle('bc-stepping', morphed);
-    if (!morphed) trace(panel);
+    if (!morphed) replay(panel);
     var input = panel.querySelector('.bc-formula input');
     if (input && userQty != null) input.value = userQty;
     if (!live) { lastP = null; lastTotal = null; }
     slideDot(panel, live);
     total(panel, live);
   }
+
+  doc.addEventListener('click', function (ev) {
+    var btn = ev.target && ev.target.closest && ev.target.closest('.bc-replay');
+    if (!btn) return;
+    var panel = btn.closest('.example-panel') || doc;
+    panel.classList.remove('bc-stepping');
+    replay(panel, true);
+  });
 
   doc.addEventListener('input', function (ev) {
     var el = ev.target;
@@ -151,5 +252,5 @@
     total(el.closest('.example-panel') || doc, true);
   });
 
-  root.BidCostMotion = { swap: swap, plan: plan, morph: morph, ease: ease };
+  root.BidCostMotion = { swap: swap, plan: plan, morph: morph, ease: ease, build: build, replay: replay };
 })(typeof window !== 'undefined' ? window : this);
