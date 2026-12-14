@@ -2248,6 +2248,122 @@
     }
   });
 
+  /* ---------- special specifications that have no standard item to borrow a picture from ----------
+     Rail track, overhead train power (catenary), tunnels, ground and structure monitoring,
+     snow and ice control, building care. Each picture highlights the part the description names. */
+  function gone(d) { return /^(REMOV|REMOVE|DEMO|DEMOLITION|TRACK DEMO|ABANDON)/.test(d) || /\(REMOVE\)|\bREMOVED\b/.test(d); }
+  function pick(d, list, dflt) { for (let i = 0; i < list.length; i++) if (new RegExp(list[i][0]).test(d)) return list[i][1]; return dflt; }
+  Object.assign(DRAW, {
+    'rail-track': function (unit, sz) {
+      const d = sz.text, off = gone(d);
+      const part = pick(d, [['TURNOUT|POTO|HTTO|SWITCH|DERAIL|FROG', 'turnout'], ['SHUNT|RELAY|RECTIFIER|\\bRACKS?\\b|\\bBOND|PREDICTOR|INSULATED|FIELD WIRING|SOFTWARE|FACTORY|FIELD SUPPORT|SIGNAL', 'signal'],
+        ['XING|CROSSING|HEADER', 'crossing'], ['SUB-BALLAST|SUBBALLAST', 'sub'], ['BALLAST', 'ballast'], ['TIE', 'tie'], ['\\bRAILS?\\b|136#|112#|CWR|PLATE|BLOCK|GUARDRAIL', 'rail'], ['DIRECT FIXATION', 'slab']], 'all');
+      const m = function (k) { return part === 'all' || part === k || (part === 'slab' && k === 'ballast') ? (off ? 'gone' : 'this') : 'ref'; };
+      let s = soil(186, 12, 206);
+      if (part === 'turnout') {
+        // plan view: straight track with a branch peeling off at the switch
+        s = '<rect x="12" y="60" width="194" height="150" fill="' + C.soil + '"/>' +
+          rect(20, 108, 180, 34, 'ref', 'fill-opacity="0.5"') + line('M20 116 H200 M20 134 H200', C.refLine, 3) +
+          path('M70 116 Q130 112 200 72 L200 82 Q132 124 70 124 Z', m('turnout')) + line('M70 134 Q140 130 200 90', C.thisLine, 3) +
+          t(76, 156, 'switch points', 'this', { size: 9.5 }) + t(150, 70, 'diverging track', 'ref', { anchor: 'middle', size: 9.5 }) + t(24, 102, 'main track (top view)', 'ref', { size: 9.5 });
+      } else {
+        const slab = part === 'slab';
+        s += (slab ? rect(36, 152, 148, 34, m('ballast')) : path('M30 186 L52 150 H168 L190 186 Z', m('ballast'))) +
+          rect(22, 186, 176, 10, m('sub')) + rect(50, 142, 120, 9, m('tie')) +
+          path('M76 142 v-4 h4 v-10 h-3 v-3 h10 v3 h-3 v10 h4 v4 Z', m('rail')) + path('M136 142 v-4 h4 v-10 h-3 v-3 h10 v3 h-3 v10 h4 v4 Z', m('rail')) +
+          t(110, 172, slab ? 'concrete slab' : 'ballast (crushed rock)', slab || part === 'ballast' ? 'this' : 'ref', { anchor: 'middle', size: 9.5 }) +
+          t(110, 205, 'sub-ballast', part === 'sub' ? 'this' : 'ref', { anchor: 'middle', size: 9 }) + t(110, 120, 'rails on ties', part === 'rail' || part === 'tie' ? 'this' : 'ref', { anchor: 'middle', size: 9.5 });
+        if (part === 'crossing') s += rect(52, 132, 116, 10, 'this') + rect(12, 132, 40, 10, 'ref') + rect(168, 132, 38, 10, 'ref') + t(24, 126, 'road', 'ref', { size: 9.5 });
+        if (part === 'signal') s += rect(16, 96, 30, 54, 'this', 'rx="2"') + line('M46 140 Q62 136 80 132', C.thisLine, 1.8) + t(31, 90, 'signal case', 'this', { anchor: 'middle', size: 9.5 });
+      }
+      if (off) s += cross(40, 120, 140, 70);
+      used.this = true;
+      s += noteW(214, 56, ['THIS PRICE', plainThing(d) + ',', 'railroad work: rails, ties, ballast, switches or their signals, built as part of the project'], 28);
+      return frame(unit, 'Railroad track work: ' + plainThing(d) + '.', part === 'turnout' ? 'Top view of a track switch' : 'Section across the track', s, measure(unit, unitLines(unit, off ? 'removed' : 'installed')));
+    },
+    catenary: function (unit, sz) {
+      const d = sz.text, off = gone(d);
+      const power = /X-ARM|CROSS ?ARM|PH TAKE|PH\(3\)|PH TRANSF|TRIPLEX|CUTOUT|POWER DISTRIBUTION|TRANSF/.test(d);
+      const part = pick(d, [['POLE|FOUNDATION|STRUCT', 'pole'], ['CONTACT WIRE', 'contact'], ['HANGER', 'hanger'], ['INSULATOR', 'insulator'], ['COUNTERWEIGHT|ANCHOR|GUY|TERMINATION', 'anchor'], ['JUMPER', 'jumper'], ['MESSENGER', 'messenger']], 'all');
+      const m = function (k) { return part === 'all' || part === k ? (off ? 'gone' : 'this') : 'ref'; };
+      let s = soil(196, 12, 206) + rect(50, 46, 8, 150, m('pole'));
+      if (power) {
+        s += rect(26, 56, 56, 6, part === 'all' ? m('all') : 'this') + circle(30, 54, 3, 'this') + circle(54, 50, 3, 'this') + circle(78, 54, 3, 'this') +
+          line('M30 54 Q120 74 206 58 M54 50 Q130 68 206 50 M78 54 Q140 74 206 66', C.thisLine, 1.6) + t(130, 104, 'power line on a crossarm', 'this', { anchor: 'middle', size: 9.5 });
+      } else {
+        s += rect(58, 62, 70, 5, m('pole')) + line('M58 56 L128 62', C.refLine, 1.5) +
+          line('M20 70 Q74 92 128 70 Q168 92 206 70', part === 'messenger' || part === 'all' ? C.thisLine : C.refLine, 2) +
+          line('M20 110 H206', part === 'contact' || part === 'all' ? C.thisLine : C.refLine, 2.5) +
+          line('M40 80 V110 M64 86 V110 M94 84 V110 M150 80 V110 M176 84 V110', part === 'hanger' || part === 'all' ? C.thisLine : C.refLine, 1.2) +
+          rect(122, 64, 12, 8, m('insulator'), 'rx="2"') +
+          (part === 'anchor' ? line('M54 60 L22 196', C.thisLine, 2) + rect(14, 150, 14, 26, 'this') : '') +
+          (part === 'jumper' ? line('M150 80 Q160 100 170 110', C.thisLine, 2) : '') +
+          path('M150 112 l-14 18 h28 Z', 'ref', 'fill="none"') + rect(118, 130, 72, 30, 'ref', 'rx="4"') + t(154, 150, 'train', 'ref', { anchor: 'middle', size: 9.5 }) +
+          t(66, 124, 'contact wire', part === 'contact' ? 'this' : 'ref', { size: 9 });
+      }
+      if (off) s += cross(30, 46, 100, 150);
+      used.this = true;
+      s += noteW(214, 56, ['THIS PRICE', plainThing(d) + ',', power ? 'overhead electric power line work' : 'overhead wires that power the trains (catenary) and the poles that hold them'], 28);
+      return frame(unit, 'Overhead power for rail: ' + plainThing(d) + '.', power ? 'Overhead power line' : 'Overhead train wires (catenary)', s, measure(unit, unitLines(unit, off ? 'removed' : 'installed')));
+    },
+    tunnel: function (unit, sz) {
+      const d = sz.text;
+      const part = pick(d, [['GROUT', 'grout'], ['PROBE', 'probe'], ['ROCK DOWEL|SHOTCRETE', 'dowel'], ['\\(SHAFT\\)|SHAFT INV|SFT INV|\\(LAUNCH\\)|SHAFT', 'shaft'], ['ADIT', 'adit'], ['SUPP OF EXCAV', 'support'], ['GASSY|STOPPAGE', 'all']], 'ring');
+      const m = function (k) { return part === k || part === 'all' ? 'this' : 'ref'; };
+      let s = soil(56, 12, 206, 232) + t(16, 50, 'ground', 'ref', { size: 9.5 });
+      s += rect(26, 56, 34, 150, part === 'shaft' || part === 'support' ? 'this' : 'ref') + t(43, 216, 'shaft', part === 'shaft' || part === 'support' ? 'this' : 'ref', { anchor: 'middle', size: 9 });
+      s += circle(140, 150, 40, part === 'grout' ? 'this' : 'ref', part === 'grout' ? '' : 'fill="' + C.soil + '"') + circle(140, 150, 34, m('ring'), 'stroke-width="5" fill="' + C.white + '"');
+      s += line('M106 150 h68 M140 116 v68 M116 126 l48 48 M164 126 l-48 48', part === 'ring' ? C.thisLine : C.refLine, 1);
+      if (part === 'dowel') s += line('M140 110 v-20 M112 120 l-14 -14 M168 120 l14 -14 M104 150 h-20 M176 150 h20', C.thisLine, 2.5);
+      if (part === 'probe') s += line('M174 150 H206 M172 138 L206 128 M172 162 L206 172', C.thisLine, 2, '4 3');
+      if (part === 'adit') s += rect(60, 132, 46, 30, 'this') + t(83, 126, 'adit', 'this', { anchor: 'middle', size: 9 });
+      if (part === 'support') s += line('M26 70 h34 M26 100 h34 M26 130 h34 M26 160 h34 M26 190 h34', C.thisLine, 2);
+      s += t(140, 154, 'tunnel', part === 'ring' ? 'this' : 'ref', { anchor: 'middle', size: 9.5 });
+      used.this = true;
+      s += noteW(214, 56, ['THIS PRICE', plainThing(d) + ',', 'part of building a tunnel: the bored tunnel and its lining, shafts, grout, and rock or soil support'], 28);
+      return frame(unit, 'Tunnel work: ' + plainThing(d) + '.', 'Section through the tunnel', s, measure(unit, unitLines(unit)));
+    },
+    monitor: function (unit, sz) {
+      const d = sz.text;
+      const part = pick(d, [['INCLINOMETER', 'incl'], ['EXTENSOMETER|STRAIN', 'ext'], ['TILTMETER|CRACK', 'tilt'], ['SETTLEMENT|MONITORING POINT|SURVEY POINT', 'point'], ['SEISMOGRAPH|VIBRATION', 'seis'], ['PIEZOMETER', 'ext']], 'all');
+      const m = function (k) { return part === k || part === 'all' ? 'this' : 'ref'; };
+      let s = soil(130, 12, 206) + rect(128, 62, 60, 68, 'ref') + t(158, 100, 'building', 'ref', { anchor: 'middle', size: 9.5 });
+      s += rect(38, 126, 8, 90, m('incl')) + t(42, 120, 'inclinometer', m('incl'), { anchor: 'middle', size: 8.5 });
+      s += rect(84, 130, 5, 70, m('ext')) + circle(86.5, 160, 4, m('ext')) + circle(86.5, 192, 4, m('ext'));
+      s += rect(172, 80, 12, 12, m('tilt'), 'rx="2"') + path('M64 130 l6 -10 l6 10 Z', m('point')) + path('M108 130 l6 -10 l6 10 Z', m('point'));
+      s += rect(150, 112, 16, 14, m('seis'), 'rx="2"');
+      s += line('M196 74 l-8 6 M196 96 l-8 -4', C.refLine, 1);
+      used.this = true;
+      s += noteW(214, 56, ['THIS PRICE', plainThing(d) + ',', 'instruments that watch the ground and nearby buildings for movement while the work goes on, with their readings'], 28);
+      return frame(unit, 'Monitoring: ' + plainThing(d) + '.', 'Watching the ground and nearby structures', s, measure(unit, unitLines(unit)));
+    },
+    'snow-ice': function (unit, sz) {
+      const d = sz.text;
+      const part = pick(d, [['LOADER', 'loader'], ['SHADOW', 'shadow'], ['SPRAY', 'spray']], 'truck');
+      const veh = function (x, mode, label) { return rect(x, 136, 56, 26, mode, 'rx="3"') + path('M' + (x + 56) + ' 144 h14 l8 8 v10 h-22 Z', mode) + '<circle cx="' + (x + 14) + '" cy="164" r="6" fill="' + C.refLine + '"/><circle cx="' + (x + 62) + '" cy="164" r="6" fill="' + C.refLine + '"/>' + t(x + 28, 153, label, mode === 'ref' ? 'ref' : 'this', { anchor: 'middle', size: 9 }); };
+      let s = soil(170, 12, 206) + pavement(12, 206, 170, 10);
+      s += veh(20, part === 'shadow' ? 'this' : 'ref', 'shadow') + (part === 'shadow' ? rect(26, 112, 34, 20, 'this') + t(43, 126, '>>>', 'this', { anchor: 'middle', bold: true, size: 10 }) : '');
+      if (part === 'loader') s += rect(110, 134, 50, 28, 'this', 'rx="3"') + path('M160 146 l22 -6 v22 h-22 Z', 'this') + '<circle cx="124" cy="164" r="7" fill="' + C.refLine + '"/><circle cx="150" cy="164" r="7" fill="' + C.refLine + '"/>' + path('M74 170 q14 -24 30 0 Z', 'ref') + t(134, 128, 'loader', 'this', { anchor: 'middle', size: 9 });
+      else s += veh(110, 'this', part === 'spray' ? 'spray rig' : 'plow truck') + (part === 'spray' ? line('M108 160 l-10 8 M108 160 l-14 4 M108 160 l-6 10', C.thisLine, 1.5) : path('M188 148 l14 0 l4 18 h-18 Z', 'this') + line('M106 166 h-2 M100 168 h-2 M94 166 h-2', C.thisLine, 2));
+      s += line('M30 60 l2 4 M70 74 l2 4 M120 56 l2 4 M160 80 l2 4 M196 62 l2 4 M50 96 l2 4 M140 98 l2 4', C.refLine, 1.5);
+      used.this = true;
+      s += noteW(214, 56, ['THIS PRICE', plainThing(d) + ',', 'keeping the road clear in winter weather: plowing, spreading, and the trucks and crews on call'], 28);
+      return frame(unit, 'Snow and ice control: ' + plainThing(d) + '.', 'Snow and ice control on the road', s, measure(unit, unitLines(unit)));
+    },
+    'building-care': function (unit, sz) {
+      const d = sz.text;
+      const part = pick(d, [['CARPET|TILE|WAX|FLOOR|STRIPPING', 'floor'], ['WINDOW', 'window'], ['FURNITURE', 'furn'], ['BUILDING|BLDG|SHED', 'bldg']], 'all');
+      const m = function (k) { return part === k || part === 'all' || (part === 'bldg' && k !== 'furn') ? 'this' : 'ref'; };
+      let s = soil(196, 12, 206) + path('M30 196 V96 L104 58 L178 96 V196 Z', m('bldg') === 'this' && part === 'bldg' ? 'this' : 'ref', part === 'bldg' ? '' : 'fill="' + C.white + '"');
+      s += rect(40, 186, 128, 10, m('floor')) + rect(48, 112, 32, 26, m('window')) + rect(128, 112, 32, 26, m('window')) + rect(92, 140, 24, 46, 'ref');
+      s += rect(180, 178, 24, 5, m('furn')) + rect(183, 183, 3, 13, m('furn')) + rect(198, 183, 3, 13, m('furn'));
+      s += t(104, 92, 'rest area', 'ref', { anchor: 'middle', size: 9.5 });
+      used.this = true;
+      s += noteW(214, 56, ['THIS PRICE', plainThing(d) + ',', 'care of a public building such as a rest area or travel center, done on the schedule in the special spec'], 28);
+      return frame(unit, 'Building care: ' + plainThing(d) + '.', 'Rest area building', s, measure(unit, unitLines(unit)));
+    }
+  });
+
   /* The drawings are composed in a light palette above and shown on the dark chalkboard page.
      One table maps every light color to its chalk color, so both stay in step. */
   const CHALK = {

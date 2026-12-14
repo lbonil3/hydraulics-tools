@@ -4539,6 +4539,696 @@
       "unverified": true
     },
     {
+      "id": "ss-pile0",
+      "item": "special",
+      "when_re": "INWATER|ENCAPSULATION",
+      "diagram": "piling",
+      "unit_how": "By the unit on this row, as the special specification defines it.",
+      "included": [
+        "The work in the description. The drawing shows the standard item it is most like; the special specification sets what this price covers."
+      ],
+      "separate": [
+        "Check the special specification for work paid under other items."
+      ],
+      "spec": "TxDOT special specification (four-digit item). Special specifications are written for particular projects, so check that project's own document. Notes here are a general guide and have not been checked against it.",
+      "unverified": true
+    },
+    {
+      "id": "ss-rail",
+      "item": "special",
+      "when_re": "TRACK|GRADE CROSSING|SHUNT|BOND STRAND|RELAYS|RECTIFIER|EQUIPMENT RACK|FIELD WIRING|DBL INNER GUARDRAIL|TURNOUT|POTO|HTTO|DERAIL|BALLAST|SWITCH TIE|\\bTIES?\\b|RAIL(?!ING)S? \\(|TRANSITION RAILS|136#|112#|CWR|FROG|GRADE XING|HWY GRADE|CROSSING PREDICTOR|BONDED INSULATED|PLATE\\(MAT\\)|SHOULDER PLATE|VICTOR PLATE|CURVE BLOCK",
+      "diagram": "rail-track",
+      "unit_how": "By the unit on this row, as the special specification defines it.",
+      "included": [
+        "The track work in the description: rails, ties, ballast, switches or the track signals, as the special specification lists."
+      ],
+      "separate": [
+        "Check the special specification for work paid under other items."
+      ],
+      "spec": "TxDOT special specification (four-digit item). Special specifications are written for particular projects, so check that project's own document. Notes here are a general guide and have not been checked against it.",
+      "unverified": true
+    },
+    {
+      "id": "ss-catenary",
+      "item": "special",
+      "when_re": "CATENARY|CONTACT WIRE|MESSENGER|HANGER|SECTION INSULATOR|TERMINATION TD|DOWN GUY|X-ARM|CROSS ?ARM|PH TAKE-OFF|PH\\(3\\)|PH TRANSF|TRIPLEX|WIDE FLANGE POLE|FLANGE POLE|CUTOUT|POWER DISTRIBUTION|REGISTRATION|PULL-OFF|STEADY ARM|COUNTERWEIGHT|MID-POINT ANCHOR|JUMPER",
+      "diagram": "catenary",
+      "unit_how": "By the unit on this row, as the special specification defines it.",
+      "included": [
+        "The overhead power work in the description: poles, wires, hangers, insulators or anchors, installed and adjusted."
+      ],
+      "separate": [
+        "Check the special specification for work paid under other items."
+      ],
+      "spec": "TxDOT special specification (four-digit item). Special specifications are written for particular projects, so check that project's own document. Notes here are a general guide and have not been checked against it.",
+      "unverified": true
+    },
+    {
+      "id": "ss-tunnel",
+      "item": "special",
+      "when_re": "TUNNEL|\\bTBM\\b|\\bADIT\\b|SUPP OF EXCAV|SHAFT INV|\\(SHAFT\\)|\\(LAUNCH\\)|ROCK DOWEL|SHOTCRETE|SEG LIN|PROBE HOLE|REMEDIAL GROUT|VOID CORRECTION|\\(TEE\\)",
+      "diagram": "tunnel",
+      "unit_how": "By the unit on this row, as the special specification defines it.",
+      "included": [
+        "The tunnel work in the description, with the labor, equipment and materials the special specification lists."
+      ],
+      "separate": [
+        "Check the special specification for work paid under other items."
+      ],
+      "spec": "TxDOT special specification (four-digit item). Special specifications are written for particular projects, so check that project's own document. Notes here are a general guide and have not been checked against it.",
+      "unverified": true
+    },
+    {
+      "id": "ss-monitor",
+      "item": "special",
+      "when_re": "INCLINOMETER|TILTMETER|SETTLEMENT GAUGE|EXTENSOMETER|MONITORING POINT|PIEZOMETER|CRACK GAUGE|VIBRATION MONITOR|CONDITION SURVEY|SURVEY POINT|SEISMOGRAPH|STRAIN GAUGE|COMPRESSED AIR MONITOR",
+      "diagram": "monitor",
+      "unit_how": "By the unit on this row, as the special specification defines it.",
+      "included": [
+        "Furnishing and installing the instruments, and taking and reporting the readings for as long as the special specification requires."
+      ],
+      "separate": [
+        "Check the special specification for work paid under other items."
+      ],
+      "spec": "TxDOT special specification (four-digit item). Special specifications are written for particular projects, so check that project's own document. Notes here are a general guide and have not been checked against it.",
+      "unverified": true
+    },
+    {
+      "id": "ss-snow",
+      "item": "special",
+      "when_re": "SNOW|\\bICE\\b|DE-?ICING|ANTI-?ICING",
+      "diagram": "snow-ice",
+      "unit_how": "By the unit on this row, as the special specification defines it.",
+      "included": [
+        "Trucks, equipment, material and crews on call to plow and treat the road, as the special specification sets out."
+      ],
+      "separate": [
+        "Check the special specification for work paid under other items."
+      ],
+      "spec": "TxDOT special specification (four-digit item). Special specifications are written for particular projects, so check that project's own document. Notes here are a general guide and have not been checked against it.",
+      "unverified": true
+    },
+    {
+      "id": "ss-building",
+      "item": "special",
+      "when_re": "CARPET|TILE SCRUB|WAXING|WINDOW CLEAN|WINDOW WASH|JANITOR|RESTROOM|REST AREA|BUILDING|BLDG|OUTDOOR FURNITURE|PEST CONTROL|FLOOR",
+      "diagram": "building-care",
+      "unit_how": "By the unit on this row, as the special specification defines it.",
+      "included": [
+        "The building care in the description, on the schedule the special specification sets out."
+      ],
+      "separate": [
+        "Check the special specification for work paid under other items."
+      ],
+      "spec": "TxDOT special specification (four-digit item). Special specifications are written for particular projects, so check that project's own document. Notes here are a general guide and have not been checked against it.",
+      "unverified": true
+    },
+    {
+      "id": "ss-tree",
+      "item": "special",
+      "when_re": "TREE|STUMP|PRUNING|SHRUB",
+      "diagram": "tree-work",
+      "unit_how": "By the unit on this row, as the special specification defines it.",
+      "included": [
+        "The work in the description. The drawing shows the standard item it is most like; the special specification sets what this price covers."
+      ],
+      "separate": [
+        "Check the special specification for work paid under other items."
+      ],
+      "spec": "TxDOT special specification (four-digit item). Special specifications are written for particular projects, so check that project's own document. Notes here are a general guide and have not been checked against it.",
+      "unverified": true
+    },
+    {
+      "id": "ss-grounds",
+      "item": "special",
+      "when_re": "GROUNDS MAINT|LEAF RAKING|PLANT BED|FERTILIZER APP|MOWING|LITTER|WEED|HYDROMULCH|SOIL AMENDMENT",
+      "diagram": "roadside-maint",
+      "unit_how": "By the unit on this row, as the special specification defines it.",
+      "included": [
+        "The work in the description. The drawing shows the standard item it is most like; the special specification sets what this price covers."
+      ],
+      "separate": [
+        "Check the special specification for work paid under other items."
+      ],
+      "spec": "TxDOT special specification (four-digit item). Special specifications are written for particular projects, so check that project's own document. Notes here are a general guide and have not been checked against it.",
+      "unverified": true
+    },
+    {
+      "id": "ss-trench",
+      "item": "special",
+      "when_re": "TRENCH (EXCAV|SAFETY|PROTECT)|TRENCH EXCAVATION SAFETY|TRENCH SAFETY|EXCAV PROTECT",
+      "diagram": "trench-protect",
+      "unit_how": "By the unit on this row, as the special specification defines it.",
+      "included": [
+        "The work in the description. The drawing shows the standard item it is most like; the special specification sets what this price covers."
+      ],
+      "separate": [
+        "Check the special specification for work paid under other items."
+      ],
+      "spec": "TxDOT special specification (four-digit item). Special specifications are written for particular projects, so check that project's own document. Notes here are a general guide and have not been checked against it.",
+      "unverified": true
+    },
+    {
+      "id": "ss-trenchdrain",
+      "item": "special",
+      "when_re": "TRENCH DRAIN",
+      "diagram": "trench-drain",
+      "unit_how": "By the unit on this row, as the special specification defines it.",
+      "included": [
+        "The work in the description. The drawing shows the standard item it is most like; the special specification sets what this price covers."
+      ],
+      "separate": [
+        "Check the special specification for work paid under other items."
+      ],
+      "spec": "TxDOT special specification (four-digit item). Special specifications are written for particular projects, so check that project's own document. Notes here are a general guide and have not been checked against it.",
+      "unverified": true
+    },
+    {
+      "id": "ss-underdrain",
+      "item": "special",
+      "when_re": "EDGE DRAIN|UNDERDRAIN",
+      "diagram": "underdrain",
+      "unit_how": "By the unit on this row, as the special specification defines it.",
+      "included": [
+        "The work in the description. The drawing shows the standard item it is most like; the special specification sets what this price covers."
+      ],
+      "separate": [
+        "Check the special specification for work paid under other items."
+      ],
+      "spec": "TxDOT special specification (four-digit item). Special specifications are written for particular projects, so check that project's own document. Notes here are a general guide and have not been checked against it.",
+      "unverified": true
+    },
+    {
+      "id": "ss-waterproof",
+      "item": "special",
+      "when_re": "WATERPROOF",
+      "diagram": "bridge-part",
+      "unit_how": "By the unit on this row, as the special specification defines it.",
+      "included": [
+        "The work in the description. The drawing shows the standard item it is most like; the special specification sets what this price covers."
+      ],
+      "separate": [
+        "Check the special specification for work paid under other items."
+      ],
+      "spec": "TxDOT special specification (four-digit item). Special specifications are written for particular projects, so check that project's own document. Notes here are a general guide and have not been checked against it.",
+      "unverified": true
+    },
+    {
+      "id": "ss-water",
+      "item": "special",
+      "when_re": "(?<!STORM )WATER|NARROW PROF|EYE ROD|TAPPING|BENDS AND FITTINGS|AIR RELEASE|HYDROSTATIC|FIRE HYD|FLUSH|JCK TUN BOR|\\bSERV\\b|\\bWTR\\b|SEWER|SANITARY|VALVE|HYDRANT|BLOWOFF|BLOW-OFF|\\bARV\\b|\\bBFV\\b|AWWA|CLEANOUT|BACKFLOW|\\bPRV\\b|WET CONNECTION|PRESSURE PLUG|DISHED HEAD|STEEL CASING|CASING|ENCASEMENT|SADDLE|BYPASS PUMP|FIRE LINE|FIRE DEPARTMENT|STANDPIPE|TRACER|\\bFTB\\b|CUT & PLUG|CONNECT TO EXIST|POINT OF ENTRY|TELEVISION INSPECTION|UTILITY|UTIL LOCATE|SUBSURFACE UTIL",
+      "diagram": "utility-line",
+      "unit_how": "By the unit on this row, as the special specification defines it.",
+      "included": [
+        "The work in the description. The drawing shows the standard item it is most like; the special specification sets what this price covers."
+      ],
+      "separate": [
+        "Check the special specification for work paid under other items."
+      ],
+      "spec": "TxDOT special specification (four-digit item). Special specifications are written for particular projects, so check that project's own document. Notes here are a general guide and have not been checked against it.",
+      "unverified": true
+    },
+    {
+      "id": "ss-manhole",
+      "item": "special",
+      "when_re": "MANH|MANHOLE|\\bMH\\b",
+      "diagram": "manhole",
+      "unit_how": "By the unit on this row, as the special specification defines it.",
+      "included": [
+        "The work in the description. The drawing shows the standard item it is most like; the special specification sets what this price covers."
+      ],
+      "separate": [
+        "Check the special specification for work paid under other items."
+      ],
+      "spec": "TxDOT special specification (four-digit item). Special specifications are written for particular projects, so check that project's own document. Notes here are a general guide and have not been checked against it.",
+      "unverified": true
+    },
+    {
+      "id": "ss-inlet",
+      "item": "special",
+      "when_re": "INLET|CATCH BASIN",
+      "diagram": "inlet",
+      "unit_how": "By the unit on this row, as the special specification defines it.",
+      "included": [
+        "The work in the description. The drawing shows the standard item it is most like; the special specification sets what this price covers."
+      ],
+      "separate": [
+        "Check the special specification for work paid under other items."
+      ],
+      "spec": "TxDOT special specification (four-digit item). Special specifications are written for particular projects, so check that project's own document. Notes here are a general guide and have not been checked against it.",
+      "unverified": true
+    },
+    {
+      "id": "ss-thermo",
+      "item": "special",
+      "when_re": "THERMO|HDPE|\\bPP\\b",
+      "diagram": "thermo",
+      "unit_how": "By the unit on this row, as the special specification defines it.",
+      "included": [
+        "The work in the description. The drawing shows the standard item it is most like; the special specification sets what this price covers."
+      ],
+      "separate": [
+        "Check the special specification for work paid under other items."
+      ],
+      "spec": "TxDOT special specification (four-digit item). Special specifications are written for particular projects, so check that project's own document. Notes here are a general guide and have not been checked against it.",
+      "unverified": true
+    },
+    {
+      "id": "ss-cmp",
+      "item": "special",
+      "when_re": "\\bCMP\\b|CORR STL|\\bSSP\\b|STR PL PIPE",
+      "diagram": "cmp",
+      "unit_how": "By the unit on this row, as the special specification defines it.",
+      "included": [
+        "The work in the description. The drawing shows the standard item it is most like; the special specification sets what this price covers."
+      ],
+      "separate": [
+        "Check the special specification for work paid under other items."
+      ],
+      "spec": "TxDOT special specification (four-digit item). Special specifications are written for particular projects, so check that project's own document. Notes here are a general guide and have not been checked against it.",
+      "unverified": true
+    },
+    {
+      "id": "ss-rcp",
+      "item": "special",
+      "when_re": "RCP|RCLHPP|RC LOW HEAD|RC PIPE|CONC PIPE|\\bCIPP\\b|\\bSAPL\\b",
+      "diagram": "rcp",
+      "unit_how": "By the unit on this row, as the special specification defines it.",
+      "included": [
+        "The work in the description. The drawing shows the standard item it is most like; the special specification sets what this price covers."
+      ],
+      "separate": [
+        "Check the special specification for work paid under other items."
+      ],
+      "spec": "TxDOT special specification (four-digit item). Special specifications are written for particular projects, so check that project's own document. Notes here are a general guide and have not been checked against it.",
+      "unverified": true
+    },
+    {
+      "id": "ss-pipe-other",
+      "item": "special",
+      "when_re": "PIPE|CULV",
+      "diagram": "rcp",
+      "unit_how": "By the unit on this row, as the special specification defines it.",
+      "included": [
+        "The work in the description. The drawing shows the standard item it is most like; the special specification sets what this price covers."
+      ],
+      "separate": [
+        "Check the special specification for work paid under other items."
+      ],
+      "spec": "TxDOT special specification (four-digit item). Special specifications are written for particular projects, so check that project's own document. Notes here are a general guide and have not been checked against it.",
+      "unverified": true
+    },
+    {
+      "id": "ss-fence",
+      "item": "special",
+      "when_re": "(?<!ORNAMENTAL |STEEL |SECURITY |METAL )FENCE(?!.*SCREEN)",
+      "diagram": "fence",
+      "unit_how": "By the unit on this row, as the special specification defines it.",
+      "included": [
+        "The work in the description. The drawing shows the standard item it is most like; the special specification sets what this price covers."
+      ],
+      "separate": [
+        "Check the special specification for work paid under other items."
+      ],
+      "spec": "TxDOT special specification (four-digit item). Special specifications are written for particular projects, so check that project's own document. Notes here are a general guide and have not been checked against it.",
+      "unverified": true
+    },
+    {
+      "id": "ss-riprap",
+      "item": "special",
+      "when_re": "RIP ?RAP|ART CONC BLK|ART CONC BK|ARTICULATED|SLOPE PAV|PAVE SLOPE",
+      "diagram": "riprap-conc",
+      "unit_how": "By the unit on this row, as the special specification defines it.",
+      "included": [
+        "The work in the description. The drawing shows the standard item it is most like; the special specification sets what this price covers."
+      ],
+      "separate": [
+        "Check the special specification for work paid under other items."
+      ],
+      "spec": "TxDOT special specification (four-digit item). Special specifications are written for particular projects, so check that project's own document. Notes here are a general guide and have not been checked against it.",
+      "unverified": true
+    },
+    {
+      "id": "ss-geogrid",
+      "item": "special",
+      "when_re": "GEOGRID|GEOWEB|REINFORMT GRID|REINF GRID",
+      "diagram": "geogrid",
+      "unit_how": "By the unit on this row, as the special specification defines it.",
+      "included": [
+        "The work in the description. The drawing shows the standard item it is most like; the special specification sets what this price covers."
+      ],
+      "separate": [
+        "Check the special specification for work paid under other items."
+      ],
+      "spec": "TxDOT special specification (four-digit item). Special specifications are written for particular projects, so check that project's own document. Notes here are a general guide and have not been checked against it.",
+      "unverified": true
+    },
+    {
+      "id": "ss-pave",
+      "item": "special",
+      "when_re": "HMA|HOT MIX|\\bSP-|CAM PG|ASPHALT PAVING|TEMP PAVING|SAC-[AB]",
+      "diagram": "hma",
+      "unit_how": "By the unit on this row, as the special specification defines it.",
+      "included": [
+        "The work in the description. The drawing shows the standard item it is most like; the special specification sets what this price covers."
+      ],
+      "separate": [
+        "Check the special specification for work paid under other items."
+      ],
+      "spec": "TxDOT special specification (four-digit item). Special specifications are written for particular projects, so check that project's own document. Notes here are a general guide and have not been checked against it.",
+      "unverified": true
+    },
+    {
+      "id": "ss-concrep",
+      "item": "special",
+      "when_re": "CONC PAV REPAIR|CON +OAV|R&R .*CON",
+      "diagram": "conc-repair",
+      "unit_how": "By the unit on this row, as the special specification defines it.",
+      "included": [
+        "The work in the description. The drawing shows the standard item it is most like; the special specification sets what this price covers."
+      ],
+      "separate": [
+        "Check the special specification for work paid under other items."
+      ],
+      "spec": "TxDOT special specification (four-digit item). Special specifications are written for particular projects, so check that project's own document. Notes here are a general guide and have not been checked against it.",
+      "unverified": true
+    },
+    {
+      "id": "ss-grind",
+      "item": "special",
+      "when_re": "(GRINDING|PLANE|MILLING).*ASPH",
+      "diagram": "planing",
+      "unit_how": "By the unit on this row, as the special specification defines it.",
+      "included": [
+        "The work in the description. The drawing shows the standard item it is most like; the special specification sets what this price covers."
+      ],
+      "separate": [
+        "Check the special specification for work paid under other items."
+      ],
+      "spec": "TxDOT special specification (four-digit item). Special specifications are written for particular projects, so check that project's own document. Notes here are a general guide and have not been checked against it.",
+      "unverified": true
+    },
+    {
+      "id": "ss-spray",
+      "item": "special",
+      "when_re": "TACK|UNDERSEAL|BONDING COURSE|PRIME COAT|ASPH FOR REINF",
+      "diagram": "asph-spray",
+      "unit_how": "By the unit on this row, as the special specification defines it.",
+      "included": [
+        "The work in the description. The drawing shows the standard item it is most like; the special specification sets what this price covers."
+      ],
+      "separate": [
+        "Check the special specification for work paid under other items."
+      ],
+      "spec": "TxDOT special specification (four-digit item). Special specifications are written for particular projects, so check that project's own document. Notes here are a general guide and have not been checked against it.",
+      "unverified": true
+    },
+    {
+      "id": "ss-flexbase",
+      "item": "special",
+      "when_re": "FLEXIBLE BASE|FLEX BASE",
+      "diagram": "flex-base",
+      "unit_how": "By the unit on this row, as the special specification defines it.",
+      "included": [
+        "The work in the description. The drawing shows the standard item it is most like; the special specification sets what this price covers."
+      ],
+      "separate": [
+        "Check the special specification for work paid under other items."
+      ],
+      "spec": "TxDOT special specification (four-digit item). Special specifications are written for particular projects, so check that project's own document. Notes here are a general guide and have not been checked against it.",
+      "unverified": true
+    },
+    {
+      "id": "ss-treat",
+      "item": "special",
+      "when_re": "\\bLIME\\b|^CEMENT$|STABILIZ|RECYCLE",
+      "diagram": "treated-layer",
+      "unit_how": "By the unit on this row, as the special specification defines it.",
+      "included": [
+        "The work in the description. The drawing shows the standard item it is most like; the special specification sets what this price covers."
+      ],
+      "separate": [
+        "Check the special specification for work paid under other items."
+      ],
+      "spec": "TxDOT special specification (four-digit item). Special specifications are written for particular projects, so check that project's own document. Notes here are a general guide and have not been checked against it.",
+      "unverified": true
+    },
+    {
+      "id": "ss-cutpav",
+      "item": "special",
+      "when_re": "CUT & RESTORE|CUT AND RESTORE|SAWCUT",
+      "diagram": "cut-pav",
+      "unit_how": "By the unit on this row, as the special specification defines it.",
+      "included": [
+        "The work in the description. The drawing shows the standard item it is most like; the special specification sets what this price covers."
+      ],
+      "separate": [
+        "Check the special specification for work paid under other items."
+      ],
+      "spec": "TxDOT special specification (four-digit item). Special specifications are written for particular projects, so check that project's own document. Notes here are a general guide and have not been checked against it.",
+      "unverified": true
+    },
+    {
+      "id": "ss-shaft",
+      "item": "special",
+      "when_re": "DRILL SHAFT|DRILLED SHAFT|FOUNDATION|TIP TESTING",
+      "diagram": "drill-shaft",
+      "unit_how": "By the unit on this row, as the special specification defines it.",
+      "included": [
+        "The work in the description. The drawing shows the standard item it is most like; the special specification sets what this price covers."
+      ],
+      "separate": [
+        "Check the special specification for work paid under other items."
+      ],
+      "spec": "TxDOT special specification (four-digit item). Special specifications are written for particular projects, so check that project's own document. Notes here are a general guide and have not been checked against it.",
+      "unverified": true
+    },
+    {
+      "id": "ss-pile",
+      "item": "special",
+      "when_re": "^(?!.*(ANODE|FENDER|ENCAPS)).*(PILING|\\bPILE)",
+      "diagram": "piling",
+      "unit_how": "By the unit on this row, as the special specification defines it.",
+      "included": [
+        "The work in the description. The drawing shows the standard item it is most like; the special specification sets what this price covers."
+      ],
+      "separate": [
+        "Check the special specification for work paid under other items."
+      ],
+      "spec": "TxDOT special specification (four-digit item). Special specifications are written for particular projects, so check that project's own document. Notes here are a general guide and have not been checked against it.",
+      "unverified": true
+    },
+    {
+      "id": "ss-anchor",
+      "item": "special",
+      "when_re": "GROUND ANCHOR|SOIL NAIL|ROCK BOLT|TIEBACK",
+      "diagram": "nail-anchor",
+      "unit_how": "By the unit on this row, as the special specification defines it.",
+      "included": [
+        "The work in the description. The drawing shows the standard item it is most like; the special specification sets what this price covers."
+      ],
+      "separate": [
+        "Check the special specification for work paid under other items."
+      ],
+      "spec": "TxDOT special specification (four-digit item). Special specifications are written for particular projects, so check that project's own document. Notes here are a general guide and have not been checked against it.",
+      "unverified": true
+    },
+    {
+      "id": "ss-wall",
+      "item": "special",
+      "when_re": "WALL|MASONRY",
+      "diagram": "ret-wall",
+      "unit_how": "By the unit on this row, as the special specification defines it.",
+      "included": [
+        "The work in the description. The drawing shows the standard item it is most like; the special specification sets what this price covers."
+      ],
+      "separate": [
+        "Check the special specification for work paid under other items."
+      ],
+      "spec": "TxDOT special specification (four-digit item). Special specifications are written for particular projects, so check that project's own document. Notes here are a general guide and have not been checked against it.",
+      "unverified": true
+    },
+    {
+      "id": "ss-bridge",
+      "item": "special",
+      "when_re": "BRIDGE|BRG SPAN|BEARING|TENDON|DECK|SCUPPER|EXPANSION JOINT|BEAM|GIRDER|SLAB|COLUMN|STRENGTHENING|FIREPROOF|PROTECTIVE COAT|LEAD-COAT|UHPC|ULTRA-HIGH|CL C CONC|CONC \\(",
+      "diagram": "bridge-part",
+      "unit_how": "By the unit on this row, as the special specification defines it.",
+      "included": [
+        "The work in the description. The drawing shows the standard item it is most like; the special specification sets what this price covers."
+      ],
+      "separate": [
+        "Check the special specification for work paid under other items."
+      ],
+      "spec": "TxDOT special specification (four-digit item). Special specifications are written for particular projects, so check that project's own document. Notes here are a general guide and have not been checked against it.",
+      "unverified": true
+    },
+    {
+      "id": "ss-remove",
+      "item": "special",
+      "when_re": "^REMOV|^REMOVE|DEMOLITION|^DEMO\\b|TRACK DEMO",
+      "diagram": "remove-struct",
+      "unit_how": "By the unit on this row, as the special specification defines it.",
+      "included": [
+        "The work in the description. The drawing shows the standard item it is most like; the special specification sets what this price covers."
+      ],
+      "separate": [
+        "Check the special specification for work paid under other items."
+      ],
+      "spec": "TxDOT special specification (four-digit item). Special specifications are written for particular projects, so check that project's own document. Notes here are a general guide and have not been checked against it.",
+      "unverified": true
+    },
+    {
+      "id": "ss-excav",
+      "item": "special",
+      "when_re": "EXCAVAT|GRADING|BACKFILL|EMBANK|FLOWABLE|BORROW|PREPARE RIGHT|SUBGRADE|PREMIUM FILL|DREDGING|CONSTRUCTION ACCESS",
+      "diagram": "excavation",
+      "unit_how": "By the unit on this row, as the special specification defines it.",
+      "included": [
+        "The work in the description. The drawing shows the standard item it is most like; the special specification sets what this price covers."
+      ],
+      "separate": [
+        "Check the special specification for work paid under other items."
+      ],
+      "spec": "TxDOT special specification (four-digit item). Special specifications are written for particular projects, so check that project's own document. Notes here are a general guide and have not been checked against it.",
+      "unverified": true
+    },
+    {
+      "id": "ss-conduit",
+      "item": "special",
+      "when_re": "CONDUIT|DUCT BANK|DUCT",
+      "diagram": "conduit",
+      "unit_how": "By the unit on this row, as the special specification defines it.",
+      "included": [
+        "The work in the description. The drawing shows the standard item it is most like; the special specification sets what this price covers."
+      ],
+      "separate": [
+        "Check the special specification for work paid under other items."
+      ],
+      "spec": "TxDOT special specification (four-digit item). Special specifications are written for particular projects, so check that project's own document. Notes here are a general guide and have not been checked against it.",
+      "unverified": true
+    },
+    {
+      "id": "ss-wire",
+      "item": "special",
+      "when_re": "CABLE|WIRE|\\bCBL\\b|FIBER|\\bFBR\\b",
+      "diagram": "wire",
+      "unit_how": "By the unit on this row, as the special specification defines it.",
+      "included": [
+        "The work in the description. The drawing shows the standard item it is most like; the special specification sets what this price covers."
+      ],
+      "separate": [
+        "Check the special specification for work paid under other items."
+      ],
+      "spec": "TxDOT special specification (four-digit item). Special specifications are written for particular projects, so check that project's own document. Notes here are a general guide and have not been checked against it.",
+      "unverified": true
+    },
+    {
+      "id": "ss-elec",
+      "item": "special",
+      "when_re": "GENERATOR|BATTER|CIRCUIT|ELECTRIC|METER SERVICE|GROUND ROD|GROUNDING|PUMP|LIGHT|LUMIN|\\bLED\\b|POWER|PANEL|CATHODIC|SIGNAL HOUSE",
+      "diagram": "elec-work",
+      "unit_how": "By the unit on this row, as the special specification defines it.",
+      "included": [
+        "The work in the description. The drawing shows the standard item it is most like; the special specification sets what this price covers."
+      ],
+      "separate": [
+        "Check the special specification for work paid under other items."
+      ],
+      "spec": "TxDOT special specification (four-digit item). Special specifications are written for particular projects, so check that project's own document. Notes here are a general guide and have not been checked against it.",
+      "unverified": true
+    },
+    {
+      "id": "ss-sign",
+      "item": "special",
+      "when_re": "^(?!.*CLEAN).*(DELINEATOR|OBJECT MARK)",
+      "diagram": "delineator",
+      "unit_how": "By the unit on this row, as the special specification defines it.",
+      "included": [
+        "The work in the description. The drawing shows the standard item it is most like; the special specification sets what this price covers."
+      ],
+      "separate": [
+        "Check the special specification for work paid under other items."
+      ],
+      "spec": "TxDOT special specification (four-digit item). Special specifications are written for particular projects, so check that project's own document. Notes here are a general guide and have not been checked against it.",
+      "unverified": true
+    },
+    {
+      "id": "ss-traffic",
+      "item": "special",
+      "when_re": "FLAGGER|TRAFFIC CONTROL",
+      "diagram": "traffic-control",
+      "unit_how": "By the unit on this row, as the special specification defines it.",
+      "included": [
+        "The work in the description. The drawing shows the standard item it is most like; the special specification sets what this price covers."
+      ],
+      "separate": [
+        "Check the special specification for work paid under other items."
+      ],
+      "spec": "TxDOT special specification (four-digit item). Special specifications are written for particular projects, so check that project's own document. Notes here are a general guide and have not been checked against it.",
+      "unverified": true
+    },
+    {
+      "id": "ss-erosion",
+      "item": "special",
+      "when_re": "EROSION|SEDIMENT|SILT|FILTER CARTRIDGE|INLET PROT|SITE INSPECTION",
+      "diagram": "silt-fence",
+      "unit_how": "By the unit on this row, as the special specification defines it.",
+      "included": [
+        "The work in the description. The drawing shows the standard item it is most like; the special specification sets what this price covers."
+      ],
+      "separate": [
+        "Check the special specification for work paid under other items."
+      ],
+      "spec": "TxDOT special specification (four-digit item). Special specifications are written for particular projects, so check that project's own document. Notes here are a general guide and have not been checked against it.",
+      "unverified": true
+    },
+    {
+      "id": "ss-mailbox",
+      "item": "special",
+      "when_re": "MAILBOX",
+      "diagram": "mailbox",
+      "unit_how": "By the unit on this row, as the special specification defines it.",
+      "included": [
+        "The work in the description. The drawing shows the standard item it is most like; the special specification sets what this price covers."
+      ],
+      "separate": [
+        "Check the special specification for work paid under other items."
+      ],
+      "spec": "TxDOT special specification (four-digit item). Special specifications are written for particular projects, so check that project's own document. Notes here are a general guide and have not been checked against it.",
+      "unverified": true
+    },
+    {
+      "id": "ss-curb",
+      "item": "special",
+      "when_re": "\\bCURB\\b",
+      "diagram": "curb",
+      "unit_how": "By the unit on this row, as the special specification defines it.",
+      "included": [
+        "The work in the description. The drawing shows the standard item it is most like; the special specification sets what this price covers."
+      ],
+      "separate": [
+        "Check the special specification for work paid under other items."
+      ],
+      "spec": "TxDOT special specification (four-digit item). Special specifications are written for particular projects, so check that project's own document. Notes here are a general guide and have not been checked against it.",
+      "unverified": true
+    },
+    {
+      "id": "ss-clean",
+      "item": "special",
+      "when_re": "CLEAN.*(PIPE|CULV|INLET|DRAIN)",
+      "diagram": "drain-clean",
+      "unit_how": "By the unit on this row, as the special specification defines it.",
+      "included": [
+        "The work in the description. The drawing shows the standard item it is most like; the special specification sets what this price covers."
+      ],
+      "separate": [
+        "Check the special specification for work paid under other items."
+      ],
+      "spec": "TxDOT special specification (four-digit item). Special specifications are written for particular projects, so check that project's own document. Notes here are a general guide and have not been checked against it.",
+      "unverified": true
+    },
+    {
       "id": "ss-other",
       "item": "special",
       "diagram": "special-item",
