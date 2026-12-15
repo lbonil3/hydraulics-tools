@@ -192,108 +192,6 @@ t('sandbox: default site is playable, edits are pure, save/load round-trips, sto
   assert.deepStrictEqual(S.STORMS.map(s => s.key), ['2-yr', '5-yr', '10-yr', '25-yr']);
 });
 
-// ---------- picking ----------
-const PK = require('./pick.js');
-function geom(W, H, z) { const maxZ = Math.max(...z); return { W, H, z, ox: H * 16 + 8, oy: maxZ + 12, TW: 32, TH: 16, BASE: 10, w: (W + H) * 16 + 16, h: (W + H) * 8 + maxZ + 10 + 24 }; }
-const centre = (g, i) => { const p = PK.tileTop(g, i % g.W, (i / g.W) | 0); return { x: p.x, y: p.y + g.TH / 2 }; };
-
-t('pick: flat grid, every tile centre picks itself', () => {
-  const g = geom(6, 5, new Array(30).fill(0));
-  for (let i = 0; i < 30; i++) { const c = centre(g, i); assert.strictEqual(PK.pickTile(g, c.x, c.y), i); }
-});
-t('pick: slopes + stepped heights match a painter-order rasterizer at every pixel', () => {
-  const W = 8, H = 7, z = []; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) z.push(Math.max(0, Math.round(60 - 4 * x - 6 * y + ((x * 7 + y * 3) % 5) * 3)));
-  const g = geom(W, H, z), owner = new Map();
-  for (let s = 0; s <= W + H - 2; s++) for (let y = 0; y < H; y++) { const x = s - y; if (x < 0 || x >= W) continue;
-    for (let py = 0; py < g.h; py++) for (let px = 0; px < g.w; px++) if (PK.hitBlock(g, x, y, px + 0.5, py + 0.5)) owner.set(px + ',' + py, y * W + x); }
-  let checked = 0;
-  for (let py = 0; py < g.h; py++) for (let px = 0; px < g.w; px++) { const o = owner.has(px + ',' + py) ? owner.get(px + ',' + py) : -1; assert.strictEqual(PK.pickTile(g, px + 0.5, py + 0.5), o); checked++; }
-  // every tile with a visible top-face centre picks itself there
-  for (let i = 0; i < W * H; i++) { const c = centre(g, i); if (owner.get(Math.floor(c.x) + ',' + Math.floor(c.y)) === i) assert.strictEqual(PK.pickTile(g, c.x, c.y), i); }
-  assert.ok(checked > 1000);
-});
-t('pick: visible side face of a raised front tile belongs to that tile, not the hidden one behind', () => {
-  const z = new Array(9).fill(0); z[4] = 30; // centre of 3x3 is a tall block
-  const g = geom(3, 3, z); const p = PK.tileTop(g, 1, 1);
-  // point on its left side face, below the top diamond (flat projection would say tile (0,2) / (1,2) etc.)
-  assert.strictEqual(PK.pickTile(g, p.x - 8, p.y + 20), 4);
-  assert.strictEqual(PK.pickTile(g, p.x + 8, p.y + 30), 4);
-  // a front tile on the same column, at its own top, still wins over the raised block's side
-  const f = centre(g, 8); assert.strictEqual(PK.pickTile(g, f.x, f.y), 8);
-  // outside the map
-  assert.strictEqual(PK.pickTile(g, -50, -50), -1);
-});
-t('pick: client<->buffer round trip with zoom, pan, dpr, page offset and CSS != backing size', () => {
-  const z = []; for (let i = 0; i < 20 * 16; i++) z.push(2 * (20 - i % 20) + 3 * (16 - ((i / 20) | 0)) + (i % 3));
-  const g = geom(20, 16, z);
-  for (const v of [
-    { rect: { left: 0, top: 0, width: 1280, height: 800 }, viewW: 1280, viewH: 800, zoom: 1.7, panX: 0, panY: 0, dpr: 1 },
-    { rect: { left: 13, top: 57, width: 1280, height: 743 }, viewW: 2560, viewH: 1486, zoom: 3.3, panX: -121, panY: 47, dpr: 2 },
-    { rect: { left: 0, top: 44.5, width: 390, height: 700 }, viewW: 1170, viewH: 2100, zoom: 0.93, panX: 33.3, panY: -10, dpr: 3 },
-    { rect: { left: 0, top: 0, width: 1000, height: 600 }, viewW: 1251, viewH: 751, zoom: 2.2, panX: 5, panY: 5, dpr: 1.25 } ]) {
-    Object.assign(v, { geoW: g.w, geoH: g.h });
-    for (let i = 0; i < 320; i += 7) { const c = centre(g, i), cl = PK.bufferToClient(c.x, c.y, v), b = PK.clientToBuffer(cl.x, cl.y, v);
-      assert.ok(Math.abs(b.x - c.x) < 1e-6 && Math.abs(b.y - c.y) < 1e-6); assert.strictEqual(PK.pickTile(g, b.x, b.y), i); }
-  }
-});
-
-t('pick: real terrain of levels 1-' + S.LEVEL_COUNT + ' + sandbox: painter owner == picked tile at every tile centre and 2,000 random points', () => {
-  const levels = []; for (let n = 1; n <= S.LEVEL_COUNT; n++) levels.push(S.makeLevel(n)); levels.push(S.makeSandbox(null));
-  for (const L of levels) {
-    const W = L.W, H = L.H, mn = Math.min(...L.heights), range = Math.max(1, Math.max(...L.heights) - mn), zs = Math.min(4, 110 / range);
-    const g = geom(W, H, L.heights.map(h => Math.round((h - mn) * zs)));
-    const painter = (px, py) => { let o = -1; for (let s2 = 0; s2 <= W + H - 2; s2++) for (let y = 0; y < H; y++) { const x = s2 - y; if (x >= 0 && x < W && PK.hitBlock(g, x, y, px, py)) o = y * W + x; } return o; };
-    let vis = 0;
-    for (let i = 0; i < W * H; i++) { const c = centre(g, i), o = painter(c.x, c.y); assert.strictEqual(PK.pickTile(g, c.x, c.y), o, (L.name) + ' tile ' + i); if (o === i) vis++; }
-    const rr = S.rng(7); for (let k = 0; k < 2000; k++) { const px = rr() * g.w, py = rr() * g.h; assert.strictEqual(PK.pickTile(g, px, py), painter(px, py)); }
-    assert.ok(vis > W * H * 0.5, L.name + ' visible ' + vis);
-  }
-});
-t('art.js draws exactly the block pick.js hit-tests (64x32, 96x48, 128x64 tiles, every pixel, several heights)', () => {
-  const ART = require('./art.js');
-  for (const q of [1, 1.5, 2]) for (const zv of [0, 7, 30]) {
-    const g = { W: 1, H: 1, types: ['S'], z: [Math.round(zv * q)], ox: 40 * q, oy: Math.round((zv + 6) * q), TW: ART.TW * q, TH: ART.TH * q, BASE: ART.BASE * q };
-    g.w = 80 * q; g.h = g.oy + g.TH + g.BASE + 10;
-    let out = null;
-    const ctx = { createImageData: (w, h) => ({ width: w, height: h, data: new Uint8ClampedArray(w * h * 4) }), putImageData: img => { out = img; } };
-    ART.drawTerrain(ctx, g);
-    let both = 0;
-    for (let y = 0; y < g.h; y++) for (let x = 0; x < g.w; x++) {
-      const drawn = out.data[(y * g.w + x) * 4 + 3] === 255, hit = !!PK.hitBlock(g, 0, 0, x + 0.5, y + 0.5);
-      assert.strictEqual(drawn, hit, `z=${zv} pixel ${x},${y} drawn=${drawn} hit=${hit}`); if (hit) both++;
-    }
-    assert.ok(both > g.TW * g.TH / 2);
-  }
-});
-// Same construction as game.js buildGeometry(L, q) + drawTerrain(): base-unit geometry snapped so that x q is whole pixels.
-function qualityGeoms(L, q) {
-  const mn = Math.min(...L.heights), range = Math.max(1, Math.max(...L.heights) - mn), zs = Math.min(8, 220 / range);
-  const zB = L.heights.map(h => Math.round((h - mn) * zs * q) / q), maxZ = Math.max(...zB);
-  const base = { W: L.W, H: L.H, z: zB, ox: L.H * 32 + 8, oy: Math.round((maxZ + 12) * q) / q, TW: 64, TH: 32, BASE: 20 };
-  base.w = (L.W + L.H) * 32 + 16; base.h = Math.ceil(((L.W + L.H) * 16 + maxZ + 20 + 24) * q) / q;
-  const pix = { W: L.W, H: L.H, types: L.types, z: zB.map(v => Math.round(v * q)), ox: Math.round(base.ox * q), oy: Math.round(base.oy * q), TW: 64 * q, TH: 32 * q, BASE: 20 * q, w: Math.round(base.w * q), h: Math.round(base.h * q) };
-  return { base, pix };
-}
-t('quality tiers: levels 1-' + S.LEVEL_COUNT + ' + sandbox at 64x32 / 96x48 / 128x64 - art pixels == pick, base-unit pick == scaled pick', () => {
-  const ART = require('./art.js');
-  const levels = []; for (let n = 1; n <= S.LEVEL_COUNT; n++) levels.push(S.makeLevel(n)); levels.push(S.makeSandbox(null));
-  for (const q of [1, 1.5, 2]) for (const L of levels) {
-    const { base, pix } = qualityGeoms(L, q);
-    for (const k of ['ox', 'oy', 'w', 'h']) assert.ok(Math.abs(base[k] * q - Math.round(base[k] * q)) < 1e-9, k + ' not whole pixels at q=' + q);
-    pix.z.forEach((v, i) => assert.ok(Math.abs(base.z[i] * q - v) < 1e-9));
-    let out = null; const ctx = { createImageData: (w, h) => ({ width: w, height: h, data: new Uint8ClampedArray(w * h * 4) }), putImageData: img => { out = img; } };
-    ART.drawTerrain(ctx, pix);
-    const rr = S.rng(11 + q * 10);
-    for (let k = 0; k < 1500; k++) {
-      const px = Math.floor(rr() * pix.w), py = Math.floor(rr() * pix.h);
-      const pp = PK.pickTile(pix, px + 0.5, py + 0.5), pb = PK.pickTile(base, (px + 0.5) / q, (py + 0.5) / q);
-      assert.strictEqual(pb, pp, L.name + ' q=' + q + ' base vs pixel pick at ' + px + ',' + py);
-      assert.strictEqual(out.data[(py * pix.w + px) * 4 + 3] === 255, pp >= 0, L.name + ' q=' + q + ' drawn vs pick at ' + px + ',' + py);
-    }
-    for (let i = 0; i < L.W * L.H; i++) { const c = PK.tileTop(base, i % L.W, (i / L.W) | 0); const pb = PK.pickTile(base, c.x, c.y + 16); assert.strictEqual(PK.pickTile(pix, (c.x) * q, (c.y + 16) * q), pb); }
-  }
-});
-
 const SOLN = require('./solutions.js');
 t('every level has a stored solution that earns 3 stars (levels 1-' + S.LEVEL_COUNT + ')', () => {
   for (let n = 1; n <= S.LEVEL_COUNT; n++) {
@@ -384,6 +282,143 @@ t('floating turbidity curtain (level 9): water only, velocity/depth limits, clos
   for (const nv of [shore, row('curtain', 11, 4, 12).concat(shore), row('curtain', 10, 5, 11).concat([['exit', 8, 1]])]) assert.ok(sc(nv).stars < 3);
   // the curtain is what earns the stars
   const sol = SOLN.SOL[9].flatMap(s => s.place); assert.ok(sc(sol.filter(p => p[0] !== 'curtain')).stars < 3);
+});
+
+
+// ---------- plan sheet geometry (plan.js) ----------
+const PL = require('./plan.js');
+t('contours: a 2% plane gives straight, evenly spaced lines at the right elevations', () => {
+  const L = plane(10, 10, 0, 1.0); // falls 1 ft per tile going south: heights 100..91
+  const cs = PL.contours(L, 2);
+  assert.deepStrictEqual(cs.map(c => c.z), [92, 94, 96, 98, 100]);
+  cs.forEach(c => {
+    assert.strictEqual(c.lines.length, 1, 'one unbroken line per level');
+    const l = c.lines[0], ys = l.filter((v, k) => k % 2 === 1), xs = l.filter((v, k) => k % 2 === 0);
+    ys.forEach(y => assert.ok(Math.abs(y - (100 - c.z + 0.5)) < 1e-3, 'level ' + c.z + ' at y ' + y)); // tile centre y+0.5 has height 100-y
+    assert.ok(Math.min(...xs) <= -0.49 && Math.max(...xs) >= 9.49 + 1 - 1e-9, 'line runs past both sheet edges');
+  });
+  assert.strictEqual(PL.niceInterval(19), 2); assert.strictEqual(PL.niceInterval(80), 10); assert.strictEqual(PL.niceInterval(5), 0.5);
+});
+t('contours: every level of every site chains into lines with finite points; a hill gives a closed loop', () => {
+  for (let k = 1; k <= S.LEVEL_COUNT; k++) {
+    const L = S.makeLevel(k), cs = PL.contours(L);
+    assert.ok(cs.length >= 5 && cs.length <= 16, 'site ' + k + ' has ' + cs.length + ' contours');
+    cs.forEach(c => c.lines.forEach(l => { assert.ok(l.length >= 4 && l.length % 2 === 0); l.forEach(v => assert.ok(isFinite(v))); assert.strictEqual(PL.smooth(l).length % 2, 0); }));
+  }
+  const hill = plane(9, 9, 0, 0); hill.heights = hill.heights.map((h, i) => 10 - Math.hypot((i % 9) - 4, ((i / 9) | 0) - 4));
+  const ring = PL.contours(hill, 1).filter(c => c.z === 8)[0].lines;
+  assert.strictEqual(ring.length, 1);
+  const l = ring[0]; assert.ok(Math.hypot(l[0] - l[l.length - 2], l[1] - l[l.length - 1]) < 1e-6, 'closed');
+});
+t('drainage area: the catchment of a tile is exactly the tiles the sim counts', () => {
+  for (const k of [1, 3, 7, 8]) {
+    const L = S.makeLevel(k), r = S.simulate(L, []), ch = PL.children(r.dir);
+    for (let i = 0; i < L.W * L.H; i += 7) assert.strictEqual(PL.catchment(r.dir, i, ch).length, r.acc[i], 'site ' + k + ' tile ' + i);
+    const path = PL.flowPath(r.dir, id(8, 5));
+    assert.strictEqual(r.dir[path[path.length - 1]], -1); for (let q = 1; q < path.length; q++) assert.strictEqual(r.dir[path[q - 1]], path[q]);
+  }
+});
+t('fence side, drag strokes and the view transform', () => {
+  assert.deepStrictEqual([PL.edgeOf(id(5, 5), id(5, 4), 20), PL.edgeOf(id(5, 5), id(6, 5), 20), PL.edgeOf(id(5, 5), id(5, 6), 20), PL.edgeOf(id(5, 5), id(4, 5), 20), PL.edgeOf(id(5, 5), -1, 20)], [0, 1, 2, 3, -1]);
+  const st = PL.strokeTiles(id(2, 2), id(9, 5), 20);
+  assert.strictEqual(st[0], id(2, 2)); assert.strictEqual(st[st.length - 1], id(9, 5));
+  for (let q = 1; q < st.length; q++) { const dx = Math.abs(st[q] % 20 - st[q - 1] % 20), dy = Math.abs(((st[q] / 20) | 0) - ((st[q - 1] / 20) | 0)); assert.strictEqual(dx + dy, 1, 'no skipped or diagonal step'); }
+  assert.deepStrictEqual(PL.strokeTiles(id(4, 4), id(4, 4), 20), [id(4, 4)]);
+  const v = PL.fit(20, 20, 900, 700, 30); assert.ok(Math.abs(v.s - 32) < 1e-9 && Math.abs(v.ox - 130) < 1e-9 && Math.abs(v.oy - 30) < 1e-9);
+  for (let i = 0; i < 400; i += 13) { const c = PL.tileCentre(v, i, 20); assert.strictEqual(PL.tileAt(v, c.x, c.y, 20, 20), i); }
+  assert.strictEqual(PL.tileAt(v, 5, 5, 20, 20), -1);
+  const z = PL.zoomAt(v, 2, 400, 300, v), before = PL.tileAt(v, 400, 300, 20, 20);
+  assert.strictEqual(PL.tileAt(z, 400, 300, 20, 20), before, 'the point under the mouse stays put when zooming');
+  assert.ok(PL.zoomAt(v, 100, 0, 0, v).s <= v.s * 5 && PL.zoomAt(v, 0.001, 0, 0, v).s >= v.s * 0.8);
+});
+
+// ---------- campaign (campaign.js) ----------
+const CP = require('./campaign.js');
+t('toolbox: every site hands out the controls its stored solution needs; each control is introduced once, before or when it first appears', () => {
+  const introAt = {};
+  for (let k = 1; k <= S.LEVEL_COUNT; k++) {
+    const m = CP.SITES[k], L = S.makeLevel(k); assert.ok(m && m.idea && m.teaches, 'site ' + k);
+    SOLN.controlsFor(k, L.W).forEach(c => assert.ok(m.tools.includes(c.type), 'site ' + k + ' solution needs ' + c.type));
+    m.tools.forEach(tl => assert.ok(S.CONTROLS[tl] && CP.GUIDE[tl], tl));
+    m.intro.forEach(tl => { assert.ok(m.tools.includes(tl)); assert.ok(!introAt[tl], tl + ' introduced twice'); introAt[tl] = k; });
+    m.tools.forEach(tl => assert.ok(introAt[tl] && introAt[tl] <= k, tl + ' used on site ' + k + ' before it is introduced'));
+    if (L.concrete) assert.ok(m.tools.includes('washout')); if (L.types.includes('A')) assert.ok(m.tools.includes('exit'));
+  }
+  assert.deepStrictEqual(Object.keys(introAt).sort(), Object.keys(S.CONTROLS).sort());
+  assert.deepStrictEqual(CP.ORDER.slice().sort(), Object.keys(S.CONTROLS).sort());
+  CP.ORDER.forEach(tl => { const g = CP.GUIDE[tl]; assert.ok(g.where && g.rule && g.basis && g.game && g.facts.length === 3, tl); });
+});
+t('the alternative 3-star plans only use controls from that site\'s toolbox', () => {
+  const alt = { 3: ['exit', 'inlet', 'washout', 'fence', 'basin'], 4: ['fence', 'exit', 'washout'], 5: ['dam', 'fence', 'exit'], 6: ['fence', 'exit'], 7: ['basin', 'fence', 'exit'] };
+  Object.keys(alt).forEach(k => alt[k].forEach(tl => assert.ok(CP.SITES[k].tools.includes(tl), 'site ' + k + ' ' + tl)));
+});
+t('plan checks: start unticked, tick when the stored solution is built', () => {
+  for (let k = 1; k <= S.LEVEL_COUNT; k++) {
+    const L = S.makeLevel(k), none = CP.planChecks(S, L, []), all = CP.planChecks(S, L, SOLN.controlsFor(k, L.W));
+    assert.ok(none.some(c => !c.ok), 'site ' + k + ' has something to do');
+    assert.ok(none.find(c => c.id === 'budget').ok);
+    all.forEach(c => assert.ok(c.ok, 'site ' + k + ' ' + c.id));
+  }
+  assert.ok(CP.planChecks(S, S.makeLevel(7), []).some(c => c.id === 'basin')); assert.ok(CP.planChecks(S, S.makeLevel(9), []).some(c => c.id === 'curtain'));
+  assert.ok(CP.planChecks(S, S.makeLevel(3), []).some(c => c.id === 'washout')); assert.ok(!CP.planChecks(S, S.makeLevel(1), []).some(c => c.id === 'washout'));
+});
+t('inspector cases: each plan really has the problems it is meant to have, and nothing is counted twice', () => {
+  const want = {
+    ditch: ['dam:spacing', 'fence:undercut', 'missing:exit'], swale: ['fence:overtopped', 'washout:too close', 'dam:wasted'], chain: ['dam:spacing', 'dam:blown out'],
+    inlets: ['inlet:overtopped', 'missing:exit'], basin: ['basin:undersized', 'fence:overtopped'], fill: ['psd:scour', 'seed:washed out', 'fence:undercut'], curtain: ['curtain:washed out', 'missing:exit']
+  };
+  assert.deepStrictEqual(CP.CASES.map(c => c.id).sort(), Object.keys(want).sort());
+  CP.CASES.forEach(c => {
+    const L = S.makeLevel(c.level), ctl = CP.caseControls(c, L.W), f = CP.findings(S, L, ctl);
+    assert.deepStrictEqual(f.list.map(g => g.key).sort(), want[c.id].slice().sort(), c.id);
+    assert.ok(f.score.stars < 3, c.id + ' must not already be a 3-star plan');
+    assert.ok(c.title && c.story && c.by);
+    ctl.forEach(q => assert.ok(q.tile >= 0 && q.tile < L.W * L.H && S.CONTROLS[q.type]));
+    f.list.forEach(g => { assert.ok(g.reason); if (!g.missing) { assert.ok(g.tiles.length); g.tiles.forEach(tl => assert.ok(ctl.some(q => q.tile === tl && q.type === g.type))); } });
+  });
+  // a broken control is reported once, not again as "missing"
+  const L7 = S.makeLevel(7), f7 = CP.findings(S, L7, [{ type: 'basin', tile: id(9, 15) }, { type: 'exit', tile: L7.types.indexOf('A') }]);
+  assert.deepStrictEqual(f7.list.map(g => g.key), ['basin:undersized']);
+  assert.deepStrictEqual(CP.findings(S, L7, [{ type: 'exit', tile: L7.types.indexOf('A') }]).list.map(g => g.key), ['missing:basin']);
+  // a 3-star plan has no findings
+  for (let k = 1; k <= S.LEVEL_COUNT; k++) { const L = S.makeLevel(k); assert.strictEqual(CP.findings(S, L, SOLN.controlsFor(k, L.W)).list.length, 0, 'site ' + k); }
+});
+t('inspector grading: 3 stars only for every problem and no false alarm', () => {
+  const c = CP.CASES.find(q => q.id === 'ditch'), L = S.makeLevel(c.level), ctl = CP.caseControls(c, L.W);
+  const G = fl => CP.gradeCase(CP.findings(S, L, ctl).list, ctl, fl);
+  assert.deepStrictEqual(G({ tiles: [], missing: [] }), { found: 0, total: 3, falseAlarms: 0, stars: 0 });
+  const perfect = G({ tiles: [id(15, 6), id(15, 12)], missing: ['exit'] }); // one dam of the group is enough
+  assert.deepStrictEqual(perfect, { found: 3, total: 3, falseAlarms: 0, stars: 3 });
+  assert.strictEqual(G({ tiles: [id(15, 6), id(15, 12), id(13, 5)], missing: ['exit'] }).stars, 2); // a good fence flagged
+  assert.strictEqual(G({ tiles: [id(15, 6), id(15, 12)], missing: ['exit', 'washout'] }).falseAlarms, 1);
+  assert.strictEqual(G({ tiles: [id(15, 2)], missing: [] }).stars, 1);
+  assert.strictEqual(G({ tiles: [id(15, 18)], missing: [] }).stars, 0); // the last dam is fine: a false alarm only
+  // flagging everything is not a way to win
+  const all = G({ tiles: ctl.map(q => q.tile), missing: CP.MISSING_LIST.slice() });
+  assert.ok(all.found === 3 && all.falseAlarms > 3 && all.stars < 2);
+});
+t('progress: old saves load, junk is ignored, ranks climb with stars', () => {
+  const old = CP.normalize({ stars: { 1: 3, 2: 2, 9: 7 }, sol: { 2: true }, tutDone: true }); // shape written by the previous game
+  assert.deepStrictEqual(old.stars, { 1: 3, 2: 2, 9: 3 }); assert.strictEqual(old.sol[2], true); assert.strictEqual(old.tutDone, true);
+  assert.deepStrictEqual(CP.normalize(null), { stars: {}, best: {}, cases: {}, seen: {}, sol: {}, tutDone: false });
+  assert.deepStrictEqual(CP.normalize('x').stars, {}); assert.deepStrictEqual(CP.normalize({ stars: 'no', best: { 1: 'abc' } }).best, { 1: 0 });
+  assert.strictEqual(CP.SAVE_KEY, 'swp3-game-v1');
+  const tot = CP.totals(old, S.LEVEL_COUNT); assert.deepStrictEqual([tot.site, tot.siteMax, tot.cases, tot.casesMax, tot.all, tot.max], [8, 27, 0, 21, 8, 48]);
+  assert.strictEqual(CP.nextSite(old, S.LEVEL_COUNT), 3); assert.strictEqual(CP.nextSite(CP.normalize(null), S.LEVEL_COUNT), 1);
+  assert.strictEqual(CP.rank(0).index, 0); assert.strictEqual(CP.rank(48).next, null); assert.strictEqual(CP.rank(48).index, CP.RANKS.length - 1);
+  let prev = -1; for (let s = 0; s <= 48; s++) { const r = CP.rank(s); assert.ok(r.index >= prev); prev = r.index; if (r.next) assert.ok(r.next.at > s); }
+  assert.strictEqual(CP.RANKS[CP.RANKS.length - 1][0], tot.max);
+});
+t('page wiring: index.html loads every script the game needs, in dependency order, and nothing that was deleted', () => {
+  const fs = require('fs'), path = require('path'), html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+  const srcs = [...html.matchAll(/<script src="([^"]+)"/g)].map(m => m[1]).filter(s => !s.startsWith('../'));
+  assert.deepStrictEqual(srcs, ['sim.js', 'plan.js', 'campaign.js', 'solutions.js', 'sound.js', 'draw.js', 'game.js']);
+  srcs.concat(['style.css', 'rules-sources.md']).forEach(f => assert.ok(fs.existsSync(path.join(__dirname, f)), f));
+  ['art.js', 'pick.js', 'mobile.css'].forEach(f => assert.ok(!html.includes(f) && !fs.existsSync(path.join(__dirname, f)), f + ' is gone'));
+  const game = fs.readFileSync(path.join(__dirname, 'game.js'), 'utf8');
+  [...game.matchAll(/\$\('([A-Za-z]+)'\)/g)].map(m => m[1]).filter((v, k, a) => a.indexOf(v) === k).filter(v => !/^g-/.test(v) && v !== 'sbConcrete').forEach(idn => assert.ok(html.includes('id="' + idn + '"'), 'game.js uses #' + idn + ' which index.html does not have'));
+  const draw = fs.readFileSync(path.join(__dirname, 'draw.js'), 'utf8');
+  CP.ORDER.forEach(tl => { assert.ok(new RegExp("\\n    '?" + tl + "'?: '").test(draw.split('var ICONS')[1].split('function icon')[0]), 'icon for ' + tl); assert.ok(new RegExp('\\n    ' + tl + ": '").test(draw.split('var SKETCH')[1]), 'sketch for ' + tl); });
 });
 
 console.log(n + ' tests passed');

@@ -1,4 +1,4 @@
-# SWP3 Designer — rules and sources
+# SW3P Designer — rules and sources
 
 Priority: TxDOT first, then EPA/FHWA (EPA used for the concrete washout only), then clearly labeled **game rule**.
 Game rules are simplified for play; follow TxDOT/TCEQ requirements for real plans.
@@ -16,7 +16,7 @@ Not used (not verified here): TxDOT Hydraulic Design Manual and the Storm Water 
 
 | Rule in game | Value | Basis |
 |---|---|---|
-| Tile size | 50 ft × 50 ft (0.0574 ac) | game rule |
+| Square (tile) size | 50 ft × 50 ft (0.0574 ac) | game rule |
 | Design storm on forecast | 2-yr | TxDOT EC(1)-16 and EC(2)-16 usage guidelines: "A 2 year storm frequency may be used to calculate the flow rate" |
 | Silt fence for sheet (overland) flow, near downstream perimeter, along contour | — | TxDOT EC(1)-16 usage guidelines; Item 506.4.4.8 (intercept sediment from sheet flow) |
 | Silt fence max drainage area | 2 ac (fails "overtopped" above) | TxDOT EC(1)-16: "not recommended to control erosion from a drainage area larger than 2 acres" |
@@ -124,3 +124,21 @@ Source, read directly 2026-10-26: **TxDOT Special Specification 5129, Floating T
 | Trap 90%; in-water work load 25 per tile per storm; contains runoff entering the enclosed water | — | **game rule** |
 | Cost $1,250 per 50 LF | — | **game cost**. SS5129 pays per LF (furnish/install, remove), but the bid data has no statewide average |
 | Level 9 water | cove 3–4 ft at ≤ 0.8 ft/s, 8–9 ft hole at the cove mouth, main channel 5 ft at 6.5 ft/s | level design (game values) |
+
+## v8: plan-sheet rebuild (no rule changes)
+
+The game was rebuilt as a chalk plan sheet (top view with contours) in place of the isometric view. `sim.js` is unchanged except for wording in hints, so every rule and number above still applies. The in-game text says "square" for one 50 ft tile.
+
+| Item | Value | Basis |
+|---|---|---|
+| Contour lines | drawn from the same square heights the sim uses; interval picked from the site relief (0.5 to 10 ft) | display only |
+| Flow arrows | direction = sim flow direction; blue, yellow over 2 ac, red over 5 ac (storm-adjusted) | the 2 ac and 5 ac marks are the TxDOT EC(1)-16 silt fence and EC(4)/EC(7)/EC(9)-16 limits already listed above |
+| Drainage area patch | every square whose runoff passes the square under the mouse; its acreage is the sim's own count | display only |
+| Reading the ground | slope, acres, dam spacing (18 in. ÷ slope), basin volume (3,600 cf/ac), water depth and current | same formulas as the sim |
+| Toolbox per site | each site hands out only the controls it teaches (campaign.js `SITES`) | **game rule**; test.js checks every stored solution fits its toolbox |
+| Plan checks | exit, washout, basin, curtain, budget ticked against the forecast storm | same checks the score applies after the storm |
+| Storm animation | sediment dots are sampled from the sim result (where it erodes, each control's trap share); the report numbers come from the sim, not from the dots | display only |
+| Inspector cases | 7 finished plans with mistakes, built on sites 2, 3, 5, 6, 7, 8 and 9 and run in that site's actual storm | **game content**; test.js checks the sim finds exactly the listed problems in each |
+| Inspector stars | 3 = every problem found and no false alarm; 2 = found minus false alarms is at least two thirds; 1 = at least one | **game rule** |
+| Ranks | 0 / 6 / 15 / 27 / 40 / 48 stars (27 from sites, 21 from cases) | **game rule** |
+| Field-guide sketches | simplified cross-sections, not to scale; labels use only numbers from the tables above | display only |

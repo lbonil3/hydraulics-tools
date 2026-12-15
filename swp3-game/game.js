@@ -1,906 +1,686 @@
-/* SWP3 Designer - rendering, input and game flow. Logic lives in sim.js (window.SWP3). */
+/* SW3P Designer - the game: screens, input, the plan board and the storm.
+ * Rules and scoring: sim.js. Campaign data: campaign.js. Geometry: plan.js. Chalk drawing: draw.js.
+ */
 (function () {
   'use strict';
-  var S = window.SWP3;
-  var P = window.SWP3Pick;
-  var A = window.SWP3Art, TW = A.TW, TH = A.TH, BASE = A.BASE, U = TW / 32; // iso tile size in art pixels (64x32), slab thickness; U = art scale vs v1
-  var SAVE_KEY = 'swp3-game-v1';
+  var S = window.SWP3, P = window.SWP3Plan, D = window.SWP3Draw, C = window.SWP3Campaign, SOL = window.SWP3Solutions, Snd = window.SWP3Sound;
   var $ = function (id) { return document.getElementById(id); };
-
-  // ---------- palette ----------
-  var PAL = {
-    G: ['#6aa84f', '#4f7d3a', '#3d6230'], S: ['#a87444', '#7d5432', '#634126'], A: ['#a87444', '#7d5432', '#634126'],
-    R: ['#7b7b80', '#5c5c61', '#48484c'], D: ['#8a6a3c', '#6a502c', '#523e22'], C: ['#3f7fbf', '#2e6194', '#244c75'],
-    I: ['#7b7b80', '#5c5c61', '#48484c'], W: ['#86704a', '#2e6194', '#244c75']
-  };
-  var SPECK = { G: ['#7fbf5f', '#55913f', '#9ccf6a'], S: ['#b98552', '#8f6038', '#c79a62'], A: ['#b98552', '#8f6038'],
-    R: ['#8a8a8f', '#6a6a70'], D: ['#9c7a48', '#73572f', '#6a8a44'], C: ['#6aa6e0', '#2e6194', '#a8d0f0'], I: ['#8a8a8f'], W: ['#a08a5c', '#6c5a3c'] };
-
-  // ---------- tool definitions (info card text; numbers verified in rules-sources.md) ----------
-  var TOOLS = [
-    { id: 'inspect', icon: '🔍', label: 'Inspect' },
-    { id: 'fence', label: 'Fence', rule: 'Place on a tile: the fence snaps to the tile edge water flows across (downslope edge, perpendicular to flow). Works for SHEET flow only. Fails in a ditch (undercut) or when drainage area is over 2 ac (overtopped).',
-      basis: 'TxDOT EC(1)-16 Sediment Control Fence Usage Guidelines: place near the downstream perimeter along a contour for overland (sheet) runoff; not recommended for drainage area larger than 2 acres; size for 100 GPM/ft²; 2-yr storm may be used. TxDOT 2024 Spec Item 506.4.4.8: posts 6–8 ft apart.',
-      game: 'Game rule: a working fence traps 85% of passing sediment, a failed one 5%.' },
-    { id: 'dam', label: 'Rock dam', rule: 'Place in DITCH tiles (concentrated flow). Spacing rule: next dam downstream no farther than dam height ÷ ditch slope (18 in. dam at 1.5% → 100 ft = 2 tiles). Too far apart = sediment scours between dams. On sheet flow = wasted. In the creek = violation.',
-      basis: 'TxDOT 2024 Spec Item 506.4.4.1: Types 1 & 2 at least 18 in. high, 2 ft top width, slopes 2:1 or flatter. TxDOT EC(2)-16: Type 2 (18 in., wire mesh) for ditches and swale outlets; Type 1 recommended for ≤5 ac; Type 1 not for high velocity (~8 ft/s); Type 3 (36 in.) for stream flow only as shown on plans.',
-      game: 'Game rule: spacing = height ÷ slope (downstream dam top level with upstream toe, common check-dam practice); trap 75% ok / 35% too far; blown out above 6% ditch slope; any dam in the creek is a violation in this game.' },
-    { id: 'inlet', label: 'Inlet', rule: 'Place on the storm INLET tile. Holds sediment if the inlet\u2019s drainage area is 5 ac or less; bigger areas (or bigger storms) bypass it.',
-      basis: 'TxDOT EC(9)-16 Erosion Control Log: logs at drop/curb inlets; log sediment trap drainage area should not exceed 5 acres; trap capacity 1,800 CF/ac.',
-      game: 'Game rule: traps 60% when ok, 15% when overtopped. Drainage area is scaled by storm size vs. the 2-yr design storm.' },
-    { id: 'exit', label: 'Exit', rule: 'Place on the orange SITE ACCESS tile where trucks leave. Without it, mud is tracked onto the road.',
-      basis: 'TxDOT 2024 Spec Item 506.4.4: construction exits at least 14 ft wide one-way / 20 ft two-way; Type 1 at least 8 in. deep crushed aggregate. TxDOT EC(3)-16: Type 1 length not less than 50 ft, graded to drain to a sediment trapping device.',
-      game: 'Game rule: a missing exit adds a fixed tracked-mud load.' },
-    { id: 'seed', label: 'Seed', rule: 'Temporary seeding + straw mulch on bare soil. Cheap, but it GROWS IN: mulch only at first, full grass cover after 2 storms. Seed early, then revise around it.',
-      basis: 'TxDOT 2024 Spec Item 506.4.3.2: initiate stabilization of disturbed areas no more than 14 days after work there stops (per TPDES CGP TXR150000). Prices from TxDOT bid tabs (Items 164 / 162).',
-      game: 'Game rule: erosion is 80% of bare soil on the first storm, 60% on the second, 40% once grown in (each Rain Check counts as a storm).' },
-    { id: 'basin', label: 'Basin', rule: 'Dig at a LOW POINT where flow collects (at least 0.75 ac). Handles big concentrated flows the fences cannot, but it is expensive. Size: 3,600 cf per acre drained; one basin holds 10,800 cf (3 ac). Bigger drainage area (or a bigger storm) = undersized and overtopped.',
-      basis: 'TxDOT 2024 Spec Item 506.4.4.5.1: sediment basins provide 3,600 cf of storage per acre drained (required where 10 or more acres are disturbed at one time). Cost from TxDOT bid tabs (Item 506 earthwork for erosion & sediment control).',
-      game: 'Game rule: one basin block = 10,800 cf; traps 85% when sized OK, 20% when undersized; needs at least 0.75 ac draining to it; in the creek = violation.' },
-    { id: 'washout', label: 'Washout', rule: 'Concrete truck washout pit. Needed on sites with concrete work. Keep it at least 50 ft (1 tile, diagonals too) away from storm inlets, ditches and the creek.',
-      basis: 'No TxDOT number verified for this. EPA Stormwater BMP fact sheet "Concrete Washout" (epa.gov): washout facilities should not be placed within 50 ft of storm drains, open ditches, or waterbodies.',
-      game: 'Game rule: a missing or too-close washout adds a fixed washwater load; cost $650 is a game value.' },
-    { id: 'dike', label: 'Dike', rule: 'Place on the clean GRASS just above the disturbed area. The dike catches run-on from upslope and carries it around the site, so less water reaches the controls below. Up to 5 ac per dike. On bare soil it would divert dirty water: wasted.',
-      basis: 'TxDOT EC(4)-16 Dikes, usage guidelines: a dike may be used to intercept runoff and divert it around unstabilized areas; drainage area contributing runoff to a dike should not exceed 5 acres; spacing 100 ft (slope over 10%), 200 ft (5–10%), 300 ft (under 5%); outlet intercepted runoff to a stabilized area. Typical section: 18 in. min. height, 2 ft min. top width. Item 506.4.4.5.1: place dikes and swales to prevent runoff spillover or to divert runoff.',
-      game: 'Game rule: a working dike tile removes everything draining to it from the flow below (assumes a stabilized outlet). Dike spacing is not checked. Cost = Item 506 earthwork $/CY x 13.9 CY per 50 LF.' },
-    { id: 'blanket', label: 'Blanket', rule: 'Erosion control blanket on bare soil. Needed on slopes steeper than 3:1, where seed and mulch alone wash off. Combine with seed: the blanket holds the seed until grass grows. Blankets are for sheet flow; concentrated flow still gullies through.',
-      basis: 'TxDOT Standard Specifications Item 169 Soil Retention Blankets: Class 1 slope protection, Type A/B for slopes 3:1 or flatter (clay/sandy), Type C/D for slopes steeper than 3:1; Class 2 is flexible channel liner. Place within 24 hr after seeding; product from the Erosion Control Approved Products list. Price: Item 169 Cl 1 Ty C bid tabs.',
-      game: 'Game rule: blanket = 15% of bare-soil erosion (x seed factor when seeded); seed alone on a slope steeper than 3:1 = washed out (90%); silt fence on a slope steeper than 3:1 is undercut.' },
-    { id: 'psd', label: 'Pipe drain', rule: 'Pipe slope drain: place at the top of a steep slope where flow concentrates. It carries the water down to the toe instead of letting it cut a gully. Needs a riprap apron at the outlet, or the jet scours the toe. Max 5 ac; the pipe size is picked from the drainage area.',
-      basis: 'TxDOT EC(7)-16 Temporary Pipe Slope Drains: PSD 12/18/21/24/30 in. for max drainage area 0.5/1.5/2.5/3.5/5.0 ac; drainage area should not exceed 5 ac; a 25-yr storm may be used for the flow rate; inlet pipe slope 3% min.; embankment at least 12 in. above the top of the pipe; hold-downs max 10 ft apart; energy dissipator of concrete or rubble riprap 6 x dia long, 3 x dia wide (Detail A). Item 506.4.4.2.',
-      game: 'Game rule: over 5 ac (storm-adjusted) the dike entrance overtops and the slope gullies; gully and scour loads are game values. Pipe cost $1,800 is a game value (no recent TxDOT bid price found).' },
-    { id: 'apron', label: 'Riprap', rule: 'Riprap energy dissipator at the OUTLET of a pipe slope drain (the first flatter tile at the toe). Anywhere else it does nothing.',
-      basis: 'TxDOT EC(7)-16 Detail A: concrete or rubble riprap energy dissipator at the pipe outlet, 6 x pipe dia long and 3 x dia wide. Item 506.4.4.2: construct energy dissipaters as shown; riprap per Item 432. Price: Item 432 stone riprap (Ty R, dry, 18 in.) bid tabs.',
-      game: 'Game rule: needs a pipe slope drain outlet on this tile; in the creek = violation.' },
-    { id: 'curtain', label: 'Curtain', rule: 'Floating turbidity curtain for work IN the water. Place it on water tiles to make a closed line around the muddy in-water work tiles; the bank closes the ends. Only in slow water (5 ft/s or less) where the skirt reaches near the bottom (6 ft deep or less). Deploy it in your first plan, before the work starts. On land = wasted; a gap = violation.',
-      basis: 'TxDOT Special Specification 5129 Floating Turbidity Barrier (08-21, statewide): FTB and installation must handle flow up to 5 ft/s (~3 knots); place the FTB before any work that could affect the area; when next to a shoreline or bank, secure the ends to fully enclose the area; enough ballast to anchor along the bottom; 18–22 oz PVC-coated nylon float section, bright yellow or orange, at least 6 in. freeboard; 5/16 in. chain ballast; lighted buoys every 100 ft when shown on plans; paid per linear foot.',
-      game: 'Game rule: max 6 ft water depth (standard 5 ft skirt reaching within about 1 ft of the bottom, per a TxDOT/TTI sediment-control report); a closed ring traps 90% of the in-water work plume and any runoff entering the enclosed water; deployed after a storm = late (40%); cost $1,250 per 50 LF is a game value.' },
-    { id: 'demolish', icon: '✖', label: 'Remove' }
-  ];
-
+  var SB_KEY = 'swp3-game-sandbox-v1';
+  var TYPE_NAME = { G: 'Grass, undisturbed', S: 'Bare soil', A: 'Truck access (bare soil)', R: 'Road', D: 'Ditch', C: 'Creek', I: 'Storm inlet', W: 'Work in the water' };
+  var DRAG = { fence: 1, seed: 1, blanket: 1, dike: 1, curtain: 1, erase: 1 };
+  var COVER = { seed: 1, blanket: 1 };
   var SB_TOOLS = [
-    { id: 'raise', icon: '⬆', label: 'Raise', help: '<b>Raise:</b> tap a tile to raise it 1 ft. Water flows to the lowest neighbor (flow view ≋ updates).' },
-    { id: 'lower', icon: '⬇', label: 'Lower', help: '<b>Lower:</b> tap a tile to lower it 1 ft. Dig a low point to collect flow for a basin.' },
-    { id: 'p:S', paint: 'S', label: 'Pad', help: '<b>Paint disturbed soil (pad):</b> bare soil erodes.' },
-    { id: 'p:G', paint: 'G', label: 'Grass', help: '<b>Paint grass:</b> undisturbed, barely erodes.' },
-    { id: 'p:D', paint: 'D', label: 'Ditch', help: '<b>Paint ditch:</b> concentrated flow; rock filter dams go here. Lower the tiles so water follows it.' },
-    { id: 'p:R', paint: 'R', label: 'Road', help: '<b>Paint road.</b>' },
-    { id: 'p:C', paint: 'C', label: 'Creek', help: '<b>Paint creek:</b> water of the state; flow that reaches it is discharged.' },
-    { id: 'p:I', paint: 'I', label: 'Inlet', help: '<b>Paint storm inlet:</b> flow that reaches it is discharged unless protected.' },
-    { id: 'p:A', paint: 'A', label: 'Access', help: '<b>Paint site access:</b> trucks leave here; needs a construction exit.' }
+    { id: 'raise', label: 'Raise 1 ft' }, { id: 'lower', label: 'Lower 1 ft' }, { id: 'p:S', label: 'Bare soil' }, { id: 'p:G', label: 'Grass' }, { id: 'p:D', label: 'Ditch' },
+    { id: 'p:R', label: 'Road' }, { id: 'p:C', label: 'Creek' }, { id: 'p:I', label: 'Inlet' }, { id: 'p:A', label: 'Truck access' }
   ];
-  function findTool(id) { return TOOLS.concat(SB_TOOLS).filter(function (x) { return x.id === id; })[0]; }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function money(v) { return '$' + Math.round(v).toLocaleString('en-US'); }
+  function snd(n) { if (Snd) Snd.play(n); }
+
+  // ---------- progress ----------
+  var progress = C.normalize(null);
+  try { progress = C.normalize(JSON.parse(localStorage.getItem(C.SAVE_KEY))); } catch (e) { /* private mode */ }
+  function save() { try { localStorage.setItem(C.SAVE_KEY, JSON.stringify(progress)); } catch (e) { /* private mode */ } }
 
   // ---------- state ----------
-  var G = {
-    level: null, L: null, controls: [], history: [], tool: 'fence', phase: 'plan',
-    zoom: 2, panX: 0, panY: 0, flowView: false, sim: null, scoreRes: null,
-    particles: [], deposits: [], speed: 1, stormT: 0, stormDur: 9, born: {}, selTile: -1, hoverTile: -1, flash: 0
-  };
-  var progress = loadProgress();
+  var G = { mode: 'home', L: null, n: 0, controls: [], history: [], tool: 'read', phase: 'plan', round: 0, sim: null, dir0: null, res: null,
+    view: { s: 30, ox: 0, oy: 0 }, base: null, hover: -1, pin: -1, lens: { flow: true, area: true }, speed: 1, st: null, focus: null, hintK: 0, hintTiles: null,
+    sol: null, flags: {}, missing: {}, kase: null, grade: null, readK: 1 };
+  var view = $('view'), ctx = view.getContext('2d'), dpr = 1, vw = 0, vh = 0;
+  var layer = { cv: document.createElement('canvas'), s: 0, ok: false, timer: 0 };
 
-  function loadProgress() {
-    try { return JSON.parse(localStorage.getItem(SAVE_KEY)) || { stars: {} }; } catch (e) { return { stars: {} }; }
+  // ---------- level setup ----------
+  function shownControls() { return G.controls.map(function (c) { return { type: c.type, tile: c.tile, age: G.round - (c.round || 0), round: c.round || 0 }; }); }
+  function resim() {
+    G.dir0 = S.flowDirections(G.L).dir;
+    G.sim = S.simulate(G.L, shownControls(), { intensity: G.readK });
+    G.kids = P.children(G.sim.dir);
   }
-  function saveProgress() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(progress)); } catch (e) { /* private mode */ } }
-
-  // ---------- canvas ----------
-  var view = $('view'), vctx = view.getContext('2d');
-  var buf = document.createElement('canvas'), bctx = buf.getContext('2d');
-  var terrain = document.createElement('canvas'), tctx = terrain.getContext('2d');
-  var geo = null; // per-level geometry
-  var dpr = 1;
-  // Render quality: device-art pixels per base unit. Geometry, picking and game logic stay in base units
-  // (64x32 tiles); the terrain and all sprites are rasterized at RQ x that, so tiles are 64x32 / 96x48 / 128x64 px.
-  var QUAL = { low: 1, medium: 1.5, high: 2 }, RQ = 1, baseRQ = 1, lodTimer = 0;
-  var frameMs = [], frameIdx = 0;
-
-  function resize() {
-    dpr = Math.min(window.devicePixelRatio || 1, 3);
-    var r = view.getBoundingClientRect();
-    view.width = Math.max(1, Math.round(r.width * dpr));
-    view.height = Math.max(1, Math.round(r.height * dpr));
+  function setup(L, mode, n, controls) {
+    G.mode = mode; G.L = L; G.n = n; G.controls = controls || []; G.history = []; G.phase = 'plan'; G.round = 0; G.res = null; G.st = null; G.focus = null;
+    G.hover = -1; G.pin = -1; G.hintK = 0; G.hintTiles = null; G.sol = null; G.flags = {}; G.missing = {}; G.grade = null; G.speed = 1;
+    G.readK = mode === 'case' ? L.actual.intensity : L.forecast.intensity;
+    if (Snd) Snd.rain(0);
+    resim(); layer.ok = false; G.reveal = performance.now();
+    $('home').hidden = true; $('play').hidden = false; document.body.classList.toggle('is-case', mode === 'case');
+    resize(); fitView();
+    G.hintText = ''; buildToolbox(); selectTool(mode === 'site' ? C.SITES[n].tools[0] : 'read'); renderSide(true); crumb();
+    $('stormHud').hidden = true; $('banner').hidden = true;
   }
-
-  // Base-unit geometry whose every coordinate lands on a whole device-art pixel at quality q (exact scaling of
-  // the pixel geometry art.js rasterizes, so pick.js stays exact at every quality).
-  function buildGeometry(L, q) {
-    q = q || RQ;
-    var minH = Infinity, maxH = -Infinity, i;
-    for (i = 0; i < L.heights.length; i++) { minH = Math.min(minH, L.heights[i]); maxH = Math.max(maxH, L.heights[i]); }
-    var zs = Math.min(4 * U, 110 * U / Math.max(1, maxH - minH));
-    var z = L.heights.map(function (h) { return Math.round((h - minH) * zs * q) / q; });
-    var maxZ = Math.max.apply(null, z);
-    var w = (L.W + L.H) * TW / 2 + 16, h = Math.ceil(((L.W + L.H) * TH / 2 + maxZ + BASE + 24) * q) / q;
-    return { z: z, zs: zs, w: w, h: h, ox: L.H * TW / 2 + 8, oy: Math.round((maxZ + 12) * q) / q, q: q };
+  function loadSite(n) {
+    setup(S.makeLevel(n), 'site', n, []);
+    brief();
   }
-  function tileTop(x, y) { // top corner of a tile's top face
-    var i = y * G.L.W + x;
-    return { x: geo.ox + (x - y) * TW / 2, y: geo.oy + (x + y) * TH / 2 - geo.z[i] };
+  function loadCase(id) {
+    var c = C.CASES.filter(function (q) { return q.id === id; })[0]; if (!c) return;
+    var L = S.makeLevel(c.level); G.kase = c;
+    var ctl = C.caseControls(c, L.W);
+    G.truth = C.findings(S, L, ctl.map(function (q) { return { type: q.type, tile: q.tile, age: 0, round: 0 }; }));
+    setup(L, 'case', c.level, ctl);
+    open('<p class="eyebrow">Inspector case</p><h2>' + esc(c.title) + '</h2><p class="lead">' + esc(c.story) + '</p>' +
+      '<div class="howto"><div><b>1</b><span>Hover the plan to read slope and drainage area.</span></div><div><b>2</b><span>Click every control you think will fail. Tick anything that is missing.</span></div><div><b>3</b><span>Run the ' + esc(L.actual.label) + ' and see if you were right.</span></div></div>' +
+      '<p class="note">There ' + (G.truth.list.length === 1 ? 'is <b>1 problem</b>' : 'are <b>' + G.truth.list.length + ' problems</b>') + ' in this plan, drawn by ' + esc(c.by) + '.</p>' +
+      '<div class="btns"><button type="button" class="primary" data-act="close">Start inspecting</button></div>');
   }
-  function tileCenter(i) { var p = tileTop(i % G.L.W, (i / G.L.W) | 0); return { x: p.x, y: p.y + TH / 2 }; }
-
-  function poly(ctx, pts, fill) { ctx.fillStyle = fill; ctx.beginPath(); ctx.moveTo(pts[0], pts[1]); for (var k = 2; k < pts.length; k += 2) ctx.lineTo(pts[k], pts[k + 1]); ctx.closePath(); ctx.fill(); }
-
-  function drawTerrain() {
-    var L = G.L, q = geo.q || 1; terrain.width = Math.round(geo.w * q); terrain.height = Math.round(geo.h * q);
-    A.setQuality(q);
-    A.drawTerrain(tctx, { W: L.W, H: L.H, types: L.types, z: geo.z.map(function (v) { return Math.round(v * q); }), ox: Math.round(geo.ox * q), oy: Math.round(geo.oy * q), w: terrain.width, h: terrain.height, TW: TW * q, TH: TH * q, BASE: BASE * q });
-    G.creekTiles = []; G.accessTiles = [];
-    for (var i = 0; i < L.types.length; i++) { if (L.types[i] === 'C') G.creekTiles.push(i); if (L.types[i] === 'A') G.accessTiles.push(i); }
-  }
-  function drawCreek(ctx, t) { // animated pixel ripples
-    for (var k = 0; k < G.creekTiles.length; k++) {
-      var i = G.creekTiles[k], p = tileTop(i % G.L.W, (i / G.L.W) | 0);
-      for (var q = 0; q < 3; q++) {
-        var ph = ((t / 1600 + A.hash(i, q, 51)) % 1), u = 0.15 + 0.7 * ph, v = 0.2 + 0.6 * A.hash(i, q, 52), w = A.at(p, u, v);
-        var a = Math.sin(ph * Math.PI); ctx.fillStyle = 'rgba(200,232,255,' + (0.55 * a).toFixed(2) + ')'; ctx.fillRect(Math.round(w.x) - 3, Math.round(w.y), 6, 1);
-        ctx.fillStyle = 'rgba(30,70,120,' + (0.35 * a).toFixed(2) + ')'; ctx.fillRect(Math.round(w.x) - 2, Math.round(w.y) + 1, 4, 1);
-      }
-    }
-  }
-
-  // ---------- control sprites ----------
-  function edgeCorners(i, j) {
-    var W = G.L.W, x = i % W, y = (i / W) | 0, p = tileTop(x, y);
-    var T = [p.x, p.y], R = [p.x + TW / 2, p.y + TH / 2], B = [p.x, p.y + TH], Lf = [p.x - TW / 2, p.y + TH / 2];
-    var d = j - i;
-    if (d === -W) return [T, R]; if (d === 1) return [R, B]; if (d === W) return [Lf, B]; if (d === -1) return [T, Lf];
-    return [Lf, B];
-  }
-  function drawControl(ctx, c, k, t) {
-    var i = c.tile, W = G.L.W, p = tileTop(i % W, (i / W) | 0), bornAt = G.born[k], prog = 1;
-    if (bornAt != null) prog = Math.max(0, Math.min(1, (t - bornAt) / buildMs(c.type)));
-    var o = { prog: prog, t: t, age: (G.round || 0) - (c.round || 0) };
-    ctlOpts(c.type, i, o);
-    A.drawControl(ctx, c.type, p, o);
-  }
-  // per-type extras: fence/dike edge, pipe slope drain outlet point
-  function ctlOpts(type, i, o) {
-    var W = G.L.W, dir = G.simDir || G.sim.dir;
-    if (type === 'fence' || type === 'dike') { var d = dir[i]; o.edge = edgeCorners(i, d >= 0 ? d : i + W); }
-    if (type === 'psd') { var pp = S.psdPath(G.L, dir, i); if (pp && pp.outlet >= 0) { var q = tileTop(pp.outlet % W, (pp.outlet / W) | 0); o.to = { x: q.x, y: q.y + TH / 2 }; } }
-    return o;
-  }
-  // ---------- live storm water (visual; driven by the sim result) ----------
-  function wetness() {
-    if (G.phase === 'report') return 0.35;
-    var f = G.stormT / G.stormDur; return f < 0.3 ? f / 0.3 : f < 0.75 ? 1 : Math.max(0.35, 1 - (f - 0.75) * 2);
-  }
-  function prepWater() {
-    var sim = G.sim, n = sim.acc.length, conc = new Array(n), mx = 1e-9, i;
-    for (i = 0; i < n; i++) { conc[i] = sim.passed[i] / Math.max(0.2, sim.acc[i] * sim.intensity); if (G.L.types[i] !== 'C') mx = Math.max(mx, conc[i]); }
-    for (i = 0; i < n; i++) conc[i] = Math.min(1, conc[i] / mx * 1.4);
-    G.wConc = conc; G.wSim = sim;
-  }
-  function drawWater(ctx, t) {
-    if (G.wSim !== G.sim) prepWater();
-    var sim = G.sim, L = G.L, W = L.W, wet = wetness(), conc = G.wConc;
-    for (var i = 0; i < L.types.length; i++) {
-      var ty = L.types[i]; if (ty === 'C') continue;
-      var flow = sim.acc[i] * S.TILE_AC * sim.intensity, a = wet * Math.min(0.72, 0.3 + 0.24 * Math.log(1 + flow * 8));
-      if (ty === 'G') a *= 0.45; if (a < 0.03) continue;
-      var c = conc[i], rr = Math.round(70 + 100 * c), gg = Math.round(130 - 40 * c), bb = Math.round(200 - 140 * c), p = tileTop(i % W, (i / W) | 0);
-      A.diamond(ctx, p, 0.1, 'rgba(' + rr + ',' + gg + ',' + bb + ',' + a.toFixed(2) + ')');
-      // sheet-flow shimmer moving downslope
-      var j = sim.dir[i]; if (j < 0 || a < 0.12) continue;
-      var dx = (j % W) - (i % W), dy = ((j / W) | 0) - ((i / W) | 0);
-      for (var q = 0; q < 2; q++) { var ph = (t / 900 + A.hash(i, q, 61)) % 1, u = 0.5 + dx * (ph - 0.5) * 0.8 + (dy ? (A.hash(i, q, 62) - 0.5) * 0.6 : 0), v = 0.5 + dy * (ph - 0.5) * 0.8 + (dx ? (A.hash(i, q, 63) - 0.5) * 0.6 : 0), w = A.at(p, u, v);
-        ctx.fillStyle = 'rgba(230,245,255,' + (0.7 * Math.sin(ph * Math.PI) * wet).toFixed(2) + ')'; ctx.fillRect(Math.round(w.x) - 2, Math.round(w.y), 4, 1); }
-    }
-    // rain splashes on the ground
-    if (G.phase === 'storm' && G.stormT < G.stormDur * 0.75) {
-      var n = Math.round(40 * sim.intensity);
-      for (var k = 0; k < n; k++) { var seed = Math.floor(t / 120) * 131 + k, ti = (A.hash(seed, 1, 71) * L.types.length) | 0, pp = tileTop(ti % W, (ti / W) | 0), sp = A.at(pp, A.hash(seed, 2, 71), A.hash(seed, 3, 71)), fr = (t % 120) / 120;
-        ctx.fillStyle = 'rgba(220,240,255,' + (0.8 * (1 - fr)).toFixed(2) + ')'; var rad = 1 + Math.round(fr * 3); ctx.fillRect(Math.round(sp.x) - rad, Math.round(sp.y), 1, 1); ctx.fillRect(Math.round(sp.x) + rad, Math.round(sp.y), 1, 1); ctx.fillRect(Math.round(sp.x), Math.round(sp.y) - 1 - Math.round(fr * 2), 1, 1); }
-    }
-  }
-  // ponding behind controls + overtopping / blowout / undercut effects matching each control's sim status
-  function drawControlWater(ctx, t) {
-    var sim = G.sim, ev = sim.evals || {}, wet = wetness(), W = G.L.W;
-    G.controls.forEach(function (c, k) {
-      var e = ev[k]; if (!e || ['fence', 'dam', 'basin', 'inlet'].indexOf(c.type) < 0) return;
-      var p = tileTop(c.tile % W, (c.tile / W) | 0), cen = tileCenter(c.tile), lvl = Math.min(1, wet * (0.4 + Math.min(0.6, sim.acc[c.tile] * S.TILE_AC * sim.intensity / 3)));
-      if (e.status === 'wasted' || e.status === 'violation') return;
-      var mud = e.status === 'ok' ? 0.9 : 0.6;
-      if (c.type !== 'inlet') { A.diamond(ctx, p, 0.42 - 0.3 * lvl, 'rgba(' + Math.round(120 + 40 * mud) + ',' + Math.round(96 + 10 * mud) + ',' + Math.round(70) + ',' + (0.55 + 0.25 * lvl).toFixed(2) + ')');
-        for (var q = 0; q < 3; q++) { var ph = (t / 1100 + q / 3) % 1, w = A.at(p, 0.3 + 0.4 * A.hash(k, q, 81), 0.3 + 0.4 * ph); ctx.fillStyle = 'rgba(240,220,190,.6)'; ctx.fillRect(Math.round(w.x) - 2, Math.round(w.y), 4, 1); } }
-      var dir = sim.dir[c.tile], dn = dir >= 0 ? tileCenter(dir) : { x: cen.x - 10, y: cen.y + 10 }, ex = (cen.x + dn.x) / 2, ey = (cen.y + dn.y) / 2;
-      var bad = e.status === 'scour' || e.status === 'washed out' || e.status === 'overtopped' || e.status === 'undersized' || e.status === 'blown out' || e.status === 'undercut' || e.status === 'spacing';
-      if (!bad || G.phase !== 'storm') return;
-      for (var f = 0; f < 14; f++) { // spill / jets over the downstream edge
-        var ph2 = ((t / 500) + A.hash(k, f, 91)) % 1, ox = (A.hash(k, f, 92) - 0.5) * 30, x = ex + ox + (dn.x - cen.x) * 0.4 * ph2, y = ey + (dn.y - cen.y) * 0.4 * ph2 - (e.status === 'undercut' ? -2 : 8 * (1 - ph2) * (1 - ph2));
-        ctx.fillStyle = f % 3 ? 'rgba(250,250,255,.85)' : 'rgba(170,120,70,.9)'; ctx.fillRect(Math.round(x), Math.round(y), 2, 1);
-      }
-      if (e.status === 'blown out') for (f = 0; f < 6; f++) { var ph3 = ((t / 900) + f / 6) % 1; ctx.fillStyle = '#a9a9a4'; ctx.fillRect(Math.round(cen.x + (dn.x - cen.x) * ph3 + (f - 3) * 4), Math.round(cen.y + (dn.y - cen.y) * ph3 - 3 * Math.sin(ph3 * Math.PI)), 3, 2); }
-    });
-  }
-
-  // ---------- site crew (visual only; capped sprite count) ----------
-  function initCrew() {
-    var L = G.L, pad = [], i; G.crew = []; G.mud = []; G.truck = null; G.truckNext = performance.now() + 2500;
-    for (i = 0; i < L.types.length; i++) if (L.types[i] === 'S') pad.push(i);
-    G.pad = pad; var r = S.rng(99 + L.id);
-    for (var k = 0; k < Math.min(3, pad.length); k++) { var c = tileCenter(pad[(r() * pad.length) | 0]); G.crew.push({ x: c.x, y: c.y, tx: c.x, ty: c.y, wait: r() * 2, f: 0, act: 'idle', face: 1, vest: ['#ff7a1a', '#d9ff3a', '#ff7a1a'][k] }); }
-    var a = G.accessTiles[0], park = -1;
-    if (a != null) { var W = L.W, cand = [a - W, a - 1, a + 1, a + W, a - 2 * W]; for (k = 0; k < cand.length; k++) if (cand[k] >= 0 && L.types[cand[k]] === 'S') { park = cand[k]; break; } }
-    if (park < 0 && pad.length) park = pad[(pad.length / 3) | 0];
-    G.exPark = park; G.crewRng = r;
-  }
-  function exitOk() { var a = G.accessTiles; return G.controls.some(function (c) { return c.type === 'exit' && a.indexOf(c.tile) >= 0; }); }
-  function Q(y, f) { G.q.push({ y: y, f: f }); }
-  function big(ctx, x, y, f) { ctx.save(); ctx.translate(Math.round(x), Math.round(y)); ctx.scale(2, 2); f(); ctx.restore(); } // crew drawn at 2x so they read at fit zoom
-  function drawCrew(ctx, t, dt) {
-    if (!G.crew) initCrew();
-    var k, w, r = G.crewRng;
-    G.accessTiles.forEach(function (a) { var pp = tileTop(a % G.L.W, (a / G.L.W) | 0), c1 = A.at(pp, 0.2, 0.2), c2 = A.at(pp, 0.8, 0.8); A.drawCone(ctx, c1.x, c1.y); A.drawCone(ctx, c2.x, c2.y); });
-    // excavator: parked near the access, digging idly; swings faster while building big items
-    var busy = false;
-    G.controls.forEach(function (c, j) { var b = G.born[j]; if (b != null && t - b < buildMs(c.type) && (c.type === 'basin' || c.type === 'dam' || c.type === 'exit')) busy = c; });
-    if (busy) { var bp = tileCenter(busy.tile); Q(bp.y + 4, function () { big(ctx, bp.x - 44, bp.y + 4, function () { A.drawExcavator(ctx, 0, 0, t / 160); }); }); }
-    else if (G.exPark >= 0) { var ep = tileCenter(G.exPark); Q(ep.y + 4, function () { big(ctx, ep.x, ep.y + 4, function () { A.drawExcavator(ctx, 0, 0, t / 900); }); }); }
-    // build crews: two workers hammering at each control under construction (max 3 builds shown)
-    var shown = 0;
-    for (var j = G.controls.length - 1; j >= 0 && shown < 3; j--) {
-      var b = G.born[j], c = G.controls[j]; if (b == null || t - b > buildMs(c.type)) continue; shown++;
-      var cp = tileCenter(c.tile), fr = Math.floor(t / 140);
-      (function (cp, fr) { Q(cp.y + 4, function () { big(ctx, cp.x - 22, cp.y + 4, function () { A.drawWorker(ctx, 0, 0, fr, 'hammer', 1); }); }); Q(cp.y - 2, function () { big(ctx, cp.x + 22, cp.y - 2, function () { A.drawWorker(ctx, 0, 0, fr + 1, 'hammer', -1, '#d9ff3a'); }); }); })(cp, fr);
-      if (G.lastHammer !== fr && fr % 2 === 0 && G.phase === 'plan') { G.lastHammer = fr; if (window.SWP3Sound) SWP3Sound.play('hammer'); }
-    }
-    // idle crew wander the pad (they shelter during the storm)
-    for (k = 0; k < (G.phase === 'storm' ? 0 : G.crew.length); k++) {
-      w = G.crew[k]; var dx = w.tx - w.x, dy = w.ty - w.y, d = Math.hypot(dx, dy);
-      if (d > 1 && !G.reduced) { var sp = Math.min(d, 22 * dt); w.x += dx / d * sp; w.y += dy / d * sp; w.act = 'walk'; w.face = dx >= 0 ? 1 : -1; }
-      else { w.act = w.wait > 1.2 && k === 1 ? 'hammer' : 'idle'; w.wait -= dt; if (w.wait <= 0 && G.pad.length) { var c2 = tileCenter(G.pad[(r() * G.pad.length) | 0]); var m = Math.min(1, 70 / Math.max(1, Math.hypot(c2.x - w.x, c2.y - w.y))); w.tx = w.x + (c2.x - w.x) * m; w.ty = w.y + (c2.y - w.y) * m; w.wait = 1 + r() * 3; } }
-      (function (w, fr) { Q(w.y, function () { big(ctx, w.x, w.y, function () { A.drawWorker(ctx, 0, 0, fr, w.act, w.face, w.vest); }); }); })(w, Math.floor(t / 180) + k);
-    }
-    // dump truck tracks mud out when there is no stabilized exit (matches the sim's tracked-mud penalty)
-    var noExit = G.accessTiles.length && !exitOk();
-    if (!G.truck && noExit && G.phase !== 'storm' && t > G.truckNext) {
-      var a = G.accessTiles[0], ac = tileCenter(a), best = -1, bd = 1e9;
-      for (var i = 0; i < G.L.types.length; i++) if (G.L.types[i] === 'R') { var rc = tileCenter(i), dd = Math.hypot(rc.x - ac.x, rc.y - ac.y); if (dd < bd) { bd = dd; best = i; } }
-      if (best >= 0) { var rc2 = tileCenter(best); G.truck = { x0: ac.x, y0: ac.y, x1: ac.x + (rc2.x - ac.x) * 2.6, y1: ac.y + (rc2.y - ac.y) * 2.6, rx: rc2.x, ry: rc2.y, t0: t }; }
-    }
-    if (G.truck) {
-      var T = G.truck, f2 = (t - T.t0) / 4200;
-      if (f2 >= 1 || !noExit) { G.truck = null; G.truckNext = t + 6000; }
-      else { var tx = T.x0 + (T.x1 - T.x0) * f2, ty = T.y0 + (T.y1 - T.y0) * f2;
-        var pastRoad = Math.hypot(tx - T.x0, ty - T.y0) > Math.hypot(T.rx - T.x0, T.ry - T.y0) * 0.6;
-        if (pastRoad && G.mud.length < 60 && Math.floor(t / 90) !== T.lastDrop) { T.lastDrop = Math.floor(t / 90); G.mud.push({ x: tx + (r() - 0.5) * 8, y: ty + (r() - 0.5) * 3, t: t }); }
-        (function (tx, ty, al, dr) { Q(ty, function () { ctx.globalAlpha = al; big(ctx, tx, ty, function () { A.drawTruck(ctx, 0, 0, dr, true); }); ctx.globalAlpha = 1; }); })(tx, ty, f2 > 0.85 ? (1 - f2) / 0.15 : 1, T.x1 >= T.x0 ? 1 : -1); }
-    }
-    for (k = G.mud.length - 1; k >= 0; k--) { var m2 = G.mud[k], age = (t - m2.t) / 9000; if (age > 1 || !noExit) { G.mud.splice(k, 1); continue; }
-      ctx.fillStyle = 'rgba(106,68,34,' + (0.8 * (1 - age)).toFixed(2) + ')'; ctx.fillRect(Math.round(m2.x) - 2, Math.round(m2.y), 4, 2); ctx.fillRect(Math.round(m2.x) - 1, Math.round(m2.y) - 1, 2, 1); }
-  }
-  function buildMs(type) { return type === 'basin' ? 2200 : type === 'psd' ? 1900 : type === 'exit' || type === 'dam' || type === 'apron' ? 1600 : type === 'dike' || type === 'blanket' ? 1400 : type === 'curtain' ? 2000 : 1100; }
-
-
-  // ---------- frame ----------
-  var lastT = 0;
-  function frame(t) {
-    var dt = Math.min(0.05, (t - (lastT || t)) / 1000); lastT = t;
-    if (!G.L) { requestAnimationFrame(frame); return; }
-    var t0 = performance.now();
-    if (buf.width !== terrain.width || buf.height !== terrain.height) { buf.width = terrain.width; buf.height = terrain.height; }
-    var ctx = bctx; ctx.setTransform(geo.q, 0, 0, geo.q, 0, 0); ctx.imageSmoothingEnabled = false;
-    ctx.clearRect(0, 0, geo.w, geo.h);
-    ctx.drawImage(terrain, 0, 0, geo.w, geo.h);
-    // creek shimmer
-    if (Math.floor(t / 400) % 2 === 0) { ctx.fillStyle = 'rgba(200,230,255,.25)'; for (var i = 0; i < G.L.types.length; i++) if (G.L.types[i] === 'C' && (i * 7 + Math.floor(t / 800)) % 5 === 0) { var cc = tileCenter(i); ctx.fillRect(Math.round(cc.x) - 6, Math.round(cc.y) - 2, 10, 2); } }
-    drawCreek(ctx, t);
-    if (G.phase === 'storm' || G.phase === 'report') drawWater(ctx, t);
-    if (G.flowView) drawFlowView(ctx);
-    // controls in depth order
-    var order = G.controls.map(function (c, k) { return k; }).sort(function (a, b) { return depth(G.controls[a].tile) - depth(G.controls[b].tile); });
-    G.q = [];
-    order.forEach(function (k) { var c = G.controls[k]; Q(tileCenter(c.tile).y + (c.type === 'fence' ? 6 : 0), function () { drawControl(ctx, c, k, t); }); });
-    if (G.phase === 'storm' || G.phase === 'report') drawControlWater(ctx, t);
-    drawCrew(ctx, t, dt);
-    G.q.sort(function (a, b) { return a.y - b.y; }).forEach(function (e) { e.f(); }); // painter's order: controls, crew, machines
-    if (G.ghost && G.phase === 'plan') drawGhost(ctx, t);
-    if (G.solGhost && G.phase === 'plan') drawSolGhost(ctx, t);
-    if (G.hintTiles && G.phase === 'plan') G.hintTiles.forEach(function (i) { outlineTile(ctx, i, Math.floor(t / 350) % 2 ? '#ffd23a' : '#fff59a'); });
-    if (G.phase === 'report' && G.scoreRes) drawFailures(ctx, t);
-    if (G.hoverTile >= 0 && G.hoverTile !== G.selTile && G.phase === 'plan') outlineTile(ctx, G.hoverTile, 'rgba(255,255,160,.85)');
-    if (G.selTile >= 0 && G.phase === 'plan') outlineTile(ctx, G.selTile, '#fff');
-    if (G.phase === 'storm') stepStorm(G.paused ? 0 : dt * G.speed);
-    if (G.phase === 'storm' || G.phase === 'report') drawParticles(ctx);
-    // blit
-    vctx.setTransform(1, 0, 0, 1, 0, 0);
-    vctx.fillStyle = G.phase === 'storm' ? '#5a6f80' : '#87b7d6'; vctx.fillRect(0, 0, view.width, view.height);
-    var sc = G.zoom * dpr;
-    vctx.imageSmoothingEnabled = sc / geo.q < 0.999; // magnify: crisp nearest-neighbour; minify: smooth (avoids dropped pixels/shimmer)
-    if (vctx.imageSmoothingEnabled) vctx.imageSmoothingQuality = 'high';
-    vctx.setTransform(sc, 0, 0, sc, Math.round(view.width / 2 + G.panX * dpr), Math.round(view.height / 2 + G.panY * dpr));
-    vctx.drawImage(buf, -geo.w / 2, -geo.h / 2, geo.w, geo.h);
-    vctx.setTransform(1, 0, 0, 1, 0, 0);
-    if (G.phase === 'storm') { vctx.fillStyle = 'rgba(28,38,58,' + (0.2 * wetness()).toFixed(3) + ')'; vctx.fillRect(0, 0, view.width, view.height); drawRain(t); drawLightning(t); } // overcast tint
-    frameMs[frameIdx++ % 120] = performance.now() - t0;
-    requestAnimationFrame(frame);
-  }
-  function depth(i) { var W = G.L.W; return (i % W) + ((i / W) | 0); }
-  function outlineTile(ctx, i, col) { // crisp at any quality: a stroked diamond inset by half the line width
-    var p = tileTop(i % G.L.W, (i / G.L.W) | 0), lw = 1.5, ins = lw;
-    ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.lineJoin = 'miter'; ctx.beginPath();
-    ctx.moveTo(p.x, p.y + ins / 2); ctx.lineTo(p.x + TW / 2 - ins, p.y + TH / 2); ctx.lineTo(p.x, p.y + TH - ins / 2); ctx.lineTo(p.x - TW / 2 + ins, p.y + TH / 2); ctx.closePath(); ctx.stroke(); ctx.restore();
-  }
-  // ---------- quality / level of detail ----------
-  function wantQ() { var q = baseRQ; if (settings.lod !== false && q < 2 && G.zoom * dpr / q > 1.5) q = q < 1.5 ? 1.5 : 2; return q; }
-  function setRenderQuality(q) {
-    if (!G.L || (geo && geo.q === q)) { RQ = q; return; }
-    RQ = q; geo = buildGeometry(G.L, q); drawTerrain(); G.crew = null;
-  }
-  function scheduleLOD() { clearTimeout(lodTimer); lodTimer = setTimeout(function () { var q = wantQ(); if (geo && q !== geo.q) setRenderQuality(q); }, 250); }
-  window.__swp3FrameStats = function () { var a = frameMs.slice().sort(function (x, y) { return x - y; }); return { n: a.length, avg: a.reduce(function (s, v) { return s + v; }, 0) / Math.max(1, a.length), p95: a[Math.floor(a.length * 0.95)] || 0, q: geo && geo.q, buf: buf.width + 'x' + buf.height }; };
-  function drawFlowView(ctx) {
-    var sim = G.sim; if (!sim) return;
-    for (var i = 0; i < sim.dir.length; i++) {
-      var ac = sim.acc[i] * S.TILE_AC, c = tileCenter(i), col = ac > 5 ? '#e0533a' : ac > 2 ? '#ff9a3a' : '#cfe8ff';
-      if (G.L.types[i] === 'C') continue;
-      var j = sim.dir[i]; ctx.fillStyle = col;
-      if (j < 0) { ctx.fillRect(Math.round(c.x) - 2, Math.round(c.y) - 2, 5, 5); continue; }
-      var d = tileCenter(j), dx = (d.x - c.x), dy = (d.y - c.y);
-      for (var q = 0; q < 10; q++) ctx.fillRect(Math.round(c.x + dx * q / 24), Math.round(c.y + dy * q / 24), 2, 2);
-      ctx.fillRect(Math.round(c.x + dx * 10 / 24) - 2, Math.round(c.y + dy * 10 / 24) - 2, 5, 5);
-    }
-  }
-  function drawFailures(ctx, t) {
-    var on = Math.floor(t / 300) % 2 === 0;
-    G.scoreRes.failed.forEach(function (f) {
-      var tile = f.control ? f.control.tile : G.L.types.indexOf('A');
-      if (tile < 0) return;
-      outlineTile(ctx, tile, on ? '#ff3b2f' : '#ffd23a');
-      var c = tileCenter(tile), bx = Math.round(c.x), by = Math.round(c.y) - 30; ctx.fillStyle = '#5a0e08'; ctx.fillRect(bx - 4, by - 1, 9, 22); ctx.fillStyle = '#ff3b2f'; ctx.fillRect(bx - 3, by, 7, 13); ctx.fillRect(bx - 3, by + 15, 7, 5); ctx.fillStyle = '#ff9a8a'; ctx.fillRect(bx - 3, by, 2, 13);
-    });
-  }
-
-  // ---------- storm animation ----------
-  function startStormParticles() {
-    var sim = G.sim, cum = [], tot = 0, i;
-    for (i = 0; i < sim.gen.length; i++) { tot += sim.gen[i]; cum.push(tot); }
-    G.particles = []; G.deposits = []; G.cum = cum; G.cumTot = tot; G.spawnAcc = 0; G.stormT = 0;
-    G.prng = S.rng(4242 + G.L.id);
-    G.ctlAt = {}; G.fenceAt = {};
-    G.controls.forEach(function (c, k) { var e = sim.evals[k]; if (c.type === 'fence') G.fenceAt[c.tile] = (G.fenceAt[c.tile] || 0) + e.trap; else if (c.type === 'dam' || c.type === 'inlet') G.ctlAt[c.tile] = (G.ctlAt[c.tile] || 0) + e.trap; });
-  }
-  function pickTile() { var u = G.prng() * G.cumTot, lo = 0, hi = G.cum.length - 1; while (lo < hi) { var m = (lo + hi) >> 1; if (G.cum[m] < u) lo = m + 1; else hi = m; } return lo; }
-  function stepStorm(dt) {
-    G.stormT += dt;
-    var rate = G.stormT < G.stormDur * 0.7 ? 90 * G.sim.intensity : 0;
-    G.spawnAcc += rate * dt;
-    while (G.spawnAcc > 1 && G.particles.length < 500) {
-      G.spawnAcc -= 1; var i = pickTile(), c = tileCenter(i);
-      G.particles.push({ i: i, t: G.prng(), x: c.x, y: c.y, ox: (G.prng() - 0.5) * 10 * U, oy: (G.prng() - 0.5) * 5 * U, sed: G.L.types[i] !== 'R' });
-      if (G.prng() < 0.5) { var w = (G.prng() * G.L.types.length) | 0; if (G.L.types[w] !== 'C') { var cw = tileCenter(w); G.particles.push({ i: w, t: 0, x: cw.x, y: cw.y, ox: (G.prng() - 0.5) * 10 * U, oy: (G.prng() - 0.5) * 5 * U, sed: false }); } }
-    }
-    var dir = G.sim.dir, keep = [];
-    for (var k = 0; k < G.particles.length; k++) {
-      var p = G.particles[k]; p.t += dt * 3;
-      while (p.t >= 1) {
-        p.t -= 1; var j = dir[p.i];
-        if (p.sed) {
-          var tr = (G.ctlAt[p.i] || 0);
-          if (tr && G.prng() < tr) { G.deposits.push({ x: p.x, y: p.y }); p.dead = true; break; }
-          if (j >= 0 && G.fenceAt[p.i] && G.prng() < G.fenceAt[p.i]) { G.deposits.push({ x: p.x, y: p.y }); p.dead = true; break; }
-        }
-        if (j < 0) { if (p.sed && G.L.types[p.i] === 'C') G.deposits.push({ x: p.x, y: p.y, plume: true }); p.dead = true; break; }
-        p.i = j;
-      }
-      if (p.dead) continue;
-      var a = tileCenter(p.i), nj = dir[p.i], b = nj >= 0 ? tileCenter(nj) : a;
-      p.x = a.x + (b.x - a.x) * p.t; p.y = a.y + (b.y - a.y) * p.t;
-      keep.push(p);
-    }
-    G.particles = keep;
-    if (G.deposits.length > 1500) G.deposits.splice(0, G.deposits.length - 1500);
-    if (G.stormT >= G.stormDur && G.particles.length === 0 || G.stormT >= G.stormDur * 1.6) endStorm();
-  }
-  function drawParticles(ctx) {
-    for (var d = 0; d < G.deposits.length; d++) { var q = G.deposits[d]; ctx.fillStyle = q.plume ? 'rgba(150,100,50,.85)' : (d % 2 ? '#4a2c10' : '#c08040'); ctx.fillRect(Math.round(q.x + (d % 13) - 6), Math.round(q.y + (d % 7) - 5), q.plume ? 3 : 2, 2); }
-    for (var k = 0; k < G.particles.length; k++) {
-      var p = G.particles[k], px = Math.round(p.x + p.ox * 0.6), py = Math.round(p.y + p.oy * 0.6) - 1;
-      if (p.sed) { ctx.fillStyle = '#3a2008'; ctx.fillRect(px, py, 3, 3); ctx.fillStyle = '#d08a3a'; ctx.fillRect(px, py, 2, 2); }
-      else { ctx.fillStyle = '#e8f6ff'; ctx.fillRect(px, py, 3, 1); ctx.fillStyle = '#3f7fbf'; ctx.fillRect(px, py + 1, 3, 1); }
-    }
-  }
-  function drawLightning(t) {
-    var surprise = G.L.actual.intensity > G.L.forecast.intensity || G.L.actual.intensity >= 1.5;
-    if (!surprise) return;
-    if (!G.boltAt || t > G.boltAt + 1400) { G.boltAt = t + 1500 + Math.random() * 2500; G.thunderDone = false; }
-    var d = t - G.boltAt; if (d < 0) return;
-    if (!G.thunderDone && d > 250) { G.thunderDone = true; if (window.SWP3Sound) SWP3Sound.play('thunder'); }
-    var a = d < 90 ? 0.55 : d < 150 ? 0.1 : d < 230 ? 0.4 : Math.max(0, 0.4 - (d - 230) / 500);
-    if (G.reduced) a = Math.min(a, 0.06);
-    if (a <= 0) return;
-    vctx.fillStyle = 'rgba(235,240,255,' + a.toFixed(2) + ')'; vctx.fillRect(0, 0, view.width, view.height);
-    if (d < 230) { // bolt
-      var x = view.width * (0.2 + 0.6 * A.hash(Math.floor(G.boltAt), 1, 5)), y = 0; vctx.strokeStyle = '#fffbe0'; vctx.lineWidth = 3 * dpr; vctx.beginPath(); vctx.moveTo(x, y);
-      for (var k = 1; k < 9; k++) { x += (A.hash(Math.floor(G.boltAt), k, 6) - 0.5) * 60 * dpr; y += view.height * 0.06; vctx.lineTo(x, y); } vctx.stroke();
-    }
-  }
-  function drawRain(t) {
-    vctx.strokeStyle = 'rgba(200,220,255,.55)'; vctx.lineWidth = Math.max(1, dpr);
-    vctx.beginPath();
-    var n = Math.round(90 * (G.sim ? G.sim.intensity : 1)), W = view.width, H = view.height;
-    for (var k = 0; k < n; k++) {
-      var x = ((k * 97 + t * 0.35 * (1 + k % 3)) % (W + 60)) - 30, y = ((k * 53 + t * 0.9 * (1 + (k % 4) * 0.2)) % (H + 40)) - 20;
-      vctx.moveTo(x, y); vctx.lineTo(x - 5 * dpr, y + 14 * dpr);
-    }
-    vctx.stroke();
-  }
-
-  // ---------- input: tap / drag-pan / pinch / wheel ----------
-  var pointers = {}, gesture = null;
-  view.addEventListener('pointerdown', function (e) {
-    view.setPointerCapture && view.setPointerCapture(e.pointerId);
-    pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
-    var ids = Object.keys(pointers);
-    if (ids.length === 1) gesture = { type: 'maybeTap', sx: e.clientX, sy: e.clientY, px: G.panX, py: G.panY };
-    // desktop: drag with the fence tool lays a line of silt fence (Shift-drag or right-drag still pans)
-    if (ids.length === 1 && e.pointerType === 'mouse' && e.button === 0 && !e.shiftKey && G.tool === 'fence' && G.phase === 'plan') { var t0 = screenToTile(e.clientX, e.clientY); if (t0 >= 0) gesture = { type: 'fenceDrag', start: t0, last: -1, n: 0, sx: e.clientX, sy: e.clientY }; }
-    else if (ids.length === 2) { var a = pointers[ids[0]], b = pointers[ids[1]]; gesture = { type: 'pinch', d0: dist(a, b), z0: G.zoom, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, px: G.panX, py: G.panY }; }
-    e.preventDefault();
-  });
-  view.addEventListener('pointermove', function (e) {
-    if (e.pointerType === 'mouse' && !pointers[e.pointerId]) { var h = screenToTile(e.clientX, e.clientY); G.hoverTile = h; updateGhost(h); $('tileTip').textContent = G.ghost ? G.ghost.msg : ''; $('tileTip').classList.toggle('hidden', !G.ghost); return; }
-    if (gesture && gesture.type === 'fenceDrag' && pointers[e.pointerId]) { var ft = screenToTile(e.clientX, e.clientY); if (ft >= 0 && ft !== gesture.last) { gesture.last = ft; if (placeControl('fence', ft, true)) gesture.n++; } e.preventDefault(); return; }
-    if (!pointers[e.pointerId]) return;
-    pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
-    if (!gesture) return;
-    if (gesture.type === 'maybeTap' && Math.hypot(e.clientX - gesture.sx, e.clientY - gesture.sy) > 8) gesture.type = 'pan';
-    if (gesture.type !== 'maybeTap') G.hoverTile = -1;
-    else if (e.pointerType === 'mouse') G.hoverTile = screenToTile(e.clientX, e.clientY);
-    if (gesture.type === 'pan') { G.panX = gesture.px + (e.clientX - gesture.sx); G.panY = gesture.py + (e.clientY - gesture.sy); clampPan(); }
-    else if (gesture.type === 'pinch') {
-      var ids = Object.keys(pointers); if (ids.length < 2) return;
-      var a = pointers[ids[0]], b = pointers[ids[1]];
-      setZoom(gesture.z0 * dist(a, b) / Math.max(1, gesture.d0));
-    }
-    e.preventDefault();
-  });
-  function endPointer(e) {
-    if (!pointers[e.pointerId]) return;
-    delete pointers[e.pointerId];
-    if (gesture && gesture.type === 'maybeTap' && Object.keys(pointers).length === 0) onTap(e.clientX, e.clientY);
-    if (gesture && gesture.type === 'fenceDrag') { if (gesture.n === 0 && Math.hypot(e.clientX - gesture.sx, e.clientY - gesture.sy) < 8) onTap(e.clientX, e.clientY); else if (gesture.n > 1) toast(gesture.n + ' fences placed (drag)'); }
-    if (Object.keys(pointers).length === 0) gesture = null;
-    else if (gesture && gesture.type === 'pinch') gesture = { type: 'pan', sx: e.clientX, sy: e.clientY, px: G.panX, py: G.panY, dead: true };
-  }
-  view.addEventListener('pointerup', endPointer);
-  view.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') { G.hoverTile = -1; G.ghost = null; $('tileTip').classList.add('hidden'); } });
-  view.addEventListener('contextmenu', function (e) { e.preventDefault(); });
-  view.addEventListener('pointercancel', function (e) { delete pointers[e.pointerId]; gesture = null; });
-  view.addEventListener('wheel', function (e) { e.preventDefault(); setZoom(G.zoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15)); }, { passive: false });
-  document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
-  function dist(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
-  function setZoom(z) { G.zoom = Math.max(0.4, Math.min(3.5, z)); clampPan(); scheduleLOD(); }
-  function clampPan() { if (!geo) return; var lim = geo.w * G.zoom / 2 + 50; G.panX = Math.max(-lim, Math.min(lim, G.panX)); G.panY = Math.max(-lim, Math.min(lim, G.panY)); }
-  function fitView() {
-    var r = view.getBoundingClientRect();
-    G.zoom = Math.max(0.4, Math.min(2.5, Math.min(r.width / geo.w, r.height / geo.h) * 0.98)); G.panX = 0; G.panY = 0;
-  }
-
-  // Single pick function used by BOTH hover highlight and click/tap (see pick.js).
-  function screenToTile(cx, cy) {
-    if (!geo || !G.L) return -1;
-    var b = P.clientToBuffer(cx, cy, { rect: view.getBoundingClientRect(), viewW: view.width, viewH: view.height, zoom: G.zoom, panX: G.panX, panY: G.panY, dpr: dpr, geoW: geo.w, geoH: geo.h });
-    return P.pickTile({ W: G.L.W, H: G.L.H, z: geo.z, ox: geo.ox, oy: geo.oy, TW: TW, TH: TH, BASE: BASE }, b.x, b.y);
-  }
-  window.__swp3Load = function (n) { if (n === 0) loadSandbox(false); else loadLevel(n); $('overlay').classList.add('hidden'); selectTool('inspect'); };
-  window.__swp3State = function () { return { sel: G.selTile, hover: G.hoverTile, n: G.L.W * G.L.H, controls: G.controls.length, zoom: G.zoom }; };
-  window.__swp3Center = function (i) { centerOn(i); };
-  window.__swp3Pick = function (cx, cy) { return screenToTile(cx, cy); }; // debug/test hook
-  window.__swp3TileClient = function (i) { // client coords of tile i top-face centre (test hook)
-    var c = tileCenter(i); return P.bufferToClient(c.x, c.y, { rect: view.getBoundingClientRect(), viewW: view.width, viewH: view.height, zoom: G.zoom, panX: G.panX, panY: G.panY, dpr: dpr, geoW: geo.w, geoH: geo.h });
-  };
-
-  // ---------- gameplay ----------
-  var TYPE_NAME = { G: 'Grass (undisturbed)', S: 'Disturbed soil', A: 'Site access (trucks exit)', R: 'Road', D: 'Ditch (concentrated flow)', C: 'Creek (waters of the state)', I: 'Storm inlet', W: 'In-water work (outfall / bank work in the water)' };
-  function onTap(cx, cy) {
-    if (G.phase !== 'plan') return;
-    var i = screenToTile(cx, cy); if (i < 0) return;
-    G.selTile = i;
-    var tool = G.tool;
-    if (tool === 'inspect') { showTileInfo(i); return; }
-    var st = findTool(tool);
-    if (st && (st.paint || tool === 'raise' || tool === 'lower')) {
-      var oh = G.L.heights[i], ot = G.L.types[i];
-      if (!S.editTile(G.L, i, st.paint ? 'paint' : tool, st.paint)) { toast(st.paint ? 'Already ' + TYPE_NAME[ot] : 'Height limit'); return; }
-      G.history.push({ op: 'terrain', i: i, h: oh, t: ot }); snd('click'); terrainChanged(); showTileInfo(i, true); return;
-    }
-    if (tool === 'demolish') {
-      for (var k = G.controls.length - 1; k >= 0; k--) if (G.controls[k].tile === i) { var c = G.controls.splice(k, 1)[0]; G.history.push({ op: 'remove', c: c, k: k }); toast('Removed ' + S.CONTROLS[c.type].name + ' (+$' + S.CONTROLS[c.type].cost + ')'); rebornIndex(); updateHud(); return; }
-      toast('Nothing to remove here'); return;
-    }
-    placeControl(tool, i, false);
-  }
-  // Why a control cannot be placed here (null = OK). Shared by tap, drag-placing and the ghost preview.
-  function placeBlock(tool, i) {
-    var ty = G.L.types[i], same = G.controls.filter(function (c) { return c.tile === i && c.type === tool; }).length;
-    if (tool === 'basin' ? same >= S.RULES.basinMaxStack : same) return tool === 'basin' ? 'Max ' + S.RULES.basinMaxStack + ' basin blocks per tile' : 'Already a ' + S.CONTROLS[tool].name.toLowerCase() + ' here';
-    if (tool === 'fence' && G.sim.dir[i] < 0) return ty === 'C' ? 'Keep fences out of the creek' : 'Water does not leave this tile to a neighbor; nowhere to put a fence';
-    if ((tool === 'seed' || tool === 'exit' || tool === 'inlet' || tool === 'fence' || tool === 'dike' || tool === 'blanket' || tool === 'psd') && ty === 'C') return 'Not in the creek';
-    if (spent() + S.CONTROLS[tool].cost > G.L.budget) return 'Over budget! $' + (G.L.budget - spent()) + ' left';
-    return null;
-  }
-  function placeControl(tool, i, quiet) {
-    var why = placeBlock(tool, i);
-    if (why) { if (!quiet) { toast(why); if (/budget/.test(why)) { snd('buzz'); flashMoney(); } } return false; }
-    G.controls.push({ type: tool, tile: i, round: G.round || 0 }); snd({ dike: 'dirt', blanket: 'unroll', psd: 'clank', apron: 'rocks', curtain: 'splash' }[tool] || 'thunk'); if (tool === 'curtain') setTimeout(function () { snd('anchor'); }, 700);
-    G.born[G.controls.length - 1] = performance.now();
-    G.history.push({ op: 'add' }); G.ghostKey = null;
-    if (navigator.vibrate) try { navigator.vibrate(8); } catch (e) { /* ignore */ }
-    updateHud(); if (!quiet) showTileInfo(i, true);
-    if (tool === 'basin') { var n = G.controls.filter(function (c) { return c.tile === i && c.type === 'basin'; }).length; if (n > 1) toast(n + ' basin blocks here = ' + (n * S.RULES.basinCapCf).toLocaleString() + ' cf'); }
-    return true;
-  }
-  // ---------- ghost preview: would this control work here? (forecast storm) ----------
-  function updateGhost(i) {
-    var tool = G.tool;
-    if (i < 0 || G.phase !== 'plan' || !S.CONTROLS[tool]) { G.ghost = null; return; }
-    var key = tool + ':' + i + ':' + G.controls.length; if (G.ghostKey === key) return; G.ghostKey = key;
-    var why = placeBlock(tool, i), ok = !why, msg = why || '';
-    if (!why) { var cs = agedControls().concat([{ type: tool, tile: i, age: 0 }]), r = S.simulate(G.L, cs, { intensity: G.L.forecast.intensity }), e = r.evals[cs.length - 1];
-      ok = e.status === 'ok'; msg = (ok ? '✓ ' : '✗ ' + e.status + ': ') + e.reason; }
-    G.ghost = { tile: i, type: tool, ok: ok, msg: msg };
-  }
-  function drawGhost(ctx, t) {
-    var g = G.ghost, W = G.L.W, p = tileTop(g.tile % W, (g.tile / W) | 0), o = { prog: 1, t: t, age: 0 };
-    ctlOpts(g.type, g.tile, o);
-    ctx.globalAlpha = 0.6; A.drawControl(ctx, g.type, p, o); ctx.globalAlpha = 1;
-    ctx.beginPath(); ctx.moveTo(p.x, p.y - A.TH / 2); ctx.lineTo(p.x + A.TW / 2, p.y); ctx.lineTo(p.x, p.y + A.TH / 2); ctx.lineTo(p.x - A.TW / 2, p.y); ctx.closePath();
-    ctx.fillStyle = g.ok ? 'rgba(60,220,90,.35)' : 'rgba(240,50,40,.42)'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = g.ok ? '#5dff7a' : '#ff4a3a'; ctx.stroke();
-  }
-  function drawSolGhost(ctx, t) {
-    var W = G.L.W, pulse = 0.35 + 0.25 * Math.sin(t / 300);
-    G.solGhost.forEach(function (c) { var p = tileTop(c.tile % W, (c.tile / W) | 0), o = { prog: 1, t: t, age: 0 };
-      ctlOpts(c.type, c.tile, o);
-      A.diamond(ctx, p, 0.04, 'rgba(80,200,255,' + pulse.toFixed(2) + ')'); ctx.globalAlpha = 0.65; A.drawControl(ctx, c.type, p, o); ctx.globalAlpha = 1; });
-  }
-  function rebornIndex() { G.born = {}; }
-  function spent() { return G.controls.reduce(function (a, c) { return a + S.CONTROLS[c.type].cost; }, 0); }
-  function undo() {
-    if (G.phase !== 'plan') return;
-    var h = G.history.pop(); if (!h) { toast('Nothing to undo'); return; }
-    if (h.op === 'terrain') { G.L.heights[h.i] = h.h; G.L.types[h.i] = h.t; terrainChanged(); return; }
-    if (h.op === 'replace') G.controls = h.prev; else if (h.op === 'add') G.controls.pop(); else G.controls.splice(h.k, 0, h.c);
-    rebornIndex(); updateHud();
-  }
-  function showTileInfo(i, brief) {
-    var el = $('tileInfo'), sim = G.sim, ty = G.L.types[i];
-    var ac = sim.acc[i] * S.TILE_AC, sl = S.slopeOf(G.L, sim.dir, i) * 100;
-    var here = G.controls.filter(function (c) { return c.tile === i; }).map(function (c) { return S.CONTROLS[c.type].name; });
-    el.innerHTML = '<b>' + TYPE_NAME[ty] + '</b><br>Slope ' + sl.toFixed(1) + '% · Drains ' + ac.toFixed(2) + ' ac' +
-      (sim.dir[i] < 0 ? '<br>Outlet: ' + sim.sink[i] : '') + (here.length ? '<br>Has: ' + here.join(', ') : '') +
-      (ty === 'C' || ty === 'W' ? '<br>Water: ' + S.waterAt(G.L, i).d + ' ft deep, current ' + S.waterAt(G.L, i).v + ' ft/s' : '') +
-      (ty === 'D' ? '<br>Max dam spacing: ' + Math.round(S.RULES.damHeightFt / Math.max(0.001, sl / 100)) + ' ft (game rule)' : '');
-    el.classList.remove('hidden');
-    clearTimeout(showTileInfo.t); showTileInfo.t = setTimeout(function () { el.classList.add('hidden'); }, brief ? 1800 : 4500);
-  }
-  function toast(msg) { var el = $('toast'); el.textContent = msg; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(function () { el.classList.remove('show'); }, 1800); }
-  function flashMoney() { var m = document.querySelector('.chip.money'); m.classList.add('low'); setTimeout(function () { m.classList.remove('low'); }, 600); }
-  function updateHud() {
-    $('budgetLeft').textContent = (G.L.budget - spent()).toLocaleString();
-    $('undoBtn').disabled = G.phase !== 'plan' || !G.history.length;
-    $('runBtn').disabled = G.phase !== 'plan';
-    if (G.L.sandbox) saveSandbox();
-  }
-  function terrainChanged() {
-    G.crew = null; // keep the view steady while geometry is rebuilt
-    var oldW = geo.w, oldH = geo.h; geo = buildGeometry(G.L, RQ); drawTerrain();
-    void oldW; void oldH;
-    G.sim = S.simulate(G.L, agedControls(), { intensity: G.L.forecast.intensity }); G.simDir = G.sim.dir; updateHud();
-  }
-  var SB_KEY = 'swp3-game-sandbox-v1';
-  function saveSandbox() { try { localStorage.setItem(SB_KEY, JSON.stringify(S.sandboxData(G.L, G.controls))); } catch (e) { /* private mode */ } }
   function loadSandbox(fresh) {
-    var d = null; if (!fresh) try { d = JSON.parse(localStorage.getItem(SB_KEY) || 'null'); } catch (e) { d = null; }
+    var d = null; if (!fresh) { try { d = JSON.parse(localStorage.getItem(SB_KEY)); } catch (e) { d = null; } }
     var L = S.makeSandbox(d);
-    var ctl = (d && Array.isArray(d.controls) ? d.controls : []).filter(function (c) { return c && S.CONTROLS[c.type] && c.tile >= 0 && c.tile < L.W * L.H; })
-      .map(function (c) { return { type: c.type, tile: c.tile | 0, round: c.round | 0 }; });
-    setupLevel(L, 0, ctl);
-    $('lvlName').textContent = 'Sandbox'; selectTool('inspect'); showStormPicker();
+    var ctl = (d && Array.isArray(d.controls) ? d.controls : []).filter(function (c) { return c && S.CONTROLS[c.type] && c.tile >= 0 && c.tile < L.W * L.H; }).map(function (c) { return { type: c.type, tile: c.tile | 0, round: 0 }; });
+    setup(L, 'sandbox', 0, ctl);
   }
-  function showStormPicker() {
-    var L = G.L, h = '<h2>Sandbox storm</h2><p>Pick the storm for Rain Check. <small>Rainfall depths and storm factors are <b>game values</b>, not TxDOT/NOAA data. TxDOT EC sheets size controls for a 2-yr storm.</small></p><div class="storms">';
-    S.STORMS.forEach(function (st) { h += '<button type="button" class="lvl' + (st.key === L.stormKey ? ' sel' : '') + '" data-act="storm:' + st.key + '"><b>' + st.label + '</b><span>' + st.rainIn + ' in · ×' + st.intensity + ' (game)</span></button>'; });
-    h += '</div><label class="chk"><input type="checkbox" id="sbConcrete"' + (L.concrete ? ' checked' : '') + '> Concrete work on site (needs a washout)</label>' +
-      '<p><small>Edit terrain with ⬆ ⬇ and the paint tools in the toolbar, place controls, then 🌧 Rain Check. Saved automatically on this device.</small></p>' +
-      '<div class="btns"><button type="button" data-act="sbreset">Reset site</button><button type="button" data-act="levels">Levels</button><button type="button" class="primary" data-act="close">Build</button></div>';
-    openPanel(h);
-    $('sbConcrete').addEventListener('change', function () { G.L.concrete = this.checked; buildToolbar(); selectTool(G.tool === 'washout' && !G.L.concrete ? 'inspect' : G.tool); terrainChanged(); });
+  function saveSandbox() { if (G.mode !== 'sandbox') return; try { localStorage.setItem(SB_KEY, JSON.stringify(S.sandboxData(G.L, G.controls))); } catch (e) { /* private mode */ } }
+  function crumb() {
+    $('crumb').textContent = G.mode === 'home' ? 'Keep the sediment on site' : G.mode === 'site' ? 'Site ' + G.n + ' · ' + G.L.name : G.mode === 'case' ? 'Inspector · ' + G.kase.title : 'Sandbox';
+    $('tabSites').classList.toggle('on', G.mode === 'home');
   }
 
-  // ---------- toolbar ----------
-  function toolIcon(id) {
-    var c = document.createElement('canvas'); c.width = 32; c.height = 24; var x = c.getContext('2d');
-    poly(x, [16, 6, 30, 13, 16, 20, 2, 13], id === 'inlet' ? '#7b7b80' : id === 'dam' ? '#8a6a3c' : id === 'seed' ? '#a87444' : '#a87444');
-    poly(x, [2, 13, 16, 20, 16, 23, 2, 16], '#6b4a2c'); poly(x, [30, 13, 16, 20, 16, 23, 30, 16], '#553a22');
-    var save = { G: G.L, geo: geo };
-    if (id === 'fence') { x.fillStyle = '#1d1d1d'; x.fillRect(6, 7, 20, 4); x.fillStyle = '#7a5428'; [6, 16, 25].forEach(function (p) { x.fillRect(p, 5, 1, 8); }); }
-    if (id === 'dam') { x.fillStyle = '#bdbdbd'; [[9, 10], [13, 8], [17, 8], [21, 10], [11, 12], [15, 11], [19, 12]].forEach(function (r) { x.fillRect(r[0], r[1], 3, 2); }); }
-    if (id === 'inlet') { x.fillStyle = '#222'; x.fillRect(12, 11, 8, 3); x.fillStyle = '#c99a4a'; x.fillRect(8, 9, 16, 2); x.fillRect(8, 14, 16, 2); }
-    if (id === 'exit') { x.fillStyle = '#cfcfcf'; for (var q = 0; q < 16; q++) x.fillRect(8 + (q * 5) % 16, 9 + (q * 3) % 7, 2, 1); }
-    if (id === 'basin') { poly(x, [16, 9, 25, 13, 16, 17, 7, 13], '#4a7fa8'); x.fillStyle = '#5a3a1c'; x.fillRect(7, 13, 18, 1); }
-    if (id === 'washout') { x.fillStyle = '#222'; x.fillRect(9, 8, 14, 8); x.fillStyle = '#bdbdbd'; x.fillRect(10, 9, 12, 5); x.fillStyle = '#ffd400'; x.fillRect(9, 7, 14, 1); }
-    if (id === 'dike') { x.fillStyle = '#8a6038'; x.fillRect(5, 11, 22, 4); x.fillStyle = '#c49460'; x.fillRect(6, 10, 20, 2); }
-    if (id === 'blanket') { x.fillStyle = '#d9bd6a'; poly(x, [16, 8, 27, 13, 16, 18, 5, 13], '#d9bd6a'); x.fillStyle = '#9fd06c'; for (q = 0; q < 5; q++) x.fillRect(8 + q * 4, 11 + (q % 2), 1, 4); }
-    if (id === 'psd') { x.fillStyle = '#2a2a2e'; for (q = 0; q < 12; q++) x.fillRect(8 + q, 7 + q * 0.6, 4, 4); x.fillStyle = '#b8b8c0'; x.fillRect(6, 6, 6, 4); }
-    if (id === 'curtain') { poly(x, [16, 6, 30, 13, 16, 20, 2, 13], '#3f7fbf'); for (q = 0; q < 6; q++) { x.fillStyle = q % 3 ? '#f4c21c' : '#e88a1a'; x.fillRect(5 + q * 4, 12 - (q % 2), 4, 3); } x.fillStyle = 'rgba(70,52,30,.6)'; x.fillRect(5, 15, 24, 3); }
-    if (id === 'apron') { for (q = 0; q < 14; q++) { x.fillStyle = ['#d6d6d0', '#a8a8a2', '#86867f'][q % 3]; x.fillRect(8 + (q * 5) % 16, 9 + (q * 3) % 7, 3, 2); } }
-    if (id === 'seed') { for (q = 0; q < 12; q++) { x.fillStyle = q % 3 ? '#e6cf7a' : '#7fbf5f'; x.fillRect(8 + (q * 5) % 16, 9 + (q * 3) % 7, 2, 1); } }
-    void save; return c;
+  // ---------- canvas + view ----------
+  function resize() {
+    var r = $('board').getBoundingClientRect(); if (!r.width) return;
+    dpr = Math.min(2, window.devicePixelRatio || 1); vw = r.width; vh = r.height;
+    view.width = Math.round(vw * dpr); view.height = Math.round(vh * dpr);
+    if (G.L) { var old = G.base; G.base = P.fit(G.L.W, G.L.H, vw, vh, vw < 700 ? 10 : 30); if (!old) G.view = G.base; else G.view = P.clampView(G.view, G.L.W, G.L.H, vw, vh); }
   }
-  function paintIcon(ty) {
-    var c = document.createElement('canvas'); c.width = 32; c.height = 24; var x = c.getContext('2d'), pal = PAL[ty];
-    poly(x, [16, 6, 30, 13, 16, 20, 2, 13], pal[0]); poly(x, [2, 13, 16, 20, 16, 23, 2, 16], pal[1]); poly(x, [30, 13, 16, 20, 16, 23, 30, 16], pal[2]);
-    if (ty === 'I') { x.fillStyle = '#222'; x.fillRect(12, 11, 8, 3); }
-    if (ty === 'A') { x.fillStyle = '#ff7a1a'; x.fillRect(10, 10, 2, 3); x.fillRect(20, 10, 2, 3); }
-    return c;
+  function fitView() { if (!G.L) return; G.base = P.fit(G.L.W, G.L.H, vw, vh, vw < 700 ? 10 : 30); G.view = { s: G.base.s, ox: G.base.ox, oy: G.base.oy }; layer.ok = false; scaleBar(); }
+  function zoom(f, px, py) { G.view = P.clampView(P.zoomAt(G.view, f, px == null ? vw / 2 : px, py == null ? vh / 2 : py, G.base), G.L.W, G.L.H, vw, vh); clearTimeout(layer.timer); layer.timer = setTimeout(function () { layer.ok = false; }, 160); scaleBar(); }
+  function scaleBar() { var el = $('scalebar'); if (el && G.L) { el.style.width = Math.round(G.view.s * 2) + 'px'; } }
+  function ensureLayer() {
+    if (layer.ok) return;
+    D.terrain(layer.cv, G.L, { s: G.view.s, dpr: dpr, dir: G.dir0 }); layer.s = G.view.s; layer.ok = true;
   }
-  function buildToolbar() {
-    var wrap = $('tools'); wrap.innerHTML = '';
-    var list = G.L.sandbox ? [TOOLS[0]].concat(SB_TOOLS, TOOLS.slice(1)) : TOOLS;
-    list.forEach(function (t) {
-      if (t.id === 'washout' && !G.L.concrete) return;
-      var b = document.createElement('button'); b.type = 'button'; b.className = 'tool'; b.dataset.tool = t.id;
-      b.setAttribute('aria-label', t.label);
-      if (t.icon) { var s = document.createElement('span'); s.textContent = t.icon; b.appendChild(s); }
-      else if (t.paint) b.appendChild(paintIcon(t.paint));
-      else b.appendChild(toolIcon(t.id));
-      var l = document.createElement('small'); l.textContent = t.label; b.appendChild(l);
-      if (S.CONTROLS[t.id]) { var pr = document.createElement('small'); pr.className = 'price'; pr.textContent = '$' + S.CONTROLS[t.id].cost; b.appendChild(pr); }
-      b.addEventListener('click', function () { selectTool(t.id); });
-      wrap.appendChild(b);
-    });
+  function tx(i) { return G.view.ox + (i % G.L.W) * G.view.s; }
+  function ty(i) { return G.view.oy + ((i / G.L.W) | 0) * G.view.s; }
+  function centerOn(i) { var c = P.tileCentre(G.view, i, G.L.W); G.view = P.clampView({ s: G.view.s, ox: G.view.ox + vw / 2 - c.x, oy: G.view.oy + vh / 2 - c.y }, G.L.W, G.L.H, vw, vh); }
+
+  // ---------- toolbox ----------
+  function toolList() {
+    if (G.mode === 'site') return C.SITES[G.n].tools.filter(function (t) { return t !== 'washout' || G.L.concrete; });
+    if (G.mode === 'sandbox') return C.ORDER.slice();
+    return [];
+  }
+  function buildToolbox() {
+    var box = $('toolbox'), h = '';
+    function btn(id, label, price, key) { return '<button type="button" class="tool" data-tool="' + id + '" title="' + esc(label) + (key ? ' (' + key + ')' : '') + '">' + D.icon(id) + '<span><b>' + esc(label) + '</b>' + (price ? '<small>' + price + '</small>' : '') + '</span>' + (key ? '<kbd>' + key + '</kbd>' : '') + '</button>'; }
+    if (G.mode === 'case') {
+      var seen = {}; G.controls.forEach(function (c) { seen[c.type] = 1; });
+      h = '<h4>On this plan</h4>' + C.ORDER.filter(function (t) { return seen[t]; }).map(function (t) { return '<button type="button" class="tool lg" data-guide="' + t + '" title="Open the field guide">' + D.icon(t) + '<span><b>' + S.CONTROLS[t].short + '</b><small>what is it?</small></span></button>'; }).join('');
+    } else {
+      h = '<h4>Look</h4>' + btn('read', 'Read the ground', '', 'Q');
+      if (G.mode === 'sandbox') h += '<h4>Shape the site</h4>' + SB_TOOLS.map(function (t) { return btn(t.id, t.label, ''); }).join('');
+      h += '<h4>Controls</h4>' + toolList().map(function (t, k) { return btn(t, S.CONTROLS[t].short, money(S.CONTROLS[t].cost), k < 9 ? String(k + 1) : ''); }).join('');
+      h += '<h4>Fix</h4>' + btn('erase', 'Erase', '', 'E') + '<button type="button" class="tool" data-act="undo" title="Undo (Z)">' + D.icon('erase').replace('<svg', '<svg style="visibility:hidden"') + '<span><b>Undo</b></span><kbd>Z</kbd></button>';
+    }
+    box.innerHTML = h;
   }
   function selectTool(id) {
     G.tool = id;
-    Array.prototype.forEach.call(document.querySelectorAll('.tool'), function (b) { b.classList.toggle('sel', b.dataset.tool === id); });
-    var t = findTool(id), card = $('infoCard');
-    if (t.help) card.innerHTML = t.help + ' <small>(Undo works for terrain too.)</small>';
-    else if (!t.rule) {
-      card.innerHTML = id === 'inspect' ? '<b>Inspect:</b> tap any tile to see its slope, drainage area and outlet. Tip: ≋ shows flow arrows (orange &gt; 2 ac, red &gt; 5 ac).' : '<b>Remove:</b> tap a tile to remove its last control (full refund while planning).';
-    } else {
-      var C = S.CONTROLS[id];
-      card.innerHTML = '<h3>' + C.name + ' — $' + C.cost + ' <small>(' + C.qty + ')</small></h3><div>' + t.rule + '</div>' +
-        '<div class="basis"><b>' + (t.id === 'washout' ? 'Basis (EPA; no TxDOT number verified)' : 'TxDOT basis') + ':</b> ' + t.basis + '<br><span class="game">' + t.game + '</span><br><small>Cost: ' + C.unitNote + ' ' + (/^game/.test(C.unitNote) ? '' : ' (TxDOT bid tabs, statewide low-bid avg)') + '.</small></div>';
-    }
-    card.classList.remove('hidden');
+    Array.prototype.forEach.call(document.querySelectorAll('#toolbox .tool[data-tool]'), function (b) { b.classList.toggle('on', b.dataset.tool === id); });
+    view.style.cursor = id === 'read' ? 'grab' : 'crosshair';
+    renderSide();
   }
 
-  // ---------- levels / flow ----------
-  function loadLevel(n) {
-    setupLevel(S.makeLevel(n), n, []);
-    $('lvlName').textContent = 'Level ' + n + ': ' + G.L.name;
-    selectTool(n === 1 ? 'fence' : 'inspect');
-    if (G.L.tutorial && !progress.tutDone) showTutorial(0); else showForecast();
+  // ---------- reading the ground ----------
+  function reading(i) {
+    var L = G.L, t = L.types[i], after = G.phase !== 'plan' && G.res, K = after ? G.res.result.intensity : G.readK, ac = (after ? G.res.result : G.sim).acc[i] * S.TILE_AC, eff = ac * K, sl = S.slopeOf(L, G.dir0, i);
+    var water = t === 'C' || t === 'W', kind = water ? 'Open water' : t === 'I' ? 'Storm inlet' : t === 'D' ? 'Ditch flow' : eff > S.RULES.fenceMaxAc ? 'Collected flow' : 'Sheet flow';
+    return { i: i, type: t, ac: ac, eff: eff, slope: sl, kind: kind, water: water, steep: sl > S.RULES.steepSlope + 1e-9 };
   }
-  function setupLevel(L, n, controls) {
-    G.hintLevel = 0; G.hintTiles = null; G.solGhost = null; G.ghost = null; G.paused = false;
-    if (window.SWP3Sound) SWP3Sound.rain(0);
-    G.crew = null;
-    G.level = n; G.L = L; RQ = baseRQ; geo = buildGeometry(G.L, RQ);
-    G.controls = controls; G.history = []; G.born = {}; G.phase = 'plan'; G.scoreRes = null; G.particles = []; G.deposits = []; G.selTile = -1; G.hoverTile = -1; G.round = 0;
-    G.sim = S.simulate(G.L, controls, { intensity: G.L.forecast.intensity }); G.simDir = G.sim.dir;
-    drawTerrain(); resize(); fitView(); scheduleLOD();
-    $('lvlGoal').textContent = G.L.goal;
-    $('forecastLabel').innerHTML = G.L.forecast.label.replace(' storm', '<span class="lw"> storm</span>');
-    $('stormHud').classList.add('hidden'); $('banner').classList.add('hidden');
-    G.tool = 'inspect'; buildToolbar(); updateHud();
-    G.reviseMode = false; $('runBtn').textContent = '🌧 Rain Check';
+  function slopeText(sl) { return (sl * 100).toFixed(sl < 0.1 ? 1 : 0) + '%' + (sl > 0.02 ? ' <small>(' + (1 / sl).toFixed(sl > 0.2 ? 1 : 0) + ' to 1)</small>' : ''); }
+  function readerHtml() {
+    var i = G.hover >= 0 ? G.hover : G.pin, after = G.phase !== 'plan' && G.res, K = after ? G.res.result.intensity : G.readK, storm = G.mode === 'case' || after ? G.L.actual.label : G.L.forecast.label;
+    if (i < 0 || !G.L) return '<div class="card reader"><h3>Reading the ground</h3><p class="dim">Move over the plan. The blue patch is everything that drains to that spot.</p>' + gauge(-1) + '</div>';
+    var r = reading(i), lines = [], here = G.controls.filter(function (c) { return c.tile === i; });
+    lines.push(['Ground', TYPE_NAME[r.type]]);
+    if (!r.water) lines.push(['Slope', slopeText(r.slope) + (r.steep ? ' <span class="pill bad">steeper than 3:1</span>' : '')]);
+    lines.push(['Drains here', '<b class="num">' + r.eff.toFixed(2) + ' ac</b>' + (K !== 1 ? ' <small>in a ' + esc(storm.replace(' storm', '')) + ' storm (' + r.ac.toFixed(2) + ' ac on the ground)</small>' : '')]);
+    lines.push(['Flow', '<span class="pill ' + (r.kind === 'Sheet flow' ? 'ok' : r.kind === 'Collected flow' ? 'warn' : 'info') + '">' + r.kind + '</span>']);
+    if (r.type === 'D') lines.push(['Dam spacing', 'up to <b class="num">' + Math.round(S.RULES.damHeightFt / Math.max(0.001, r.slope)) + ' ft</b> <small>(' + (S.RULES.damHeightFt / Math.max(0.001, r.slope) / 50).toFixed(1) + ' squares)</small>' + (r.slope > S.RULES.damBlowoutSlope ? ' <span class="pill bad">too steep for rock dams</span>' : '')]);
+    if (r.water) { var w = S.waterAt(G.L, i); lines.push(['Water', '<b class="num">' + w.d + ' ft</b> deep, current <b class="num">' + w.v + ' ft/s</b>']); }
+    if ((G.tool === 'basin' || G.L.requireBasin) && !r.water && r.eff >= S.RULES.basinMinAc) lines.push(['Basin here', '<b class="num">' + Math.round(r.eff * S.RULES.basinCfPerAc).toLocaleString('en-US') + ' cf</b> <small>= ' + Math.ceil(r.eff * S.RULES.basinCfPerAc / S.RULES.basinCapCf) + ' block' + (Math.ceil(r.eff * S.RULES.basinCfPerAc / S.RULES.basinCapCf) > 1 ? 's' : '') + '</small>']);
+    if (here.length) lines.push(['Built here', here.map(function (c) { return S.CONTROLS[c.type].name; }).filter(function (v, k, a) { return a.indexOf(v) === k; }).join(', ')]);
+    if (G.phase === 'report' && G.res) G.shown.forEach(function (c, k) { if (c.tile === i) { var e = G.res.result.evals[k]; lines.push([S.CONTROLS[c.type].short, '<span class="pill ' + (e.status === 'ok' ? 'ok' : 'bad') + '">' + (C.STATUS_WORD[e.status] || e.status) + '</span> ' + esc(e.reason)]); } });
+    return '<div class="card reader"><h3>Reading the ground</h3><dl>' + lines.map(function (l) { return '<dt>' + l[0] + '</dt><dd>' + l[1] + '</dd>'; }).join('') + '</dl>' + gauge(r.water ? -1 : r.eff) + '</div>';
   }
-  function showForecast() {
-    var f = G.L.forecast;
-    openPanel('<h2>Storm forecast</h2><div class="forecast"><div class="big">⛈</div><div><b>' + f.label + '</b> expected in 3 days.<br>' +
-      '<small>TxDOT EC(1)/EC(2) sheets: a 2-year storm may be used to calculate the flow rate to be filtered.</small></div></div>' +
-      '<p><b>Your job:</b> ' + G.L.goal + '</p>' + (G.L.lesson ? '<p class="lesson"><b>Lesson:</b> ' + G.L.lesson + '</p>' : '') + '<p>Budget: <b>$' + G.L.budget.toLocaleString() + '</b>' + (G.L.actual.intensity !== G.L.forecast.intensity ? ' · <small>Weather is uncertain: leave margin.</small>' : '') + '</p>' +
-      '<div class="btns"><button type="button" class="primary" data-act="close">Start planning</button></div>');
+  // The one instrument: drainage area against the limits printed on the TxDOT sheets.
+  function gauge(v) {
+    var max = 7, pos = v < 0 ? -1 : Math.min(100, v / max * 100), zone = v < 0 ? '' : v <= 2 ? 'ok' : v <= 5 ? 'warn' : 'bad';
+    return '<div class="gauge ' + zone + '"><div class="track"><i class="z1"></i><i class="z2"></i><i class="z3"></i>' + (pos >= 0 ? '<b style="left:' + pos.toFixed(1) + '%"></b>' : '') + '</div><div class="ticks"><span style="left:0">0</span><span style="left:' + (2 / max * 100) + '%">2 ac<em>silt fence</em></span><span style="left:' + (5 / max * 100) + '%">5 ac<em>inlet · dike · pipe</em></span></div></div>';
   }
-  var TUT = [
-    ['You are the engineer', 'Design the SWP3 erosion &amp; sediment controls for this site. Brown tiles are disturbed soil. Water runs downhill (south-west, toward the bottom of the screen).'],
-    ['Build', 'Pick a control in the bottom toolbar, then <b>tap a tile</b> to place it. <b>Drag</b> to pan, pinch or +/− to zoom. Tap ≋ to see where water flows.'],
-    ['Silt fence', 'Silt fence goes on <b>sheet flow</b> near the downstream edge of the disturbed area, along the contour. Put a row across the bottom of the brown pad, add a construction exit on the orange access tile, then press <b>🌧 Rain Check</b>.']
-  ];
-  function showTutorial(k) {
-    openPanel('<h2>' + TUT[k][0] + ' <small>(' + (k + 1) + '/' + TUT.length + ')</small></h2><p>' + TUT[k][1] + '</p><div class="btns">' +
-      (k < TUT.length - 1 ? '<button type="button" data-act="skiptut">Skip</button><button type="button" class="primary" data-act="tut' + (k + 1) + '">Next</button>' : '<button type="button" class="primary" data-act="endtut">Let\u2019s build</button>') + '</div>');
+
+  // ---------- side panel ----------
+  function spent() { return G.controls.reduce(function (a, c) { return a + S.CONTROLS[c.type].cost; }, 0); }
+  function toolCard() {
+    var t = G.tool, g = C.GUIDE[t];
+    if (g) { var c = S.CONTROLS[t]; return '<div class="card toolcard"><h3>' + esc(c.name) + ' <small>' + money(c.cost) + ' per square (' + esc(c.qty) + ')</small></h3><div class="twocol">' + D.sketch(t) + '<ul class="facts">' + g.facts.map(function (f) { return '<li>' + esc(f) + '</li>'; }).join('') + '</ul></div><p class="how">' + esc(g.rule) + '</p><button type="button" class="link" data-guide="' + t + '">TxDOT basis and game rules</button></div>'; }
+    if (t === 'erase') return '<div class="card"><h3>Erase</h3><p class="how">Click or drag over controls to remove them. You get the full cost back while planning.</p></div>';
+    var sb = SB_TOOLS.filter(function (q) { return q.id === t; })[0];
+    if (sb) return '<div class="card"><h3>' + esc(sb.label) + '</h3><p class="how">' + (t === 'raise' || t === 'lower' ? 'Click a square to move it 1 ft. Contours and flow arrows redraw as you shape the ground. Dig a low point to collect flow for a basin.' : 'Click or drag to paint. Bare soil erodes; ditches carry concentrated flow; the creek and inlets are where sediment must not go.') + '</p></div>';
+    return '';
   }
+  function checksHtml() {
+    var ch = C.planChecks(S, G.L, shownControls(), G.sim);
+    return '<ul class="checks">' + ch.map(function (c) { return '<li class="' + (c.ok ? 'ok' : '') + '"><i></i>' + esc(c.label) + '</li>'; }).join('') + '</ul>';
+  }
+  function budgetHtml() {
+    var sp = spent(), b = G.L.budget, pct = Math.min(100, sp / b * 100);
+    return '<div class="budget' + (sp > b ? ' over' : '') + '"><div><span>Budget</span><b class="num">' + money(b - sp) + '</b><small>left of ' + money(b) + '</small></div><div class="bar"><i style="width:' + pct.toFixed(1) + '%"></i></div></div>';
+  }
+  function renderSide(fresh) { // fresh = a new screen (cards slide in); otherwise a quiet update
+    var el = $('side'); if (!G.L || G.mode === 'home') return;
+    el.classList.toggle('fresh', !!fresh); if (fresh) el.scrollTop = 0;
+    var h = '';
+    if (G.sol) h = solHtml();
+    else if (G.phase === 'report') h = G.mode === 'case' ? caseReportHtml() : reportHtml();
+    else if (G.mode === 'case') {
+      var nf = Object.keys(G.flags).length + Object.keys(G.missing).length;
+      h = '<div class="card job"><p class="eyebrow">Inspector case · ' + esc(G.L.actual.label) + '</p><h2>' + esc(G.kase.title) + '</h2><p>' + esc(G.kase.story) + '</p>' +
+        '<p class="find">Problems to find <b class="num">' + G.truth.list.length + '</b> · flagged <b class="num">' + nf + '</b></p>' +
+        '<h4>Is anything missing?</h4><div class="missing">' + C.MISSING_LIST.map(function (m) { return '<label><input type="checkbox" data-miss="' + m + '"' + (G.missing[m] ? ' checked' : '') + '> ' + esc(C.MISSING['-' + (C.MISSING_LIST.indexOf(m) + 1)].label) + '</label>'; }).join('') + '</div>' +
+        '<button type="button" class="primary big" data-act="rain">Run the storm</button><p class="dim">Click a control on the plan to flag it red. Click again to clear it.</p></div>' + readerHtml();
+    } else {
+      var L = G.L;
+      h = '<div class="card job"><p class="eyebrow">' + (G.mode === 'sandbox' ? 'Sandbox' : 'Site ' + G.n + ' · ' + esc(C.SITES[G.n].idea)) + '</p><h2>' + esc(L.name) + '</h2><p>' + esc(L.goal) + '</p>' +
+        (G.mode === 'sandbox' ? '<div class="seg" role="group" aria-label="Storm">' + S.STORMS.map(function (s) { return '<button type="button" data-storm="' + s.key + '" class="' + (L.stormKey === s.key ? 'on' : '') + '">' + s.key + '</button>'; }).join('') + '</div><label class="tog"><input type="checkbox" id="sbConcrete"' + (L.concrete ? ' checked' : '') + '> Concrete work on site</label>'
+          : '<p class="forecast"><span class="pill info">Forecast: ' + esc(L.forecast.label) + '</span>' + (G.round ? ' <span class="pill">Storm ' + (G.round + 1) + '</span>' : '') + '</p>') +
+        budgetHtml() + checksHtml() +
+        '<button type="button" class="primary big" data-act="rain">Rain check</button>' +
+        '<div class="row">' + (G.mode === 'site' ? '<button type="button" data-act="hint">Hint</button><button type="button" data-act="brief">Briefing</button>' : '<button type="button" data-act="sbnew">New flat site</button>') + '<button type="button" data-act="clear">Clear plan</button></div></div>' +
+        (G.hintText ? '<div class="card hint"><h3>Hint</h3><p>' + esc(G.hintText) + '</p></div>' : '') + readerHtml() + toolCard();
+    }
+    el.innerHTML = h;
+  }
+  var readT = 0;
+  function refreshReader() { // cheap partial update while the mouse moves
+    if (readT) return; readT = requestAnimationFrame(function () { readT = 0; var r = document.querySelector('#side .reader'); if (r && G.L) r.outerHTML = readerHtml(); });
+  }
+
+  // ---------- placing ----------
+  function blockReason(tool, i) {
+    var t = G.L.types[i], same = G.controls.filter(function (c) { return c.tile === i && c.type === tool; }).length;
+    if (tool === 'basin' ? same >= S.RULES.basinMaxStack : same) return tool === 'basin' ? 'At most ' + S.RULES.basinMaxStack + ' basin blocks on one square' : null;
+    if (tool === 'fence' && G.dir0[i] < 0) return t === 'C' || t === 'W' ? 'Keep fence out of the water' : 'No water leaves this square to a neighbor, so there is nowhere for a fence';
+    if ((tool === 'seed' || tool === 'exit' || tool === 'inlet' || tool === 'dike' || tool === 'blanket' || tool === 'psd') && (t === 'C' || t === 'W')) return 'Not in the water';
+    if (spent() + S.CONTROLS[tool].cost > G.L.budget) return 'Over budget: ' + money(G.L.budget - spent()) + ' left';
+    return null;
+  }
+  function snapshot() { return { controls: G.controls.slice(), types: G.mode === 'sandbox' ? G.L.types.slice() : null, heights: G.mode === 'sandbox' ? G.L.heights.slice() : null }; }
+  function applyTool(i, first) {
+    var tool = G.tool, L = G.L;
+    if (tool === 'erase') { for (var k = G.controls.length - 1; k >= 0; k--) if (G.controls[k].tile === i) { G.controls.splice(k, 1); return true; } return false; }
+    if (tool === 'raise' || tool === 'lower') { return S.editTile(L, i, tool) ? (terrainChanged(), true) : false; }
+    if (tool.indexOf('p:') === 0) { return S.editTile(L, i, 'paint', tool.slice(2)) ? (terrainChanged(), true) : false; }
+    if (!S.CONTROLS[tool]) return false;
+    var why = blockReason(tool, i), dup = G.controls.some(function (c) { return c.tile === i && c.type === tool; });
+    if (why) { if (first || /budget/.test(why)) { toast(why); if (/budget/.test(why)) snd('buzz'); } return false; }
+    if (dup && tool !== 'basin') return false;
+    G.controls.push({ type: tool, tile: i, round: G.round, born: performance.now() });
+    snd({ dike: 'dirt', blanket: 'unroll', psd: 'clank', apron: 'rocks', curtain: 'splash', dam: 'rocks', seed: 'dirt' }[tool] || 'thunk');
+    if (tool === 'basin') { var n = G.controls.filter(function (c) { return c.tile === i && c.type === 'basin'; }).length; if (n > 1) toast(n + ' basin blocks here hold ' + (n * S.RULES.basinCapCf).toLocaleString('en-US') + ' cf'); }
+    return true;
+  }
+  function terrainChanged() { layer.ok = false; }
+  function changed() { resim(); saveSandbox(); renderSide(); }
+  function undo() {
+    if (G.phase !== 'plan' || G.mode === 'case') return;
+    var h = G.history.pop(); if (!h) { toast('Nothing to undo'); return; }
+    G.controls = h.controls; if (h.types) { G.L.types = h.types; G.L.heights = h.heights; terrainChanged(); }
+    changed();
+  }
+
+  // ---------- input ----------
+  var ptr = {}, stroke = null, pan = null, pinch = null, spaceDown = false;
+  function local(e) { var r = view.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+  function tileFrom(e) { var p = local(e); return P.tileAt(G.view, p.x, p.y, G.L.W, G.L.H); }
+  view.addEventListener('pointerdown', function (e) {
+    if (!G.L) return; view.setPointerCapture(e.pointerId); ptr[e.pointerId] = local(e);
+    var ids = Object.keys(ptr);
+    if (ids.length === 2) { stroke = null; pan = null; var a = ptr[ids[0]], b = ptr[ids[1]]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2 }; return; }
+    var i = tileFrom(e), p = local(e);
+    if (e.button === 1 || e.button === 2 || spaceDown || G.tool === 'read' || G.phase !== 'plan' || G.sol || G.mode === 'case') { pan = { x: p.x, y: p.y, ox: G.view.ox, oy: G.view.oy, moved: false, tile: i }; view.style.cursor = 'grabbing'; return; }
+    if (i < 0) return;
+    stroke = { last: i, snap: snapshot(), any: false };
+    if (applyTool(i, true)) { stroke.any = true; changed(); }
+  });
+  view.addEventListener('pointermove', function (e) {
+    if (!G.L) return; var p = local(e);
+    if (ptr[e.pointerId]) ptr[e.pointerId] = p;
+    if (pinch) { var ids = Object.keys(ptr); if (ids.length === 2) { var a = ptr[ids[0]], b = ptr[ids[1]], d = Math.hypot(a.x - b.x, a.y - b.y), cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2; G.view.ox += cx - pinch.cx; G.view.oy += cy - pinch.cy; zoom(d / Math.max(1, pinch.d), cx, cy); pinch = { d: d, cx: cx, cy: cy }; } return; }
+    if (pan) { if (Math.hypot(p.x - pan.x, p.y - pan.y) > 4) pan.moved = true; if (pan.moved) G.view = P.clampView({ s: G.view.s, ox: pan.ox + p.x - pan.x, oy: pan.oy + p.y - pan.y }, G.L.W, G.L.H, vw, vh); return; }
+    var i = P.tileAt(G.view, p.x, p.y, G.L.W, G.L.H);
+    if (i !== G.hover) { G.hover = i; G.hx = p.x; G.hy = p.y; refreshReader(); tip(p); }
+    if (stroke && i >= 0 && i !== stroke.last && DRAG[G.tool] || (stroke && i >= 0 && i !== stroke.last && (G.tool.indexOf('p:') === 0))) {
+      var any = false; P.strokeTiles(stroke.last, i, G.L.W).slice(1).forEach(function (t) { if (applyTool(t, false)) any = true; });
+      stroke.last = i; if (any) { stroke.any = true; changed(); }
+    }
+  });
+  function endPtr(e) {
+    delete ptr[e.pointerId]; if (Object.keys(ptr).length < 2) pinch = null;
+    if (pan) { var was = pan; pan = null; view.style.cursor = G.tool === 'read' ? 'grab' : 'crosshair'; if (!was.moved && was.tile >= 0) clickTile(was.tile); }
+    if (stroke) { if (stroke.any) { G.history.push(stroke.snap); if (G.history.length > 80) G.history.shift(); } stroke = null; }
+  }
+  view.addEventListener('pointerup', endPtr); view.addEventListener('pointercancel', endPtr);
+  view.addEventListener('pointerleave', function () { G.hover = -1; $('tip').hidden = true; refreshReader(); });
+  view.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  view.addEventListener('wheel', function (e) { e.preventDefault(); var p = local(e); zoom(e.deltaY < 0 ? 1.12 : 1 / 1.12, p.x, p.y); }, { passive: false });
+  function clickTile(i) {
+    if (G.mode === 'case' && G.phase === 'plan') {
+      if (!G.controls.some(function (c) { return c.tile === i; })) { toast('Nothing is built on that square'); return; }
+      if (G.flags[i]) delete G.flags[i]; else G.flags[i] = true; snd('click'); renderSide(); return;
+    }
+    G.pin = G.pin === i ? -1 : i; refreshReader();
+  }
+  function tip(p) {
+    var el = $('tip');
+    if (G.hover < 0 || G.phase === 'storm') { el.hidden = true; return; }
+    var r = reading(G.hover);
+    el.innerHTML = r.water ? 'open water' : '<b>' + r.eff.toFixed(2) + ' ac</b> · ' + (r.slope * 100).toFixed(1) + '% · ' + r.kind.toLowerCase();
+    el.hidden = false; el.style.left = Math.min(vw - 190, p.x + 16) + 'px'; el.style.top = Math.max(6, p.y - 34) + 'px';
+  }
+  document.addEventListener('keydown', function (e) {
+    if (e.metaKey || e.ctrlKey && e.key !== 'z' || e.altKey || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+    if (e.key === 'Escape') { if (!$('overlay').hidden) closeOverlay(); else if (G.sol) endSolution(); else if (G.L) selectTool('read'); return; }
+    if (!G.L || G.mode === 'home' || !$('overlay').hidden) return;
+    var k = e.key.toLowerCase();
+    if (k === ' ') { spaceDown = true; e.preventDefault(); return; }
+    if (k === 'z') { undo(); e.preventDefault(); }
+    else if (k === 'q') selectTool('read');
+    else if (k === 'e' && G.mode !== 'case') selectTool('erase');
+    else if (k === 'f') toggleLens('flow');
+    else if (k === 'd') toggleLens('area');
+    else if (k === 'r') act('rain');
+    else if (k === '0') fitView();
+    else if (k === '+' || k === '=') zoom(1.25);
+    else if (k === '-') zoom(0.8);
+    else if (/^[1-9]$/.test(k) && G.phase === 'plan') { var t = toolList()[+k - 1]; if (t) selectTool(t); }
+  });
+  document.addEventListener('keyup', function (e) { if (e.key === ' ') spaceDown = false; });
+  function toggleLens(k) { G.lens[k] = !G.lens[k]; $(k === 'flow' ? 'lensFlow' : 'lensArea').classList.toggle('on', G.lens[k]); }
+
+  // ---------- the storm ----------
   function runStorm() {
-    if (G.phase !== 'plan') return;
-    if (!G.controls.length) toast('No controls placed — let\u2019s see what happens…');
-    G.scoreRes = S.score(G.L, agedControls());
-    G.sim = G.scoreRes.result; G.phase = 'storm'; G.speed = 1; $('speedBtn').textContent = '1×';
-    startStormParticles(); updateHud(); if (window.SWP3Sound) SWP3Sound.rain(G.L.actual.intensity);
-    $('infoCard').classList.add('hidden'); $('tileInfo').classList.add('hidden');
-    $('stormHud').classList.remove('hidden'); $('stormLabel').textContent = '🌧 ' + G.L.actual.label;
-    if (G.L.actual.intensity !== G.L.forecast.intensity) banner('⚡ Surprise! ' + G.L.actual.label + '<br><small>Bigger than the ' + G.L.forecast.label + ' forecast</small>');
+    if (G.phase !== 'plan' || G.sol) return;
+    G.shown = shownControls(); G.res = S.score(G.L, G.shown);
+    if (G.mode === 'case') G.grade = C.gradeCase(G.truth.list, G.controls, { tiles: Object.keys(G.flags).map(Number), missing: Object.keys(G.missing) });
+    startStorm();
+    var L = G.L;
+    if (G.mode === 'site' && L.actual.intensity !== L.forecast.intensity) banner('<b>' + esc(L.actual.label) + '</b><span>bigger than the ' + esc(L.forecast.label) + ' in the forecast</span>');
   }
-  function snd(n) { if (window.SWP3Sound) SWP3Sound.play(n); }
-  function agedControls() { return G.controls.map(function (c) { return { type: c.type, tile: c.tile, age: (G.round || 0) - (c.round || 0), round: c.round || 0 }; }); }
-  function replayStorm() { // re-watch the last storm; the score is not recomputed
-    if (!G.scoreRes) return; G.phase = 'storm'; G.sim = G.scoreRes.result; G.speed = 1; startStormParticles(); G.replay = true;
-    $('stormHud').classList.remove('hidden'); $('stormLabel').textContent = '↻ ' + G.L.actual.label; if (window.SWP3Sound) SWP3Sound.rain(G.L.actual.intensity);
+  function startStorm() {
+    var res = G.res.result, L = G.L, n = L.W * L.H, st, i;
+    st = G.st = { t: 0, dur: 10, parts: [], deps: [], plumes: [], caught: 0, lost: 0, made: 0, rnd: S.rng(991 + G.round * 7), tileTrap: {}, fenceTrap: {}, bolts: [1.4, 4.6, 7.1], flash: 0, plumeAt: {}, cum: [], tot: 0, dike: {}, done: false };
+    G.shown.forEach(function (c, k) { var e = res.evals[k]; if (!e) return; if (c.type === 'dike' && e.status === 'ok') st.dike[c.tile] = true; if (!(e.trap > 0) || c.type === 'curtain') return; var m = c.type === 'fence' ? st.fenceTrap : st.tileTrap; (m[c.tile] = m[c.tile] || []).push(e.trap); });
+    for (i = 0; i < n; i++) { st.tot += res.gen[i]; st.cum.push(st.tot); }
+    st.N = Math.round(Math.max(200, Math.min(720, st.tot * 3)));
+    var mx = 0; st.turb = []; for (i = 0; i < n; i++) { st.turb[i] = res.passed[i] / Math.max(1, res.acc[i]); mx = Math.max(mx, st.turb[i]); }
+    var base = G.res.baseline, bmx = 0; for (i = 0; i < n; i++) bmx = Math.max(bmx, base.passed[i] / Math.max(1, base.acc[i]));
+    for (i = 0; i < n; i++) st.turb[i] = Math.min(1, st.turb[i] / Math.max(1e-6, bmx));
+    G.phase = 'storm'; G.focus = null; G.hintTiles = null; $('tip').hidden = true;
+    $('stormHud').hidden = false; $('stormName').textContent = L.actual.label; $('speedBtn').textContent = G.speed + '×';
+    if (Snd) Snd.rain(L.actual.intensity);
+    document.body.classList.add('storming'); renderSide();
   }
-  function banner(html) { var b = $('banner'); b.innerHTML = html; b.classList.remove('hidden'); setTimeout(function () { b.classList.add('hidden'); }, 2600); }
+  function spawn(st) {
+    var res = G.res.result, u = st.rnd() * st.tot, lo = 0, hi = st.cum.length - 1;
+    while (lo < hi) { var m = (lo + hi) >> 1; if (st.cum[m] < u) lo = m + 1; else hi = m; }
+    var p = { i: lo, j: -1, u: 0, ox: (st.rnd() - 0.5) * 0.56, oy: (st.rnd() - 0.5) * 0.56, chk: false };
+    st.parts.push(p); arrive(st, p, res);
+  }
+  function wpos(p, W) { var x = (p.i % W) + 0.5 + p.ox, y = ((p.i / W) | 0) + 0.5 + p.oy; if (p.j >= 0) { x += ((p.j % W) - (p.i % W)) * p.u; y += (((p.j / W) | 0) - ((p.i / W) | 0)) * p.u; } return { x: x, y: y }; }
+  function settle(st, p, pos) { p.dead = true; st.caught++; st.deps.push({ x: pos.x, y: pos.y }); if (st.deps.length > 1100) st.deps.shift(); }
+  function arrive(st, p, res) {
+    var W = G.L.W, i = p.i, tr = st.tileTrap[i], k, pos;
+    p.j = -1; p.u = 0; pos = wpos(p, W);
+    if (tr) for (k = 0; k < tr.length; k++) if (st.rnd() < tr[k]) return settle(st, p, { x: (i % W) + 0.5 + p.ox * 0.7, y: ((i / W) | 0) + 0.5 + p.oy * 0.7 });
+    if (res.dir[i] < 0) {
+      var reg = res.curtainRegion, sink = res.sink[i];
+      if (st.dike[i]) { p.dead = true; return; }
+      if (sink === 'pond') return settle(st, p, pos);
+      if (reg && reg.inside[i] && reg.trap > 0 && st.rnd() < reg.trap) return settle(st, p, pos);
+      p.dead = true; st.lost++; var pm = st.plumeAt[i]; if (pm) { pm.n++; pm.t = st.t; } else st.plumes.push(st.plumeAt[i] = { x: (i % W) + 0.5, y: ((i / W) | 0) + 0.5, t: st.t, kind: sink, n: 1 }); return;
+    }
+    p.j = res.dir[i]; p.chk = false;
+  }
+  function stepStorm(dt) {
+    var st = G.st, res = G.res.result, W = G.L.W; st.t += dt * G.speed;
+    var want = st.N * Math.min(1, st.t / (st.dur * 0.72));
+    while (st.made < want) { spawn(st); st.made++; }
+    for (var k = st.parts.length - 1; k >= 0; k--) {
+      var p = st.parts[k];
+      if (!p.dead && p.j >= 0) {
+        p.u += dt * G.speed * (1.7 + 0.42 * Math.log(res.acc[p.i]) / Math.LN2);
+        if (!p.chk && p.u >= 0.72) { p.chk = true; var ft = st.fenceTrap[p.i]; if (ft) for (var q = 0; q < ft.length && !p.dead; q++) if (st.rnd() < ft[q]) { p.u = 0.72 + st.rnd() * 0.1; settle(st, p, wpos(p, W)); } }
+        if (!p.dead && p.u >= 1) { p.i = p.j; arrive(st, p, res); }
+      }
+      if (p.dead) st.parts.splice(k, 1);
+    }
+    while (st.bolts.length && st.t > st.bolts[0]) { st.bolts.shift(); st.flash = 1; snd('thunder'); }
+    st.flash = Math.max(0, st.flash - dt * 3.2);
+    $('stormBar').style.width = Math.min(100, st.t / st.dur * 100) + '%';
+    $('stormCaught').textContent = st.caught; $('stormLost').textContent = st.lost;
+    if (!st.done && (st.t > st.dur && !st.parts.length || st.t > st.dur + 5)) endStorm();
+  }
   function endStorm() {
     if (G.phase !== 'storm') return;
-    G.phase = 'report'; $('stormHud').classList.add('hidden'); if (window.SWP3Sound) SWP3Sound.rain(0);
-    setTimeout(function () { snd(G.scoreRes && G.scoreRes.stars >= 2 && !G.scoreRes.violations ? 'jingle' : 'buzz'); }, 250); if (!G.replay) G.round = (G.round || 0) + 1; // each storm grows seeded tiles in
-    var r = G.scoreRes, L = G.L, prev = progress.stars[L.id] || 0; G.replay = false;
-    if (r.stars > prev && !L.sandbox) { progress.stars[L.id] = r.stars; saveProgress(); }
-    var st = ''; for (var k = 1; k <= 3; k++) st += k <= r.stars ? '★' : '<span class="off">★</span>';
-    var res = r.result, base = r.baseline;
-    var items = r.failed.map(function (f) {
-      return '<div class="fail" data-tile="' + (f.control ? f.control.tile : L.types.indexOf('A')) + '"><div class="st">' + (f.control ? S.CONTROLS[f.control.type].name + ' · ' : '') + f.status + '</div>' + f.reason + '</div>';
-    }).join('');
-    var okCount = Object.keys(res.evals).filter(function (k) { return res.evals[k].status === 'ok'; }).length;
-    var html = '<h2>Report — ' + L.name + '</h2><div class="stars">' + st + '</div><p><b>Score ' + r.score + '/100</b> · ' + Math.round(r.reduction * 100) + '% less sediment than no plan</p>' +
-      '<div class="stat"><span>Sediment leaving site</span><b>' + res.discharge.toFixed(0) + ' (no plan: ' + base.discharge.toFixed(0) + ')</b>' +
-      '<span>· to creek / inlet / off-site</span><b>' + res.out.creek.toFixed(0) + ' / ' + res.out.inlet.toFixed(0) + ' / ' + res.out.offsite.toFixed(0) + '</b>' +
-      '<span>· tracked onto road</span><b>' + res.out.tracked.toFixed(0) + '</b>' +
-      (L.concrete ? '<span>· concrete washwater</span><b>' + res.out.washout.toFixed(0) + '</b>' : '') +
-      '<span>Trapped by your controls</span><b>' + res.out.trapped.toFixed(0) + '</b>' +
-      '<span>Cost</span><b>$' + res.cost.toLocaleString() + ' / $' + L.budget.toLocaleString() + '</b>' +
-      '<span>Storm</span><b>' + L.actual.label + '</b></div><small>Sediment in game units.</small>' +
-      '<h3>What went wrong?</h3>' + (items || '<div class="fail okitem">Nothing! All ' + okCount + ' controls performed.</div>') +
-      '<div class="tip">💡 ' + L.tip + '</div>' +
-      '<div class="btns"><button type="button" data-act="view">See site</button><button type="button" data-act="replay">Replay storm</button><button type="button" data-act="retry">Revise plan</button>' +
-      (L.sandbox ? '' : '<button type="button" data-act="restart">Restart level</button>' + (r.stars < 3 ? '<button type="button" data-act="solask">Show solution</button>' : '')) +
-      (L.sandbox ? '<button type="button" class="primary" data-act="sbstorm">Change storm</button>' : L.id < S.LEVEL_COUNT ? '<button type="button" class="primary" data-act="next">Next level</button>' : '<button type="button" class="primary" data-act="levels">Levels</button>') + '</div>';
-    openPanel(html);
-  }
-  function backToPlan() {
-    G.phase = 'plan'; G.particles = []; G.deposits = []; G.scoreRes = null;
-    G.sim = S.simulate(G.L, agedControls(), { intensity: G.L.forecast.intensity }); updateHud(); selectTool(G.tool);
-  }
-  function showLevels() {
-    var html = '<h2>SWP3 Designer</h2><p>You are the engineer designing the erosion &amp; sediment control plan. All levels are open; the ⭐ marks the recommended next one.</p>', rec = 0;
-    for (var n = 1; n <= S.LEVEL_COUNT; n++) if (!rec && !(progress.stars[n] >= 1)) rec = n;
-    for (n = 1; n <= S.LEVEL_COUNT; n++) {
-      var L = S.makeLevel(n), s = progress.stars[n] || 0, st = '';
-      for (var k = 1; k <= 3; k++) st += k <= s ? '★' : '☆';
-      html += '<button type="button" class="lvl" data-act="lvl' + n + '"><b>' + n + '. ' + L.name + (n === rec ? ' <span class="tag rec">recommended</span>' : '') + ((progress.sol || {})[n] ? ' <span class="tag">solution used</span>' : '') + '</b><span>' + st + '</span></button>';
+    var st = G.st; st.done = true; G.phase = 'report'; $('stormHud').hidden = true; document.body.classList.remove('storming'); if (Snd) Snd.rain(0);
+    var r = G.res, L = G.L;
+    if (G.mode === 'site') {
+      if (!G.replay) { if (r.stars > (progress.stars[G.n] || 0)) progress.stars[G.n] = r.stars; if (r.score > (progress.best[G.n] || 0)) progress.best[G.n] = r.score; save(); }
+      setTimeout(function () { snd(r.stars >= 2 && !r.violations ? 'jingle' : 'buzz'); }, 200);
+    } else if (G.mode === 'case') {
+      if (!G.replay && G.grade.stars > (progress.cases[G.kase.id] || 0)) { progress.cases[G.kase.id] = G.grade.stars; save(); }
+      setTimeout(function () { snd(G.grade.stars >= 2 ? 'jingle' : 'buzz'); }, 200);
     }
-    html += '<button type="button" class="lvl" data-act="sandbox"><b>🧪 Sandbox</b><span>build your own site</span></button>';
-    html += '<div class="btns">' + (G.L ? '<button type="button" data-act="close">Back</button>' : '') + '<button type="button" data-act="settings">⚙ Settings</button><button type="button" data-act="reset">Reset progress</button></div>';
-    openPanel(html);
+    if (!G.replay) G.round++;
+    G.replay = false; G.hintText = ''; void L; renderSide(true);
   }
-  // ---------- hints & solutions ----------
-  function showHint() {
-    if (G.L.sandbox) { toast('No hints in the sandbox'); return; }
-    var hs = G.L.hints || [], k = G.hintLevel || 0;
-    G.hintTiles = G.L.hintTiles || null;
-    if (k < hs.length) { G.hintLevel = k + 1;
-      openPanel('<h2>Hint ' + (k + 1) + ' of ' + hs.length + '</h2><p>' + hs[k] + '</p>' + (G.hintTiles ? '<p><small>The problem area is blinking yellow on the map.</small></p>' : '') +
-        '<div class="btns"><button type="button" class="primary" data-act="close">Got it</button></div>'); }
-    else askSolution();
+  function skipStorm() { if (G.phase !== 'storm') return; var n = 0; G.st.bolts = []; G.st.buzzed = true; G.speed = 1; while (G.phase === 'storm' && n++ < 3000) stepStorm(0.05); if (G.phase === 'storm') endStorm(); } // play the rest instantly so the plan shows where everything ended up
+  function backToPlan() { G.phase = 'plan'; G.res = null; G.st = null; G.focus = null; resim(); renderSide(true); }
+  function banner(html) { var b = $('banner'); b.innerHTML = html; b.hidden = false; clearTimeout(banner.t); banner.t = setTimeout(function () { b.hidden = true; }, 3200); }
+  function toast(msg) { var el = $('toast'); el.textContent = msg; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(function () { el.classList.remove('show'); }, 2000); }
+
+  // ---------- reports ----------
+  function starsHtml(n) { var h = '<div class="stars" aria-label="' + n + ' of 3 stars">'; for (var k = 1; k <= 3; k++) h += '<svg viewBox="0 0 24 24" class="' + (k <= n ? 'on' : '') + '" style="animation-delay:' + (k * 0.16) + 's"><path d="M12 2.6l2.9 6 6.5.9-4.700 4.600 1.100 6.500L12 17.500l-5.800 3.100 1.100-6.500L2.600 9.500l6.500-.9z"/></svg>'; return h + '</div>'; }
+  function whereBar(res) {
+    var o = res.out, parts = [['Held on site', o.trapped, 'ok'], ['Creek', o.creek, 'bad'], ['Storm inlet', o.inlet, 'bad2'], ['Off site', o.offsite, 'bad3'], ['Tracked on road', o.tracked, 'bad4'], ['Concrete washwater', o.washout, 'bad5']].filter(function (p) { return p[1] > 0.05; });
+    var tot = parts.reduce(function (a, p) { return a + p[1]; }, 0) || 1;
+    return '<div class="wbar">' + parts.map(function (p) { return '<i class="' + p[2] + '" style="flex:' + (p[1] / tot).toFixed(4) + '" title="' + p[0] + '"></i>'; }).join('') + '</div><ul class="wherekey">' + parts.map(function (p) { return '<li><i class="' + p[2] + '"></i>' + p[0] + ' <b class="num">' + Math.round(p[1] / tot * 100) + '%</b></li>'; }).join('') + '</ul>';
   }
-  function askSolution() {
-    openPanel('<h2>Show solution?</h2><p>This will reveal a 3-star plan for this level. You still earn stars for running it; the level gets a small “solution used” tag.</p>' +
-      '<div class="btns"><button type="button" data-act="close">Not yet</button><button type="button" class="primary" data-act="solshow">Reveal</button></div>');
+  function findingHtml(f, k, extra) {
+    var name = f.type ? S.CONTROLS[f.type].name : S.CONTROLS[f.missing] ? S.CONTROLS[f.missing].name : 'Missing';
+    return '<li class="finding" data-focus="' + k + '">' + (f.type ? D.icon(f.type) : '<span class="bang">!</span>') + '<div><b>' + esc(name) + ' <span class="pill bad">' + esc(C.STATUS_WORD[f.status] || f.status) + '</span>' + (extra || '') + '</b><p>' + esc(f.reason) + '</p></div></li>';
   }
-  function showSolution() {
-    var n = G.L.id, sol = SWP3Solutions.SOL[n]; if (!sol) return;
-    progress.sol = progress.sol || {}; progress.sol[n] = true; saveProgress();
+  function reportHtml() {
+    var r = G.res, res = r.result, L = G.L, grouped = C.findings(S, L, G.shown).list;
+    G.findings = grouped;
+    var held = Object.keys(res.evals).filter(function (k) { return res.evals[k].status === 'ok'; }).length, kept = Math.round(r.reduction * 100), surprise = L.actual.intensity !== L.forecast.intensity;
+    var verdict = r.stars === 3 ? 'Clean discharge. This plan would pass inspection.' : r.stars === 2 ? 'Close. Fix what failed for the third star.' : r.stars === 1 ? 'Too much sediment got away.' : 'The site washed out.';
+    var h = '<div class="card report"><p class="eyebrow">Storm report · ' + esc(L.actual.label) + (surprise ? ' <span class="pill warn">forecast said ' + esc(L.forecast.label.replace(' storm', '')) + '</span>' : '') + '</p>' + starsHtml(r.stars) +
+      '<p class="verdict">' + verdict + '</p>' +
+      '<div class="kpis"><div><b class="num big">' + kept + '%</b><span>less sediment leaving than with no plan</span></div><div><b class="num">' + r.score + '</b><span>score out of 100</span></div><div><b class="num">' + money(res.cost) + '</b><span>of ' + money(L.budget) + '</span></div></div>' +
+      '<h4>Where the sediment went</h4>' + whereBar(res) +
+      '<h4>What went wrong</h4>' +
+      (grouped.length ? '<ul class="findings">' + grouped.map(function (f, k) { return findingHtml(f, k, f.tiles.length > 1 ? ' <small>×' + f.tiles.length + '</small>' : ''); }).join('') + '</ul><p class="dim">Click a finding to see it on the plan.</p>' : '<p class="allok">Nothing. All ' + held + ' controls held.</p>') +
+      (r.stars < 3 ? '<p class="dim">Three stars need a score of 85 or more with nothing failed.</p>' : '') +
+      (L.tip ? '<p class="lesson"><b>Take-away.</b> ' + esc(L.tip) + '</p>' : '') +
+      '<div class="btns col">' + (G.mode === 'site' && r.stars >= 1 && G.n < S.LEVEL_COUNT ? '<button type="button" class="primary" data-act="next">Next site</button>' : G.mode === 'site' && r.stars >= 1 ? '<button type="button" class="primary" data-act="home">All sites</button>' : '') +
+      '<button type="button" class="' + (r.stars < 1 || G.mode !== 'site' ? 'primary' : '') + '" data-act="revise">Fix the plan and run another storm</button>' +
+      '<div class="row"><button type="button" data-act="replay">Watch again</button>' + (G.mode === 'site' ? '<button type="button" data-act="restart">Start over</button>' + (r.stars < 3 ? '<button type="button" data-act="solution">Show a solution</button>' : '') : '') + '</div></div></div>' + readerHtml();
+    return h;
+  }
+  function caseReportHtml() {
+    var g = G.grade, list = G.truth.list; G.findings = list;
+    var verdict = g.stars === 3 ? 'You caught everything, with no false alarms.' : g.found === g.total ? 'You found them all, but flagged things that were fine.' : 'The storm found what you missed.';
+    return '<div class="card report"><p class="eyebrow">Inspection result · ' + esc(G.L.actual.label) + '</p>' + starsHtml(g.stars) + '<p class="verdict">' + verdict + '</p>' +
+      '<div class="kpis"><div><b class="num big">' + g.found + ' of ' + g.total + '</b><span>problems found</span></div><div><b class="num">' + g.falseAlarms + '</b><span>false alarm' + (g.falseAlarms === 1 ? '' : 's') + '</span></div></div>' +
+      '<h4>What was wrong with the plan</h4><ul class="findings">' + list.map(function (f, k) { return findingHtml(f, k, ' <span class="pill ' + (f.found ? 'ok">you caught it' : 'warn">missed') + '</span>'); }).join('') + '</ul>' +
+      '<div class="btns col">' + (nextCase() ? '<button type="button" class="primary" data-act="nextcase">Next case</button>' : '<button type="button" class="primary" data-act="home">All sites</button>') +
+      '<div class="row"><button type="button" data-act="retrycase">Try again</button><button type="button" data-act="replay">Watch again</button><button type="button" data-act="fixcase">Design this site yourself</button></div></div></div>' + readerHtml();
+  }
+  function nextCase() { var k = C.CASES.indexOf(G.kase); return C.CASES[k + 1] || null; }
+
+  // ---------- worked solution ----------
+  function startSolution() {
+    var sol = SOL.SOL[G.n]; if (!sol) return;
+    progress.sol[G.n] = true; save();
     if (G.phase !== 'plan') backToPlan();
-    G.solGhost = SWP3Solutions.controlsFor(n, G.L.W);
-    var cost = G.solGhost.reduce(function (a, c) { return a + S.CONTROLS[c.type].cost; }, 0);
-    var html = '<h2>Solution — ' + G.L.name + '</h2><ol class="sollist">' + sol.map(function (st) {
-      var cnt = {}; st.place.forEach(function (p) { cnt[p[0]] = (cnt[p[0]] || 0) + 1; });
-      var what = Object.keys(cnt).map(function (t) { return cnt[t] + '× ' + S.CONTROLS[t].name; }).join(', ');
-      return '<li><b>' + what + '</b><br>' + st.why + '<br><small>Basis: ' + st.basis + '</small></li>'; }).join('') + '</ol>' +
-      '<p>Plan cost $' + cost.toLocaleString() + ' of $' + G.L.budget.toLocaleString() + '. The plan is shown as blue ghosts on the map.</p>' +
-      '<div class="btns"><button type="button" data-act="solmap">Show on map</button><button type="button" class="primary" data-act="soltry">Try it</button></div>';
-    openPanel(html);
+    G.sol = { k: 0, steps: sol }; renderSide(true);
   }
-  function trySolution() {
-    var cs = SWP3Solutions.controlsFor(G.L.id, G.L.W), now = performance.now();
-    G.history.push({ op: 'replace', prev: G.controls.slice() });
-    G.controls = cs.map(function (c) { return { type: c.type, tile: c.tile, round: c.type === 'curtain' ? 0 : G.round || 0 }; }); // the stored plan deploys curtains before work starts
-    G.born = {}; G.controls.forEach(function (c, k) { G.born[k] = now + k * 60; });
-    G.solGhost = null; snd('thunk'); updateHud(); toast('Solution placed. Press 🌧 Rain Check (Undo restores your plan).');
+  function solHtml() {
+    var s = G.sol, st = s.steps[s.k], cnt = {};
+    st.place.forEach(function (p) { cnt[p[0]] = (cnt[p[0]] || 0) + 1; });
+    var what = Object.keys(cnt).map(function (t) { return cnt[t] + ' × ' + S.CONTROLS[t].name.toLowerCase(); }).join(', ') || 'Timing';
+    var cost = SOL.controlsFor(G.n, G.L.W).reduce(function (a, c) { return a + S.CONTROLS[c.type].cost; }, 0);
+    return '<div class="card sol"><p class="eyebrow">Worked solution · step ' + (s.k + 1) + ' of ' + s.steps.length + '</p><h2>' + esc(what) + '</h2><p class="lead">' + esc(st.why) + '</p><p class="dim">Basis: ' + esc(st.basis) + '</p>' +
+      '<div class="dots">' + s.steps.map(function (q, k) { return '<i class="' + (k === s.k ? 'on' : k < s.k ? 'done' : '') + '"></i>'; }).join('') + '</div>' +
+      '<div class="row"><button type="button" data-act="solprev"' + (s.k ? '' : ' disabled') + '>Back</button>' + (s.k < s.steps.length - 1 ? '<button type="button" class="primary" data-act="solnext">Next step</button>' : '<button type="button" class="primary" data-act="solbuild">Build this plan</button>') + '</div>' +
+      '<p class="dim">The whole plan costs ' + money(cost) + ' of ' + money(G.L.budget) + '. It is one good answer, not the only one.</p><button type="button" class="link" data-act="solend">Back to my own plan</button></div>';
   }
-  // ---------- settings ----------
-  var SET_KEY = 'swp3-game-settings', settings = (function () { try { return JSON.parse(localStorage.getItem(SET_KEY)) || {}; } catch (e) { return {}; } })();
-  if (settings.volume == null) settings.volume = 0.6;
-  function defaultQuality() { var coarse = window.matchMedia && matchMedia('(pointer: coarse)').matches, mem = navigator.deviceMemory; return coarse || (mem && mem <= 4) ? 'medium' : 'high'; }
-  if (!QUAL[settings.quality]) settings.quality = defaultQuality();
-  function saveSettings() { try { localStorage.setItem(SET_KEY, JSON.stringify(settings)); } catch (e) { /* ignore */ } applySettings(); }
-  function applySettings() { if (window.SWP3Sound && SWP3Sound.setVolume) SWP3Sound.setVolume(settings.volume); G.reduced = !!settings.reduced; baseRQ = QUAL[settings.quality] || 1; if (G.L) setRenderQuality(wantQ()); else RQ = baseRQ; }
-  function showSettings() {
-    var m = window.SWP3Sound && SWP3Sound.isMuted();
-    openPanel('<h2>Settings</h2><label class="setrow"><input type="checkbox" id="setSound"' + (m ? '' : ' checked') + '> Sound</label>' +
-      '<label class="setrow">Volume <input type="range" id="setVol" min="0" max="1" step="0.05" value="' + settings.volume + '"></label>' +
-      '<label class="setrow">Quality <select id="setQuality">' + ['low', 'medium', 'high'].map(function (k) { return '<option value="' + k + '"' + (settings.quality === k ? ' selected' : '') + '>' + k[0].toUpperCase() + k.slice(1) + ' (' + 64 * QUAL[k] + '×' + 32 * QUAL[k] + ' tiles)</option>'; }).join('') + '</select></label>' +
-      '<label class="setrow"><input type="checkbox" id="setLod"' + (settings.lod !== false ? ' checked' : '') + '> Sharper tiles when zoomed in (level of detail)</label>' +
-      '<label class="setrow"><input type="checkbox" id="setReduced"' + (settings.reduced ? ' checked' : '') + '> Reduced motion (no lightning flashes, calmer water, crew stands still)</label>' +
-      '<p><small>Desktop keys: 1–9 tools · Z undo · R rain check · Space pause storm · +/− zoom · F flow view · H hint · arrows pan · Esc close. Drag with the fence tool to lay a fence line (Shift-drag pans).</small></p>' +
-      '<div class="btns"><button type="button" class="primary" data-act="levels">Done</button></div>');
-    $('setSound').addEventListener('change', function () { SWP3Sound.setMuted(!this.checked); syncMute(); });
-    $('setVol').addEventListener('input', function () { settings.volume = +this.value; saveSettings(); });
-    $('setReduced').addEventListener('change', function () { settings.reduced = this.checked; saveSettings(); });
-    $('setQuality').addEventListener('change', function () { settings.quality = this.value; saveSettings(); toast('Quality: ' + this.value); });
-    $('setLod').addEventListener('change', function () { settings.lod = this.checked; saveSettings(); });
+  function endSolution() { G.sol = null; renderSide(true); }
+  function buildSolution() {
+    G.history.push(snapshot());
+    G.controls = SOL.controlsFor(G.n, G.L.W).map(function (c, k) { return { type: c.type, tile: c.tile, round: c.type === 'curtain' ? 0 : G.round, born: performance.now() + k * 12 }; });
+    G.sol = null; changed(); toast('Solution built. Run the rain check to see it work.');
   }
 
-  // ---------- overlay ----------
-  function openPanel(html) { $('panel').innerHTML = html; $('overlay').classList.remove('hidden'); }
-  function closePanel() { $('overlay').classList.add('hidden'); }
-  $('panel').addEventListener('click', function (e) {
-    var f = e.target.closest('.fail');
-    if (f && f.dataset.tile >= 0) { closePanel(); centerOn(+f.dataset.tile); return; }
-    var b = e.target.closest('button'); if (!b || b.disabled) return;
-    var a = b.dataset.act;
-    if (a === 'close') closePanel();
-    else if (a === 'skiptut' || a === 'endtut') { progress.tutDone = true; saveProgress(); showForecast(); }
-    else if (a && a.indexOf('tut') === 0) showTutorial(+a.slice(3));
-    else if (a && a.indexOf('lvl') === 0) { closePanel(); loadLevel(+a.slice(3)); }
-    else if (a === 'retry') { closePanel(); backToPlan(); }
-    else if (a === 'view') { closePanel(); toast('Failed controls blink red. Tap ☰ for the report menu, or Revise.'); showReviseBar(); }
-    else if (a === 'next') { closePanel(); if (G.L.id < S.LEVEL_COUNT) loadLevel(G.L.id + 1); else showLevels(); }
-    else if (a === 'levels') showLevels();
-    else if (a === 'settings') showSettings();
-    else if (a === 'solask') askSolution();
-    else if (a === 'solshow') showSolution();
-    else if (a === 'solmap') { closePanel(); toast('Blue ghosts = the 3-star plan. Tap 💡 again for the explanation.'); }
-    else if (a === 'soltry') { closePanel(); trySolution(); }
-    else if (a === 'restart') { closePanel(); loadLevel(G.L.id); }
-    else if (a === 'replay') { closePanel(); replayStorm(); }
-    else if (a === 'sbstorm') { backToPlan(); showStormPicker(); }
-    else if (a === 'sandbox') { closePanel(); loadSandbox(false); }
-    else if (a === 'sbreset') { if (confirm('Reset the sandbox site and controls?')) { closePanel(); loadSandbox(true); saveSandbox(); } }
-    else if (a && a.indexOf('storm:') === 0) { var st = S.stormByKey(a.slice(6)); G.L.stormKey = st.key; G.L.forecast = { label: st.label, intensity: st.intensity }; G.L.actual = { label: st.label, intensity: st.intensity }; $('forecastLabel').innerHTML = st.label.replace(' storm', '<span class="lw"> storm</span>'); terrainChanged(); showStormPicker(); }
-    else if (a === 'reset') { progress = { stars: {} }; saveProgress(); showLevels(); }
-  });
-  function showReviseBar() { $('runBtn').disabled = false; $('runBtn').textContent = '✎ Revise plan'; G.reviseMode = true; }
-  function centerOn(i) { var c = tileCenter(i); G.panX = -(c.x - geo.w / 2) * G.zoom; G.panY = -(c.y - geo.h / 2) * G.zoom; clampPan(); }
+  // ---------- overlays ----------
+  function open(html, wide) { $('panel').className = 'panel' + (wide ? ' wide' : ''); $('panel').innerHTML = html; $('overlay').hidden = false; $('panel').scrollTop = 0; var b = $('panel').querySelector('.primary'); if (b) b.focus({ preventScroll: true }); }
+  function closeOverlay() { $('overlay').hidden = true; }
+  function introCard(t) { var g = C.GUIDE[t], c = S.CONTROLS[t]; return '<div class="intro"><div class="skwrap">' + D.sketch(t) + '</div><div><h3>' + D.icon(t) + esc(c.name) + '</h3><p class="where">' + esc(g.where) + '</p><ul class="facts">' + g.facts.map(function (f) { return '<li>' + esc(f) + '</li>'; }).join('') + '</ul></div></div>'; }
+  function brief() {
+    var L = G.L, m = C.SITES[G.n], first = G.n === 1 && !progress.tutDone;
+    open('<p class="eyebrow">Site ' + G.n + ' of ' + S.LEVEL_COUNT + ' · ' + esc(m.idea) + '</p><h2>' + esc(L.name) + '</h2><p class="lead">' + esc(L.goal) + '</p>' +
+      (first ? '<div class="howto"><div><b>1</b><span><em>Read the ground.</em> Move over the plan: arrows show where water runs, the blue patch shows how much land drains to a spot.</span></div><div><b>2</b><span><em>Draw your controls.</em> Pick one on the left, then click or drag on the plan.</span></div><div><b>3</b><span><em>Rain check.</em> Watch the storm test your plan, then fix what failed.</span></div></div>' : '') +
+      '<div class="facts3"><div><span>Forecast</span><b>' + esc(L.forecast.label) + '</b></div><div><span>Budget</span><b>' + money(L.budget) + '</b></div><div><span>Disturbed</span><b>' + (L.types.filter(function (t) { return t === 'S' || t === 'A'; }).length * S.TILE_AC).toFixed(1) + ' ac</b></div></div>' +
+      (m.intro.length ? '<h4>New in your toolbox</h4>' + m.intro.map(introCard).join('') : '') +
+      (L.lesson ? '<p class="lesson"><b>What this site teaches.</b> ' + esc(L.lesson) + '</p>' : '') +
+      '<div class="btns"><button type="button" class="primary" data-act="startplan">Start planning</button></div>', true);
+  }
+  function guide(focus) {
+    var h = '<p class="eyebrow">Field guide</p><h2>Erosion and sediment controls</h2><p class="lead">Three ideas carry the whole game. <b>Sheet flow</b> is water spread thin over the ground, and cheap controls like silt fence can handle it. <b>Concentrated flow</b> in ditches and swales needs rock, pipe or a basin. And every control has a <b>drainage area limit</b>: read how many acres reach a spot before you build there.</p>';
+    h += C.ORDER.map(function (t) { var g = C.GUIDE[t], c = S.CONTROLS[t];
+      return '<section class="gentry" id="g-' + t + '"><div class="skwrap">' + D.sketch(t) + '</div><div><h3>' + D.icon(t) + esc(c.name) + ' <small>' + money(c.cost) + ' · ' + esc(c.qty) + '</small></h3><p class="where"><span class="pill info">' + esc(g.flow) + '</span> ' + esc(g.where) + '</p><ul class="facts">' + g.facts.map(function (f) { return '<li>' + esc(f) + '</li>'; }).join('') + '</ul>' +
+        '<details' + (focus === t ? ' open' : '') + '><summary>TxDOT basis, game rules and cost</summary><p>' + esc(g.rule) + '</p><p><b>Basis.</b> ' + esc(g.basis) + '</p><p><b>In the game.</b> ' + esc(g.game) + '</p><p><b>Cost.</b> ' + esc(c.unitNote) + (/^game/.test(c.unitNote) ? '' : ' (TxDOT bid tabs, statewide low-bid average)') + '.</p></details></div></section>'; }).join('');
+    h += '<p class="dim">Game rules are simplified for play. Follow TxDOT and TCEQ requirements for real plans. Every number and its source is listed in <a href="rules-sources.md">rules-sources.md</a>.</p><div class="btns"><button type="button" class="primary" data-act="close">Close</button></div>';
+    open(h, true);
+    if (focus) { var el = $('g-' + focus); if (el) el.scrollIntoView({ block: 'start' }); }
+  }
 
-  // ---------- buttons ----------
-  $('runBtn').addEventListener('click', function () {
-    if (G.reviseMode) { G.reviseMode = false; $('runBtn').textContent = '🌧 Rain Check'; backToPlan(); return; }
-    runStorm();
-  });
-  $('undoBtn').addEventListener('click', undo);
-  // ---------- desktop keyboard shortcuts ----------
-  document.addEventListener('keydown', function (e) {
-    if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
-    var k = e.key, open = !$('overlay').classList.contains('hidden');
-    if (k === 'Escape') { if (open) closePanel(); G.solGhost = null; G.hintTiles = null; return; }
-    if (open || e.metaKey || e.altKey) return;
-    if (/^[1-9]$/.test(k)) { var tb = document.querySelectorAll('.tool'), b = tb[+k - 1]; if (b) { b.click(); b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } }
-    else if ((k === 'z' || k === 'Z') ) { undo(); e.preventDefault(); }
-    else if (k === 'r' || k === 'R') $('runBtn').click();
-    else if (k === ' ') { if (G.phase === 'storm') { G.paused = !G.paused; $('speedBtn').textContent = G.paused ? '❚❚' : G.speed + '×'; toast(G.paused ? 'Paused (Space)' : 'Resumed'); } e.preventDefault(); }
-    else if (k === '+' || k === '=') setZoom(G.zoom * 1.25);
-    else if (k === '-' || k === '_') setZoom(G.zoom / 1.25);
-    else if (k === 'f' || k === 'F') $('flowView').click();
-    else if (k === 'h' || k === 'H') $('hintBtn').click();
-    else if (k.indexOf('Arrow') === 0) { var st = 60; if (k === 'ArrowLeft') G.panX += st; if (k === 'ArrowRight') G.panX -= st; if (k === 'ArrowUp') G.panY += st; if (k === 'ArrowDown') G.panY -= st; clampPan(); e.preventDefault(); }
-  });
-  applySettings();
-  $('hintBtn').addEventListener('click', function () { if (G.solGhost) showSolution(); else showHint(); });
-  document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('button') && !e.target.closest('#runBtn')) snd('click'); });
-  function syncMute() { var m = window.SWP3Sound && SWP3Sound.isMuted(), b = $('muteBtn'); b.textContent = m ? '🔇' : '🔊'; b.setAttribute('aria-pressed', m ? 'true' : 'false'); b.setAttribute('aria-label', m ? 'Sound off' : 'Sound on'); }
-  $('muteBtn').addEventListener('click', function () { if (!window.SWP3Sound) return; SWP3Sound.setMuted(!SWP3Sound.isMuted()); syncMute(); });
-  syncMute();
-  $('zoomIn').addEventListener('click', function () { setZoom(G.zoom * 1.25); });
-  $('zoomOut').addEventListener('click', function () { setZoom(G.zoom / 1.25); });
-  $('flowView').addEventListener('click', function () { G.flowView = !G.flowView; this.classList.toggle('on', G.flowView); if (G.flowView) toast('Flow view: arrows show runoff; orange > 2 ac, red > 5 ac'); });
-  $('speedBtn').addEventListener('click', function () { G.speed = G.speed === 1 ? 2 : G.speed === 2 ? 4 : 1; this.textContent = G.speed + '×'; });
-  $('skipBtn').addEventListener('click', function () { G.stormT = G.stormDur * 2; G.particles = []; endStorm(); });
-  $('btnLevels').addEventListener('click', showLevels);
-  $('forecastChip').addEventListener('click', function () { if (G.phase === 'plan') { if (G.L.sandbox) showStormPicker(); else showForecast(); } });
-  window.addEventListener('resize', function () { resize(); scheduleLOD(); });
-  window.addEventListener('orientationchange', function () { setTimeout(function () { resize(); scheduleLOD(); }, 150); });
-  if (window.visualViewport) visualViewport.addEventListener('resize', function () { resize(); });
-  (function watchDpr() { if (!window.matchMedia) return; var mq = matchMedia('(resolution: ' + (window.devicePixelRatio || 1) + 'dppx)'); var h = function () { resize(); scheduleLOD(); watchDpr(); }; if (mq.addEventListener) mq.addEventListener('change', h, { once: true }); })(); // browser zoom / moving to another monitor
-  window.addEventListener('keydown', function (e) { if ((e.ctrlKey || e.metaKey) && e.key === 'z') { e.preventDefault(); undo(); } });
+  // ---------- home ----------
+  function showHome() {
+    G.mode = 'home'; G.L = null; if (Snd) Snd.rain(0); document.body.classList.remove('storming', 'is-case');
+    $('play').hidden = true; $('home').hidden = false; crumb();
+    var tot = C.totals(progress, S.LEVEL_COUNT), rk = C.rank(tot.all), nx = C.nextSite(progress, S.LEVEL_COUNT), h = '';
+    function stars(n) { var s = ''; for (var k = 1; k <= 3; k++) s += '<i class="' + (k <= n ? 'on' : '') + '">★</i>'; return '<span class="ministars">' + s + '</span>'; }
+    h += '<div class="hero"><div><p class="eyebrow">A game about TxDOT storm water pollution prevention</p><h2>Keep the sediment on site.</h2><p class="lead">You are the engineer. Read how water crosses a construction site, draw the controls on the plan, then let the storm judge your work.</p>' +
+      '<div class="btns"><button type="button" class="primary big" data-site="' + (nx || 1) + '">' + (tot.site ? (nx ? 'Continue: site ' + nx : 'Replay site 1') : 'Start with site 1') + '</button><button type="button" data-act="guide">Field guide</button></div></div>' +
+      '<div class="rank"><span>Your rank</span><b>' + esc(rk.name) + '</b><div class="bar"><i style="width:' + (tot.all / tot.max * 100).toFixed(1) + '%"></i></div><small><b class="num">' + tot.all + '</b> of ' + tot.max + ' stars' + (rk.next ? ' · ' + esc(rk.next.name) + ' at ' + rk.next.at : '') + '</small></div></div>';
+    h += '<h3 class="sec">Design <small>nine sites, each one new idea</small></h3><div class="grid">';
+    for (var n = 1; n <= S.LEVEL_COUNT; n++) { var L = S.makeLevel(n), m = C.SITES[n];
+      h += '<button type="button" class="site' + (n === nx ? ' next' : '') + '" data-site="' + n + '"><canvas data-thumb="' + n + '" width="10" height="10"></canvas><span class="meta"><small>Site ' + n + ' · ' + esc(m.idea) + (progress.sol[n] ? ' · solution seen' : '') + '</small><b>' + esc(L.name) + '</b><em>' + esc(m.teaches) + '</em>' + stars(progress.stars[n] || 0) + (progress.best[n] ? '<small class="best">best ' + progress.best[n] + '</small>' : '') + '</span>' + (n === nx ? '<span class="tag">next up</span>' : '') + '</button>'; }
+    h += '</div><h3 class="sec">Inspect <small>somebody else drew the plan. Find the problems before the storm does.</small></h3><div class="grid cases">';
+    C.CASES.forEach(function (c, k) { var L = S.makeLevel(c.level);
+      h += '<button type="button" class="site" data-case="' + c.id + '"><canvas data-thumb="' + c.level + '" data-case-thumb="' + c.id + '" width="10" height="10"></canvas><span class="meta"><small>Case ' + (k + 1) + ' · ' + esc(L.actual.label) + '</small><b>' + esc(c.title) + '</b><em>Plan by ' + esc(c.by) + '</em>' + stars(progress.cases[c.id] || 0) + '</span></button>'; });
+    h += '</div><h3 class="sec">Experiment</h3><div class="grid two"><button type="button" class="site wide" data-act="sandbox"><span class="meta"><b>Sandbox</b><em>Shape your own site, pick a storm from 2-year to 25-year, and try every control.</em></span></button>' +
+      '<button type="button" class="site wide" data-act="guide"><span class="meta"><b>Field guide</b><em>All twelve controls: how each is built, where it goes, and the TxDOT sheet behind it.</em></span></button></div>' +
+      '<p class="foot">Game rules are simplified for play. Follow TxDOT and TCEQ requirements for real plans. Sources: <a href="rules-sources.md">rules-sources.md</a>. <button type="button" class="link" data-act="reset">Reset my progress</button></p>';
+    $('home').innerHTML = h;
+    requestAnimationFrame(thumbs);
+  }
+  function thumbs() {
+    Array.prototype.forEach.call(document.querySelectorAll('canvas[data-thumb]'), function (cv) {
+      var n = +cv.dataset.thumb, L = S.makeLevel(n), s = 148 / L.W, d = Math.min(2, window.devicePixelRatio || 1), dir = S.flowDirections(L).dir;
+      D.terrain(cv, L, { s: s, dpr: d, dir: dir, labels: false });
+      var cid = cv.dataset.caseThumb, ctl = cid ? C.caseControls(C.CASES.filter(function (q) { return q.id === cid; })[0], L.W) : (progress.stars[n] ? SOL.controlsFor(n, L.W) : []);
+      if (cid) { var c2 = cv.getContext('2d'); c2.setTransform(d, 0, 0, d, 0, 0); drawControls(c2, L, ctl, dir, { s: s, ox: 0, oy: 0 }, D.palette(), 1e9, null, true); }
+    });
+  }
 
-  // ---------- boot ----------
-  resize();
-  loadLevel(Math.min(S.LEVEL_COUNT, Math.max(1, +(location.hash.slice(1)) || 1)));
-  if (!location.hash) showLevels();
+  // ---------- drawing ----------
+  function ctlOpts(L, c, dir, v, pal, now) {
+    var W = L.W, o = { pal: pal, edge: P.edgeOf(c.tile, dir[c.tile], W), p: c.born ? Math.max(0.05, Math.min(1, (now - c.born) / 320)) : 1, age: c.age };
+    if (c.type === 'psd') { var pp = S.psdPath(L, dir, c.tile); if (pp) { var pts = [c.tile].concat(pp.path.filter(function (q) { return q !== c.tile; })); if (pp.outlet >= 0) pts.push(pp.outlet); o.pipe = pts.map(function (q) { return [v.ox + ((q % W) + 0.5) * v.s, v.oy + (((q / W) | 0) + 0.5) * v.s]; }); } }
+    return o;
+  }
+  function drawControls(c2, L, list, dir, v, pal, now, colorOf, small) {
+    var W = L.W, H = L.H, basin = {}, cur = {}, pass, k;
+    list.forEach(function (c) { if (c.type === 'basin') basin[c.tile] = (basin[c.tile] || 0) + 1; if (c.type === 'curtain') cur[c.tile] = true; });
+    for (pass = 0; pass < 2; pass++) for (k = 0; k < list.length; k++) {
+      var c = list[k]; if ((COVER[c.type] ? 0 : 1) !== pass) continue;
+      if (c.type === 'basin') { if (basin[c.tile] < 0) continue; }
+      var o = ctlOpts(L, c, dir, v, pal, now), x = v.ox + (c.tile % W) * v.s, y = v.oy + ((c.tile / W) | 0) * v.s;
+      if (x < -v.s * 8 || y < -v.s * 8 || x > vw + v.s * 8 && !small || y > vh + v.s * 8 && !small) continue;
+      if (c.type === 'basin') { o.count = basin[c.tile]; basin[c.tile] = -1; }
+      if (c.type === 'curtain') { o.links = [0, 1, 2, 3].map(function (d) { var xx = (c.tile % W) + P.DX[d], yy = ((c.tile / W) | 0) + P.DY[d]; if (xx < 0 || yy < 0 || xx >= W || yy >= H) return 0; var j = yy * W + xx, t = L.types[j]; return cur[j] || (t !== 'C' && t !== 'W') ? 1 : 0; }); }
+      if (colorOf) o.color = colorOf(c, k);
+      D.control(c2, c.type, x, y, v.s, o);
+    }
+  }
+  var last = 0;
+  function frame(now) {
+    requestAnimationFrame(frame);
+    var dt = Math.min(0.05, (now - last) / 1000 || 0); last = now;
+    if (!G.L || G.mode === 'home' || $('play').hidden) return;
+    if (G.phase === 'storm') stepStorm(dt);
+    var L = G.L, W = L.W, H = L.H, v = G.view, s = v.s, pal = D.palette(), i, k;
+    ensureLayer();
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, vw, vh);
+    var rv = Math.min(1, (now - (G.reveal || 0)) / 750), wiped = rv < 1;
+    if (wiped) { ctx.save(); ctx.beginPath(); ctx.rect(v.ox - 4, v.oy - 4, (W * s + 8) * (1 - Math.pow(1 - rv, 3)), H * s + 8); ctx.clip(); } // the sheet draws in from the left
+    ctx.imageSmoothingEnabled = true; ctx.drawImage(layer.cv, v.ox, v.oy, W * s, H * s);
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    var planning = G.phase === 'plan', storm = G.phase === 'storm', report = G.phase === 'report';
+    var sim = report || storm ? G.res.result : G.sim, K = report || storm ? G.res.result.intensity : G.readK;
+
+    // the drainage area of the spot under the mouse
+    var hi = G.hover >= 0 ? G.hover : G.pin;
+    if (G.lens.area && !storm && hi >= 0 && L.types[hi] !== 'C' && L.types[hi] !== 'W') {
+      var cat = P.catchment(sim.dir, hi, planning ? G.kids : null), inCat = {};
+      ctx.fillStyle = D.rgba(pal.blue, 0.2); cat.forEach(function (q) { inCat[q] = true; ctx.fillRect(tx(q), ty(q), s + 0.5, s + 0.5); });
+      ctx.strokeStyle = pal.blue; ctx.lineWidth = 1.6; ctx.beginPath();
+      cat.forEach(function (q) { var x = q % W, y = (q / W) | 0, X = tx(q), Y = ty(q);
+        if (y === 0 || !inCat[q - W]) { ctx.moveTo(X, Y); ctx.lineTo(X + s, Y); } if (y === H - 1 || !inCat[q + W]) { ctx.moveTo(X, Y + s); ctx.lineTo(X + s, Y + s); }
+        if (x === 0 || !inCat[q - 1]) { ctx.moveTo(X, Y); ctx.lineTo(X, Y + s); } if (x === W - 1 || !inCat[q + 1]) { ctx.moveTo(X + s, Y); ctx.lineTo(X + s, Y + s); } });
+      ctx.stroke();
+      var path = P.flowPath(sim.dir, hi); // and where it goes from here
+      if (path.length > 1) { ctx.setLineDash([2, 6]); ctx.lineWidth = 2.4; ctx.beginPath(); path.forEach(function (q, n) { var c = P.tileCentre(v, q, W); if (n) ctx.lineTo(c.x, c.y); else ctx.moveTo(c.x, c.y); }); ctx.stroke(); ctx.setLineDash([]); }
+    }
+    // flow arrows
+    if (G.lens.flow && !storm && s >= 12) {
+      var ph = (now / 1400) % 1;
+      for (i = 0; i < W * H; i++) { var j = sim.dir[i]; if (j < 0) continue; var t = L.types[i]; if (t === 'R' && sim.acc[i] < 3) continue;
+        var e = P.edgeOf(i, j, W), eff = sim.acc[i] * S.TILE_AC * K, col = eff > 5 ? pal.red : eff > 2 ? pal.yellow : pal.blue, big = Math.min(1, Math.sqrt(eff / 3));
+        var cx = tx(i) + s / 2, cy = ty(i) + s / 2, len = s * (0.16 + 0.16 * big), dx = P.DX[e], dy = P.DY[e];
+        ctx.strokeStyle = D.rgba(col, 0.2 + 0.7 * big); ctx.lineWidth = 0.9 + 1.7 * big;
+        D.arrow(ctx, cx - dx * len, cy - dy * len, cx + dx * len, cy + dy * len, s * (0.09 + 0.07 * big) + 1);
+        if (big > 0.5) { ctx.fillStyle = D.rgba(col, 0.9); D.dot(ctx, cx + dx * s * (ph - 0.5), cy + dy * s * (ph - 0.5), 1.4 + big); }
+      }
+    }
+    // controls
+    var evals = (report || storm) && G.res ? G.res.result.evals : null, list = report || storm ? G.shown.map(function (c, n) { return { type: c.type, tile: c.tile, age: c.age }; }) : G.controls.map(function (c) { return { type: c.type, tile: c.tile, age: G.round - (c.round || 0), born: c.born }; });
+    var failing = storm && G.st.t > G.st.dur * 0.38;
+    drawControls(ctx, L, list, G.dir0, v, pal, now, report ? function (c, n) { return evals[n].status === 'ok' ? pal.green : pal.red; } : failing ? function (c, n) { return evals[n].status === 'ok' ? null : pal.red; } : null);
+    if (failing && G.st.t < G.st.dur * 0.38 + 1.6) { var fa = (G.st.t - G.st.dur * 0.38) / 1.6; ctx.strokeStyle = D.rgba(pal.red, 1 - fa); ctx.lineWidth = 2.5;
+      G.shown.forEach(function (c, n) { if (evals[n].status !== 'ok' && !COVER[c.type]) D.ring(ctx, tx(c.tile) + s / 2, ty(c.tile) + s / 2, s * (0.4 + fa * 0.9)); });
+      if (!G.st.buzzed) { G.st.buzzed = true; if (G.shown.some(function (c, n) { return evals[n].status !== 'ok'; })) snd('buzz'); } }
+
+    // worked solution ghosts
+    if (G.sol) G.sol.steps.forEach(function (st, n) { if (n > G.sol.k) return; var cur = n === G.sol.k, pulse = cur ? 0.65 + 0.35 * Math.sin(now / 240) : 0.5;
+      ctx.save(); ctx.globalAlpha = pulse; drawControls(ctx, L, st.place.map(function (p) { return { type: p[0], tile: p[2] * W + p[1] }; }), G.dir0, v, pal, now, function () { return cur ? pal.yellow : pal.muted; }); ctx.restore(); });
+    // ghost under the mouse
+    if (planning && !G.sol && G.hover >= 0 && S.CONTROLS[G.tool] && !stroke) {
+      var why = blockReason(G.tool, G.hover), gx = tx(G.hover), gy = ty(G.hover);
+      if (!G.controls.some(function (c) { return c.tile === G.hover && c.type === G.tool; }) || G.tool === 'basin') {
+        var go = ctlOpts(L, { type: G.tool, tile: G.hover }, G.dir0, v, pal, now); go.ghost = true; if (why) go.color = pal.red; D.control(ctx, G.tool, gx, gy, s, go);
+      }
+      ctx.strokeStyle = D.rgba(why ? pal.red : pal.yellow, 0.9); ctx.lineWidth = 1.5; ctx.setLineDash([4, 4]); ctx.strokeRect(gx + 1, gy + 1, s - 2, s - 2); ctx.setLineDash([]);
+    } else if (planning && G.hover >= 0 && (G.tool === 'erase' || G.tool.indexOf('p:') === 0 || G.tool === 'raise' || G.tool === 'lower')) {
+      ctx.strokeStyle = G.tool === 'erase' ? pal.red : pal.yellow; ctx.lineWidth = 1.6; ctx.setLineDash([4, 4]); ctx.strokeRect(tx(G.hover) + 1, ty(G.hover) + 1, s - 2, s - 2); ctx.setLineDash([]);
+    } else if (G.pin >= 0 && !storm) { ctx.strokeStyle = pal.blue; ctx.lineWidth = 2; ctx.strokeRect(tx(G.pin) + 1, ty(G.pin) + 1, s - 2, s - 2); }
+    // hint
+    if (G.hintTiles && planning) G.hintTiles.forEach(function (q) { var a = 0.5 + 0.5 * Math.sin(now / 220); ctx.strokeStyle = D.rgba(pal.yellow, 0.4 + 0.6 * a); ctx.lineWidth = 2.5; D.ring(ctx, tx(q) + s / 2, ty(q) + s / 2, s * (0.62 + 0.12 * a)); });
+    // inspector flags
+    if (G.mode === 'case' && planning) Object.keys(G.flags).forEach(function (q) { q = +q; var X = tx(q), Y = ty(q); ctx.strokeStyle = pal.red; ctx.lineWidth = 2.4; D.ring(ctx, X + s / 2, Y + s / 2, s * 0.56); ctx.fillStyle = pal.red; ctx.beginPath(); ctx.moveTo(X + s * 0.78, Y - s * 0.3); ctx.lineTo(X + s * 1.2, Y - s * 0.12); ctx.lineTo(X + s * 0.78, Y + s * 0.06); ctx.closePath(); ctx.fill(); ctx.lineWidth = 2; D.poly(ctx, [X + s * 0.78, Y - s * 0.3, X + s * 0.78, Y + s * 0.3]); });
+
+    if (wiped) ctx.restore();
+    if (storm || (report && G.st)) drawStorm(now, pal, storm);
+    if (report && evals) { // verdict on every control
+      var worst = {};
+      G.shown.forEach(function (c, n) { var ok = evals[n].status === 'ok'; if (COVER[c.type] && ok) return; worst[c.tile] = worst[c.tile] === false ? false : ok; });
+      Object.keys(worst).forEach(function (q) { q = +q; D.badge(ctx, tx(q), ty(q), s, worst[q], pal, now); });
+      if (G.mode === 'case') Object.keys(G.flags).forEach(function (q) { q = +q; ctx.strokeStyle = D.rgba(pal.yellow, 0.9); ctx.lineWidth = 1.6; ctx.setLineDash([3, 4]); D.ring(ctx, tx(q) + s / 2, ty(q) + s / 2, s * 0.62); ctx.setLineDash([]); });
+      if (G.focus) G.focus.forEach(function (q) { var a = 0.5 + 0.5 * Math.sin(now / 200); ctx.strokeStyle = D.rgba(pal.yellow, 0.5 + 0.5 * a); ctx.lineWidth = 3; D.ring(ctx, tx(q) + s / 2, ty(q) + s / 2, s * (0.7 + 0.14 * a)); });
+    }
+  }
+  function drawStorm(now, pal, live) {
+    var st = G.st, res = G.res.result, L = G.L, W = L.W, v = G.view, s = v.s, i, k, wet = live ? Math.min(1, st.t / 1.6) : 0.28;
+    // runoff: every flow path lights up, wider where more water runs, browner where it carries sediment
+    ctx.setLineDash([s * 0.2, s * 0.16]); ctx.lineDashOffset = live ? -(st.t * s * 1.6) : 0;
+    for (i = 0; i < W * L.H; i++) { var j = res.dir[i]; if (j < 0) continue;
+      var big = Math.log(res.acc[i] + 1) / Math.LN2, tb = st.turb[i], a = P.tileCentre(v, i, W), b = P.tileCentre(v, j, W);
+      ctx.strokeStyle = D.rgba(tb > 0.5 ? pal.mud : tb > 0.18 ? pal.earth : pal.blue, wet * Math.min(0.9, 0.22 + 0.09 * big)); ctx.lineWidth = (0.8 + 0.62 * big) * Math.max(0.6, s / 34);
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
+    ctx.setLineDash([]); ctx.lineDashOffset = 0;
+    // what got away
+    for (k = 0; k < st.plumes.length; k++) { var pl = st.plumes[k], age = live ? st.t - pl.t : 3, X = v.ox + pl.x * s, Y = v.oy + pl.y * s;
+      if (pl.kind === 'creek') { ctx.fillStyle = D.rgba(pal.mud, Math.min(0.42, 0.1 + 0.012 * pl.n)); D.dot(ctx, X, Y, s * Math.min(0.62, 0.26 + 0.012 * pl.n)); }
+      else if (age < 1.2) { ctx.strokeStyle = D.rgba(pal.red, 1 - age / 1.2); ctx.lineWidth = 2; D.ring(ctx, X, Y, s * (0.15 + age * 0.5)); } }
+    // what the controls caught
+    ctx.fillStyle = pal.mud; for (k = 0; k < st.deps.length; k++) D.dot(ctx, v.ox + st.deps[k].x * s, v.oy + st.deps[k].y * s, Math.max(1.6, s * 0.06));
+    if (!live) return;
+    ctx.fillStyle = pal.orange; for (k = 0; k < st.parts.length; k++) { var p = wpos(st.parts[k], W); D.dot(ctx, v.ox + p.x * s, v.oy + p.y * s, Math.max(1.8, s * 0.07)); }
+    // rain and lightning
+    var rain = Math.min(1, st.t / 1.2) * Math.max(0, Math.min(1, (st.dur - st.t) / 1.5)), r = S.rng(Math.floor(now / 50) + 3), n = Math.round(110 * rain * res.intensity);
+    ctx.fillStyle = D.rgba(pal === D.PAL.dark ? '#0b1118' : '#51606b', 0.2 * rain); ctx.fillRect(0, 0, vw, vh);
+    ctx.strokeStyle = D.rgba(pal.ink, 0.5); ctx.lineWidth = 1.1; ctx.beginPath();
+    for (k = 0; k < n; k++) { var rx = r() * (vw + 80), ry = r() * vh, rl = 10 + r() * 12; ctx.moveTo(rx, ry); ctx.lineTo(rx - rl * 0.32, ry + rl); }
+    ctx.stroke();
+    if (st.flash > 0) { ctx.fillStyle = 'rgba(255,255,255,' + (st.flash * 0.3).toFixed(3) + ')'; ctx.fillRect(0, 0, vw, vh); }
+  }
+
+  // ---------- actions ----------
+  function act(a, el) {
+    if (a === 'close') closeOverlay();
+    else if (a === 'startplan') { closeOverlay(); if (G.n === 1 && !progress.tutDone) { progress.tutDone = true; save(); } C.SITES[G.n].intro.forEach(function (t) { progress.seen[t] = true; }); save(); }
+    else if (a === 'home') { closeOverlay(); showHome(); }
+    else if (a === 'guide') guide();
+    else if (a === 'sandbox') loadSandbox(false);
+    else if (a === 'sbnew') { loadSandbox(true); saveSandbox(); }
+    else if (a === 'brief') brief();
+    else if (a === 'undo') undo();
+    else if (a === 'clear') { if (!G.controls.length) return; G.history.push(snapshot()); G.controls = []; changed(); toast('Plan cleared. Undo brings it back.'); }
+    else if (a === 'rain') { if (G.phase === 'plan' && !G.sol && G.L && G.mode !== 'home') runStorm(); }
+    else if (a === 'skip') skipStorm();
+    else if (a === 'speed') { G.speed = G.speed === 1 ? 2 : G.speed === 2 ? 4 : 1; $('speedBtn').textContent = G.speed + '×'; }
+    else if (a === 'revise') backToPlan();
+    else if (a === 'replay') { G.replay = true; startStorm(); }
+    else if (a === 'restart') loadSite(G.n);
+    else if (a === 'next') loadSite(Math.min(S.LEVEL_COUNT, G.n + 1));
+    else if (a === 'solution') startSolution();
+    else if (a === 'solnext') { G.sol.k = Math.min(G.sol.steps.length - 1, G.sol.k + 1); renderSide(); }
+    else if (a === 'solprev') { G.sol.k = Math.max(0, G.sol.k - 1); renderSide(); }
+    else if (a === 'solbuild') buildSolution();
+    else if (a === 'solend') endSolution();
+    else if (a === 'retrycase') loadCase(G.kase.id);
+    else if (a === 'nextcase') { var nc = nextCase(); if (nc) loadCase(nc.id); }
+    else if (a === 'fixcase') loadSite(G.kase.level);
+    else if (a === 'hint') { var hs = G.L.hints || []; if (G.hintK >= hs.length) { startSolution(); return; } G.hintText = hs[G.hintK] + (G.hintK === hs.length - 1 ? ' (One more click on Hint opens a worked solution.)' : ''); G.hintK++; G.hintTiles = G.L.hintTiles || null; renderSide(); }
+    else if (a === 'reset') { open('<h2>Reset your progress?</h2><p class="lead">This clears your stars, best scores and rank on this device. Your sandbox site is kept.</p><div class="btns"><button type="button" data-act="close">Keep my progress</button><button type="button" class="primary danger" data-act="resetyes">Reset</button></div>'); }
+    else if (a === 'resetyes') { progress = C.normalize(null); save(); closeOverlay(); showHome(); }
+    else if (a === 'fit') fitView();
+    else if (a === 'zin') zoom(1.3); else if (a === 'zout') zoom(1 / 1.3);
+    else if (a === 'flow') toggleLens('flow'); else if (a === 'area') toggleLens('area');
+    void el;
+  }
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest('[data-act],[data-site],[data-case],[data-tool],[data-guide],[data-focus],[data-storm]'); if (!t) return;
+    if (t.dataset.act) act(t.dataset.act, t);
+    else if (t.dataset.site) loadSite(+t.dataset.site);
+    else if (t.dataset.case) loadCase(t.dataset.case);
+    else if (t.dataset.tool) { if (G.phase === 'plan' && !G.sol) selectTool(t.dataset.tool); }
+    else if (t.dataset.guide) guide(t.dataset.guide);
+    else if (t.dataset.storm) { var st = S.stormByKey(t.dataset.storm); G.L.stormKey = st.key; G.L.forecast = { label: st.label, intensity: st.intensity }; G.L.actual = { label: st.label, intensity: st.intensity }; G.readK = st.intensity; changed(); }
+    else if (t.dataset.focus != null) { var f = G.findings && G.findings[+t.dataset.focus]; if (f) { G.focus = f.tiles && f.tiles.length ? f.tiles : f.missing === 'exit' ? G.L.types.map(function (ty2, i) { return ty2 === 'A' ? i : -1; }).filter(function (i) { return i >= 0; }) : f.missing === 'curtain' ? G.L.types.map(function (ty2, i) { return ty2 === 'W' ? i : -1; }).filter(function (i) { return i >= 0; }) : []; if (G.focus.length && G.view.s > G.base.s * 1.05) centerOn(G.focus[0]); } }
+  });
+  document.addEventListener('change', function (e) {
+    if (e.target.dataset && e.target.dataset.miss) { if (e.target.checked) G.missing[e.target.dataset.miss] = true; else delete G.missing[e.target.dataset.miss]; renderSide(); }
+    else if (e.target.id === 'sbConcrete') { G.L.concrete = e.target.checked; changed(); }
+  });
+  $('overlay').addEventListener('click', function (e) { if (e.target === $('overlay')) closeOverlay(); });
+  $('tabSites').addEventListener('click', showHome);
+  $('tabGuide').addEventListener('click', function () { guide(); });
+  function soundLabel() { var m = Snd && Snd.isMuted(); $('tabSound').textContent = m ? 'Sound off' : 'Sound on'; $('tabSound').setAttribute('aria-pressed', m ? 'false' : 'true'); }
+  $('tabSound').addEventListener('click', function () { if (Snd) { Snd.setMuted(!Snd.isMuted()); soundLabel(); if (!Snd.isMuted()) snd('click'); } });
+  soundLabel();
+  window.addEventListener('resize', function () { resize(); layer.ok = false; scaleBar(); });
+  window.addEventListener('ht-theme', function () { layer.ok = false; if (G.mode === 'home') thumbs(); });
+  new MutationObserver(function () { layer.ok = false; if (G.mode === 'home') thumbs(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-ht-scheme'] });
+
+  // test / screenshot hooks
+  window.__swp3 = { G: G, site: loadSite, kase: loadCase, sandbox: loadSandbox, home: showHome, act: act, close: closeOverlay, tool: selectTool, guide: guide,
+    place: function (list) { list.forEach(function (p) { G.controls.push({ type: p[0], tile: p[2] * G.L.W + p[1], round: G.round }); }); changed(); },
+    solve: function () { G.controls = SOL.controlsFor(G.n, G.L.W).map(function (c) { return { type: c.type, tile: c.tile, round: 0 }; }); changed(); },
+    hover: function (x, y) { G.hover = y * G.L.W + x; renderSide(); }, flag: function (x, y) { G.flags[y * G.L.W + x] = true; renderSide(); }, stormTo: function (t) { var n = 0; while (G.phase === 'storm' && G.st.t < t && n++ < 4000) stepStorm(0.03); } };
+
+  showHome();
   requestAnimationFrame(frame);
-  window.__swp3 = G; // for debugging
 })();

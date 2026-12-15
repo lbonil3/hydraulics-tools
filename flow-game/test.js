@@ -168,9 +168,9 @@ t('suggest helper: returns the smallest pipe that is not overloaded', () => {
   const L = S.makeLevel(3), cs = SOL.build(L, SOL.solutionPlan(3)).map(c => c.type === 'pipe' ? Object.assign({}, c, { dia: 18 }) : c);
   const k = cs.findIndex(c => c.type === 'pipe'), d = S.suggest(L, cs, k); assert.ok(d >= 24, 'suggested ' + d);
 });
-// ---------- picking (shared swp3-game/pick.js) + flow art ----------
-const PK = require('../swp3-game/pick.js');
-global.SWP3Art = require('../swp3-game/art.js');
+// ---------- picking (iso-pick.js) + flow art ----------
+const PK = require('./iso-pick.js');
+global.SWP3Art = require('./iso-art.js');
 vm.runInThisContext(fs.readFileSync(path.join(__dirname, 'art.js'), 'utf8'));
 const FA = global.FlowArt;
 function qualityGeoms(L, q) { // same construction as game.js buildGeometry(L, q)

@@ -1,63 +1,71 @@
 <!doctype html>
-<html lang="en" data-own-theme data-ht-bare data-no-keys>
+<html lang="en" class="ht-chalk">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="theme-color" content="#3b2f22">
-  <title>SWP3 Designer – erosion &amp; sediment control game</title>
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#141518">
+  <title>SW3P Designer – erosion &amp; sediment control game</title>
+  <link rel="stylesheet" href="../home-btn.css">
+  <link rel="stylesheet" href="../ui/tokens.css"><link rel="stylesheet" href="../ui/tool.css"><link rel="stylesheet" href="../ui/chalk.css">
   <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="mobile.css">
-<link rel="stylesheet" href="../ui/tokens.css"><link rel="stylesheet" href="../ui/tool.css"><script src="../ui/shell.js"></script><script src="../ui/sense.js" defer></script>
+  <script src="../ui/shell.js"></script><script src="../ui/sense.js" defer></script>
 </head>
 <body>
-<header id="hud">
-  <a class="hbtn" href="../" aria-label="Back to Hydraulics Tools home">⌂</a>
-  <button type="button" class="hbtn" id="btnLevels" aria-label="Level select">☰</button>
-  <div class="hud-title"><b id="lvlName">SWP3 Designer</b><span id="lvlGoal"></span></div>
-  <button type="button" class="chip" id="forecastChip" aria-label="Storm forecast">☁ <span id="forecastLabel">2-yr</span></button>
-  <div class="chip money" aria-live="polite">$<span id="budgetLeft">0</span></div>
-  <button type="button" class="hbtn" id="muteBtn" aria-label="Sound on" aria-pressed="false">🔊</button>
+<header>
+  <a class="homebtn" href="../" aria-label="Back to Hydraulics Tools home">&#8592; Home</a>
+  <h1>SW3P Designer</h1>
+  <span id="crumb">Keep the sediment on site</span>
+  <span class="tabs">
+    <button type="button" id="tabSites" class="on">Sites</button>
+    <button type="button" id="tabGuide">Field guide</button>
+    <button type="button" id="tabSound" aria-pressed="true">Sound on</button>
+  </span>
 </header>
 
-<main id="stage">
-  <canvas id="view" aria-label="Isometric construction site. Tap a tile to place the selected control. Drag to pan."></canvas>
-  <div class="zoom">
-    <button type="button" id="zoomIn" aria-label="Zoom in">+</button>
-    <button type="button" id="zoomOut" aria-label="Zoom out">−</button>
-    <button type="button" id="flowView" aria-label="Toggle flow view" title="Flow view (F)">≋</button>
-    <button type="button" id="hintBtn" aria-label="Hint" title="Hint (H)">💡</button>
-  </div>
-  <div id="tileTip" class="tiletip hidden" aria-live="polite"></div>
-  <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <div id="banner" class="banner hidden"></div>
-  <div id="tileInfo" class="tileinfo hidden"></div>
-  <div id="stormHud" class="stormhud hidden">
-    <span id="stormLabel">Storm</span>
-    <button type="button" id="speedBtn">1×</button>
-    <button type="button" id="skipBtn">Skip ▶▶</button>
-  </div>
+<main id="app">
+  <section id="home" class="home" aria-label="Choose a site"></section>
+
+  <section id="play" class="play" hidden>
+    <aside id="toolbox" aria-label="Tools"></aside>
+    <div id="board">
+      <canvas id="view" aria-label="Site plan. Pick a control on the left, then click or drag on the plan to build it."></canvas>
+      <div class="lens" role="group" aria-label="View">
+        <button type="button" id="lensFlow" class="on" data-act="flow" title="Flow arrows (F)">Flow arrows</button>
+        <button type="button" id="lensArea" class="on" data-act="area" title="Drainage area under the mouse (D)">Drainage area</button>
+        <span class="sep"></span>
+        <button type="button" data-act="zout" aria-label="Zoom out" title="Zoom out (-)">&minus;</button>
+        <button type="button" data-act="fit" title="Fit the whole site (0)">Fit</button>
+        <button type="button" data-act="zin" aria-label="Zoom in" title="Zoom in (+)">+</button>
+      </div>
+      <div class="sheet" aria-hidden="true">
+        <svg class="north" viewBox="0 0 28 40"><path d="M14 36V6m-7 9l7-9 7 9"/><text x="14" y="39.500" text-anchor="middle"></text></svg>
+        <span class="n">N</span>
+        <div class="scale"><i id="scalebar"></i><span>100 ft · each square is 50 ft</span></div>
+      </div>
+      <div class="legend" aria-hidden="true"><span><i class="a b"></i>water runs this way</span><span><i class="a y"></i>over 2 ac</span><span><i class="a r"></i>over 5 ac</span></div>
+      <div id="tip" class="tip" hidden></div>
+      <div id="stormHud" class="stormhud" hidden>
+        <div class="top"><b id="stormName">Storm</b><span class="tally"><i class="ok"></i>caught <b id="stormCaught">0</b><i class="bad"></i>lost <b id="stormLost">0</b></span></div>
+        <div class="bar"><i id="stormBar"></i></div>
+        <div class="row"><button type="button" id="speedBtn" data-act="speed">1×</button><button type="button" data-act="skip">Skip to the report</button></div>
+      </div>
+      <div id="banner" class="banner" hidden></div>
+      <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    </div>
+    <aside id="side" aria-live="polite"></aside>
+  </section>
 </main>
 
-<section id="infoCard" class="infocard hidden" aria-live="polite"></section>
-
-<nav id="toolbar" aria-label="Build tools">
-  <div class="tools" id="tools"></div>
-  <div class="actions">
-    <button type="button" id="undoBtn" class="act" aria-label="Undo">↶<small>Undo</small></button>
-    <button type="button" id="runBtn" class="run">🌧 Rain Check</button>
-  </div>
-</nav>
-
-<div id="overlay" class="overlay hidden" role="dialog" aria-modal="true"><div class="panel" id="panel"></div></div>
-
-<footer class="foot">Game rules are simplified for play; follow TxDOT/TCEQ requirements for real plans. Sources: <a href="rules-sources.md">rules-sources.md</a></footer>
+<div id="overlay" class="overlay" role="dialog" aria-modal="true" hidden><div class="panel" id="panel"></div></div>
 
 <script src="sim.js"></script>
-<script src="pick.js"></script>
-<script src="art.js"></script>
-<script src="sound.js"></script>
+<script src="plan.js"></script>
+<script src="campaign.js"></script>
 <script src="solutions.js"></script>
+<script src="sound.js"></script>
+<script src="draw.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

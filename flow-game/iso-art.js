@@ -1,4 +1,4 @@
-/* SWP3 Designer - programmatic pixel art (no external assets). Terrain is rasterized per pixel into an
+/* Isometric engine base (formerly swp3-game/art.js, still exported as SWP3Art) - programmatic pixel art (no external assets). Terrain is rasterized per pixel into an
  * ImageData (dithered 4-tone ramps, AO on walls); sprites are drawn with fillRect at 1 art pixel = 1 buffer px.
  * Geometry MUST match pick.js: top diamond |dx|/(TW/2) + |dy-TH/2|/(TH/2) <= 1, walls drop z+BASE px. */
 (function (root) {

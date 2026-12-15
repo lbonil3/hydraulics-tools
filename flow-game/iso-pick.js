@@ -1,4 +1,4 @@
-// SWP3 Designer: pure screen -> tile picking (node-testable, no DOM).
+// Isometric engine (formerly in swp3-game): pure screen -> tile picking (node-testable, no DOM).
 (function (root) {
   'use strict';
   // Client (CSS px) -> terrain-buffer px, mirroring the exact blit transform in game.js:

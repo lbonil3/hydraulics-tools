@@ -98,7 +98,7 @@
       L.tip = 'Silt fence works for sheet flow on small drainage areas. TxDOT EC(1)-16: not recommended for more than 2 acres.';
       L.tutorial = true;
       L.lesson = 'Silt fence catches SHEET flow: put it along the contour at the downstream edge of the disturbed area.';
-      L.hints = ['Water runs south (down the screen). Where does it leave the brown pad?', 'A row of silt fence along the bottom row of the pad, plus a construction exit on the orange access tile.'];
+      L.hints = ['Water runs south, down the sheet: follow the flow arrows. Where does it leave the bare soil?', 'A row of silt fence along the bottom row of the pad, plus a construction exit on the truck access.'];
       L.hintTiles = [14 * W + 9];
     } else if (n === 2) {
       // Site slopes east (4%) toward a roadside ditch running south at 1.5%. Road east of ditch.
@@ -113,7 +113,7 @@
       L.forecast = { label: '2-yr storm', intensity: 1.0 }; L.actual = { label: '2-yr storm', intensity: 1.0 };
       L.goal = 'The pad drains to a roadside ditch. Space rock filter dams so the ditch holds the sediment.';
       L.lesson = 'Concentrated flow in a ditch needs rock filter dams, spaced so each pool reaches the next dam: spacing = 18 in. ÷ ditch slope.';
-      L.hints = ['Inspect a ditch tile: its slope sets the dam spacing.', 'A rock filter dam every 2 tiles down the ditch (100 ft at 1.5%), plus a construction exit.'];
+      L.hints = ['Move over the ditch: its slope sets the dam spacing, shown in the reading on the right.', 'A rock filter dam every 2 squares down the ditch (100 ft at 1.5%), plus a construction exit.'];
       L.hintTiles = [9 * W + 15];
       L.tip = 'Rock filter dam spacing depends on ditch slope: spacing = dam height / slope (game rule: top of the downstream dam level with the toe of the upstream dam).';
     } else if (n >= 4) {
@@ -139,7 +139,7 @@
       L.forecast = { label: '2-yr storm', intensity: 1.0 }; L.actual = { label: '10-yr storm', intensity: 1.5 };
       L.goal = 'Protect the inlet and the creek. Flow collects in the east swale. There is a concrete pour: plan a washout.';
       L.lesson = 'Size controls for the storm you might get: the forecast says 2-yr, but a bigger storm pushes drainage areas past the silt fence (2 ac) and inlet (5 ac) limits.';
-      L.hints = ['Inspect the bottom of the east swale: how many acres in a 10-yr storm?', 'Fence row along the toe of the pad except the swale, one fence high in the swale (or a basin at its toe), inlet protection, exit and washout.'];
+      L.hints = ['Move over the bottom of the east swale and read the acres. A 10-yr storm counts as 1.5 times that.', 'Fence row along the toe of the pad except the swale, one fence high in the swale (or a basin at its toe), inlet protection, exit and washout.'];
       L.hintTiles = [12 * W + 16];
       L.tip = 'TxDOT sheets size these controls with a 2-yr storm. Bigger storms load every device harder: a fence where the swale collects flow is over 2 ac in a 10-yr storm. Split the flow upslope with more fences, or catch it in a sediment basin (3,600 cf/ac).';
     }
@@ -159,9 +159,9 @@
       L.name = 'Phased pad + haul road'; L.budget = 13000;
       L.forecast = { label: '2-yr storm', intensity: 1.0 }; L.actual = { label: '5-yr storm', intensity: 1.25 };
       L.goal = 'The pad sits on a ridge: runoff leaves on two sides. Trucks use the haul road; a slab pour needs a washout.';
-      L.lesson = 'Find where sheet flow actually leaves the site (flow view ≋) and put perimeter silt fence across it, on every downslope side. Stabilize the truck exit and site the washout 50 ft from water.';
-      L.tip = 'Sheet flow goes downhill, not "to the bottom of the screen". On a ridge the downslope perimeter is both sides (TxDOT EC(1)-16: along the contour at the downstream perimeter).';
-      L.hints = ['Turn on flow view ≋: arrows on the pad point west AND east.', 'Silt fence along both the west and east edges of the pad, plus a construction exit on the haul road and a washout.'];
+      L.lesson = 'Follow the flow arrows to where sheet flow actually leaves the site and put perimeter silt fence across it, on every downslope side. Stabilize the truck exit and site the washout 50 ft from water.';
+      L.tip = 'Sheet flow goes downhill, not "to the bottom of the sheet". On a ridge the downslope perimeter is both sides (TxDOT EC(1)-16: along the contour at the downstream perimeter).';
+      L.hints = ['Look at the flow arrows: on the pad they point west AND east.', 'Silt fence along both the west and east edges of the pad, plus a construction exit on the haul road and a washout.'];
       L.hintTiles = [3 * W + 2, 3 * W + 17];
     } else if (n === 5) {
       // Highway cut slope (8%) draining east into a roadside ditch: 1.5% upper reach, 3% middle reach, 7% steep reach.
@@ -182,7 +182,7 @@
       L.goal = 'A fresh highway cut drains into a new roadside ditch that gets steeper downhill. Hold the sediment in the ditch.';
       L.lesson = 'Rock filter dam spacing = dam height ÷ ditch slope: about 100 ft on the 1.4% reach, 50 ft on the 2.8% reach. On the 7% reach the flow is too fast for rock dams (they wash out), so trap the sediment upslope with silt fence on the cut instead.';
       L.tip = 'TxDOT EC(2)-16: Type 1 dams are not for high-velocity flow (~8 ft/s). Game rule: dams wash out above 6% ditch slope.';
-      L.hints = ['The ditch changes slope twice. Tap ditch tiles with Inspect to read the slope.', 'Rock dams every 2 tiles on the 1.5% reach, every tile on the 3% reach, none on the 7% reach; silt fence on the cut slope above the steep reach.'];
+      L.hints = ['The ditch changes slope twice. Move down the ditch and watch the slope in the reading on the right.', 'Rock dams every 2 squares on the 1.5% reach, every square on the 3% reach, none on the 7% reach; silt fence on the cut slope above the steep reach.'];
       L.hintTiles = [7 * W + 13, 15 * W + 13];
     } else if (n === 6) {
       // Urban corridor: pad slopes south to a street; the curb gutter runs to three inlets (big middle catchment).
@@ -205,7 +205,7 @@
       L.goal = 'Three curb inlets drain the street. One of them collects far more than the others.';
       L.lesson = 'Inlet protection is the last line of defense and only works up to about 5 acres (TxDOT EC(9)-16). Check each inlet\u2019s drainage area; where it is too big, control the sediment at the source (silt fence on the pad) instead of relying on the inlet.';
       L.tip = 'Inlet logs bypass when the drainage area is too big. Trap sediment upstream so less reaches the gutter.';
-      L.hints = ['Inspect each inlet: one drains well over 5 ac in the surprise 10-yr storm.', 'Silt fence across the bottom of the pad above the big inlet (or the whole pad), inlet protection only where the area is small, and a construction exit.'];
+      L.hints = ['Move over each inlet and read the acres: one drains well over 5 ac once a 10-yr storm multiplies it by 1.5.', 'Silt fence across the bottom of the pad above the big inlet (or the whole pad), inlet protection only where the area is small, and a construction exit.'];
       L.hintTiles = [11 * W + 10];
     } else if (n === 7) {
       // Large 14.5 ac pad: sheet flow south to a creek, except a central swale that concentrates flow.
@@ -222,8 +222,8 @@
       L.forecast = { label: '2-yr storm', intensity: 1.0 }; L.actual = { label: '5-yr storm', intensity: 1.25 };
       L.goal = 'Over 10 acres disturbed at once above a creek. A central swale concentrates flow. TxDOT requires a sediment basin.';
       L.lesson = 'With 10+ acres disturbed, Item 506 requires a sediment basin with 3,600 cf per acre drained. Size it: acres × 3,600 cf, then stack basin blocks (10,800 cf each) on the swale outlet until it holds that. Sheet flow elsewhere still gets perimeter silt fence.';
-      L.tip = 'Basin size = 3,600 cf × drainage acres (TxDOT Item 506). Each basin block holds 10,800 cf; place more blocks on the same tile to add storage. Size for the storm you might get, not just the forecast.';
-      L.hints = ['Inspect the bottom of the central swale: how many acres, and how many cubic feet at 3,600 cf/ac?', 'Two basin blocks stacked on the swale outlet, silt fence along the bottom of the pad everywhere else, and a construction exit.'];
+      L.tip = 'Basin size = 3,600 cf × drainage acres (TxDOT Item 506). Each basin block holds 10,800 cf; place more blocks on the same square to add storage. Size for the storm you might get, not just the forecast.';
+      L.hints = ['Move over the bottom of the central swale: how many acres, and how many cubic feet at 3,600 cf/ac?', 'Basin blocks stacked on the swale outlet until they hold that volume, silt fence along the bottom of the pad everywhere else, and a construction exit.'];
       L.hintTiles = [16 * W + 9];
     } else if (n === 8) {
       // Highway fill above a creek: clean run-on from the hill, a V-graded pad draining to its centre,
@@ -246,8 +246,8 @@
       L.forecast = { label: '2-yr storm', intensity: 1.0 }; L.actual = { label: '5-yr storm', intensity: 1.25 };
       L.goal = 'A new highway fill drops straight into a creek. Keep the hillside run-on off the pad, get the pad water down the slope without a gully, and protect the steep face.';
       L.lesson = 'Three tools for steep ground: a diversion dike keeps clean run-on off the work (EC(4), 5 ac max), a pipe slope drain carries concentrated flow down the slope onto a riprap apron (EC(7), 5 ac max), and a soil retention blanket holds seed on a slope steeper than 3:1 (Item 169 Type C/D).';
-      L.tip = 'Inspect the pad low point: with the hillside draining onto it the pipe drain sees more than 5 ac. Dikes on the grass above the pad cut that down. Seed alone washes off a slope steeper than 3:1.';
-      L.hints = ['Water from the grass hill runs onto the pad and to its centre, then pours down the steep fill. Inspect the centre of the pad edge.', 'Diversion dikes along the grass row just above the pad, a pipe slope drain at the pad edge low point with a riprap apron at its outlet on the bench, and blankets (with seed) on the slope face.'];
+      L.tip = 'Read the pad low point: with the hillside draining onto it the pipe drain sees more than 5 ac. Dikes on the grass above the pad cut that down. Seed alone washes off a slope steeper than 3:1.';
+      L.hints = ['Water from the grass hill runs onto the pad and to its centre, then pours down the steep fill. Read the centre of the pad edge.', 'Diversion dikes along the grass row just above the pad, a pipe slope drain at the pad edge low point with a riprap apron at its outlet on the bench, and blankets (with seed) on the slope face.'];
       L.hintTiles = [9 * W + 10];
     } else if (n === 9) {
       // Outfall construction in a quiet cove off a fast creek. In-water work tiles (W) muddy the water directly.
@@ -270,8 +270,8 @@
       L.forecast = { label: '2-yr storm', intensity: 1.0 }; L.actual = { label: '2-yr storm', intensity: 1.0 };
       L.goal = 'Build a new outfall where the cove meets the bank. The work stirs up the bed right in the water, where silt fence cannot help. Contain the plume.';
       L.lesson = 'In-water work needs a floating turbidity curtain: anchored, ends tied to the bank so it fully encloses the work, deployed BEFORE work starts, and only where the current is slow and the skirt reaches near the bottom (TxDOT SS5129).';
-      L.tip = 'Inspect the water: the cove is slow (under 1 ft/s), the main channel runs about 6.5 ft/s, and the mouth of the cove has a 8-9 ft deep hole.';
-      L.hints = ['The muddy tiles at the shore are in-water work. Inspect the cove and the channel: depth and current matter for a curtain.', 'Ring the work tiles with curtains on the slow, shallow water next to them (or close off the whole cove one row out), plus silt fence on the shore if the pad still drains outside the ring, and a construction exit.'];
+      L.tip = 'Read the water: the cove is slow (under 1 ft/s), the main channel runs about 6.5 ft/s, and the mouth of the cove has a 8-9 ft deep hole.';
+      L.hints = ['The red-boxed squares at the shore are in-water work. Move over the cove and the channel: depth and current matter for a curtain.', 'Ring the work squares with curtains on the slow, shallow water next to them (or close off the whole cove one row out), plus silt fence on the shore if the pad still drains outside the ring, and a construction exit.'];
       L.hintTiles = [8 * W + 8];
     }
   }
@@ -389,7 +389,7 @@
       if (c.type !== 'dike') return;
       var i = c.tile, ty = L.types[i], effAc = acc[i] * TILE_AC * intensity, r = { status: 'ok', trap: 0, reason: '' };
       if (ty !== 'G') { r.status = 'wasted'; r.reason = ty === 'S' || ty === 'A' ? 'A diversion dike here would divert dirty runoff off site. Put dikes on the clean ground above the work to keep run-on out (TxDOT EC(4)-16).' : 'Dikes go on open ground, not in a ditch, road, inlet or creek.'; }
-      else if (f.dir[i] < 0 || acc[i] < 2) { r.status = 'wasted'; r.reason = 'No upslope runoff reaches this tile to divert.'; }
+      else if (f.dir[i] < 0 || acc[i] < 2) { r.status = 'wasted'; r.reason = 'No upslope runoff reaches this square to divert.'; }
       else if (effAc > RULES.dikeMaxAc) { r.status = 'overtopped'; r.reason = effAc.toFixed(1) + ' ac drains to this dike; TxDOT EC(4)-16 limits a dike to 5 ac. It overtopped.'; }
       else { r.reason = 'Diverts ' + effAc.toFixed(2) + ' ac of clean run-on around the site to a stabilized outlet (TxDOT EC(4)-16).'; r.diverted = effAc; dir[i] = -1; sink[i] = 'offsite'; any = true; }
       dev[k] = r;
@@ -444,7 +444,7 @@
         else if (effAc > RULES.inletMaxAc) { r.status = 'overtopped'; r.trap = RULES.inletOverTrap; r.reason = 'Drainage area ' + effAc.toFixed(1) + ' ac exceeds the 5 ac log-trap guideline (TxDOT EC(9)-16); flow bypassed.'; }
         else { r.trap = RULES.inletTrap; r.reason = 'Inlet protected (' + effAc.toFixed(1) + ' ac).'; }
       } else if (c.type === 'exit') {
-        if (ty !== 'A') { r.status = 'wasted'; r.reason = 'Construction exits go where trucks leave the site (marked access tile).'; }
+        if (ty !== 'A') { r.status = 'wasted'; r.reason = 'Construction exits go where trucks leave the site (marked access square).'; }
         else r.reason = 'Trucks leave clean; no mud tracked onto the road.';
       } else if (c.type === 'seed') {
         if (ty !== 'S' && ty !== 'A') { r.status = 'wasted'; r.reason = 'Only bare disturbed soil needs temporary seeding.'; }
@@ -452,12 +452,12 @@
         else { r.factor = seedFactorFor(c.age); r.reason = 'Seed + mulch: erosion at ' + Math.round(r.factor * 100) + '% of bare soil' + (r.factor > RULES.seedFactor ? ' (still growing in; full cover after 2 storms).' : ' (grown in).'); }
       } else if (c.type === 'blanket') {
         var sl = slopeOf(L, dir, i);
-        if (ty !== 'S') { r.status = 'wasted'; r.reason = ty === 'A' ? 'Trucks would tear a blanket up on the access tile.' : 'Blankets go on bare disturbed soil.'; }
+        if (ty !== 'S') { r.status = 'wasted'; r.reason = ty === 'A' ? 'Trucks would tear a blanket up on the access square.' : 'Blankets go on bare disturbed soil.'; }
         else { r.factor = RULES.blanketFactor; r.reason = 'Soil retention blanket on a ' + Math.round(sl * 100) + '% slope: TxDOT Item 169 Class 1 ' + (sl > RULES.steepSlope ? 'Type C/D (steeper than 3:1)' : 'Type A/B (3:1 or flatter; seeding alone may be enough here)') + '. Place within 24 hr of seeding.'; }
       } else if (c.type === 'psd') {
         var pp = psdPath(L, dir, i), dia = psdSize(effAc);
         if (ty === 'C' || ty === 'R' || ty === 'I' || ty === 'D') { r.status = 'wasted'; r.reason = 'Put the pipe slope drain inlet at the top of the slope.'; }
-        else if (!pp) { r.status = 'wasted'; r.reason = 'No slope steeper than 3:1 below this tile; a pipe slope drain carries flow DOWN a steep slope.'; }
+        else if (!pp) { r.status = 'wasted'; r.reason = 'No slope steeper than 3:1 below this square; a pipe slope drain carries flow DOWN a steep slope.'; }
         else if (effAc < RULES.gullyMinAc) { r.status = 'wasted'; r.reason = 'Only ' + effAc.toFixed(2) + ' ac reaches here: no concentrated flow to carry.'; }
         else if (!dia) { r.status = 'overtopped'; r.reason = effAc.toFixed(1) + ' ac' + (intensity > 1 ? ' (storm-adjusted)' : '') + ' drains here. TxDOT EC(7)-16 limits a pipe slope drain to 5 ac (30 in. pipe); the dike entrance overtopped and the slope gullied. Divert clean run-on first.'; }
         else {
@@ -486,7 +486,7 @@
         if (ty === 'C') { r.status = 'violation'; r.reason = 'A basin cannot be dug in the creek (game rule; in-stream work needs a permit).'; }
         else if (ty === 'R' || ty === 'I') { r.status = 'wasted'; r.reason = 'A basin cannot go on the road or inlet.'; }
         else if (effAc < RULES.basinMinAc) { r.status = 'wasted'; r.trap = RULES.basinTrap; r.reason = 'Not a low point: only ' + effAc.toFixed(2) + ' ac drains here. Put basins where flow collects (game rule: at least ' + RULES.basinMinAc + ' ac).'; }
-        else if (blocks > RULES.basinMaxStack) { r.status = 'wasted'; r.reason = 'Game rule: at most ' + RULES.basinMaxStack + ' basin blocks on one tile.'; }
+        else if (blocks > RULES.basinMaxStack) { r.status = 'wasted'; r.reason = 'Game rule: at most ' + RULES.basinMaxStack + ' basin blocks on one square.'; }
         else if (need > cap) { r.status = 'undersized'; r.trap = k === first ? RULES.basinOverTrap : 0; r.reason = effAc.toFixed(1) + ' ac' + (intensity > 1 ? ' (storm-adjusted)' : '') + ' x 3,600 cf/ac = ' + Math.round(need).toLocaleString() + ' cf needed; ' + blocks + ' block' + (blocks > 1 ? 's hold ' : ' holds ') + cap.toLocaleString() + ' cf and overtopped (TxDOT Item 506 sizing). Stack more blocks here.'; }
         else { r.trap = k === first ? RULES.basinTrap : 0; r.reason = 'Basin sized OK: ' + Math.round(need).toLocaleString() + ' cf needed of ' + cap.toLocaleString() + ' cf in ' + blocks + ' block' + (blocks > 1 ? 's' : '') + ' (3,600 cf/ac, TxDOT Item 506).'; }
       } else if (c.type === 'washout') {
@@ -530,7 +530,7 @@
       if (!touched[j]) { e.status = 'wasted'; e.reason = 'Afloat, but not part of the line around the in-water work.'; return; }
       if (escape) { e.status = 'violation'; e.reason = 'The curtain line has a gap: turbid water from the in-water work reaches open water. TxDOT SS5129: secure the ends at the bank so the barrier fully encloses the work area.'; return; }
       if (e.late) { e.status = 'late'; e.trap = 0; e.reason = 'Deployed after in-water work had already started. TxDOT SS5129: place the barrier before any work that could affect the area. Restart the level and deploy it first.'; return; }
-      e.reason += ' Encloses ' + cnt + ' water tile' + (cnt > 1 ? 's' : '') + ' around the work (TxDOT SS5129).';
+      e.reason += ' Encloses ' + cnt + ' water square' + (cnt > 1 ? 's' : '') + ' around the work (TxDOT SS5129).';
     });
     return { inside: inside, escape: escape, k: ks.length ? ks[0] : -1, trap: escape || !ks.length ? 0 : late ? RULES.curtainLateTrap : RULES.curtainTrap, count: cnt };
   }

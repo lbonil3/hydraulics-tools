@@ -1,5 +1,5 @@
-/* Storm Designer - procedural isometric pixel art (no image files). Terrain raster modeled on swp3-game/art.js
- * (same diamond geometry as swp3-game/pick.js); sprites use the shared SWP3Art helpers (rect/fine/shadow/at). */
+/* Storm Designer - procedural isometric pixel art (no image files). Terrain raster modeled on iso-art.js
+ * (same diamond geometry as iso-pick.js); sprites use the shared SWP3Art helpers (rect/fine/shadow/at). */
 (function (root) {
   'use strict';
   var B = root.SWP3Art, TW = B.TW, TH = B.TH, r = B.rect, fd = B.fine, at = B.at, hash = B.hash;

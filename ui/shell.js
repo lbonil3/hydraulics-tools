@@ -27,7 +27,7 @@
     { group: 'Estimating', name: 'Project Tracker', href: 'pm/', desc: 'Private PSE tracker', keys: 'pm project tracker pse sheets status' },
     { group: 'Pursuits & compliance', name: 'SWP3 Builder', href: 'swp3-builder/', desc: 'Summary sheet and erosion control guide', keys: 'swp3 stormwater erosion sediment summary' },
     { group: 'Pursuits & compliance', name: 'TxDOT Precertification', href: 'precert/', desc: 'Work categories, write-ups, CCIS checklist', keys: 'precert precertification ccis category' },
-    { group: 'Pursuits & compliance', name: 'SWP3 Designer (Game)', href: 'swp3-game/', desc: 'Keep sediment on site', keys: 'game swp3 sediment isometric' },
+    { group: 'Pursuits & compliance', name: 'SWP3 Designer (Game)', href: 'swp3-game/', desc: 'Keep sediment on site', keys: 'game swp3 sw3p sediment erosion silt fence storm inspector' },
     { group: 'Pursuits & compliance', name: 'Storm Designer (Game)', href: 'flow-game/', desc: 'Design storm drainage that works', keys: 'game storm drainage isometric' }
   ];
   window.HTTools = TOOLS;
