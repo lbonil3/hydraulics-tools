@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en" class="ht-chalk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1f4e79">
+<title>Pipe Size – storm drain pipe sizing from flow</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="../home-btn.css">
+<link rel="stylesheet" href="../ui/tokens.css"><link rel="stylesheet" href="../ui/tool.css"><link rel="stylesheet" href="../ui/chalk.css"><script src="../ui/shell.js"></script><script src="../ui/chalk.js"></script><script src="../ui/sense.js" defer></script>
+</head>
+<body>
+<header>
+  <a class="homebtn" href="../" aria-label="Back to Hydraulics Tools home">&#8592; Home</a>
+  <h1>Pipe Size</h1>
+  <span>Type each storm drain run's design flow and slope. Each run gets the smallest standard pipe that carries it without pressure flow (Manning), checked against TxDOT HDM Ch. 10: 18 in minimum, 3 to about 12 ft/s, and no larger pipe into a smaller one.</span>
+</header>
+<main>
+<aside id="form">
+  <fieldset>
+    <legend>Pipe</legend>
+    <div class="f"><label><span>Material</span><select id="mat"></select></label></div>
+    <div class="f"><label><span>Manning's n</span><input id="n" type="number" step="0.001" min="0.008" max="0.05"></label><div class="note" id="nNote"></div></div>
+    <div class="f"><label><span>Smallest pipe allowed</span><select id="minIn"></select></label><div class="note">TxDOT minimum for trunk lines and laterals is 18 in; some designers use 24 in.</div></div>
+    <div class="f"><label><span>Fill pipe up to</span><select id="maxRatio"><option value="1">Just full (100%)</option><option value="0.9">90% of diameter</option><option value="0.8">80% of diameter</option></select></label><div class="note">TxDOT designs storm drains for non-pressure flow, so the design flow has to fit with the water at or below this depth.</div></div>
+    <div class="f"><label class="chk"><input id="skipOdd" type="checkbox"> <span>Skip 21, 27 and 33 in (rarely bid)</span></label></div>
+    <div class="f"><label class="chk"><input id="noShrink" type="checkbox"> <span>Never get smaller downstream</span></label><div class="note">A run is made at least as big as every run that flows into it. Fill in "Flows into" to use this.</div></div>
+  </fieldset>
+  <fieldset>
+    <legend>Velocity limits</legend>
+    <div class="f"><label><span>Lowest (ft/s)</span><input id="vMin" type="number" step="0.5" min="0"></label></div>
+    <div class="f"><label><span>Highest (ft/s)</span><input id="vMax" type="number" step="0.5" min="1"></label></div>
+    <div class="note">TxDOT: no less than 3 ft/s, so sediment does not settle, and no more than about 12 ft/s, so joints are not damaged. Checked at the design flow.</div>
+  </fieldset>
+  <div class="tools-row">
+    <button type="button" id="example">Load example</button>
+    <button type="button" id="clear" class="danger">Clear runs</button>
+  </div>
+</aside>
+<section id="out">
+  <div class="card">
+    <h3>Pipe runs <small>Click a run to see its details below. Saved on this device.</small></h3>
+    <div class="wrap"><table id="runs"></table></div>
+    <div class="row-btns"><button type="button" id="add" class="add">+ Add run</button><span id="totals"></span></div>
+  </div>
+  <h2 id="selTitle" class="sel-title"></h2>
+  <div id="summary"></div>
+  <div class="split">
+    <div class="card"><h3>Cross section at the design flow</h3><svg id="xs" viewBox="0 0 360 300" role="img" aria-label="Pipe cross section with the water depth"></svg></div>
+    <div class="card grow"><h3>What each size can carry at this slope</h3><svg id="chart" viewBox="0 0 640 300" role="img" aria-label="Bar chart of pipe capacity by size"></svg></div>
+  </div>
+  <div class="card"><h3>Every standard size for this run</h3><div class="wrap" id="sizes"></div></div>
+  <div class="card"><h3>Step by step</h3><div id="explain"></div></div>
+  <div class="card cite" id="refs"></div>
+</section>
+</main>
+<script src="calc.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

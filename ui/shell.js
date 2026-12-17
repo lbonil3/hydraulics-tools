@@ -18,6 +18,7 @@
     { group: 'Design', name: 'Essence of Hydraulics', href: 'essence/', desc: 'Narrated chalkboard lessons for every topic', keys: 'essence university course lesson video tutorial learn narrated hydrology hydraulics culvert bridge scour floodway' },
     { group: 'Design', name: 'Tc Studio', href: 'rational/', desc: 'Rational peak flow and time of concentration', keys: 'tc rational peak flow hydrology idf' },
     { group: 'Design', name: 'Drainage Studio', href: 'drainage/', desc: 'Gutter spread, inlets and spacing', keys: 'inlet gutter spread hec-22 curb grate sag' },
+    { group: 'Design', name: 'Pipe Size', href: 'pipe/', desc: 'Storm drain pipe size from flow', keys: 'pipe size storm drain sewer network manning rcp diameter capacity full flow' },
     { group: 'Design', name: 'Ditch', href: 'ditch-table/', desc: 'Ditch stations and lining', keys: 'ditch channel hec-15 lining manning station' },
     { group: 'Design', name: 'XS Ditch', href: 'xs-ditch/', desc: 'ORD cross sections to ditch Excel', keys: 'ord openroads cross section corridor 3d excel median' },
     { group: 'Design', name: 'Culvert Studio', href: 'culvert/', desc: 'Barrel and headwater', keys: 'culvert hds-5 headwater barrel box pipe' },
